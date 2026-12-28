@@ -1,5 +1,5 @@
 import { Pressable, View } from 'react-native'
-import { RADIUS, useColours } from './colours'
+import { RADIUS, useRowColour } from './colours'
 import { Icon } from './icon'
 import { Text } from './text'
 
@@ -13,13 +13,13 @@ interface LineButtonProps {
 
 /** A line that opens something: its name on the left, and what is chosen on the right. */
 export function LineButton({ name, value, label, onPress }: LineButtonProps) {
-  const colours = useColours()
+  const row = useRowColour()
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label ?? (value ? `${name}: ${value}` : name)}
       onPress={onPress}
-      style={{ minHeight: 56 }}
+      style={{ minHeight: value ? 64 : 56 }}
     >
       {({ pressed }) => (
         <View
@@ -28,19 +28,20 @@ export function LineButton({ name, value, label, onPress }: LineButtonProps) {
             flexDirection: 'row',
             alignItems: 'center',
             gap: 12,
-            marginHorizontal: -8,
-            paddingHorizontal: 8,
-            paddingVertical: 8,
-            borderRadius: RADIUS.medium,
-            backgroundColor: pressed ? colours.muted : undefined,
+            paddingHorizontal: 16,
+            paddingVertical: 10,
+            borderRadius: pressed ? RADIUS.large : RADIUS.inner,
+            backgroundColor: pressed ? row.pressed : row.rest,
           }}
         >
-          <Text isBold style={{ flexShrink: 1 }}>
-            {name}
-          </Text>
-          <Text tone="muted" style={{ flex: 1, textAlign: 'right' }}>
-            {value}
-          </Text>
+          <View style={{ flex: 1 }}>
+            <Text isBold>{name}</Text>
+            {value !== undefined && value !== '' && (
+              <Text size="small" tone="muted">
+                {value}
+              </Text>
+            )}
+          </View>
           <Icon name="next" size={18} colour="muted-foreground" />
         </View>
       )}

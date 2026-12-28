@@ -68,11 +68,10 @@ export function BottomBar({ place }: { place: BarPlace }) {
               flex: 1,
               flexDirection: 'row',
               height: HEIGHT,
-              paddingHorizontal: 4,
-              borderWidth: 1,
-              borderRadius: RADIUS.sheet,
-              borderColor: colours.border,
-              backgroundColor: colours.card,
+              paddingHorizontal: 8,
+              borderRadius: RADIUS.full,
+              backgroundColor: colours.ground,
+              boxShadow: '0 2px 8px rgba(0, 0, 0, 0.18)',
             }}
           >
             <SavedTab isOn={marked === 'saved'} isOpen={place === 'saved'} />
@@ -128,12 +127,12 @@ function Tab({ place, icon, label, isOn, isOpen, onPress, sign, children }: TabP
         <>
           <View
             style={{
-              height: 28,
-              minWidth: 48,
+              height: 32,
+              minWidth: 56,
               alignItems: 'center',
               justifyContent: 'center',
-              borderRadius: RADIUS.medium,
-              backgroundColor: pressed ? colours.muted : undefined,
+              borderRadius: RADIUS.full,
+              backgroundColor: isOn ? colours.chosen : pressed ? colours.muted : undefined,
             }}
           >
             {sign ?? (
@@ -288,12 +287,13 @@ function PasteButton() {
       style={({ pressed }) => ({
         minWidth: 88,
         minHeight: HEIGHT,
-        paddingHorizontal: 13,
+        paddingHorizontal: 18,
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
         gap: 6,
-        borderRadius: RADIUS.sheet,
+        borderRadius: pressed ? RADIUS.medium : 20,
+        boxShadow: '0 2px 8px rgba(0, 0, 0, 0.18)',
         backgroundColor: pressed ? colours['primary-hover'] : colours.primary,
       })}
     >

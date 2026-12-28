@@ -33,10 +33,10 @@ export function WordTabs<T>(props: WordTabsProps<T>) {
         accessibilityLabel={label}
         accessibilityRole={role === 'radio' ? 'radiogroup' : undefined}
         style={{ flexShrink: 1, flexGrow: 1 }}
-        contentContainerStyle={{ gap: 24, paddingHorizontal: 20 }}
+        contentContainerStyle={{ gap: 2, paddingHorizontal: 16 }}
         keyboardShouldPersistTaps="handled"
       >
-        {choices.map(({ value, label: word }) => {
+        {choices.map(({ value, label: word }, index) => {
           const isChosen = value === chosen
           return (
             <Pressable
@@ -44,27 +44,35 @@ export function WordTabs<T>(props: WordTabsProps<T>) {
               accessibilityRole={role}
               accessibilityState={role === 'radio' ? { checked: isChosen } : { selected: isChosen }}
               onPress={() => onChange(value)}
-              hitSlop={{ left: 8, right: 8 }}
               style={{ minHeight: 48, justifyContent: 'center' }}
             >
-              {({ pressed }) => (
-                <>
-                  <Text isBold tone={isChosen || pressed ? 'normal' : 'muted'}>
-                    {word}
-                  </Text>
+              {({ pressed }) => {
+                const inner = pressed ? 4 : 8
+                const start = isChosen || index === 0 ? 20 : inner
+                const end = isChosen || index === choices.length - 1 ? 20 : inner
+                return (
                   <View
                     style={{
-                      position: 'absolute',
-                      left: 0,
-                      right: 0,
-                      bottom: 5,
-                      height: 3,
-                      borderRadius: 1.5,
-                      backgroundColor: isChosen ? colours.primary : 'transparent',
+                      minHeight: 40,
+                      paddingHorizontal: 18,
+                      justifyContent: 'center',
+                      borderTopLeftRadius: start,
+                      borderBottomLeftRadius: start,
+                      borderTopRightRadius: end,
+                      borderBottomRightRadius: end,
+                      backgroundColor: isChosen
+                        ? colours.foreground
+                        : pressed
+                          ? colours['muted-hover']
+                          : colours.muted,
                     }}
-                  />
-                </>
-              )}
+                  >
+                    <Text isBold tone={isChosen ? 'onChosen' : 'normal'} style={{ fontSize: 15 }}>
+                      {word}
+                    </Text>
+                  </View>
+                )
+              }}
             </Pressable>
           )
         })}

@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, type ReactNode } from 'react'
 import { Pressable, View } from 'react-native'
-import { Icon } from './icon'
+import { RADIUS, useRowColour } from './colours'
 import { LineButton } from './line-button'
 import { Sheet, SheetTitle } from './sheet'
 import { Switch } from './switch'
@@ -11,13 +11,18 @@ interface GroupProps {
   children: ReactNode
 }
 
+/** Rows that belong together: thin gaps between them, and round only on the outside. */
+export const Rows = ({ children }: { children: ReactNode }) => (
+  <View style={{ gap: 2, borderRadius: RADIUS.large, overflow: 'hidden' }}>{children}</View>
+)
+
 /** What belongs together, below a small heading. */
 export const Group = ({ title, children }: GroupProps) => (
-  <View style={{ paddingBottom: 20 }}>
-    <Text size="small" isBold tone="muted" accessibilityRole="header">
+  <View style={{ gap: 8 }}>
+    <Text size="small" isBold tone="muted" accessibilityRole="header" style={{ paddingLeft: 16 }}>
       {title}
     </Text>
-    {children}
+    <Rows>{children}</Rows>
   </View>
 )
 
@@ -68,10 +73,21 @@ interface SwitchLineProps {
 export function SwitchLine({ name, note, isOn, onChange, children }: SwitchLineProps) {
   const [isOpen, setIsOpen] = useState(useContext(OpenedLine) === name)
   const close = () => setIsOpen(false)
+  const row = useRowColour()
   const control = <Switch label={name} isOn={isOn} onChange={onChange} />
   return (
     <>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 56 }}>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 16,
+          minHeight: 56,
+          paddingHorizontal: 16,
+          borderRadius: RADIUS.inner,
+          backgroundColor: row.rest,
+        }}
+      >
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`What it means: ${name}`}
@@ -81,7 +97,6 @@ export function SwitchLine({ name, note, isOn, onChange, children }: SwitchLineP
           <Text isBold style={{ flexShrink: 1 }}>
             {name}
           </Text>
-          <Icon name="next" size={18} colour="muted-foreground" />
         </Pressable>
         {control}
       </View>

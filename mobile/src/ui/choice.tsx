@@ -82,11 +82,14 @@ interface ChoiceProps {
   /** A checkbox instead of a radio button. */
   isMany?: boolean
   children: ReactNode
+  /** One of grouped rows. */
+  isRow?: boolean
   style?: ViewStyle
 }
 
 /** A radio button or a checkbox together with its text. All of it can be touched. */
-export function Choice({ isChosen, onChoose, label, isMany, children, style }: ChoiceProps) {
+export function Choice({ isChosen, onChoose, label, isMany, isRow, children, style }: ChoiceProps) {
+  const colours = useColours()
   return (
     <Pressable
       accessibilityRole={isMany ? 'checkbox' : 'radio'}
@@ -95,6 +98,12 @@ export function Choice({ isChosen, onChoose, label, isMany, children, style }: C
       onPress={onChoose}
       style={[
         { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, paddingVertical: 8 },
+        isRow && {
+          minHeight: 56,
+          paddingHorizontal: 16,
+          borderRadius: isChosen ? RADIUS.large : RADIUS.inner,
+          backgroundColor: isChosen ? colours.chosen : colours.row,
+        },
         style,
       ]}
     >
@@ -122,10 +131,7 @@ export function RadioChoices<T>({ label, choices, chosen, onChange }: RadioChoic
       style={{
         flexDirection: 'row',
         flexWrap: 'wrap',
-        gap: 4,
-        padding: 4,
-        borderRadius: RADIUS.large,
-        backgroundColor: colours.muted,
+        gap: 2,
       }}
     >
       {choices.map((choice) => {
@@ -142,12 +148,12 @@ export function RadioChoices<T>({ label, choices, chosen, onChange }: RadioChoic
               alignItems: 'center',
               justifyContent: 'center',
               paddingHorizontal: 12,
-              borderRadius: RADIUS.medium,
+              borderRadius: isChosen ? RADIUS.full : RADIUS.small,
               backgroundColor: isChosen
                 ? colours.foreground
                 : pressed
                   ? colours['muted-hover']
-                  : undefined,
+                  : colours.row,
             })}
           >
             {({ pressed }) => (

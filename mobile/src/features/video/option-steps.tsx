@@ -6,6 +6,7 @@ import { OPTION_TITLES, type OptionStep, type videoOptions } from '@shared/ui/vi
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
 import { Button } from '../../ui/button'
+import { Rows } from '../../ui/line'
 import { LineButton } from '../../ui/line-button'
 import { Sheet, SheetTitle } from '../../ui/sheet'
 import { Status, Text } from '../../ui/text'
@@ -71,7 +72,7 @@ interface OptionsPageProps {
 /** Everything that is seldom chosen, one line each. */
 export const OptionsPage = ({ rows, open, onBack, onClose }: OptionsPageProps) => (
   <OptionPage title="Options" depth={1} onBack={onBack} onClose={onClose}>
-    <View>
+    <Rows>
       {rows.map(({ step, name, value, isFixed }) =>
         isFixed ? (
           <View
@@ -87,7 +88,7 @@ export const OptionsPage = ({ rows, open, onBack, onClose }: OptionsPageProps) =
           <LineButton key={step} name={name} value={value} onPress={() => open(step)} />
         ),
       )}
-    </View>
+    </Rows>
   </OptionPage>
 )
 

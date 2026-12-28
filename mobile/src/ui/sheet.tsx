@@ -14,7 +14,7 @@ import {
 import { Animated, ScrollView, StyleSheet, View, type LayoutChangeEvent } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { SwipeAway } from '../../modules/grabmux-engine/swipe-away'
-import { RADIUS, useColours } from './colours'
+import { OnGround, RADIUS, useColours } from './colours'
 import { AboveWindow, Backdrop } from './dialog'
 import { IconButton } from './icon'
 import { hasMotion, pulling, sideOf, timing } from './motion'
@@ -234,7 +234,7 @@ function SheetInRoom(props: SheetProps) {
           right: 0,
           height: '100%',
           marginTop: -1,
-          backgroundColor: colours.card,
+          backgroundColor: colours.ground,
         }}
       />
       <View
@@ -243,48 +243,50 @@ function SheetInRoom(props: SheetProps) {
           overflow: 'hidden',
           borderTopLeftRadius: RADIUS.sheet,
           borderTopRightRadius: RADIUS.sheet,
-          backgroundColor: colours.card,
+          backgroundColor: colours.ground,
         }}
       >
         <PullLine />
         <Animated.View style={[{ flexShrink: 1 }, content]}>
           {/* A menu or a question that opens from this sheet has a window of its own. */}
           <RoomContext value={null}>
-            {list ?? (
-              <ScrollView
-                style={{ flexGrow: 0, flexShrink: 1 }}
-                onLayout={({ nativeEvent }) => {
-                  const shown = nativeEvent.layout.height
-                  setSizes((before) => ({ ...before, shown }))
-                }}
-                onContentSizeChange={(_width, content) =>
-                  setSizes((before) => ({ ...before, content }))
-                }
-                contentContainerStyle={{
-                  padding: SHEET_PADDING,
-                  paddingTop: 12,
-                  paddingBottom: footer ? 12 : insets.bottom + 20,
-                  gap: 16,
-                }}
-                keyboardShouldPersistTaps="handled"
-              >
-                {children}
-              </ScrollView>
-            )}
-            {footer && (
-              <View
-                style={{
-                  gap: 8,
-                  paddingHorizontal: SHEET_PADDING,
-                  paddingTop: 8,
-                  paddingBottom: insets.bottom + 12,
-                  borderTopWidth: 1,
-                  borderTopColor: isLong ? colours.border : 'transparent',
-                }}
-              >
-                {footer}
-              </View>
-            )}
+            <OnGround value>
+              {list ?? (
+                <ScrollView
+                  style={{ flexGrow: 0, flexShrink: 1 }}
+                  onLayout={({ nativeEvent }) => {
+                    const shown = nativeEvent.layout.height
+                    setSizes((before) => ({ ...before, shown }))
+                  }}
+                  onContentSizeChange={(_width, content) =>
+                    setSizes((before) => ({ ...before, content }))
+                  }
+                  contentContainerStyle={{
+                    padding: SHEET_PADDING,
+                    paddingTop: 12,
+                    paddingBottom: footer ? 12 : insets.bottom + 20,
+                    gap: 16,
+                  }}
+                  keyboardShouldPersistTaps="handled"
+                >
+                  {children}
+                </ScrollView>
+              )}
+              {footer && (
+                <View
+                  style={{
+                    gap: 8,
+                    paddingHorizontal: SHEET_PADDING,
+                    paddingTop: 8,
+                    paddingBottom: insets.bottom + 12,
+                    borderTopWidth: 1,
+                    borderTopColor: isLong ? colours.border : 'transparent',
+                  }}
+                >
+                  {footer}
+                </View>
+              )}
+            </OnGround>
           </RoomContext>
         </Animated.View>
       </View>

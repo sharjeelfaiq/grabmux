@@ -3,17 +3,17 @@ import { Animated, Pressable, View } from 'react-native'
 import { useColours } from './colours'
 import { hasMotion, timing } from './motion'
 
-const TRACK = { width: 46, height: 28, borderRadius: 14 } as const
+const TRACK = { width: 52, height: 32, borderRadius: 16 } as const
 const KNOB = {
   position: 'absolute',
   top: 4,
   left: 4,
-  width: 20,
-  height: 20,
-  borderRadius: 10,
+  width: 24,
+  height: 24,
+  borderRadius: 12,
 } as const
 /** So far the knob goes, in dp. */
-const WAY = 18
+const WAY = 20
 
 interface SwitchProps {
   label: string
@@ -32,7 +32,10 @@ export function Switch({ label, isOn, onChange }: SwitchProps) {
     else on.setValue(toValue)
   }, [on, isOn])
   const slides = {
-    transform: [{ translateX: on.interpolate({ inputRange: [0, 1], outputRange: [0, WAY] }) }],
+    transform: [
+      { translateX: on.interpolate({ inputRange: [0, 1], outputRange: [0, WAY] }) },
+      { scale: on.interpolate({ inputRange: [0, 1], outputRange: [2 / 3, 1] }) },
+    ],
   }
   return (
     <Pressable

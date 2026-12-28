@@ -108,10 +108,15 @@ function Qualities({ label, tiles, onChange }: QualitiesProps) {
   const { shown, hidden } = shortList(tiles)
   return (
     <View>
-      <View accessibilityRole="radiogroup" accessibilityLabel={label}>
+      <View
+        accessibilityRole="radiogroup"
+        accessibilityLabel={label}
+        style={{ gap: 2, borderRadius: 16, overflow: 'hidden' }}
+      >
         {(isOpen ? tiles : shown).map(({ key, name, facts, size, choice, isChosen }) => (
           <Choice
             key={key}
+            isRow
             isChosen={isChosen}
             label={[name, facts, size].filter(Boolean).join(', ')}
             onChoose={() => onChange(choice)}

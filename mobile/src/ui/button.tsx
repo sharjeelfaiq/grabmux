@@ -25,7 +25,8 @@ export function Button(props: ButtonProps) {
   const { disabled, children, style, ...others } = rest
   const colours = useColours()
   const isBare = variant === 'link' || variant === 'plain' || variant === 'row'
-  const radius = isLarge ? RADIUS.large : RADIUS.medium
+  const radius = RADIUS.full
+  const pressedRadius = isLarge ? RADIUS.large : RADIUS.medium
   const isMain = variant === 'default' && !disabled
   const ground = (isPressed: boolean): string => {
     if (isBare) return isPressed ? colours.muted : 'transparent'
@@ -48,8 +49,8 @@ export function Button(props: ButtonProps) {
             minHeight: isLarge ? 56 : isSmall ? 38 : 48,
             justifyContent: 'center',
             alignItems: variant === 'row' ? 'flex-start' : 'center',
-            borderRadius: radius,
-            paddingHorizontal: isBare ? 8 : isSmall ? 13 : 16,
+            borderRadius: variant === 'row' ? RADIUS.inner : pressed ? pressedRadius : radius,
+            paddingHorizontal: variant === 'row' ? 16 : isBare ? 12 : isSmall ? 16 : 24,
             paddingVertical: isSmall ? 6 : 10,
             backgroundColor: ground(pressed),
           }}
