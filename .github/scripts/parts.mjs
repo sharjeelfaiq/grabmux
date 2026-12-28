@@ -26,11 +26,14 @@ export const PARTS = {
   shared: [
     'shared',
     'notice.json',
-    // The tests compare their tables with the code.
+    // The tests compare their tables and addresses with the code.
+    'README.md',
+    'SECURITY.md',
     'docs/code.md',
     'docs/design/README.md',
     'docs/in-step.md',
     'docs/reliability.md',
+    'docs/reports.md',
     'docs/requirements.md',
     'docs/security.md',
     // The limits for the code, and all code that they hold for or that uses it.
