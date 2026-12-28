@@ -24,7 +24,13 @@ export function MoreMenu({ title, className, children }: MoreMenuProps) {
   const id = useId()
   return (
     <MenuId value={id}>
-      <IconButton name="more" label={`More: ${title}`} popoverTarget={id} className={className} />
+      <IconButton
+        name="more"
+        label={`More: ${title}`}
+        tip="More"
+        popoverTarget={id}
+        className={className}
+      />
       <div
         id={id}
         popover="auto"

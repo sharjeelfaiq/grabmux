@@ -1,3 +1,4 @@
+import { FUNCTIONS } from '@shared/facts/app/functions'
 import type { Video } from '@shared/api'
 import { extrasText } from '@shared/facts/video/extras'
 import { findPreset } from '@shared/facts/video/preset'
@@ -20,13 +21,13 @@ export const OPTION_TITLES = {
   preset: 'Preset',
   subtitles: 'Subtitles',
   sound: 'Language of the sound',
-  part: 'Part',
+  part: FUNCTIONS.part.name,
   name: 'Name',
   song: 'Title and artist',
   type: 'File type',
-  size: 'Largest size',
+  size: FUNCTIONS.sizeLimit.name,
   split: SPLIT_LABEL,
-  extras: 'Also save',
+  extras: FUNCTIONS.extras.name,
 } as const
 export type OptionStep = keyof typeof OPTION_TITLES
 

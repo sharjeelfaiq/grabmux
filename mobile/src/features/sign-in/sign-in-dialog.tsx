@@ -61,8 +61,8 @@ export function SignInDialog({ site, onClose, onAdded }: SignInDialogProps) {
           </View>
           {index === 0 && (
             <>
-              <Button onPress={() => void open('chrome')}>Show page for Chrome or Edge</Button>
-              <Button onPress={() => void open('firefox')}>Show page for Firefox</Button>
+              <Button onPress={() => void open('chrome')}>Open page for Chrome or Edge</Button>
+              <Button onPress={() => void open('firefox')}>Open page for Firefox</Button>
             </>
           )}
         </View>

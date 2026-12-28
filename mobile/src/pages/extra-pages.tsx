@@ -1,3 +1,4 @@
+import { FOLLOWING } from '@shared/ui/lists/follow-texts'
 import type { ReactNode } from 'react'
 import { ScrollView, View } from 'react-native'
 import { KeptLists } from '../features/lists/kept-lists'
@@ -28,7 +29,7 @@ export const UnfinishedPage = () => (
 )
 
 export const ListsPage = () => (
-  <ExtraPage title="Lists you keep">
+  <ExtraPage title={FOLLOWING}>
     <KeptLists />
   </ExtraPage>
 )

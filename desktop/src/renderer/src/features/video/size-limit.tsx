@@ -1,3 +1,4 @@
+import { FUNCTIONS } from '@shared/facts/app/functions'
 import { useState } from 'react'
 import {
   LIMIT_NOTE,
@@ -21,7 +22,7 @@ export function SizeLimit({ isNamed, ...choices }: SizeLimitChoices & { isNamed?
   const [isWrong, setIsWrong] = useState(false)
   const select = (
     <NativeSelect
-      aria-label="Largest size"
+      aria-label={FUNCTIONS.sizeLimit.name}
       value={isOwn ? OWN : value}
       onChange={({ target }) => {
         setIsOwn(target.value === OWN)
@@ -39,11 +40,11 @@ export function SizeLimit({ isNamed, ...choices }: SizeLimitChoices & { isNamed?
   )
   return (
     <>
-      {isNamed ? <Named name="Largest size">{select}</Named> : select}
+      {isNamed ? <Named name={FUNCTIONS.sizeLimit.name}>{select}</Named> : select}
       {isOwn && (
         <label className="flex items-center gap-2">
           <TextField
-            aria-label="Largest size in MB"
+            aria-label={`${FUNCTIONS.sizeLimit.name} in MB`}
             inputMode="numeric"
             className="w-24"
             value={text}

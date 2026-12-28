@@ -33,7 +33,8 @@ arrangement of its device.
 - On a video that is watched, Favourite, Share (Show in folder on Windows), Collections and Options stand on
   the lower right, on dark circles. Nothing else is there: no numbers, no comments, and nothing that flies.
 - A small heart stands on the picture of a favourite. Nothing else is added to the pictures.
-- Lists that are seldom looked at, like Planned, are one line with a number and open a page.
+- Lists that are seldom looked at, like Planned, are one line with a number and open a page. Following is always
+  there, also with nothing in it, because nobody looks for what they have never seen.
 - A link opens a panel above the page, so the page never changes while the user chooses.
 - On Windows the parts, the field for links and words, and Settings are in the title bar, on every
   page. Statuses is not there, because WhatsApp for Windows keeps them locked. While something is being
@@ -222,7 +223,9 @@ without a border. It follows the light or dark setting of the visitor.
   main button of a panel, 20 px for panels.
 - Icons only for what everybody knows: search, settings, back, close, more, the parts in the bar and the four
   buttons on a video. They
-  are Grabmux's own, in `shared/src/ui/common/icons.ts`, and each has a name for screen readers. Everywhere
+  are Grabmux's own, in `shared/src/ui/common/icons.ts`, and each has a name for screen readers. On Windows the
+  name also appears, with its key, while the mouse or the keyboard rests on the button (GM-336). It goes after five
+  seconds, and with Escape. Everywhere
   else a word is better. Nothing moves, grows or glows when pointed at. Only colours change. What
   moves otherwise is under [Motion](#motion).
 - Grey boxes are for a few choices beside each other and for a second button. A button beside a video or

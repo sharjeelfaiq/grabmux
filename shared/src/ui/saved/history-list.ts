@@ -77,7 +77,7 @@ export function useHistoryList() {
       : null,
     /** What to say when nothing is shown. */
     nothing: isEmptyCollection
-      ? 'Nothing is in this collection yet.'
+      ? 'Nothing is in this collection yet. Choose what belongs in it.'
       : isWhole(view)
         ? 'None of the saved files is of this kind.'
         : 'Nothing that you saved matches this search.',

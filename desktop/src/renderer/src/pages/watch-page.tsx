@@ -34,12 +34,13 @@ export function WatchPage() {
   const buttons = (
     <>
       <div className="absolute inset-x-0 top-0 flex items-center gap-2 bg-linear-to-b from-tag to-transparent px-4 pt-3 pb-8 md:px-7">
-        <IconButton name="back" label="Back" onClick={close} />
+        <IconButton name="back" label="Back" aria-keyshortcuts="Escape" onClick={close} />
         <h1 className="min-w-0 flex-1 truncate font-semibold">{now.title}</h1>
         {!isPhoto && (
           <IconButton
             name={isMuted ? 'muted' : 'sound'}
             label={isMuted ? 'Sound on' : 'Sound off'}
+            aria-keyshortcuts="M"
             onClick={() => change({ isMuted: !isMuted })}
           />
         )}
@@ -49,6 +50,7 @@ export function WatchPage() {
         <IconButton
           name="up"
           label={beforeLabel}
+          aria-keyshortcuts="ArrowUp"
           disabled={!hasBefore}
           onClick={() => show(at - 1)}
           className="rounded-full bg-tag disabled:opacity-40"
@@ -56,6 +58,7 @@ export function WatchPage() {
         <IconButton
           name="down"
           label={nextLabel}
+          aria-keyshortcuts="ArrowDown"
           disabled={!hasNext}
           onClick={() => show(at + 1)}
           className="rounded-full bg-tag disabled:opacity-40"
@@ -66,6 +69,7 @@ export function WatchPage() {
           <IconButton
             name={isPaused ? 'play' : 'pause'}
             label={isPaused ? 'Play' : 'Pause'}
+            aria-keyshortcuts="Space"
             onClick={() => change({ isPaused: !isPaused })}
           />
           <Position

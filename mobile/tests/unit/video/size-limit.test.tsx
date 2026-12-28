@@ -52,7 +52,7 @@ it('shows the version that fits', async () => {
 it('offers the smallest one when none fits an own size', async () => {
   await render(<More versions={known} />)
   await choose('Another size')
-  const field = screen.getByLabelText('Largest size in MB')
+  const field = screen.getByLabelText('Largest file size in MB')
   await fireEvent.changeText(field, 'much')
   expect(screen.getByText(/^Write a whole number/)).toBeOnTheScreen()
   await fireEvent.changeText(field, '8')
@@ -69,11 +69,11 @@ it('promises nothing without sizes', async () => {
 it('can be chosen for lists and the queue, but not for sound', async () => {
   const General = () => <GeneralQuality {...useVideoStore()} />
   const { rerender } = await render(<General />)
-  await fireEvent.press(screen.getByRole('combobox', { name: /^Largest size/ }))
+  await fireEvent.press(screen.getByRole('combobox', { name: /^Largest file size/ }))
   await fireEvent.press(screen.getByText('Up to 25 MB'))
   expect(chosen()).toMatchObject({ maxMb: 25 })
   useVideoStore.setState({ quality: { kind: 'audio' } })
   await rerender(<General />)
-  expect(screen.queryByRole('combobox', { name: /^Largest size/ })).toBeNull()
+  expect(screen.queryByRole('combobox', { name: /^Largest file size/ })).toBeNull()
   expect(chosen()).toEqual({ kind: 'audio' })
 })

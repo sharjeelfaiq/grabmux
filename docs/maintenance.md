@@ -30,7 +30,7 @@ emergency.
 Usually yt-dlp needs an update, and Grabmux itself does not. Users get that update inside
 the app, without a new version of Grabmux.
 
-1. In Grabmux, open Settings, choose "Check now" and then "Install update" if there is one.
+1. In Grabmux, open Settings, App, "Updates and versions", choose "Check now" and then "Install update" if there is one.
    Try the video again.
 2. If it still fails, look at the title of the message:
 

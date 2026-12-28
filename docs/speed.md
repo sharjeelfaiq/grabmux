@@ -147,7 +147,7 @@ On a phone, record the screen and paste two links one after the other, right aft
 second reading should take half the time of the first or less. The log of a reading, which can be
 copied after a failure, ends with its time, for example "Reading took 5.1 s with the kept player".
 
-## Several pieces at once
+## Load several pieces at once
 
 Since GM-201 up to 4 pieces are downloaded at once if a site sends a video in pieces. Measured on 2026-12-26 on the
 desktop PC with the yt-dlp of the app (2026.12.12) and public videos. Each run was stopped after 12 to 20 seconds.

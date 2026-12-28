@@ -1,3 +1,4 @@
+import { FUNCTIONS } from '@shared/facts/app/functions'
 import type { Video } from '@shared/api'
 import type { Choices } from '@shared/ui/video/choices'
 import { moreChoices } from '@shared/ui/video/picture-choices'
@@ -23,9 +24,9 @@ export function SizeLimit(choices: SizeLimitChoices) {
   const limit = useSizeLimit(choices)
   return (
     <>
-      <Named name="Largest size">
+      <Named name={FUNCTIONS.sizeLimit.name}>
         <Select
-          label="Largest size"
+          label={FUNCTIONS.sizeLimit.name}
           value={limit.value}
           options={LIMIT_OPTIONS}
           onChange={limit.choose}
@@ -42,7 +43,7 @@ export function LimitPicker({ video, choices }: { video: Video; choices: Choices
   const { problem, saves } = moreChoices(video, choices)
   return (
     <>
-      <View accessibilityRole="radiogroup" accessibilityLabel="Largest size">
+      <View accessibilityRole="radiogroup" accessibilityLabel={FUNCTIONS.sizeLimit.name}>
         {LIMIT_OPTIONS.map(({ value, label }) => (
           <Choice key={value} isChosen={value === limit.value} onChoose={() => limit.choose(value)}>
             <Text>{label}</Text>
@@ -60,7 +61,7 @@ const OwnLimit = ({ limit }: { limit: ReturnType<typeof useSizeLimit> }) => (
   <>
     {limit.own && (
       <TextField
-        accessibilityLabel="Largest size in MB"
+        accessibilityLabel={`${FUNCTIONS.sizeLimit.name} in MB`}
         placeholder="Megabytes, like 200"
         inputMode="numeric"
         value={limit.own.text}

@@ -24,6 +24,7 @@ export function TopBar() {
       <button
         type="button"
         aria-label={`${APP_NAME}, home`}
+        data-tip="Home"
         onClick={() => openPart('saved')}
         className="mr-1 shrink-0 rounded-md"
       >
@@ -68,6 +69,7 @@ function Part({ icon, name, part, label = name, children }: PartProps) {
     <button
       type="button"
       aria-label={label}
+      data-tip={name}
       aria-current={isOpen ? 'page' : undefined}
       onClick={() => openPart(part)}
       className="relative flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-md px-2 font-semibold whitespace-nowrap text-muted-foreground after:absolute after:inset-x-2 after:-bottom-1 after:h-0.75 after:rounded-sm hover:text-foreground aria-[current]:text-foreground aria-[current]:after:bg-primary"

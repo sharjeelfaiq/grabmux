@@ -1,4 +1,4 @@
-import type { ListEntry, ListReply } from '@shared/api'
+import type { KeptList, ListEntry, ListReply } from '@shared/api'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import type { ComponentType } from 'react'
 import { AppState, BackHandler } from 'react-native'
@@ -75,6 +75,14 @@ async function paste(link: string) {
     await act(async () => void (await fireEvent.changeText(field, text)))
   }
 }
+
+/** What the backend answers when the channel is followed. */
+const kept = [
+  {
+    ...{ id: 7, link: `${CHANNEL}/videos`, title: 'Kites', folder: 'Kites', collection: null },
+    ...{ quality: { kind: 'best' }, lookedAt: null, found: 0, isGone: false, follow: null },
+  },
+] satisfies [KeptList]
 
 /** What a channel has, by the address of each part. */
 async function openChannel(parts: Record<string, ListReply>) {
@@ -220,4 +228,26 @@ it('shows a profile of TikTok, which has no parts', async () => {
     const { items } = await grabmux.getQueue()
     expect(items.map(({ videoId }) => videoId)).toEqual(expect.arrayContaining(ids))
   })
+})
+
+it('follows a channel in three presses, and the way back of the phone leaves only that step', async () => {
+  const [first] = kept
+  const follow = jest.spyOn(grabmux, 'keepList').mockResolvedValue([first])
+  const change = jest.spyOn(grabmux, 'changeKeptList').mockResolvedValue([first])
+  await openChannel({ [`${CHANNEL}/videos`]: reply(videos(3)) })
+  expect(await screen.findByRole('header', { name: 'Kites' })).toBeOnTheScreen()
+  await press('Follow this channel')
+  expect(screen.getByRole('radio', { name: 'Only when I ask' })).toBeChecked()
+  await fireEvent(screen.getByLabelText('Follow this channel', { exact: true }), 'requestClose')
+  expect(follow).not.toHaveBeenCalled()
+  expect(screen.getByText('3 videos')).toBeOnTheScreen()
+
+  await press('Follow this channel')
+  await press('Once a week', 'radio')
+  await press('Follow')
+  expect(await screen.findByText(/^You follow this channel\./)).toBeOnTheScreen()
+  expect(screen.queryByRole('button', { name: 'Follow this channel' })).toBeNull()
+  expect(follow).toHaveBeenCalledWith(expect.objectContaining({ link: first.link }))
+  const week = { every: 'week', at: expect.any(String) }
+  expect(change).toHaveBeenCalledWith(expect.objectContaining({ id: 7, follow: week }))
 })

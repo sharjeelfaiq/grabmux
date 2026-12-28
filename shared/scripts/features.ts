@@ -117,7 +117,7 @@ export const OPEN: OpenFiles = {
   },
   'desktop/src/main': {
     ai: ['ai-saves', 'ai-texts', 'serve-ai'],
-    app: ['notifications', 'powershell'],
+    app: ['command-file', 'notifications', 'powershell'],
     engines: ['folders', 'record'],
     internet: ['connection'],
     outside: ['outside', 'outside-save', 'plain', 'read-outside', 'text-outside', 'video-facts'],

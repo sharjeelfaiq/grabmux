@@ -8,7 +8,13 @@ import { AllowExactStart } from '../app/exact-start'
 /** Streams and premieres that have not started yet. */
 export function PlannedVideos() {
   const { rows, note } = usePlannedList()
-  if (rows.length === 0) return <Text tone="muted">Nothing is planned any more.</Text>
+  if (rows.length === 0)
+    return (
+      <Text tone="muted">
+        Streams that have not started yet will be here. Paste the link of one, and Grabmux can wait
+        for it.
+      </Text>
+    )
   return (
     <Stack gap={8}>
       {note && (

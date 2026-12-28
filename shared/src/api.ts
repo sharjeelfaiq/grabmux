@@ -33,6 +33,7 @@ import { sessionRequests, type SessionReply } from './messages/session'
 import { sponsorRequests, type SponsorReply } from './messages/sponsors'
 import { aboutRequests, type About } from './messages/about'
 import { aiRequests, type AiSetup } from './messages/ai-apps'
+import { terminalRequests, type TerminalSetup } from './messages/terminal'
 import { collectionRequests } from './messages/collections'
 import { sendRequests, type SendDevices, type SendState } from './messages/send'
 import { videoTextRequests, type TextOutcome, type VideoTextReply } from './messages/video-text'
@@ -60,6 +61,7 @@ export * from './messages/session'
 export * from './messages/sponsors'
 export * from './messages/about'
 export * from './messages/ai-apps'
+export * from './messages/terminal'
 export * from './messages/send'
 export * from './messages/collections'
 export * from './messages/video-text'
@@ -85,6 +87,7 @@ export const requests = {
   ...sponsorRequests,
   ...aboutRequests,
   ...aiRequests,
+  ...terminalRequests,
 } as const
 
 export type RequestName = keyof typeof requests
@@ -169,6 +172,8 @@ export interface GrabmuxApi extends SavedApi {
   setSettings(input: RequestInput<'settings:set'>): Promise<SettingsReply>
   getAiSetup(): Promise<AiSetup | null>
   copyAiSetup(input: RequestInput<'ai:copy-setup'>): Promise<null>
+  getTerminalSetup(): Promise<TerminalSetup | null>
+  copyTerminalLine(input: RequestInput<'terminal:copy'>): Promise<null>
   getAbout(): Promise<About>
   openLicence(input: RequestInput<'licence:open'>): Promise<string | null>
   getAppUpdate(): Promise<AppUpdateStatus>

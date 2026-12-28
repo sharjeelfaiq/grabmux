@@ -1,3 +1,4 @@
+import { FUNCTIONS } from '@shared/facts/app/functions'
 import { reportWords } from '@shared/facts/problems/reports'
 import { useAppStore } from '@shared/ui/app/app-store'
 import { themeChoices } from '@shared/ui/settings/settings-choices'
@@ -53,7 +54,7 @@ export function AppSettings() {
       <SoundSettings isOn={settings.sounds} />
       <SignInSettings />
       <SettingLine
-        name="Versions"
+        name={FUNCTIONS.versions.name}
         value={status?.update ? `${status.update} is available` : status?.installed}
       >
         <AppVersion />

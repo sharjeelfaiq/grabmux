@@ -61,7 +61,7 @@ it('looks for new videos when asked, and saves the chosen ones', async () => {
   const read = site({ Kites: ['fresh_00001', 'fresh_00002'], Boats: 'gone' })
   await render(<App />)
   await openTab('Downloading')
-  await press('Lists you keep: 2')
+  await press('Following: 2')
   expect(await screen.findByText('Kites, Shorts')).toBeOnTheScreen()
   expect(read).not.toHaveBeenCalled()
   await press('Look for new videos in all')
@@ -78,7 +78,7 @@ it('looks for new videos when asked, and saves the chosen ones', async () => {
   await waitFor(() => expect(kept.list().find(({ title }) => title === 'Kites')?.found).toBe(1))
   expect((await grabmux.getQueue()).items.map(({ videoId }) => videoId)).toEqual(['fresh_00002'])
   // The video is in the list of the downloads, which opened. This line says what is still new.
-  await press('Lists you keep: 1 new video')
+  await press('Following: 1 new video')
   const last = 'Show 1 new video: Kites, Shorts'
   expect(await screen.findByRole('button', { name: last })).toBeOnTheScreen()
 
@@ -92,11 +92,10 @@ it('saves new videos by itself when the user wants that, and lets Android call i
   const setAlarm = jest.spyOn(engine, 'setAlarm')
   await render(<App />)
   await press('Change: Boats')
-  const name = { name: 'Save new videos by itself' }
-  await act(async () => void (await fireEvent.press(screen.getByRole('switch', name))))
-  expect(screen.getByRole('radio', { name: 'Once a day' })).toBeChecked()
-  expect(screen.getByText(/^Only videos that come after you switch this on/)).toBeOnTheScreen()
+  expect(screen.getByRole('radio', { name: 'Only when I ask' })).toBeChecked()
+  expect(screen.getByText(/^Nothing is saved by itself/)).toBeOnTheScreen()
   await press('Once a week', 'radio')
+  expect(screen.getByText(/^Only videos that come after this choice/)).toBeOnTheScreen()
   // Android has called it, and it knows what is old.
   const { id } = kept.list().find(({ title }) => title === 'Boats')!
   await press('Save choice')

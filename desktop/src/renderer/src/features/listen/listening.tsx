@@ -112,10 +112,10 @@ function Large() {
       )}
       <div className="space-y-1">
         <p aria-hidden className="text-sm text-muted-foreground">
-          Stop by itself
+          Stop playing
         </p>
         <RadioChoices
-          label="Stop by itself"
+          label="Stop playing"
           choices={SLEEPS}
           chosen={sleep}
           onChange={store.setSleep}

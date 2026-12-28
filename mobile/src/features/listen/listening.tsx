@@ -158,9 +158,9 @@ function Large() {
             />
           </Named>
         )}
-        <Named name="Stop by itself">
+        <Named name="Stop playing">
           <WordTabs
-            label="Stop by itself"
+            label="Stop playing"
             role="radio"
             choices={SLEEPS}
             chosen={sleep}

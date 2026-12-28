@@ -12,7 +12,7 @@ export const SPEED = {
 }
 
 export const PIECES = {
-  name: 'Several pieces at once',
+  name: 'Load several pieces at once',
   note: 'Some sites, such as Twitch, send a video in many small pieces. Grabmux then downloads up to 4 of them at once, which is faster. It goes back to one if the site does not like that, and with a speed limit.',
 }
 

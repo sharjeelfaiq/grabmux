@@ -104,6 +104,6 @@ test('splits only the sound, and keeps the whole of it', async () => {
 
 test('is not there for a video without chapters', async () => {
   await pasteLink(page, linkOf('plain_00001'))
-  await expect(await option(page, 'Part')).toBeVisible()
+  await expect(await option(page, 'Only a part')).toBeVisible()
   await expect(await line()).toHaveCount(0)
 })

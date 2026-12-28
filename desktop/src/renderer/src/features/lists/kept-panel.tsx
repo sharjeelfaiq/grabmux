@@ -1,22 +1,10 @@
 import { useState } from 'react'
-import { FOLDER_LENGTH, type KeptList } from '@shared/api'
-import {
-  COLLECTION_FOR_NEW,
-  FOLDER_NOTE,
-  FOLLOW_NOTE,
-  FOLLOW_TIMES,
-  REMOVE_NOTE,
-  useKeptChange,
-} from '@shared/ui/lists/kept-lists'
+import type { KeptList } from '@shared/api'
+import { REMOVE_NOTE, useKeptChange } from '@shared/ui/lists/kept-lists'
 import { useKeptStore } from '@shared/ui/lists/kept-store'
-import { words } from '@shared/ui/common/words'
-import { GeneralQuality } from '@/features/video/general-quality'
 import { Button } from '@/ui/button'
-import { NativeSelect } from '@/ui/native-select'
 import { Panel, PanelTitle } from '@/ui/panel'
-import { Switch } from '@/ui/switch'
-import { TextField } from '@/ui/text-field'
-import { WordChoices } from '@/ui/word-tabs'
+import { FollowTimes, NewVideos } from './follow-form'
 
 /** The quality and the folder of a list that the user keeps. */
 export function KeptPanel() {
@@ -26,7 +14,7 @@ export function KeptPanel() {
 
 function Change({ list }: { list: KeptList }) {
   const kept = useKeptChange(list)
-  const { title, folder, problem, close } = kept
+  const { title, problem, close } = kept
   const [isAsked, setIsAsked] = useState(false)
   return (
     <Panel
@@ -51,37 +39,10 @@ function Change({ list }: { list: KeptList }) {
       }
     >
       <PanelTitle title={title} onClose={close} />
-      <GeneralQuality {...kept} />
-      {kept.hasFolder && (
-        <>
-          <label className="grid gap-1">
-            <span className="text-sm text-muted-foreground">Folder in the save folder</span>
-            <TextField
-              value={folder}
-              maxLength={FOLDER_LENGTH}
-              onChange={({ target }) => kept.nameFolder(target.value)}
-            />
-          </label>
-          <p className="text-sm text-muted-foreground">{FOLDER_NOTE}</p>
-        </>
-      )}
-      {kept.collections.length > 0 && (
-        <label className="flex items-center justify-between gap-4 border-t border-border pt-4">
-          {COLLECTION_FOR_NEW}
-          <NativeSelect
-            className="min-w-30"
-            value={kept.inCollection}
-            onChange={({ target }) => kept.putInCollection(Number(target.value))}
-          >
-            {kept.collections.map(({ value, label }) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </NativeSelect>
-        </label>
-      )}
-      <FollowChoice />
+      <NewVideos kept={kept} />
+      <div className="border-t border-border pt-4">
+        <FollowTimes />
+      </div>
       <div className="flex flex-wrap items-center gap-2 border-t border-border pt-4">
         <Button onClick={kept.showAll}>Show the whole list</Button>
         {!isAsked && <Button onClick={() => setIsAsked(true)}>Remove list</Button>}
@@ -96,43 +57,5 @@ function Change({ list }: { list: KeptList }) {
         </div>
       )}
     </Panel>
-  )
-}
-
-/** Whether and when the new videos of the list are saved by themselves. */
-function FollowChoice() {
-  const { follow, chooseFollow } = useKeptStore()
-  return (
-    <div className="space-y-3 border-t border-border pt-4">
-      <div className="flex items-center justify-between gap-4">
-        <span className="font-semibold">Save new videos by itself</span>
-        <Switch
-          label="Save new videos by itself"
-          isOn={follow !== null}
-          onChange={(isOn) => chooseFollow(isOn ? {} : null)}
-        />
-      </div>
-      <p className="text-sm text-muted-foreground">{FOLLOW_NOTE}</p>
-      {follow && (
-        <>
-          <WordChoices
-            label="How often Grabmux looks"
-            choices={FOLLOW_TIMES}
-            chosen={follow.every}
-            onChange={(every) => chooseFollow({ every })}
-          />
-          <label className="flex items-center justify-between gap-4">
-            Look at
-            <TextField
-              type="time"
-              className="w-36"
-              value={follow.at}
-              onChange={({ target }) => target.value && chooseFollow({ at: target.value })}
-            />
-          </label>
-          <p className="text-sm text-muted-foreground">{words.untilFollowed}</p>
-        </>
-      )}
-    </div>
   )
 }

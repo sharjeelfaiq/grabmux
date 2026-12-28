@@ -1,3 +1,4 @@
+import { FUNCTIONS } from '@shared/facts/app/functions'
 import type { Settings, Video } from '@shared/api'
 import { EXTRA_NAMES, EXTRAS, withExtra } from '@shared/facts/video/extras'
 import { LANGUAGES, languageName } from '@shared/facts/text/language-names'
@@ -69,7 +70,7 @@ export function extraChoices({ choices, video, isOnlySound, isPhone }: ExtrasFor
       : names.length === 0
         ? video && !hasSubtitles
           ? `This ${main} has no subtitles. Choose something else under Options, or save the ${main}.`
-          : `Nothing is chosen yet. Choose something under ${video ? 'Options' : 'Also save'}, or save the ${main}.`
+          : `Nothing is chosen yet. Choose something under ${video ? 'Options' : FUNCTIONS.extras.name}, or save the ${main}.`
         : `Grabmux saves only the ${listed(names)}, without the ${main}.`,
     /** Back from there. */
     withVideo: { name: `Save the ${main} too`, choose: () => chooseWithoutVideo(false) },

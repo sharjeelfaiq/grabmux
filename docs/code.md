@@ -99,7 +99,8 @@ Somebody marks a saved video as a favourite.
 | Something that a system does in its own way | `shared/platform/` describes it, and both apps have their own                                                                                                                                                                                                                            |
 
 [in-step.md](in-step.md) says which function is in which app, in the terminal, for AI apps and on the website, and a test reads
-it. A new function needs a line there.
+it. A new function needs a line there, and an entry in `shared/src/facts/app/functions.ts` with its name, one sentence and its
+place in each app (GM-336). Both apps take their names from that list, and a test fails without the entry.
 
 ## What is not easy to see
 

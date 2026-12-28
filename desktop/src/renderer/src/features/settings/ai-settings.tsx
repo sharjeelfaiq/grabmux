@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import type { AiSetup } from '@shared/api'
 import { useAppStore } from '@shared/ui/app/app-store'
-import { Row, SettingLine, SwitchRow } from '../../ui/line'
-import { Button } from '@/ui/button'
+import { CopyRow } from '@/ui/copy-row'
+import { SettingLine, SwitchRow } from '../../ui/line'
 
 const APPS: { app: keyof AiSetup; name: string; how: string }[] = [
   {
@@ -32,36 +32,15 @@ export function AiSettings() {
 
 function Setup() {
   const [setup, setSetup] = useState<AiSetup | null>(null)
-  const [copied, setCopied] = useState<keyof AiSetup | null>(null)
   useEffect(() => void grabmux.getAiSetup().then(setSetup), [])
-  const copy = async (app: keyof AiSetup) => {
-    await grabmux.copyAiSetup({ app })
-    setCopied(app)
-  }
   if (!setup) return null
   return APPS.map(({ app, name, how }) => (
-    <Row
+    <CopyRow
       key={app}
       name={name}
       note={how}
-      control={
-        <span className="flex items-center gap-3">
-          <span role="status" className="text-sm text-muted-foreground">
-            {copied === app && 'Copied'}
-          </span>
-          <Button aria-label={`Copy for ${name}`} onClick={() => void copy(app)}>
-            Copy
-          </Button>
-        </span>
-      }
-    >
-      <pre
-        aria-label={`For ${name}`}
-        tabIndex={0}
-        className="overflow-x-auto rounded-md bg-muted p-3 font-mono text-sm select-text"
-      >
-        {setup[app]}
-      </pre>
-    </Row>
+      text={setup[app]}
+      copy={() => grabmux.copyAiSetup({ app })}
+    />
   ))
 }

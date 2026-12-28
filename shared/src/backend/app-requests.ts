@@ -107,6 +107,14 @@ export class AppRequests {
     return null
   }
 
+  'terminal:setup': Answer<'terminal:setup'> = async () =>
+    (await this.options.terminalSetup?.()) ?? null
+  'terminal:copy': Answer<'terminal:copy'> = async ({ line }) => {
+    const setup = await this.options.terminalSetup?.()
+    if (setup) await this.options.writeClipboard(setup[line])
+    return null
+  }
+
   'send:open': Answer<'send:open'> = (input) => this.options.sending.open(input)
   'send:answer': Answer<'send:answer'> = async ({ yes, question }) => {
     this.options.sending.answer(yes, question)

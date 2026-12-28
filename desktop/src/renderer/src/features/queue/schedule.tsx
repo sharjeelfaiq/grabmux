@@ -1,3 +1,4 @@
+import { FUNCTIONS } from '@shared/facts/app/functions'
 import type { QueueSchedule } from '@shared/api'
 import { useQueueStore } from '@shared/ui/queue/queue-store'
 import { scheduleTexts, useScheduleStore } from '@shared/ui/queue/schedule-store'
@@ -15,7 +16,7 @@ export function ScheduleNotice({ schedule }: { schedule: QueueSchedule }) {
   const { open, cancel } = useScheduleStore()
   const { message, note, start, change, cancel: end } = scheduleTexts(schedule)
   return (
-    <section aria-label="Queue at a chosen time" className={NOTICE}>
+    <section aria-label={FUNCTIONS.startLater.name} className={NOTICE}>
       <div role="status" className="min-w-0 flex-1 basis-60">
         <p className="font-semibold">{message}</p>
         <p>{note}</p>
@@ -38,7 +39,7 @@ export function ScheduleDialog() {
   const { isOpen, start, pause, staysAwake, problem, choose, save, close } = store
   if (!isOpen) return null
   return (
-    <Dialog title="Start the queue later" onClose={close}>
+    <Dialog title={FUNCTIONS.startLater.name} onClose={close}>
       <label className="mt-4 flex items-center justify-between gap-4">
         Start at
         <TextField

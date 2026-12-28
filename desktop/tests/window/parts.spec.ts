@@ -44,7 +44,7 @@ test.beforeEach(async () => {
 })
 test.afterEach(() => app.close())
 
-const wish = () => option(page, 'Part')
+const wish = () => option(page, 'Only a part')
 const time = (name: string) => panel(page).getByRole('textbox', { name, exact: true })
 const chapter = (name: string) =>
   panel(page).getByRole('checkbox', { name: new RegExp(`^${name}`) })

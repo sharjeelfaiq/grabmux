@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { create } from 'zustand'
+import { FOLLOWING } from '@shared/ui/lists/follow-texts'
 import { countNew, useKeptLists } from '@shared/ui/lists/kept-lists'
 import { usePlannedList } from '@shared/ui/live/planned-list'
 import { useUnfinishedStore } from '@shared/ui/downloads/unfinished-store'
@@ -25,7 +26,7 @@ interface Line {
   content: ReactNode
 }
 
-/** Lists that are seldom looked at. Only those that have something are there. */
+/** Lists that are seldom looked at. */
 export function useOtherLists(): Line[] {
   const planned = usePlannedList().rows.length
   const { items, problem } = useUnfinishedStore()
@@ -40,17 +41,19 @@ export function useOtherLists(): Line[] {
     const [name, value] = ['Unfinished downloads', `${items.length}`]
     lines.push({ list: 'unfinished', name, value, content: <UnfinishedDownloads /> })
   }
-  if (rows.length > 0) {
-    const value = looking ? 'Looking' : found > 0 ? countNew(found) : `${rows.length}`
-    lines.push({ list: 'kept', name: 'Lists you keep', value, content: <KeptLists /> })
-  }
+  // Always there, because nobody looks for what they have never seen.
+  const value = looking
+    ? 'Looking'
+    : found > 0
+      ? countNew(found)
+      : `${rows.length || 'Nothing yet'}`
+  lines.push({ list: 'kept', name: FOLLOWING, value, content: <KeptLists /> })
   return lines
 }
 
 /** One line for each, which unfolds where it stands. */
 export function OtherLists({ lists }: { lists: Line[] }) {
   const isOpen = useOpenLists()
-  if (lists.length === 0) return null
   return (
     <div className="-mx-3">
       {lists.map(({ list, name, value, content }) => (

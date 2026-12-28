@@ -1,3 +1,4 @@
+import { FOLLOWING, FOLLOWING_EMPTY, LOOK_FOR_NEW } from '@shared/ui/lists/follow-texts'
 import { countNew, useKeepList, useKeptLists } from '@shared/ui/lists/kept-lists'
 import { useKeptStore } from '@shared/ui/lists/kept-store'
 import { useVideoStore } from '@shared/ui/video/video-store'
@@ -7,10 +8,11 @@ import { Moving } from '@/ui/moving'
 
 type Row = ReturnType<typeof useKeptLists>['rows'][number]
 
-/** Playlists and channels that the user keeps, with what is new in them. */
+/** Playlists and channels that the user follows, with what is new in them. */
 export function KeptLists() {
   const { rows, progress } = useKeptLists()
   const { looking, failure, problem, look, lookOn, stop } = useKeptStore()
+  if (rows.length === 0) return <p className="text-muted-foreground">{FOLLOWING_EMPTY}</p>
   return (
     <>
       {(looking ?? rows.length > 1) && (
@@ -18,7 +20,7 @@ export function KeptLists() {
           {looking ? (
             <Button onClick={stop}>Stop looking</Button>
           ) : (
-            <Button onClick={() => void look()}>Look for new videos in all</Button>
+            <Button onClick={() => void look()}>{LOOK_FOR_NEW} in all</Button>
           )}
           {progress && (
             <p role="status" className="text-muted-foreground">
@@ -40,7 +42,7 @@ export function KeptLists() {
           {problem}
         </p>
       )}
-      <Moving as="ul" aria-label="Lists you keep" className="divide-y divide-border">
+      <Moving as="ul" aria-label={FOLLOWING} className="divide-y divide-border">
         {rows.map((row) => (
           <KeptRow key={row.list.id} row={row} />
         ))}
@@ -74,11 +76,11 @@ function KeptRow({ row }: { row: Row }) {
         )}
         <Button
           variant="plain"
-          aria-label={`${row.look}: ${name}`}
+          aria-label={`${LOOK_FOR_NEW}: ${name}`}
           disabled={looking !== null}
           onClick={() => void look([list.id])}
         >
-          {row.look}
+          {LOOK_FOR_NEW}
         </Button>
         {pauseName && (
           <Button
@@ -97,34 +99,25 @@ function KeptRow({ row }: { row: Row }) {
   )
 }
 
-/** Keeps the list that is open, or leaves out the new videos that are shown. */
+/** Offers to follow the list that is open, or leaves out the new videos that are shown. */
 export function KeepList() {
-  const { isOffered, isKept, canKeep, keep, problem, text, skip } = useKeepList()
-  if (skip) {
-    return (
-      <div className="space-y-1">
-        <p className="text-sm text-muted-foreground">{text}</p>
-        <Button variant="plain" className="-ml-2" onClick={() => void skip()}>
-          Do not show these again
-        </Button>
-      </div>
-    )
-  }
-  if (!isOffered) return null
+  const { isOffered, isKept, canKeep, name, begin, text, skip } = useKeepList()
+  if (!skip && !isOffered) return null
   return (
     <div className="space-y-1">
       <p role={isKept ? 'status' : undefined} className="text-sm text-muted-foreground">
         {text}
       </p>
-      {!isKept && (
-        <Button variant="plain" className="-ml-2" disabled={!canKeep} onClick={() => void keep()}>
-          Keep this list
+      {skip ? (
+        <Button variant="plain" className="-ml-2" onClick={() => void skip()}>
+          Do not show these again
         </Button>
-      )}
-      {problem && (
-        <p role="alert" className="text-destructive">
-          {problem}
-        </p>
+      ) : (
+        !isKept && (
+          <Button variant="plain" className="-ml-2" disabled={!canKeep} onClick={begin}>
+            {name}
+          </Button>
+        )
       )}
     </div>
   )

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { CollectionPanel } from '@/features/saved/collections'
+import { Tips } from '@/ui/tips'
 import { KeptPanel } from '@/features/lists/kept-panel'
 import { BackupDialog } from '@/features/settings/backup'
 import { PresetPanel } from '@/features/settings/preset-settings'
@@ -110,6 +111,7 @@ export function App() {
       <ListenPanel />
       <PresetPanel />
       <BackupDialog />
+      <Tips />
     </div>
   )
 }

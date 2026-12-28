@@ -16,6 +16,7 @@ export function FavouriteButton({ id, onProblem, className }: FavouriteButtonPro
     <IconButton
       name="heartFull"
       label={FAVOURITE}
+      aria-keyshortcuts="H"
       aria-pressed={isFavourite}
       onClick={() => void turnFavourite(id, onProblem)}
       className={cn(

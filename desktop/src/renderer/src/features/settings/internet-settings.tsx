@@ -1,3 +1,4 @@
+import { FUNCTIONS } from '@shared/facts/app/functions'
 import { Note, Problem, SettingLine, SwitchLine, SwitchRow } from '../../ui/line'
 import { ConnectionTestRow, OnlyIPv4Row, ProxyRow } from './proxy-settings'
 import { TextField } from '@/ui/text-field'
@@ -42,7 +43,7 @@ export function InternetSettings() {
   return (
     <>
       <SwitchLine
-        name="Only without a data limit"
+        name="Download only without a data limit"
         note="Downloads wait while Windows calls the connection metered, as it does with many phone hotspots. You can still allow a single video. Reading the details of a video always works."
         isOn={settings.onlyFreeConnection}
         onChange={(only) => void setOnlyFreeConnection(only)}
@@ -54,7 +55,7 @@ export function InternetSettings() {
         <SpeedLimit usual={startOf(settings)} />
       </SettingLine>
       <SettingLine
-        name="Connection"
+        name={FUNCTIONS.proxy.name}
         value={proxyModes().find(({ value }) => value === mode)?.label}
       >
         <ProxyRow />
