@@ -1,5 +1,6 @@
 // Waiting videos in another order, with a finger that holds and drags. Which row makes room when is in
 // desktop/tests/unit/queue/order.test.ts. Here is what only a real Android shows.
+import { dragging, dragOver } from './fingers.mjs'
 import {
   addToQueue,
   check,
@@ -17,7 +18,7 @@ import {
   until,
 } from './phone.mjs'
 import { filmed } from './playing.mjs'
-import { dragOver, isPart, placeOf } from './swiping.mjs'
+import { isPart, placeOf } from './swiping.mjs'
 
 const FIRST = 'Local: clip'
 const SECOND = 'Local: second clip'
@@ -33,6 +34,8 @@ const order = () =>
 const isOrder = (...titles) => until(() => order() === titles.join(', '), `the order ${titles}`, 20)
 
 test('puts two videos into the queue', async () => {
+  // The tests before may have left some.
+  await emptyQueue()
   for (const wants of ['', '/second']) {
     await restart(wants)
     await showClip()
@@ -44,7 +47,7 @@ test('puts two videos into the queue', async () => {
 
 test('puts a video above another one with a finger, and below it again', async () => {
   const [top, low] = [placeOf(FIRST), placeOf(SECOND)]
-  filmed('dragged-up', `draganddrop ${low.x} ${low.y} ${top.x} ${top.y - 60} 3000`)
+  filmed('dragged-up', dragging(low, { x: top.x, y: top.y - 60 }))
   await isOrder(SECOND, FIRST)
   picture('dragged')
   const [now, next] = [placeOf(SECOND), placeOf(FIRST)]
