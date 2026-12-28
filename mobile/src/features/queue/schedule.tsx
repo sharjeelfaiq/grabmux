@@ -1,3 +1,4 @@
+import { FUNCTIONS } from '@shared/facts/app/functions'
 import type { QueueSchedule } from '@shared/api'
 import { useQueueStore } from '@shared/ui/queue/queue-store'
 import { scheduleTexts, useScheduleStore } from '@shared/ui/queue/schedule-store'
@@ -43,7 +44,7 @@ export function ScheduleDialog() {
   const { isOpen, start, pause, problem, choose, save, close } = useScheduleStore()
   if (!isOpen) return null
   return (
-    <Dialog title="Start the queue later" onClose={close}>
+    <Dialog title={FUNCTIONS.startLater.name} onClose={close}>
       <Time name="Start at" time={start} onChange={(start) => choose({ start })} />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
         <Text style={{ flex: 1 }}>Pause at another time</Text>

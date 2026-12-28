@@ -1,6 +1,7 @@
 import type { ListEntry } from '@shared/api'
 import { formatDuration } from '@shared/common/format-duration'
 import { useChannelStore, type OpenedList } from '@shared/ui/lists/channel-store'
+import { useKeepList } from '@shared/ui/lists/kept-lists'
 import { useSpaceProblem } from '@shared/ui/lists/list-space'
 import { useListStore } from '@shared/ui/lists/list-store'
 import { hasPicture, listProblem, useListTexts, waitingTexts } from '@shared/ui/lists/list-texts'
@@ -18,6 +19,7 @@ import { SoftPicture } from '../../ui/soft-picture'
 import { Alert, Status, Text } from '../../ui/text'
 import { WordTabs } from '../../ui/word-tabs'
 import { FailureMessage } from '../problems/failure-message'
+import { FollowStep } from './follow-form'
 import { KeepList } from './kept-lists'
 import { ListChoices, ListStepPage, type ListStep } from './list-choices'
 import { BackToResults, closePanel, Footer, Simple } from '../video/panel-parts'
@@ -66,6 +68,8 @@ function Videos({ title }: { title: string }) {
   const { ticked, tick, isComplete, hasPlaylists } = useListStore()
   const openPlaylist = useChannelStore((store) => store.openPlaylist)
   const [step, setStep] = useState<ListStep | null>(null)
+  const { step: following } = useKeepList()
+  if (following) return <FollowStep {...following} />
   if (step) return <ListStepPage step={step} onBack={() => setStep(null)} />
   return (
     <Sheet

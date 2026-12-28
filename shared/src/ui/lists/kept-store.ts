@@ -1,5 +1,5 @@
 import '@shared/ui/common/grabmux'
-import type { KeptList } from '@shared/api'
+import { FOLDER_LENGTH, type KeptList } from '@shared/api'
 import { isAboutDevice, isAboutSite, type Failure } from '@shared/facts/problems/failures'
 import type { FollowTimes } from '@shared/facts/lists/follow'
 import { create } from 'zustand'
@@ -22,8 +22,13 @@ interface KeptStore extends Choices {
   /** Lists that could not be read while others could. */
   notRead: ReadonlySet<number>
   load: () => Promise<void>
-  /** Keeps the list that is open, with the quality that is chosen there. */
-  keep: () => Promise<void>
+  /** The link of the open list while the user chooses how to follow it. */
+  following: string | null
+  /** Starts with the quality that is chosen for the list, and saves nothing by itself. */
+  begin: () => void
+  leave: () => void
+  /** Follows it as it was chosen. */
+  followOpen: () => Promise<void>
   /** Asks the site for new videos of these lists, one after the other. Without names, of all. */
   look: (ids?: number[]) => Promise<void>
   /** Goes on where a failure ended the look. */
@@ -104,10 +109,31 @@ export const useKeptStore = create<KeptStore>((set, get) => {
       const lists = await grabmux.getKeptLists().catch(() => null)
       if (lists) set({ lists })
     },
-    keep: async () => {
+    following: null,
+    begin: () => {
       const list = useListStore.getState()
-      const { quality } = chosenIn(list)
-      await update(() => grabmux.keepList({ link: list.link, quality }))
+      set({
+        following: list.link,
+        problem: null,
+        folder: list.facts?.title.slice(0, FOLDER_LENGTH) ?? '',
+        follow: null,
+        collection: null,
+        ...toChoices(chosenIn(list)),
+      })
+    },
+    leave: () => set({ following: null, problem: null }),
+    followOpen: async () => {
+      const { following: link, folder, follow, collection } = get()
+      if (link === null || folder.trim() === '') return
+      const { quality } = chosenIn(get())
+      if (!(await update(() => grabmux.keepList({ link, quality })))) return
+      const kept = get().lists.find((list) => list.link === link)
+      const isUsual = !follow && collection === null && folder.trim() === kept?.folder
+      if (kept && !isUsual) {
+        const wish = { id: kept.id, quality, folder, follow, collection }
+        if (!(await update(() => grabmux.changeKeptList(wish)))) return
+      }
+      set({ following: null })
     },
     look: (ids) => look(ids ?? get().lists.map(({ id }) => id)),
     lookOn: () => look(rest),
@@ -152,6 +178,12 @@ export const useKeptStore = create<KeptStore>((set, get) => {
       if (await update(() => grabmux.removeKeptList({ id }))) set({ changing: null })
     },
   }
+})
+
+// Another list, or none, is open now.
+useListStore.subscribe(({ link }) => {
+  const { following, leave } = useKeptStore.getState()
+  if (following !== null && following !== link) leave()
 })
 
 // Videos that were saved or went to the queue are not new any more.

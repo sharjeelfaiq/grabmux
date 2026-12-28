@@ -1,3 +1,4 @@
+import { FOLLOWING_EMPTY, LOOK_FOR_NEW } from '@shared/ui/lists/follow-texts'
 import { countNew, useKeepList, useKeptLists } from '@shared/ui/lists/kept-lists'
 import { useKeptStore } from '@shared/ui/lists/kept-store'
 import { useVideoStore } from '@shared/ui/video/video-store'
@@ -5,16 +6,26 @@ import { View } from 'react-native'
 import { Button } from '../../ui/button'
 import { Lines, Stack, Wrap } from '../../ui/layout'
 import { Alert, Status, Text } from '../../ui/text'
+import { paste } from '../app/place-store'
 import { FailureMessage } from '../problems/failure-message'
 import { closePanel } from '../video/panel-parts'
 
 type Row = ReturnType<typeof useKeptLists>['rows'][number]
 
-/** Playlists and channels that the user keeps, with what is new in them. */
+/** Playlists and channels that the user follows, with what is new in them. */
 export function KeptLists() {
   const { rows, progress } = useKeptLists()
   const { looking, failure, problem, look, lookOn, stop } = useKeptStore()
-  if (rows.length === 0) return <Text tone="muted">You keep no list any more.</Text>
+  if (rows.length === 0) {
+    return (
+      <Stack>
+        <Text tone="muted">{FOLLOWING_EMPTY}</Text>
+        <Wrap>
+          <Button onPress={() => void paste()}>Paste a link</Button>
+        </Wrap>
+      </Stack>
+    )
+  }
   const goOn = () => void lookOn()
   return (
     <Stack gap={8}>
@@ -24,7 +35,7 @@ export function KeptLists() {
             <Button onPress={stop}>Stop looking</Button>
           ) : (
             <Button variant="default" onPress={() => void look()}>
-              Look for new videos in all
+              {LOOK_FOR_NEW} in all
             </Button>
           )}
           {progress && <Status tone="muted">{progress}</Status>}
@@ -75,11 +86,11 @@ function KeptRow({ row }: { row: Row }) {
         )}
         <Button
           variant="plain"
-          accessibilityLabel={`${row.look}: ${name}`}
+          accessibilityLabel={`${LOOK_FOR_NEW}: ${name}`}
           disabled={looking !== null}
           onPress={() => void look([list.id])}
         >
-          {row.look}
+          {LOOK_FOR_NEW}
         </Button>
         {pauseName && (
           <Button
@@ -98,29 +109,28 @@ function KeptRow({ row }: { row: Row }) {
   )
 }
 
-/** Keeps the list that is open, or leaves out the new videos that are shown. */
+/** Offers to follow the list that is open, or leaves out the new videos that are shown. */
 export function KeepList() {
-  const { isOffered, isKept, canKeep, keep, problem, text, skip } = useKeepList()
+  const { isOffered, isKept, canKeep, name, begin, text, skip } = useKeepList()
   if (!skip && !isOffered) return null
   return (
-    <Stack gap={8}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginRight: -8 }}>
-        <Text size="small" tone="muted" style={{ flex: 1 }}>
-          {text}
-        </Text>
+    <View>
+      <Text size="small" tone="muted">
+        {text}
+      </Text>
+      <Wrap style={{ marginLeft: -8 }}>
         {skip ? (
           <Button variant="plain" onPress={() => void skip()}>
             Do not show these again
           </Button>
         ) : (
           !isKept && (
-            <Button variant="plain" disabled={!canKeep} onPress={() => void keep()}>
-              Keep this list
+            <Button variant="plain" disabled={!canKeep} onPress={begin}>
+              {name}
             </Button>
           )
         )}
-      </View>
-      {problem && <Alert>{problem}</Alert>}
-    </Stack>
+      </Wrap>
+    </View>
   )
 }

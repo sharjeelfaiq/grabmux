@@ -114,7 +114,7 @@ it('saves only subtitles, in a language that the video has', () => {
   )
   // Several videos have a button of their own for this.
   expect(extraChoices({ choices: store() }).aloneText).toBe(
-    'Nothing is chosen yet. Choose something under Also save, or save the video.',
+    'Nothing is chosen yet. Choose something under Extra files, or save the video.',
   )
   row().toggle()
   store().chooseLanguage('de-DE', true)

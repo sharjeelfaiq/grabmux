@@ -112,6 +112,8 @@ export function createClient(askBackend: Ask, listen: Listen): GrabmuxApi {
     getSettings: () => ask('settings:get', undefined),
     getAiSetup: () => ask('ai:setup', undefined),
     copyAiSetup: (input) => ask('ai:copy-setup', input),
+    getTerminalSetup: () => ask('terminal:setup', undefined),
+    copyTerminalLine: (input) => ask('terminal:copy', input),
     getAbout: () => ask('about:get', undefined),
     openLicence: (input) => ask('licence:open', input),
     getAppUpdate: () => ask('app-update:get', undefined),

@@ -29,15 +29,18 @@ export function Icon({ name, className }: IconProps) {
 
 interface IconButtonProps extends ComponentProps<'button'> {
   name: IconName
-  /** For screen readers, and for a pointer that rests on it. */
+  /** For screen readers, and shown while the pointer or the keyboard rests on it. */
   label: string
+  /** What is shown, if screen readers need more than that. */
+  tip?: string
 }
 
 /** A button without words, for what everybody knows. */
-export const IconButton = ({ name, label, className, ...props }: IconButtonProps) => (
+export const IconButton = ({ name, label, tip = label, className, ...props }: IconButtonProps) => (
   <button
     type="button"
     aria-label={label}
+    data-tip={tip}
     className={cn(
       'grid size-9 shrink-0 place-items-center rounded-md hover:bg-muted aria-[current]:bg-muted aria-expanded:bg-muted',
       className,

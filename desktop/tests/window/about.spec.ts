@@ -17,7 +17,7 @@ test('shows the version and opens every licence text', async () => {
         return Promise.resolve(file.includes('chromium') ? 'No program' : '')
       }
     })
-    await openSettings(page, 'App', 'Versions')
+    await openSettings(page, 'App', 'Updates and versions')
     const main = page.getByRole('main')
     await expect(main).toContainText(`Version ${await app.evaluate(({ app }) => app.getVersion())}`)
     await openSettings(page, 'Help')

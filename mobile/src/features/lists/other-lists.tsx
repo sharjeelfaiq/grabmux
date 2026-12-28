@@ -1,3 +1,4 @@
+import { FOLLOWING } from '@shared/ui/lists/follow-texts'
 import { countNew, useKeptLists } from '@shared/ui/lists/kept-lists'
 import { usePlannedList } from '@shared/ui/live/planned-list'
 import { useUnfinishedStore } from '@shared/ui/downloads/unfinished-store'
@@ -28,15 +29,13 @@ export function OtherLists() {
         onPress={() => openExtra('unfinished')}
       />
     ),
-    rows.length > 0 && (
-      <LineButton
-        key="lists"
-        name="Lists you keep"
-        value={looking ? 'Looking' : found > 0 ? countNew(found) : `${rows.length}`}
-        onPress={() => openExtra('lists')}
-      />
-    ),
-  ].filter(Boolean)
-  if (lines.length === 0) return null
+    // Always there, because nobody looks for what they have never seen.
+    <LineButton
+      key="lists"
+      name={FOLLOWING}
+      value={looking ? 'Looking' : found > 0 ? countNew(found) : `${rows.length || 'Nothing yet'}`}
+      onPress={() => openExtra('lists')}
+    />,
+  ]
   return <View>{lines}</View>
 }

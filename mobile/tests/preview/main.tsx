@@ -594,7 +594,7 @@ const wanted = scene.find((name) => name.startsWith('open-line-'))?.slice(10)
 const NAMES: Record<string, string> = {
   line: wanted ?? '',
   ...{ sound: 'Language of the sound', song: 'Title and artist', type: 'File type' },
-  ...{ size: 'Largest size', extras: 'Also save' },
+  ...{ size: 'Largest file size', extras: 'Extra files' },
 }
 presses
   .filter((name) => is(`open-${name}`) || (name === 'line' && wanted))

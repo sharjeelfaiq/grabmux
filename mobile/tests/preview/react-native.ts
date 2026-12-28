@@ -7,6 +7,7 @@ export const PermissionsAndroid = {
   check: () => Promise.resolve(!location.hash.includes('no-notifications')),
   request: () => Promise.resolve('denied'),
 }
+export const ToastAndroid = { LONG: 1, show: () => undefined }
 export const TurboModuleRegistry = { get: () => null, getEnforcing: () => null }
 
 // What react-native-web misses, and the screens use.

@@ -1,3 +1,4 @@
+import { FUNCTIONS } from '@shared/facts/app/functions'
 import { readSpeedLimit } from '@shared/facts/downloads/speed-limit'
 import { useAppStore } from '@shared/ui/app/app-store'
 import { proxyModes, useProxyMode } from '@shared/ui/internet/proxy-form'
@@ -59,7 +60,7 @@ export function InternetSettings() {
       >
         <SpeedLimit usual={startOf(settings)} />
       </SettingLine>
-      <SettingLine name="Connection" value={connection}>
+      <SettingLine name={FUNCTIONS.proxy.name} value={connection}>
         <ProxyRow />
         <OnlyIPv4Row />
         <Row

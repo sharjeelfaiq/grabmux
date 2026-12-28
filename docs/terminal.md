@@ -27,6 +27,8 @@ grabmux "https://www.youtube.com/watch?v=aqz-KE-bpKQ" --text > text.txt
 
 ## Switching it on
 
+Settings, App, Terminal says whether it is on, and copies the first of the two lines below and an example (GM-336).
+
 The installer asks whether to add the command, and does so only after a yes. An update and a silent
 installation do not ask. To add it later, or to take it away, run one of these and open a new terminal:
 

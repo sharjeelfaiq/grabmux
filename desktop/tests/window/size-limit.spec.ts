@@ -35,9 +35,9 @@ test.beforeEach(async () => {
 })
 test.afterEach(() => app.close())
 
-const wish = () => option(page, 'Largest size')
-const limit = () => panel(page).getByRole('combobox', { name: 'Largest size' })
-const own = () => panel(page).getByRole('textbox', { name: 'Largest size in MB' })
+const wish = () => option(page, 'Largest file size')
+const limit = () => panel(page).getByRole('combobox', { name: 'Largest file size' })
+const own = () => panel(page).getByRole('textbox', { name: 'Largest file size in MB' })
 const radio = (name: RegExp) => panel(page).getByRole('radio', { name })
 const use = () => leaveOptions(page)
 

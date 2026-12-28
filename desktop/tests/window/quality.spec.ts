@@ -107,8 +107,8 @@ test('sends Plays anywhere', async () => {
   await tile(/^Plays anywhere/).check()
   await expect(page.getByText('Plays anywhere is always saved as MP4.')).toBeVisible()
   // It has only one file type, so only the size is left to choose.
-  await openOption(page, 'Largest size')
-  await expect(panel(page).getByRole('combobox', { name: 'Largest size' })).toBeVisible()
+  await openOption(page, 'Largest file size')
+  await expect(panel(page).getByRole('combobox', { name: 'Largest file size' })).toBeVisible()
   await expect(await option(page, 'File type')).not.toContainText('MKV')
   await leaveOptions(page)
   await expectSent({ kind: 'compatible' })

@@ -1,9 +1,11 @@
 import { useEffect } from 'react'
 import { useChannelStore, type OpenedList } from '@shared/ui/lists/channel-store'
+import { useKeepList } from '@shared/ui/lists/kept-lists'
 import { useSpaceProblem } from '@shared/ui/lists/list-space'
 import { useListStore } from '@shared/ui/lists/list-store'
 import { useListTexts, waitingTexts } from '@shared/ui/lists/list-texts'
 import { FailureMessage } from '@/features/problems/failure-message'
+import { FollowStep } from './follow-form'
 import { KeepList } from './kept-lists'
 import { ListChoices } from './list-choices'
 import { ListRows } from './list-rows'
@@ -60,6 +62,8 @@ function Videos({ title }: { title: string }) {
   const { facts, progress, problem, empty, videos } = useListTexts()
   const { entries, ticked, tick, isComplete, refusal, hasPlaylists } = useListStore()
   const { tab, choose, openPlaylist } = useChannelStore()
+  const { step } = useKeepList()
+  if (step) return <FollowStep {...step} />
   return (
     <Panel label={title} onClose={closePanel} footer={hasPlaylists ? undefined : <SaveButtons />}>
       <div>

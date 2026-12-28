@@ -1,3 +1,4 @@
+import { FUNCTIONS } from '@shared/facts/app/functions'
 import type { LinkFileReply, SaveLinksReply } from '@shared/api'
 import {
   decodeText,
@@ -10,7 +11,7 @@ import { create } from 'zustand'
 import { useVideoStore } from '@shared/ui/video/video-store'
 
 export const LINK_FILE = {
-  name: 'Links in a text file',
+  name: FUNCTIONS.linkFile.name,
   note: 'A text file with one link on each line. Empty lines and lines that begin with # are skipped. You see what was found before anything is added.',
   open: 'Open a file',
   saveQueue: 'Save the queue',

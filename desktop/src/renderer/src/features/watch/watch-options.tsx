@@ -1,9 +1,10 @@
-import { useEffect, useId, useRef } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useHistoryStore } from '@shared/ui/saved/history-store'
 import { LISTEN_ONLY, useListenStore } from '@shared/ui/listen/listen-store'
 import { READ_TEXT, showTextOf } from '@shared/ui/text/video-text-store'
 import { isStatus } from '@shared/facts/statuses/status'
 import { AFTER, SPEEDS, useWatchStore, type Watched } from '@shared/ui/watch/watch-store'
+import { KEYS_AND_MOUSE } from '@shared/ui/watch/watch-ways'
 import { Button } from '@/ui/button'
 import { IconButton } from '@/ui/icon'
 import { RadioChoices } from '@/ui/radio-choices'
@@ -13,6 +14,9 @@ interface WatchOptionsProps {
   seconds: number
   className: string
 }
+
+const ENTRY =
+  'block w-full px-2 text-left font-semibold no-underline hover:bg-muted hover:text-foreground'
 
 /** Everything that is seldom needed while watching. A right click opens it too. */
 export function WatchOptions({ now, seconds, className }: WatchOptionsProps) {
@@ -33,7 +37,7 @@ export function WatchOptions({ now, seconds, className }: WatchOptionsProps) {
         change({ areOptionsOpen: false })
         run()
       }}
-      className="block w-full px-2 text-left font-semibold no-underline hover:bg-muted hover:text-foreground"
+      className={ENTRY}
     >
       {name}
     </Button>
@@ -85,8 +89,39 @@ export function WatchOptions({ now, seconds, className }: WatchOptionsProps) {
             )}
           {entry('Open in another app', () => void openElsewhere('open'))}
           {entry('Delete file', () => askToDelete(now.item))}
+          {isVideo && <Ways />}
         </div>
       </div>
+    </>
+  )
+}
+
+/** The keys and the clicks that no button shows. */
+function Ways() {
+  const [isOpen, setIsOpen] = useState(false)
+  const id = useId()
+  const { name, ways } = KEYS_AND_MOUSE
+  return (
+    <>
+      <Button
+        variant="link"
+        aria-expanded={isOpen}
+        aria-controls={id}
+        onClick={() => setIsOpen(!isOpen)}
+        className={ENTRY}
+      >
+        {name}
+      </Button>
+      {isOpen && (
+        <dl id={id} aria-label={name} className="unfolds space-y-1.5 px-2 pt-1 pb-2 text-sm">
+          {ways.map(({ how, does }) => (
+            <div key={how} className="flex justify-between gap-4">
+              <dt>{how}</dt>
+              <dd className="text-right text-muted-foreground">{does}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
     </>
   )
 }

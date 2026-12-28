@@ -143,7 +143,7 @@ start a program there. They are off at first, and the user allows them in Settin
 ### TikTok profiles and collections
 
 - A link of a public TikTok profile shows its videos with the newest first, like a channel. A
-  collection is shown like a playlist. Ticks, filters, marks and "Keep this list" work as there.
+  collection is shown like a playlist. Ticks, filters, marks and "Follow this collection" work as there.
 - TikTok lists are always read without a sign-in. On 2026-12-25 TikTok showed profiles to guests, but
   answered for two public collections without any video. The app then says that TikTok may want a
   sign-in, and that single videos work. A private profile is refused.
@@ -234,7 +234,7 @@ start a program there. They are off at first, and the user allows them in Settin
 - A list shows every version with its resolution, type, frame rate and size, and one of them can be chosen.
 - If a site has changed its versions before the download starts, the nearest one is saved, and the app says so.
 
-### Largest size of a video
+### Largest file size of a video
 
 - More choices has a largest size: 16, 25, 50 or 100 MB, or an own number. For lists and the queue it stands below the
   quality and counts for each video. A file with only sound has none.
@@ -392,7 +392,7 @@ start a program there. They are off at first, and the user allows them in Settin
 - A part is downloaded by FFmpeg, which knows no limit in bytes. There, the limit follows from what the site says about
   the size of the video. Recordings of live streams are never slowed down.
 - Some sites, such as Twitch and Dailymotion, send a video in many small pieces. Grabmux downloads up to 4 of them at
-  once, see [speed.md](speed.md#several-pieces-at-once). Settings, Internet can turn this off. With a speed limit there
+  once, see [speed.md](speed.md#load-several-pieces-at-once). Settings, Internet can turn this off. With a speed limit there
   is one at a time, because yt-dlp counts the limit for each piece.
 - If the site answers one of several requests with an error, Grabmux goes back to one piece at a time. It does not try
   several again for this video until Grabmux is closed.
@@ -765,7 +765,7 @@ otherwise (GM-054). [maintenance.md](maintenance.md) has SignPath's conditions.
   folder. Otherwise it is shown as missing. Grabmux never deletes the file of such an entry.
 - A file that is damaged, too large, not from Grabmux or from a newer version is refused with the reason, and nothing changes.
 
-### Links in a text file
+### Links from a text file
 
 - Settings, App opens a text file with one link on each line. On the PC it can also be dropped on the window. On Android another
   app can share it to Grabmux. Empty lines and lines that begin with `#` are skipped.
@@ -777,10 +777,14 @@ otherwise (GM-054). [maintenance.md](maintenance.md) has SignPath's conditions.
 - "Save the queue" and "Save the history" write such a file, with the title above each link. A text of more than 1 MB, a
   picture, or a document of a word processor is refused with the reason.
 
-### Lists that the user keeps
+### Lists that the user follows
 
-- "Keep this list" puts a playlist or a part of a channel on the page Home, with its quality and the
-  name of its folder inside the save folder. What the list has at that moment does not count as new.
+- "Follow this channel", or playlist, profile or collection, puts a playlist or a part of a channel on Downloading, under
+  "Following", with its quality and the name of its folder inside the save folder. What the list has at that moment does
+  not count as new.
+- The choice opens at once: look only when the user asks, which is chosen at first, once a day or once a week. "Follow"
+  is then the third press (GM-336).
+- "Following" is always there, also with nothing in it, and says how to begin.
 - "Look for new videos" asks YouTube for one list or for all, one after the other. Grabmux never looks
   by itself, unless the user wants that for a list. More requests make a block more likely.
 - What was found is shown with ticks and without asking again. Nothing is saved without a press. A new
@@ -795,9 +799,10 @@ otherwise (GM-054). [maintenance.md](maintenance.md) has SignPath's conditions.
 
 ### New videos that are saved by themselves
 
-- Each kept list has a switch "Save new videos by itself", which is off at first. Grabmux then looks once a day or
-  once a week at the chosen time, and "Check now" looks at once. The quality and the folder are those of the list.
-- Switching it on makes one look, which finds out what is old. Only what comes after that is saved by itself.
+- Each followed list has the choice "Save new videos by itself", with "Only when I ask" at first. Grabmux otherwise looks once
+  a day or once a week at the chosen time, and "Look for new videos" looks at once. The quality and the folder are those of
+  the list.
+- Choosing a time makes one look, which finds out what is old. Only what comes after that is saved by itself.
 - With more than 10 new videos at once, nothing is saved. Grabmux tells the user, and does not look into this list again until they
   were saved or left out.
 - All followed lists together save at most 30 videos and 20 GB a day. What does not fit any more waits in the queue

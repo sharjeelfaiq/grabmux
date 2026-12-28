@@ -222,6 +222,10 @@ it('goes back one step at a time, and leaves the app only from the first page', 
   await act(async () => void goBack())
   expect(screen.getByRole('tab', { name: 'Saved' })).toBeSelected()
   await openDownloads()
+  await press('Following: Nothing yet')
+  expect(screen.getByText(/^Follow a channel, playlist or profile, and Grabmux/)).toBeOnTheScreen()
+  expect(screen.getByRole('button', { name: 'Paste a link' })).toBeOnTheScreen()
+  await act(async () => void goBack())
   await press('Search')
   await press('Which sites work: 17')
   await act(async () => void goBack())
@@ -238,10 +242,10 @@ it('gives every control a name for screen readers and enough room for a finger',
     /^Save to/,
     /^Names/,
     /^Inside/,
-    /^Connection/,
+    /^Proxy and connection/,
     /^Sign-ins/,
     // It reads the programs, and this computer may have none.
-    ...(phone.hasEngine ? [/^Versions/] : []),
+    ...(phone.hasEngine ? [/^Updates and versions/] : []),
     undefined,
   ]
   for (const page of ['home', 'downloading', 'search', ...lines] as const) {
@@ -249,7 +253,7 @@ it('gives every control a name for screen readers and enough room for a finger',
     else if (page === 'downloading') await openDownloads()
     else if (page === 'search') await press('Search')
     else await openSettings(page)
-    if (`${page}` === '/^Versions/') await screen.findByText(/^yt-dlp /)
+    if (`${page}` === '/^Updates and versions/') await screen.findByText(/^yt-dlp /)
     const controls = (['button', 'tab', 'radio', 'switch', 'combobox'] as const).flatMap((role) =>
       screen.queryAllByRole(role),
     )
@@ -317,7 +321,7 @@ describe('previews of yt-dlp', () => {
   afterEach(() => jest.restoreAllMocks())
 
   it('are chosen in Settings, which shows the kind in use', async () => {
-    await openSettings(/^Versions/)
+    await openSettings(/^Updates and versions/)
     expect(await screen.findByText('yt-dlp 2026.12.12')).toBeOnTheScreen()
     await press('Preview', 'radio')
     expect(await screen.findByText(`yt-dlp ${PREVIEW} (preview)`)).toBeOnTheScreen()

@@ -12,7 +12,11 @@ export function UnfinishedDownloads() {
   const { items, problem, goOn, saveRecording, remove } = useUnfinishedStore()
   const isBusy = useIsDownloading()
   if (items.length === 0 && !problem) {
-    return <Text tone="muted">Every download is finished.</Text>
+    return (
+      <Text tone="muted">
+        Every download is finished. One that is interrupted will be here, and you can continue it.
+      </Text>
+    )
   }
   return (
     <Stack gap={8}>

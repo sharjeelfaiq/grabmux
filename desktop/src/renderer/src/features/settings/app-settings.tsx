@@ -1,3 +1,4 @@
+import { FUNCTIONS } from '@shared/facts/app/functions'
 import type { CopiedLinks, WhenClosed } from '@shared/api'
 import { AppVersion } from '@/features/app/app-update'
 import { EngineVersions } from '@/features/engines/engine-versions'
@@ -5,6 +6,7 @@ import { AiSettings } from './ai-settings'
 import { Buttons, Note, SettingLine, SwitchLine } from '../../ui/line'
 import { PickOne } from './pick-one'
 import { SignInSettings } from './sign-in-settings'
+import { TerminalSettings } from './terminal-settings'
 import { Button } from '@/ui/button'
 import { RadioChoices } from '@/ui/radio-choices'
 import { playSound } from '@/features/listen/play-sound'
@@ -94,9 +96,10 @@ export function AppSettings() {
         </Note>
       </SettingLine>
       <SignInSettings />
+      <TerminalSettings />
       <AiSettings />
       <SettingLine
-        name="Versions"
+        name={FUNCTIONS.versions.name}
         value={status?.update ? `${status.update} is available` : status?.installed}
       >
         <AppVersion />

@@ -22,6 +22,7 @@ import {
 import { APP_ID } from '@shared/app-info'
 import { linkFromAddress } from '@shared/facts/sites/video-link'
 import { aiSetup } from './ai/ai-setup'
+import { terminalSetup } from './terminal/terminal-setup'
 import { APP_URL, registerSchemes, serveApp } from './app/app-protocol'
 import { Backend } from '@shared/backend/backend'
 import { connectBackend } from './app/connect'
@@ -243,6 +244,7 @@ function startBackend(database: Database): void {
     ...(testPrograms && { queuePauseMs: 0 }),
     watchConnection: watchConnection(app.isPackaged),
     aiSetup: aiSetup(app.isPackaged),
+    terminalSetup: () => terminalSetup(app.isPackaged),
     logFolder: join(data, 'logs'),
     crashes,
     ownFolders,

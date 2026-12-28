@@ -158,6 +158,18 @@ it('opens the options with a hold in the middle and with their button', async ()
   expect(players).toEqual([])
 })
 
+it('lists the touches that no button shows', async () => {
+  await open()
+  await press('Options')
+  expect(screen.queryByText('Swipe up or down')).toBeNull()
+  await press('Touches')
+  expect(screen.getByText('Swipe up or down')).toBeOnTheScreen()
+  expect(screen.getByText('Hold the left or right side')).toBeOnTheScreen()
+  await press('Touches')
+  expect(screen.queryByText('Swipe up or down')).toBeNull()
+  await press('Close')
+})
+
 it('shares, opens elsewhere and deletes only after a question', async () => {
   await open()
   await press('Share')

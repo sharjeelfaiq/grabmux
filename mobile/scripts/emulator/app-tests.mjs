@@ -320,7 +320,12 @@ for (const [name, { begin, end }] of Object.entries(LOOKS)) {
       picture(`${name}-home`)
       await openSettings()
       picture(`${name}-settings`)
-      for (const line of ['Quality', 'Names and folders', 'Connection', 'Versions']) {
+      for (const line of [
+        'Quality',
+        'Names and folders',
+        'Proxy and connection',
+        'Updates and versions',
+      ]) {
         await touchBelow(new RegExp(`^${line}`))
         await waitFor('Close')
         picture(`${name}-${line.split(' ')[0].toLowerCase()}`)

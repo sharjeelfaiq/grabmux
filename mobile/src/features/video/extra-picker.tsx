@@ -1,3 +1,4 @@
+import { FUNCTIONS } from '@shared/facts/app/functions'
 import { useAppStore } from '@shared/ui/app/app-store'
 import { extraChoices, generalSubtitles, type ExtrasFor } from '@shared/ui/video/extra-choices'
 import { Button } from '../../ui/button'
@@ -44,7 +45,7 @@ export function ListExtras(props: ExtrasFor) {
         accessibilityState={{ expanded: isOpen }}
         onPress={() => setIsOpen(!isOpen)}
       >
-        {text ? `Also save: ${text}` : 'Also save'}
+        {[FUNCTIONS.extras.name, text].filter(Boolean).join(': ')}
       </Button>
       {isOpen && <ExtraPicker {...props} />}
       {isOpen && subtitles && (

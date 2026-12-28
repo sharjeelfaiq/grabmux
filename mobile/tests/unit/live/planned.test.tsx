@@ -58,7 +58,9 @@ it('waits for a stream with a notification and an alarm, and says what Android m
   Object.assign(AppState, { currentState: before })
 
   await press(`Stop waiting: ${TITLE}`)
-  await waitFor(() => expect(screen.getByText('Nothing is planned any more.')).toBeOnTheScreen())
+  await waitFor(() =>
+    expect(screen.getByText(/^Streams that have not started yet will be here\./)).toBeOnTheScreen(),
+  )
   expect(phone.alarmAt).toBeNull()
   expect(phone.waiting).toBeNull()
 })

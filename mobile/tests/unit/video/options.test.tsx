@@ -77,20 +77,20 @@ it('keeps everything else behind Options and says there what is chosen', async (
   expect(lines()).toEqual([
     'Preset: None',
     'Subtitles: None',
-    'Part: Whole video',
+    'Only a part: Whole video',
     'Name: Red kites',
     'File type: MP4',
-    'Largest size: Any size',
+    'Largest file size: Any size',
     'One file for each chapter: Off',
-    'Also save: Nothing',
+    'Extra files: Nothing',
   ])
   await press('Subtitles: None')
   await press('English', 'checkbox')
   await press('Done')
-  await press('Part: Whole video')
+  await press('Only a part: Whole video')
   await press(/^Landing/, 'checkbox')
   await press('Back')
-  await press('Largest size: Any size')
+  await press('Largest file size: Any size')
   await press('Up to 50 MB', 'radio')
   await press('Done')
   await press('Done')
@@ -105,7 +105,7 @@ it('leaves out what a video does not have, or what only small files do not need'
   expect(screen.getByText('This video has none')).toBeOnTheScreen()
   expect(lines().join()).not.toMatch(/chapter|Subtitles/)
   await rerender(<Panel />)
-  await press('Also save: Nothing')
+  await press('Extra files: Nothing')
   await press('Preview picture', 'checkbox')
   await press('Only these files, without the video', 'checkbox')
   await press('Done')
@@ -113,6 +113,6 @@ it('leaves out what a video does not have, or what only small files do not need'
     'Preset: Own choices',
     'Subtitles: None',
     'Name: Red kites',
-    'Also save: preview picture',
+    'Extra files: preview picture',
   ])
 })

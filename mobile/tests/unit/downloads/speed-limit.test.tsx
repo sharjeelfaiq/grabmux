@@ -45,8 +45,8 @@ it('keeps only a speed that makes sense', async () => {
 it('lets the user turn off several pieces at once', async () => {
   useAppStore.setState({ settings: { speedLimit: null, severalPieces: true } as SettingsReply })
   await render(<InternetSettings />)
-  await fireEvent.press(screen.getByRole('button', { name: /^Connection: / }))
-  await fireEvent.press(screen.getByRole('switch', { name: 'Several pieces at once' }))
+  await fireEvent.press(screen.getByRole('button', { name: /^Proxy and connection: / }))
+  await fireEvent.press(screen.getByRole('switch', { name: 'Load several pieces at once' }))
   expect(setSettings).toHaveBeenLastCalledWith({ severalPieces: false })
 })
 

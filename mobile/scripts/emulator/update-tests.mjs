@@ -12,6 +12,7 @@ import {
   APP,
   MAIN_PAGE,
   adb,
+  allowNotifications,
   check,
   clearLog,
   control,
@@ -137,6 +138,8 @@ for (const start of starts) {
     adb('uninstall', APP)
     shell('rm -rf /sdcard/Download/Grabmux')
     install(start)
+    // One look for the question of Android can come too early, and it then hides the app.
+    allowNotifications()
     const before = version()
     await clearLog()
     await restart('?signin')
@@ -146,7 +149,6 @@ for (const start of starts) {
     await showClip()
     await control('stalls=1')
     await pressDownload()
-    if (find('Allow')) await touch('Allow')
     await waitFor(/^\d+%$/, 60)
     await sleep(2000)
     endApp()

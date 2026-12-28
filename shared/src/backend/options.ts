@@ -1,6 +1,7 @@
 import type {
   About,
   AiSetup,
+  TerminalSetup,
   CopiedLinks,
   DownloadEvent,
   LicenceName,
@@ -140,6 +141,8 @@ export interface BackendOptions {
   pickFolder: (current: string) => Promise<string | null>
   /** What an AI app needs to start Grabmux. Only on Windows. */
   aiSetup?: AiSetup
+  /** What Settings says about the command for the terminal. Only on Windows. */
+  terminalSetup?: () => Promise<TerminalSetup>
   logFolder: string
   crashes: Crashes
   /** Folders that are deleted together with Grabmux, so no video may go there. */

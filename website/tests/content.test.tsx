@@ -129,8 +129,14 @@ test('names buttons and headings in quotes as the app does', () => {
     .map((folder) => textIn(`../../${folder}`))
     .join()
   const website = textIn('../src/app') + textIn('../src/content')
-  /** Of the version before the new design. The pages use them only until the next one is published. */
-  const before = ['Paste link', 'Choose subtitles', 'Change list', 'Save only a part']
+  /** Of versions that are published. The pages use them only until the next one is. */
+  const before = [
+    'Paste link',
+    'Choose subtitles',
+    'Change list',
+    'Save only a part',
+    'Keep this list',
+  ]
   /** With the number of videos in the middle, if there are several. */
   const made = ['Add to queue']
   /** A button of the website itself. */

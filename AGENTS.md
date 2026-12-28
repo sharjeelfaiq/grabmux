@@ -19,6 +19,7 @@ they do, and `scripts/` has them. Code in `shared/` never imports Electron, Reac
 Expo, and a lint rule checks this. What Windows and Android do differently, like starting a program
 or saving a file, is behind `@platform/...`: `shared/platform/` describes these functions, and each
 app has its own in `desktop/src/main/platform/` and `mobile/src/platform/`.
+Every function that people can use has an entry in `shared/src/facts/app/functions.ts` with its name, one sentence and its place.
 New code belongs in the folder of its feature, like `queue`, which has the same name in all three. The table in
 [docs/code.md](docs/code.md) says which folder that is, and what a feature may use of another one.
 

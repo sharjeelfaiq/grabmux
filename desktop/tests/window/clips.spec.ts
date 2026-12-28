@@ -28,7 +28,7 @@ test.beforeEach(async () => {
 })
 test.afterEach(() => app.close())
 
-const wish = () => option(page, 'Part')
+const wish = () => option(page, 'Only a part')
 const CUT = 'Kites (0m01s to 0m02s) [whole_00001].mp4'
 
 test('saves a clip as this part of its video, or all of it', async () => {

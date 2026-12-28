@@ -59,7 +59,7 @@ it('lets the user choose when the recording ends by itself', async () => {
   const Live = () => <LiveChoices choices={useVideoStore()} />
   await render(<Live />)
   await fireEvent.press(
-    screen.getByRole('combobox', { name: 'Stop by itself: When the stream ends' }),
+    screen.getByRole('combobox', { name: 'Stop recording: When the stream ends' }),
   )
   await fireEvent.press(screen.getByRole('radio', { name: 'At 5 GB' }))
   const { quality } = chosenIn(useVideoStore.getState(), video)

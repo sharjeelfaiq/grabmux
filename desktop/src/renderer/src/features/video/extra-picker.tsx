@@ -1,3 +1,4 @@
+import { FUNCTIONS } from '@shared/facts/app/functions'
 import { useId, useState } from 'react'
 import { useAppStore } from '@shared/ui/app/app-store'
 import { extraChoices, generalSubtitles, type ExtrasFor } from '@shared/ui/video/extra-choices'
@@ -39,7 +40,7 @@ export function ListExtras(props: ExtrasFor) {
   return (
     <div className="space-y-3">
       <Button aria-expanded={isOpen} aria-controls={fields} onClick={() => setIsOpen(!isOpen)}>
-        {text ? `Also save: ${text}` : 'Also save'}
+        {[FUNCTIONS.extras.name, text].filter(Boolean).join(': ')}
       </Button>
       <div id={fields}>
         {isOpen && (

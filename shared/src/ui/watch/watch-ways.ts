@@ -1,0 +1,33 @@
+/** What the page Watch does without a button. GM-306 lets people change some of it. */
+interface Ways {
+  /** The line under Options that opens the list. */
+  name: string
+  ways: readonly { how: string; does: string }[]
+}
+
+const NEXT = 'Next or previous one'
+
+export const KEYS_AND_MOUSE: Ways = {
+  name: 'Keys and mouse',
+  ways: [
+    { how: 'Click, Space bar', does: 'Pause and play' },
+    { how: 'Hold the left or right side', does: 'Twice as fast' },
+    { how: 'Wheel, up and down arrows', does: NEXT },
+    { how: 'Left and right arrows', does: '5 seconds back or on' },
+    { how: 'M', does: 'Sound off or on' },
+    { how: 'H', does: 'Favourite' },
+    { how: 'Right click', does: 'Options' },
+    { how: 'Esc', does: 'Back' },
+  ],
+}
+
+export const TOUCHES: Ways = {
+  name: 'Touches',
+  ways: [
+    { how: 'Tap', does: 'Pause and play' },
+    { how: 'Hold the left or right side', does: 'Twice as fast' },
+    { how: 'Hold the middle', does: 'Options' },
+    { how: 'Swipe up or down', does: NEXT },
+    { how: 'Drag along the line', does: 'Another place in the video' },
+  ],
+}

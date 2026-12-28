@@ -30,7 +30,7 @@ export function useLiveChoices({ limit, chooseLimit }: Choices) {
   return {
     note: `This stream is running now. Grabmux records it from the moment you press the button.${words.whileRecording}`,
     stops: {
-      label: 'Stop by itself',
+      label: 'Stop recording',
       options: LIMITS.map(({ value, label }) => ({ value, label })),
       value: LIMITS.find((one) => isSame(one.limit))?.value ?? '',
       choose: (value: string) =>

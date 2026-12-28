@@ -1,3 +1,4 @@
+import { FUNCTIONS } from '@shared/facts/app/functions'
 import { SITE_IDS } from '@shared/facts/sites/sites'
 import { wordsIn } from '@shared/facts/search/search'
 import { useAppStore } from '@shared/ui/app/app-store'
@@ -49,7 +50,7 @@ export function SearchPage() {
         {!words && (
           <Part title="Other ways to add videos">
             <View>
-              <LineButton name="Links from a text file" onPress={() => void open()} />
+              <LineButton name={FUNCTIONS.linkFile.name} onPress={() => void open()} />
               <LineButton
                 name="Which sites work"
                 value={`${SITE_IDS.length}`}

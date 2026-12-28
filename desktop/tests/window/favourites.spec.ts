@@ -126,9 +126,13 @@ test('plays fast beside the buttons, and loses a favourite whose file is deleted
       .locator('video:not([aria-hidden=true])')
       .evaluate((video: HTMLVideoElement) => video.playbackRate)
   const options = await stillBox(button(page, 'Options'))
-  await page.mouse.move(options.x + options.width + 10, options.y + options.height / 2)
-  await page.mouse.down()
-  await expect.poll(rate).toBe(2)
+  // Windows ends the press when the real pointer moves or another window opens above this one.
+  await expect(async () => {
+    await page.mouse.up()
+    await page.mouse.move(options.x + options.width + 10, options.y + options.height / 2)
+    await page.mouse.down()
+    await expect.poll(rate, { timeout: 2000 }).toBe(2)
+  }).toPass({ timeout: 15_000 })
   await page.mouse.up()
   await expect.poll(rate).toBe(1)
   // A button keeps its own touch.

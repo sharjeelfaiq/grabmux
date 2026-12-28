@@ -4,6 +4,10 @@ export default {
   folders: () => ({ files: '/files', work: '/work', cache: '/cache', programs: '/programs' }),
   describeFolder: () => Promise.resolve({ name: 'Holiday videos' }),
   setButtonsForDark: () => Promise.resolve(),
+  // The lines at the icon of the app.
+  showShortcuts: () => Promise.resolve(),
+  takeShortcut: () => Promise.resolve(null),
+  hasFocus: () => Promise.resolve(true),
   shareVideo: () => Promise.resolve(),
   // The player of saved sound.
   open: () => Promise.resolve(),

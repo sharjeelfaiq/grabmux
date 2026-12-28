@@ -49,11 +49,12 @@ test('saves the chosen videos of a profile, and marks them', async () => {
   await pasteLink(page, PROFILE)
   await expect(rows().filter({ hasText: 'Saved' })).toHaveCount(2)
   await expect(button(page, 'Download 1 video')).toBeEnabled()
-  await button(page, 'Keep this list').click()
+  await button(page, 'Follow this profile').click()
+  await button(page, 'Follow').click()
   await button(page, 'Close').click()
-  await unfold(page, 'Lists you keep')
+  await unfold(page, 'Following')
   await button(page, 'Look for new videos: kites').click()
-  await expect(page.getByRole('region', { name: 'Lists you keep' })).toContainText('Nothing new')
+  await expect(page.getByRole('region', { name: 'Following' })).toContainText('Nothing new')
 })
 
 test('explains lists that TikTok does not show, and those that Grabmux cannot read', async () => {
