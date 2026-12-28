@@ -1,6 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
-import { EngineStore } from '@/engines/engine-store'
+import { EngineStore } from '@/backend/engine-store'
 import { phone } from './native/engine'
 
 /** Files in place of the programs, for tests in which shared/tests/made-up-programs.ts answers. */

@@ -4,10 +4,10 @@ import { DamagedDatabase, replaceDamaged } from '@shared/backend/database/open-s
 import type { ComponentType } from 'react'
 import engine from '../modules/grabmux-engine'
 import { DATABASE_NAME } from './backend/start-backend'
-import { CrashGate } from './components/crash-page'
-import { StartProblem } from './components/start-problem'
-import { DamagedStart } from './components/damaged-start'
-import { databaseFiles } from './database/open-database'
+import { CrashGate } from './features/problems/crash-page'
+import { StartProblem } from './features/app/start-problem'
+import { DamagedStart } from './features/problems/damaged-start'
+import { databaseFiles } from './backend/open-database'
 import { start } from './start'
 
 /** The screens need the backend as soon as they are loaded, so it starts before them. */

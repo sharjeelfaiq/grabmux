@@ -1,4 +1,4 @@
-import { EngineStore } from '../../src/engines/engine-store'
+import { EngineStore } from '../../src/backend/engine-store'
 import engine from '../../modules/grabmux-engine'
 import { runProgram } from '../../src/platform/run-program'
 

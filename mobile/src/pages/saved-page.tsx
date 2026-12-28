@@ -1,9 +1,9 @@
 import { useEffect, useRef, type ComponentRef } from 'react'
 import { ScrollView, View } from 'react-native'
-import { useBarSpace } from '../components/bottom-bar'
-import { Notices } from '../components/notices'
-import { Saved } from '../components/saved'
-import { PartTitle } from '../components/top-bar'
+import { useBarSpace } from '../features/app/bottom-bar'
+import { Notices } from '../features/app/notices'
+import { Saved } from '../features/saved/saved'
+import { PartTitle } from '../features/app/top-bar'
 
 /** How far down the user was before they opened another part. */
 let lastPlace = 0

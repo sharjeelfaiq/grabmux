@@ -1,7 +1,7 @@
-import { PageLayout } from '../components/page-layout'
-import { AppSettings, HelpSettings, ListSettings } from '../components/settings/app-settings'
-import { InternetSettings } from '../components/settings/internet-settings'
-import { SavingSettings } from '../components/settings/saving-settings'
+import { PageLayout } from '../features/app/page-layout'
+import { AppSettings, HelpSettings, ListSettings } from '../features/settings/app-settings'
+import { InternetSettings } from '../features/settings/internet-settings'
+import { SavingSettings } from '../features/settings/saving-settings'
 
 /** All settings below each other, one line each. */
 export const SettingsPage = () => (

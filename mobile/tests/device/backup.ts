@@ -3,7 +3,7 @@ import { addressesOf, DOWNLOADS, placeOf, savedSizes } from '../../src/platform/
 import { same, test } from './harness'
 import { saveClip } from './save-clip'
 
-// The copy itself is tested in desktop/tests/unit/settings/backup.test.ts and tests/unit/backup.test.ts.
+// The copy itself is tested in desktop/tests/unit/settings/backup.test.ts and tests/unit/settings/backup.test.ts.
 test('finds the files of a copy that this installation saved in Downloads', async () => {
   const { event } = await saveClip({ kind: 'best', container: 'mp4' })
   const name = placeOf(event.file, DOWNLOADS)

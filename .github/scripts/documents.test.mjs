@@ -17,9 +17,7 @@ const files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclud
 const parentsOf = (file) =>
   file.split('/').flatMap((_, count, parts) => (count ? [parts.slice(0, count).join('/')] : []))
 const places = new Set(files.flatMap((file) => [file, ...parentsOf(file)]))
-/** What will be moved. GM-318 takes it away. */
-const PLANS = ['docs/folder-plan.md']
-const documents = files.filter((file) => file.endsWith('.md') && !PLANS.includes(file))
+const documents = files.filter((file) => file.endsWith('.md'))
 
 /** The address that GitHub gives a heading. */
 const addressOf = (heading) =>

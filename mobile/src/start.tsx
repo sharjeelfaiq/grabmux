@@ -3,8 +3,8 @@ import { words } from '@shared/ui/common/words'
 import Constants from 'expo-constants'
 import { registerWorkTask } from './backend/work-notice'
 import { startBackend } from './backend/start-backend'
-import { askForNotifications } from './store/notification-permission'
-import { setSaveStatus } from './store/save-status'
+import { askForNotifications } from './features/app/notification-permission'
+import { setSaveStatus } from './features/statuses/save-status'
 
 /** What is different on a phone from what the desktop app says. */
 function chooseWords(): void {

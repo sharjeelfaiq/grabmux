@@ -429,10 +429,10 @@ const { useVideoStore } = await import('@shared/ui/video/video-store')
 const { useDownloadStore } = await import('@shared/ui/downloads/download-store')
 const { useQueueStore } = await import('@shared/ui/queue/queue-store')
 const { SETTINGS_GROUPS } = await import('@shared/ui/settings/settings-choices')
-const { useStatusStore } = await import('../../src/store/status-store')
-const { openStatus } = await import('../../src/store/open-status')
-const { showText } = await import('../../src/store/text-store')
-const { openExtra, showPart } = await import('../../src/store/place-store')
+const { useStatusStore } = await import('../../src/features/statuses/status-store')
+const { openStatus } = await import('../../src/features/statuses/open-status')
+const { showText } = await import('../../src/features/app/text-store')
+const { openExtra, showPart } = await import('../../src/features/app/place-store')
 
 const link = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
 for (const page of ['settings', 'sites', 'about'] as const) {

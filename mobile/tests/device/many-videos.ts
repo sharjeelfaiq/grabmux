@@ -1,7 +1,7 @@
 import { HistoryStore } from '@shared/backend/database/history'
 import { QueueStore } from '@shared/backend/queue/queue-store'
 import engine from '../../modules/grabmux-engine'
-import { openDatabase } from '../../src/database/open-database'
+import { openDatabase } from '../../src/backend/open-database'
 import { check, test } from './harness'
 
 export const MANY = 'many.db'

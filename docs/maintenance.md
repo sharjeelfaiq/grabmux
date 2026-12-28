@@ -289,7 +289,7 @@ changes `YoutubeClipIE._real_extract`, so that Grabmux gets the whole video and 
 ### Videos with an age limit
 
 `shared/src/backend/engines/age-limit.ts` stops yt-dlp from asking YouTube again as players that do not check the
-age. `mobile/tests/unit/age-limit.test.ts` runs the real yt-dlp with made-up answers. If it fails after an update, look
+age. `mobile/tests/unit/engines/age-limit.test.ts` runs the real yt-dlp with made-up answers. If it fails after an update, look
 for `_is_agegated` in yt-dlp's `extractor/youtube/_video.py`. The function must have no other use there.
 
 ### Stories of Instagram
@@ -492,7 +492,7 @@ can be tried like those of every other site ([requirements](requirements.md#webs
 5. Write what works and what does not into `shared/src/facts/sites/site-list.ts`, and the site into the form
    `.github/ISSUE_TEMPLATE/feedback.yml`.
 6. Tests: the links, right and wrong (`shared/tests/sites/video-link.test.ts`), the qualities and the names
-   (`desktop/tests/unit/sites/sites.test.ts` and `mobile/tests/unit/sites.test.ts`), and the errors. None of them
+   (`desktop/tests/unit/sites/sites.test.ts` and `mobile/tests/unit/sites/sites.test.ts`), and the errors. None of them
    may ask the site.
 7. Run `npm run trial` with five real links on a home connection, and try the app on a phone.
 8. Add the addresses that it uses to [security.md](security.md) and to the privacy page.
