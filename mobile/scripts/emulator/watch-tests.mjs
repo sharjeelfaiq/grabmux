@@ -124,7 +124,9 @@ test('marks a favourite while it plays, and shares it', async () => {
   picture('favourites')
   await touch('More: Local: second clip')
   await touch('Remove from favourites: Local: second clip')
-  await goHome()
+  // An empty list stays while it is chosen. The line goes away with the next choice.
+  await waitFor('Nothing is in this collection yet.')
+  await touch('Everything')
   await waitFor('Watch: Local: second clip')
   check(!find('Favourites'), 'The line is still there')
 })

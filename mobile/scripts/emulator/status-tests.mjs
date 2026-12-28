@@ -249,7 +249,9 @@ test('has a folder of its own for WhatsApp Business, and saves a status that is 
   await touch('Save')
   await touch('Favourite', 30)
   await until(() => find('Favourite')?.isOn, 'the filled heart', 20)
-  for (const name of ['Share', 'Collections', 'Options']) await waitFor(name)
+  for (const name of ['Share', 'Collections']) await waitFor(name)
+  // Only a video has them, as long as it is shown among the statuses.
+  check(!find('Options'), 'A photo has options')
   check(!find('Save'), 'It can be saved again')
   picture('status-after-saving')
 })

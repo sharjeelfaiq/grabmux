@@ -695,7 +695,7 @@ back to an earlier version.
 ### Change a text
 
 1. Find the sentence in `website/src/app` or `website/src/content`. Titles and messages of the help
-   come from `src/shared/failures.ts`, and what is new comes from the release on GitHub.
+   come from `shared/src/failures.ts`, and what is new comes from the release on GitHub.
 2. Change it on a branch of its own, in plain English and true for the newest published version.
    After a change of the privacy, terms or licence page, also change `LEGAL_CHANGED` in
    `website/src/lib/site.ts`. The owner approves these three pages.
@@ -716,9 +716,8 @@ Then look at the website:
 - The release notes page begins with the new version.
 - The texts are still true. Compare them with what is new: what Grabmux saves and leaves out, what
   the installer changes on the PC, the names of buttons, and which servers the app contacts.
-- The pictures still look like the app. New ones go into `docs/design/pictures`. The website
-  shows those of the new design (`docs/design/new`) by itself from the version in `SITES_SINCE` on.
-  README.md does not, so change its two pictures with that release.
+- The pictures still look like the app. New ones go into `docs/design/new`. The website and README.md
+  show them.
 
 ### The number of downloads
 

@@ -54,14 +54,25 @@ test('each change is tested where it matters', () => {
     commit(...names)
     return wanted(cwd, base)
   }
-  assert.deepEqual(parts('shared/src/api.ts'), ['shared', 'desktop', 'mobile', 'website'])
-  assert.deepEqual(parts('desktop/build/icon.ico'), ['desktop', 'installer', 'website'])
-  assert.deepEqual(parts('desktop/src/renderer/src/app.tsx'), ['shared', 'desktop'])
-  assert.deepEqual(parts('mobile/src/app.tsx'), ['shared', 'mobile'])
-  assert.deepEqual(parts('website/a.ts'), ['website'])
-  assert.deepEqual(parts('website/src/app/help/page.tsx'), ['shared', 'website'])
+  assert.deepEqual(parts('shared/src/api.ts'), [
+    'repository',
+    'shared',
+    'desktop',
+    'mobile',
+    'website',
+  ])
+  assert.deepEqual(parts('desktop/build/icon.ico'), [
+    'repository',
+    'desktop',
+    'installer',
+    'website',
+  ])
+  assert.deepEqual(parts('desktop/src/renderer/src/app.tsx'), ['repository', 'shared', 'desktop'])
+  assert.deepEqual(parts('mobile/src/app.tsx'), ['repository', 'shared', 'mobile'])
+  assert.deepEqual(parts('website/a.ts'), ['repository', 'website'])
+  assert.deepEqual(parts('website/src/app/help/page.tsx'), ['repository', 'shared', 'website'])
   assert.deepEqual(parts('docs/a.md'), ['repository'])
-  assert.deepEqual(parts('desktop/winget/a.yaml'), ['desktop', 'winget'])
+  assert.deepEqual(parts('desktop/winget/a.yaml'), ['repository', 'desktop', 'winget'])
   assert.deepEqual(parts('graphify-out/graph.json'), [])
   assert.deepEqual(wanted(cwd, first), Object.keys(PARTS))
 })
