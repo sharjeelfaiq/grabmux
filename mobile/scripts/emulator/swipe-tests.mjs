@@ -43,8 +43,9 @@ test('goes to the part beside it and back, and no further', async () => {
 
 test('changes with a short flick, and stays when a slow finger lets go early', async () => {
   await goHome()
-  // The clock of a slow virtual phone is not exact, and it may see a flick as a slow finger.
-  for (let i = 0; i < 4 && !find(/^Downloading(,|$)/)?.isOn; i++) {
+  // A busy virtual phone may send nothing for more than 40 ms before the finger is lifted. For Android, such a finger
+  // has stopped, and the page goes back.
+  for (let i = 0; i < 8 && !find(/^Downloading(,|$)/)?.isOn; i++) {
     swipeAside('left', { share: 0.3, ms: 90 })
     await sleep(1500)
   }
