@@ -109,6 +109,8 @@ export type NameKey = keyof typeof NAMES
  * something differently in the end, change it in the guide and take it out here.
  */
 export const NAMES_TO_COME: readonly string[] = [
+  // GM-328
+  'Favourites',
   // GM-336
   'Only a part',
   'Largest file size',
