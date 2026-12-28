@@ -12,7 +12,7 @@ import {
 } from '../features/app/place-store'
 import type { ShownText } from '../features/app/text-store'
 import { RunningNow } from '../features/app/top-bar'
-import { ListenLine } from '../features/listen/listening'
+import { ListenLine } from '../features/listen/listen-line'
 import { useColours } from '../ui/colours'
 import { pulling } from '../ui/motion'
 import { IsCovered, MovingPage, PageName, useWay, WayContext } from '../ui/moving-page'

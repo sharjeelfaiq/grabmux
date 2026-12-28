@@ -8,10 +8,12 @@ import {
   find,
   goHome,
   open,
+  openSettings,
   picture,
   restart,
   runTests,
   shell,
+  size,
   sleep,
   test,
   touch,
@@ -19,6 +21,15 @@ import {
   waitFor,
 } from './phone.mjs'
 import { isPlaying, isSilent, plays } from './playing.mjs'
+import { placeOf } from './swiping.mjs'
+
+/** A finger on the title of the line, by so many parts of the screen. */
+function swipeLine(title, x, y, ms) {
+  const { width, height } = size()
+  const from = placeOf(`Show player: ${title}`)
+  const to = { x: Math.round(from.x + width * x), y: Math.round(from.y + height * y) }
+  shell(`input swipe ${from.x} ${from.y} ${to.x} ${to.y} ${ms}`)
+}
 
 /** What Android shows on the lock screen and sends to headphones. */
 const lockScreen = () => shell('dumpsys media_session')
@@ -50,6 +61,42 @@ test('plays saved sound, with a line at the bottom and a large view', async () =
   await touch('Forward 15 seconds')
   await until(() => find(/^0:(1[5-9]|[2-5]\d) \/ 12:00$/), 'It went forward', 10)
   await touch('Close')
+})
+
+test('opens the large view with a pull up, and leaves it closed when the finger lets go early', async () => {
+  await waitFor('Show player: Long talk')
+  swipeLine('Long talk', 0, -0.1, 2000)
+  await sleep(1500)
+  check(!find('Forward 15 seconds'), 'It opened too early')
+  // The finger stays on the screen for the picture.
+  const { height } = size()
+  const { x, y } = placeOf('Show player: Long talk')
+  shell(
+    `input swipe ${x} ${y} ${x} ${Math.round(y - height * 0.5)} 6000 > /dev/null 2>&1 & sleep 4`,
+  )
+  picture('listen-half-pulled')
+  await waitFor('Forward 15 seconds')
+  await sleep(3000)
+  check(find('Forward 15 seconds'), 'It did not stay open')
+  picture('listen-pulled')
+  const { left, right, top } = find('Close').box
+  const down = { x: (left + right) >> 1, y: top + 20 }
+  shell(`input swipe ${down.x} ${down.y} ${down.x} ${height - 60} 700`)
+  await until(() => !find('Forward 15 seconds'), 'the large view has gone', 20)
+  await waitFor('Show player: Long talk')
+})
+
+test('goes to the sound beside it with a swipe on the line, and leaves the page where it is', async () => {
+  swipeLine('Long talk', -0.4, 0, 400)
+  await sleep(1500)
+  check(find('Show player: Long talk'), 'The last one went on to another one')
+  await openSettings()
+  await waitFor('Back')
+  // The same swipe on the page itself would go one step back.
+  swipeLine('Long talk', 0.4, 0, 400)
+  await waitFor('Show player: Short note', 10)
+  check(find('Back'), 'The swipe left the page')
+  await touch('Back')
 })
 
 test('goes on with the screen off and behind other apps, from one to the next', async () => {
