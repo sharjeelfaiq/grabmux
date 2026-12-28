@@ -1,4 +1,4 @@
-import { adb, APP, results, shell, size, until } from './phone.mjs'
+import { adb, APP, results, shell, size, sleep, until } from './phone.mjs'
 
 /** Android's own list of what can be heard now. The screen itself changes all the time meanwhile. */
 export function isPlaying() {
@@ -24,6 +24,21 @@ export function swipe(way, share = 0.67, ms = 400) {
   const [low, high] = [Math.round(height * start), Math.round(height * end)]
   const [from, to] = way === 'up' ? [low, high] : [high, low]
   shell(`input swipe ${width >> 1} ${from} ${width >> 1} ${to} ${isSideways ? 3 * ms : ms}`)
+}
+
+/**
+ * From a photo to the video after it. While Android makes the video ready, a slow virtual phone may lose a part of the
+ * way of the finger, and the photo stays. A person would swipe again too.
+ */
+export async function swipeToSound() {
+  for (let i = 0; i < 4; i++) {
+    swipe('up', undefined, 1200)
+    for (let k = 0; k < 16; k++) {
+      if (isPlaying()) return
+      await sleep(500)
+    }
+  }
+  await plays()
 }
 
 /** What is on the screen while something moves. Only a person can judge these pictures. */
