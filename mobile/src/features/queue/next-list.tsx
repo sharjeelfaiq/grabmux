@@ -3,6 +3,7 @@ import { blockedTexts, stopOffer } from '@shared/ui/sign-in/blocked'
 import { useChangeStore } from '@shared/ui/queue/change-store'
 import { useAdded } from '@shared/ui/download-page'
 import { ALLOW_DATA, holdTexts } from '@shared/ui/queue/hold'
+import { keyOf } from '@shared/ui/queue/order'
 import { useQueueStore } from '@shared/ui/queue/queue-store'
 import { SHOWN_ROWS, useNextList } from '@shared/ui/queue/queue-view'
 import { useScheduleStore } from '@shared/ui/queue/schedule-store'
@@ -19,6 +20,7 @@ import { CutOffNotice } from '../problems/cut-off'
 import { FailureReport } from '../problems/failure-message'
 import { NextGroup } from './next-group'
 import { NextRow } from './next-row'
+import { Movable, useReorder } from './reorder'
 import { ScheduleDialog, ScheduleNotice } from './schedule'
 
 const useStart = () => {
@@ -32,7 +34,8 @@ export function NextList({ queue }: { queue: QueueState }) {
   const changeAll = useChangeStore((store) => store.open)
   const plan = useScheduleStore((store) => store.open)
   const [count, setCount] = useState(SHOWN_ROWS)
-  const { rows, isMore, canChangeAll, hasStart, hasPlan } = useNextList(queue, count)
+  const { rows: all, isMore, canChangeAll, hasStart, hasPlan } = useNextList(queue, count)
+  const { rows, list, touches, place } = useReorder(all, count)
   if (rows.length === 0) return null
   return (
     <Stack>
@@ -52,15 +55,19 @@ export function NextList({ queue }: { queue: QueueState }) {
           </MoreMenu>
         )}
       </View>
-      <Stack gap={16} accessibilityLabel="Videos in the queue">
-        {rows.map((row) =>
-          'group' in row ? (
-            <NextGroup key={`list ${row.group.id}`} row={row} queue={queue} />
-          ) : (
-            <NextRow key={row.item.id} {...row} />
-          ),
-        )}
-      </Stack>
+      <View
+        ref={list}
+        collapsable={false}
+        {...touches}
+        accessibilityLabel="Videos in the queue"
+        style={{ gap: 16 }}
+      >
+        {rows.map((row) => (
+          <Movable key={keyOf(row)} {...place(row)}>
+            {'group' in row ? <NextGroup row={row} queue={queue} /> : <NextRow row={row} />}
+          </Movable>
+        ))}
+      </View>
       {isMore && <Button onPress={() => setCount(count + SHOWN_ROWS)}>Show more</Button>}
     </Stack>
   )

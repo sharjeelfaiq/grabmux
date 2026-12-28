@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { AppState, ScrollView } from 'react-native'
 import type { StatusApp } from '../../modules/grabmux-engine'
-import { DragPage } from '../features/saved/drag-choice'
+import { DragPage } from '../features/saved/drag-page'
 import { StatusFilters } from '../features/statuses/status-filters'
 import { StatusTiles } from '../features/statuses/status-tiles'
 import { useBarSpace } from './bottom-bar'

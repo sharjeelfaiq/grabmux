@@ -1,4 +1,5 @@
 import type { QueueState } from '@shared/api'
+import { keyOf } from '@shared/ui/queue/order'
 import { SHOWN_VIDEOS, useGroupRow, type GroupRow } from '@shared/ui/queue/queue-view'
 import { useState } from 'react'
 import { View } from 'react-native'
@@ -10,7 +11,9 @@ import { MenuButton, MenuNote, MoreMenu } from '../../ui/more-menu'
 import { moveNext } from '../../ui/motion'
 import { Text } from '../../ui/text'
 import { useTravelPlace } from '../downloads/travelling-picture'
+import { MoveButtons } from './move-buttons'
 import { NextRow } from './next-row'
+import { Movable, useReorder } from './reorder'
 import { SavedPicture } from '../../ui/picture'
 
 interface NextGroupProps {
@@ -26,6 +29,7 @@ export function NextGroup({ row, queue }: NextGroupProps) {
   const { place, opacity } = useTravelPlace(list.picture, 'row')
   const [shown, setShown] = useState(0)
   const isOpen = shown > 0
+  const { rows, list: videos, touches, place: spot } = useReorder(row.videos, shown)
   const show = (count: number) => {
     moveNext()
     setShown(count)
@@ -34,16 +38,6 @@ export function NextGroup({ row, queue }: NextGroupProps) {
     <Button variant="plain" accessibilityLabel={`${label}: ${name}`} onPress={onPress}>
       {label}
     </Button>
-  )
-  const move = (label: string, to: 'up' | 'down', isOff: boolean) => (
-    <MenuButton
-      staysOpen
-      accessibilityLabel={`${label}: ${name}`}
-      disabled={isOff}
-      onPress={() => change(to)}
-    >
-      {label}
-    </MenuButton>
   )
   return (
     <Stack gap={4}>
@@ -63,17 +57,14 @@ export function NextGroup({ row, queue }: NextGroupProps) {
         </View>
         <View style={{ marginRight: -12, marginLeft: -8 }}>
           <MoreMenu title={name}>
+            <MoveButtons row={row} title={name} />
             {list.hasWaiting && (
-              <>
-                {move('Move up', 'up', row.isFirst)}
-                {move('Move down', 'down', row.isLast)}
-                <MenuButton
-                  accessibilityLabel={`Change quality: ${name}`}
-                  onPress={list.changeQuality}
-                >
-                  Change quality
-                </MenuButton>
-              </>
+              <MenuButton
+                accessibilityLabel={`Change quality: ${name}`}
+                onPress={list.changeQuality}
+              >
+                Change quality
+              </MenuButton>
             )}
             <MenuButton accessibilityLabel={`Remove all: ${name}`} onPress={() => change('remove')}>
               Remove all
@@ -105,13 +96,20 @@ export function NextGroup({ row, queue }: NextGroupProps) {
         </Button>
       </Wrap>
       {isOpen && (
-        <Stack
-          accessibilityLabel={`Videos of ${name}`}
-          style={{ borderLeftWidth: 1, borderLeftColor: colours.border, paddingLeft: 12 }}
-        >
-          {row.videos.slice(0, shown).map((video) => (
-            <NextRow key={video.item.id} {...video} />
-          ))}
+        <Stack style={{ borderLeftWidth: 1, borderLeftColor: colours.border, paddingLeft: 12 }}>
+          <View
+            ref={videos}
+            collapsable={false}
+            {...touches}
+            accessibilityLabel={`Videos of ${name}`}
+            style={{ gap: 12 }}
+          >
+            {rows.map((video) => (
+              <Movable key={keyOf(video)} {...spot(video)}>
+                <NextRow row={video} />
+              </Movable>
+            ))}
+          </View>
           {row.videos.length > shown && (
             <Button variant="plain" onPress={() => show(shown + SHOWN_VIDEOS)}>
               Show more

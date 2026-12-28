@@ -94,6 +94,17 @@ for about 24 hours. Grabmux shows them on a page of its own and copies what the 
 - On Windows, a click with Ctrl adds or takes out, one with Shift chooses all up to there, and Ctrl+A all that are shown.
   Escape ends it. Dragging one of them into another program takes the files of all.
 
+### Another order in the queue (F67)
+
+- Holding a waiting video under Downloading picks it up with one light tap, and it follows the finger. On Windows it is dragged
+  with the mouse. The others make room once it covers half of them. Near the upper or lower edge the page moves on by itself.
+- Letting go puts it there, and the next download follows the new order. Escape, Back or a second finger puts it back.
+- A list moves as one, and a video of a list only inside it. What is being saved, done or failed cannot be picked up, and
+  nothing goes above the one that is being saved.
+- When the queue changes meanwhile, the row stays held. When it has started itself, it goes back.
+- Move up, Move down, To the top and To the end in the three dots are the second way. A screen reader hears the new place.
+- A finger on a touch screen of Windows scrolls, and the menu does the rest there.
+
 ### Watching saved videos (F50)
 
 A press on the picture of a saved video plays it, and one on a saved photo shows it whole. One fills the screen at a time, and an upright

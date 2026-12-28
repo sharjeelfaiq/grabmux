@@ -22,7 +22,6 @@ const ONLY_ONE: Record<string, string> = {
   showUndoFor: 'Android: the user can ask the phone for more time to read',
   dateInSentence: 'Both: Windows uses it only through other texts',
   clockText: 'Both: Windows uses it only through other texts',
-  changeGroup: 'Both: Android uses it only through useGroupRow',
   changeView: 'Both: Android uses it only through useHistoryList',
   WHOLE_HISTORY:
     'Windows: a field over the page shows a few saved videos, and Saved shows them all',

@@ -6,6 +6,7 @@ import { LastDownload } from '../features/downloads/last-download'
 import { NextList, QueueNotices } from '../features/queue/next-list'
 import { DownloadingNow } from '../features/downloads/now'
 import { OtherLists } from '../features/lists/other-lists'
+import { DragPage } from '../features/saved/drag-page'
 import { PartTitle } from '../features/app/top-bar'
 import { Stack } from '../ui/layout'
 import { Text } from '../ui/text'
@@ -20,20 +21,24 @@ export function DownloadingPage({ queue }: { queue: QueueState | null }) {
   const isQuiet = useIsQuiet()
   const scroll = useScrollPlace(downloadingPlace)
   return (
-    <ScrollView {...scroll} contentContainerStyle={{ paddingBottom: barSpace }}>
-      <PartTitle title="Downloading" />
-      <View style={{ width: '100%', maxWidth: 640, gap: 24 }}>
-        <DownloadingNow />
-        <Stack gap={24} style={{ paddingHorizontal: 20 }}>
-          <LastDownload />
-          {queue && <QueueNotices queue={queue} />}
-          {queue && <NextList queue={queue} />}
-          {isQuiet && (
-            <Text tone="muted">Nothing is being saved. Copy a link and press Paste.</Text>
-          )}
-          <OtherLists />
-        </Stack>
-      </View>
-    </ScrollView>
+    <DragPage scroll={scroll.ref} place={downloadingPlace} below={barSpace}>
+      {(held) => (
+        <ScrollView {...scroll} {...held} contentContainerStyle={{ paddingBottom: barSpace }}>
+          <PartTitle title="Downloading" />
+          <View style={{ width: '100%', maxWidth: 640, gap: 24 }}>
+            <DownloadingNow />
+            <Stack gap={24} style={{ paddingHorizontal: 20 }}>
+              <LastDownload />
+              {queue && <QueueNotices queue={queue} />}
+              {queue && <NextList queue={queue} />}
+              {isQuiet && (
+                <Text tone="muted">Nothing is being saved. Copy a link and press Paste.</Text>
+              )}
+              <OtherLists />
+            </Stack>
+          </View>
+        </ScrollView>
+      )}
+    </DragPage>
   )
 }

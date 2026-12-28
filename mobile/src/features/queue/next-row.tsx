@@ -15,12 +15,14 @@ import { MenuButton, MoreMenu } from '../../ui/more-menu'
 import { Text } from '../../ui/text'
 import { useTravelPlace } from '../downloads/travelling-picture'
 import { LogButtons } from '../problems/failure-message'
+import { MoveButtons } from './move-buttons'
 import { SavedPicture } from '../../ui/picture'
 
 type Item = QueueState['items'][number]
 
 /** A video in the list, with everything that can be done with it in its menu. */
-export function NextRow({ item, isFirst, isLast, isNext }: VideoRow) {
+export function NextRow({ row }: { row: VideoRow }) {
+  const { item, isNext } = row
   const { videoId, title, quality, subtitles, state, missingSubtitles } = item
   const { place, opacity } = useTravelPlace(videoId, 'row')
   return (
@@ -58,7 +60,7 @@ export function NextRow({ item, isFirst, isLast, isNext }: VideoRow) {
         {state === 'failed' && <TryAgain item={item} />}
       </View>
       <View style={{ marginRight: -12, marginLeft: -8, justifyContent: 'center' }}>
-        <ItemMenu item={item} isFirst={isFirst} isLast={isLast} />
+        <ItemMenu row={row} />
       </View>
     </View>
   )
@@ -79,34 +81,19 @@ function TryAgain({ item: { id, title, failure } }: { item: Item }) {
   )
 }
 
-interface ItemMenuProps {
-  item: Item
-  isFirst: boolean
-  isLast: boolean
-}
-
-function ItemMenu({ item, ...place }: ItemMenuProps) {
+function ItemMenu({ row }: { row: VideoRow }) {
+  const { item } = row
   const { id, title, state, log } = item
-  const { move, remove, cancel } = useQueueStore()
+  const { remove, cancel } = useQueueStore()
   const change = useChangeStore((store) => store.open)
-  const entry = (name: string, onPress: () => void, isOff?: boolean) => (
-    <MenuButton
-      accessibilityLabel={`${name}: ${title}`}
-      disabled={isOff}
-      staysOpen={isOff !== undefined}
-      onPress={onPress}
-    >
+  const entry = (name: string, onPress: () => void) => (
+    <MenuButton accessibilityLabel={`${name}: ${title}`} onPress={onPress}>
       {name}
     </MenuButton>
   )
   return (
     <MoreMenu title={title}>
-      {state === 'waiting' && (
-        <>
-          {entry('Move up', () => void move({ id, to: 'up' }), place.isFirst)}
-          {entry('Move down', () => void move({ id, to: 'down' }), place.isLast)}
-        </>
-      )}
+      <MoveButtons row={row} title={title} />
       {canChange(item) && entry('Change quality', () => void change(item))}
       {state === 'running'
         ? entry('Cancel', () => void cancel({ id, keepPartialFiles: false }))

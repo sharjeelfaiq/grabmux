@@ -15,7 +15,11 @@ export const AFTER_SAVING = {
     name: 'Several videos in a row',
     text: 'Press Later to collect videos, then start them all.',
     group: 'downloading',
-    covers: ['The queue: start, stop, order, try again', 'Change what waits, and undo'],
+    covers: [
+      'The queue: start, stop, order, try again',
+      'Drag waiting videos into another order',
+      'Change what waits, and undo',
+    ],
     ...both(windowsFrom('1.1.0'), ['Downloading', 'Start all']),
   },
   linkFile: {

@@ -1,48 +1,9 @@
 import { between } from '@shared/ui/common/between'
-import {
-  createContext,
-  use,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ComponentRef,
-  type ReactNode,
-  type RefObject,
-} from 'react'
-import { View, type NativeTouchEvent, type ScrollView, type ViewStyle } from 'react-native'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { View, type NativeTouchEvent, type ViewStyle } from 'react-native'
 import engine from '../../../modules/grabmux-engine'
+import { scrollAtEdge, setDragging, STEP_MS, useDragPage } from './drag-page'
 import { boxOf, type Box, type ShownView } from './picture-places'
-
-type Scroll = RefObject<ComponentRef<typeof ScrollView> | null>
-
-/** The page around the list, which stands still under a finger that chooses. */
-interface ListPage {
-  scroll: Scroll
-  /** How far down it is. */
-  place: { y: number }
-  /** So much at its lower edge is covered. */
-  below: number
-  hold: (isHeld: boolean) => void
-}
-const PageContext = createContext<ListPage | null>(null)
-
-interface DragPageProps extends Pick<ListPage, 'scroll' | 'place' | 'below'> {
-  /** With what the scrolling part needs meanwhile. */
-  children: (props: { scrollEnabled: boolean }) => ReactNode
-}
-export function DragPage({ scroll, place, below, children }: DragPageProps) {
-  const [isHeld, hold] = useState(false)
-  const page = useMemo(() => ({ scroll, place, below, hold }), [scroll, place, below])
-  return <PageContext value={page}>{children({ scrollEnabled: !isHeld })}</PageContext>
-}
-
-/** So close to an edge, the list moves on by itself, in dp. */
-const EDGE = 90
-/** The most that it moves in one step, in dp. */
-const FASTEST = 14
-const STEP_MS = 16
 
 /** The last one that a finger has reached, in the order in which they are read. */
 export function spotAt(boxes: readonly Box[], x: number, y: number): number {
@@ -74,14 +35,14 @@ interface DragChoiceOptions<K> {
 
 /** Holding one chooses it. Dragging on takes all on the way along, and going back lets them go again. */
 export function useDragChoice<K extends string>({ keys, chosen, choose }: DragChoiceOptions<K>) {
-  const page = use(PageContext)
+  const page = useDragPage()
   const list = useRef<ShownView>(null)
   const [spots] = useState(() => new Map<string, RefObject<ShownView | null>>())
   const drag = useRef<Drag<K> | null>(null)
   const end = () => {
     clearInterval(drag.current?.timer)
     drag.current = null
-    page?.hold(false)
+    setDragging(false)
   }
   useEffect(() => () => clearInterval(drag.current?.timer), [])
 
@@ -98,19 +59,10 @@ export function useDragChoice<K extends string>({ keys, chosen, choose }: DragCh
     }
     choose(next)
   }
-  /** Faster the closer the finger is to the edge. */
   const moveOn = () => {
     const now = drag.current
-    const room = boxOf(page?.scroll.current as ShownView | null)
     const own = boxOf(list.current)
-    if (!now || !page || !room || !own) return
-    const above = room.y + EDGE - now.y
-    const under = now.y - (room.y + room.height - page.below - EDGE)
-    const share = Math.min(Math.max(above, under, 0) / EDGE, 1)
-    if (share === 0) return
-    const by = Math.ceil(share * FASTEST) * (above > under ? -1 : 1)
-    page.scroll.current?.scrollTo({ y: Math.max(now.scrolled - own.y + by, 0), animated: false })
-    paint(now)
+    if (now && page && own && scrollAtEdge(page, own.y, now)) paint(now)
   }
 
   return {
@@ -135,7 +87,7 @@ export function useDragChoice<K extends string>({ keys, chosen, choose }: DragCh
         ...{ from: key, now: key, before, isAdding, x: 0, y: 0 },
         scrolled: page.place.y + own.y,
       }
-      page.hold(true)
+      setDragging(true)
     },
     touches: {
       onTouchMove: ({ nativeEvent }: { nativeEvent: NativeTouchEvent }) => {
