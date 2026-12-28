@@ -1,9 +1,8 @@
-import { mkdtemp, readdir, writeFile } from 'node:fs/promises'
+import { readdir, writeFile } from 'node:fs/promises'
 import { extname, join } from 'node:path'
 import type { Programs } from '@shared/backend/engines/programs'
 import type { JobLog } from '@platform/job-log'
 import { runWatched } from '@shared/backend/common/run-watched'
-import { workBase } from '@platform/saving'
 import type { SavedNote } from '@shared/api'
 import type { Part } from '@shared/facts/parts/part'
 import type { RunResult } from '@shared/backend/common/running'
@@ -13,9 +12,7 @@ import { isPartProgress, isProgressLine, PART_PROGRESS_ARGS, PROGRESS_ARGS } fro
 import { SlowWatch } from './slow-watch'
 import { chosenStreams, isSamePlan, savePlan } from '@shared/backend/video/stream-plan'
 import { trimUnfinished } from './work-folder'
-import { commonArgs, isMessage, ytDlp } from '@shared/backend/engines/yt-dlp'
-
-export const INFO_FILE = 'info.json'
+import { commonArgs, INFO_FILE, isMessage, ytDlp } from '@shared/backend/engines/yt-dlp'
 
 /** What yt-dlp makes when it takes the sound out of a video. */
 const SOUND_FILE = /\.(m4a|mp3|aac|opus|ogg|flac|wav|aiff|mka)$/
@@ -32,11 +29,6 @@ interface WorkFiles {
   merged?: string
   /** Complete video and audio streams, kept so they can be merged again. */
   streams: string[]
-}
-
-/** Creates the job's folder. On Windows it is in the save folder, so both are on one drive. */
-export function createWorkFolder(saveFolder: string): Promise<string> {
-  return mkdtemp(join(workBase(saveFolder), '.grabmux-'))
 }
 
 export async function findWorkFiles(

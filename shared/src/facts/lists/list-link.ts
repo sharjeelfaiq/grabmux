@@ -1,4 +1,4 @@
-import { LIVE_PAGE } from '@shared/facts/live/live'
+import { LIVE_PAGE } from '@shared/facts/sites/live-page'
 import { parseUrl } from '@shared/facts/sites/parse-url'
 import { musicListIn } from '@shared/facts/sites/music-list-links'
 import { readSiteLink } from '@shared/facts/sites/site-links'

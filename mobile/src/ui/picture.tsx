@@ -1,5 +1,5 @@
 import { showPicture } from '@shared/ui/common/picture'
-import { largePicture } from '@shared/ui/video/video-facts'
+import { largePicture } from '@shared/ui/common/picture'
 import { useEffect, useState, type ReactNode } from 'react'
 import { View, type ViewStyle } from 'react-native'
 import { RADIUS, TAG, useColours } from './colours'

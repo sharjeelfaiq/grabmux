@@ -1,3 +1,4 @@
+import { secondsDone } from '@shared/backend/engines/ffmpeg-args'
 import type { DownloadStep, Progress, RestartReason } from '@shared/api'
 import { z } from 'zod'
 import { bytesOf } from '@shared/backend/video/qualities'
@@ -22,11 +23,6 @@ export const isPartProgress = (line: string) =>
   /^(frame|fps|stream_\w+|bitrate|total_size|out_time(_[um]s)?|dup_frames|drop_frames|speed|progress)=/.test(
     line,
   )
-/** How many seconds of its new file FFmpeg has written, if this line says so. */
-export function secondsDone(line: string): number | undefined {
-  const [, microseconds] = /^out_time_us=(\d+)$/.exec(line) ?? []
-  return microseconds === undefined ? undefined : Number(microseconds) / 1_000_000
-}
 
 export const isProgressLine = (line: string) => line.startsWith(PROGRESS) || line.startsWith(STEP)
 

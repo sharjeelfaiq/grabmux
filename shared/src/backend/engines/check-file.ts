@@ -2,6 +2,7 @@ import { dirname } from 'node:path'
 import { z } from 'zod'
 import { runProgram } from '@platform/run-program'
 import { runWatched } from '@shared/backend/common/run-watched'
+import type { DownloadRequest } from '@shared/backend/downloads/download-video'
 import { openFile } from './file-formats'
 import type { JobLog } from '@platform/job-log'
 
@@ -127,3 +128,8 @@ export async function isDamagedInside(
   }
   return false
 }
+
+export const expectedOf = ({ settings, video }: DownloadRequest): Expected => ({
+  ...settings.expects,
+  durationSeconds: video.durationSeconds,
+})

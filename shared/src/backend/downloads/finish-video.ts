@@ -5,8 +5,8 @@ import type { SubtitleResult, SubtitleTrack } from '@shared/facts/text/subtitles
 import { errorText } from '@shared/backend/common/error-text'
 import {
   checkFile,
+  expectedOf,
   isDamagedInside,
-  type Expected,
   type FileProblem,
 } from '@shared/backend/engines/check-file'
 import type { DownloadRequest } from './download-video'
@@ -48,11 +48,6 @@ export interface AddedSubtitles {
   refused?: SubtitleTrack[]
   silent?: SubtitleTrack[]
 }
-
-export const expectedOf = ({ settings, video }: DownloadRequest): Expected => ({
-  ...settings.expects,
-  durationSeconds: video.durationSeconds,
-})
 
 export const deleteParts = (parts: string[]) =>
   Promise.all(parts.map((part) => rm(part, { force: true })))

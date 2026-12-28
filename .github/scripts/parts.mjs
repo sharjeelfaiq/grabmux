@@ -27,6 +27,7 @@ export const PARTS = {
     'shared',
     'notice.json',
     // The tests compare their tables with the code.
+    'docs/code.md',
     'docs/design/README.md',
     'docs/in-step.md',
     'docs/reliability.md',

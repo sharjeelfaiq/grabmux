@@ -1,3 +1,4 @@
+import { dayOf } from '@shared/backend/common/day-of'
 import { z } from 'zod'
 import { withCaptionsApart } from '@shared/backend/sites/dailymotion'
 import { listSubtitles, listTranslations } from '@shared/backend/text/list-subtitles'
@@ -241,11 +242,6 @@ function parseVideo(value: unknown, json: string | undefined, site: Site): Detai
       ...(video.grabmux_clip && { clip: video.grabmux_clip }),
     },
   }
-}
-
-export function dayOf(date: string | null | undefined): string | null {
-  const [, year, month, day] = /^(\d{4})(\d\d)(\d\d)$/.exec(date ?? '') ?? []
-  return year ? `${year}-${month}-${day}` : null
 }
 
 /** yt-dlp gets this back for the download, so it cannot choose a stream that was left out. */

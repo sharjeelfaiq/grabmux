@@ -1,6 +1,5 @@
-import { pageAbove, useAppStore, type HomePart, type Page } from '@shared/ui/app/app-store'
+import { depthOf, pageAbove, useAppStore, type HomePart, type Page } from '@shared/ui/app/app-store'
 import { useVideoStore } from '@shared/ui/video/video-store'
-import { depthOf } from '@shared/ui/app/way'
 import { useWatchStore } from '@shared/ui/watch/watch-store'
 import { create } from 'zustand'
 import { useStatusStore } from '../statuses/status-store'

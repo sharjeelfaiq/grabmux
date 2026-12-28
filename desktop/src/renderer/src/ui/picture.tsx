@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { showPicture } from '@shared/ui/common/picture'
-import { largePicture } from '@shared/ui/video/video-facts'
+import { largePicture } from '@shared/ui/common/picture'
 import { cn } from '@/lib/utils'
 import { SoftPicture } from './soft-picture'
 

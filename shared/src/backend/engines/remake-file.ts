@@ -4,8 +4,9 @@ import { runWatched } from '@shared/backend/common/run-watched'
 import { openFile } from './file-formats'
 import { errorText } from '@shared/backend/common/error-text'
 import { checkFile } from './check-file'
-import { expectedOf, type MergedVideo } from '@shared/backend/downloads/finish-video'
-import { secondsDone } from '@shared/backend/downloads/progress'
+import { type MergedVideo } from '@shared/backend/downloads/finish-video'
+import { expectedOf } from './check-file'
+import { secondsDone } from './ffmpeg-args'
 
 interface NewFile {
   /** Its name in the job's folder. */

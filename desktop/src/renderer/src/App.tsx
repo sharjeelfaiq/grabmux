@@ -19,13 +19,13 @@ import { SitesPage } from '@/pages/sites-page'
 import { WatchPage } from '@/pages/watch-page'
 import { tellBySound } from '@/features/listen/play-sound'
 import { createSoundOutput } from '@/features/listen/sound-output'
-import { useAppStore } from '@shared/ui/app/app-store'
+import { depthOf, useAppStore } from '@shared/ui/app/app-store'
 import { offerCopiedLink } from '@shared/ui/sites/copied-link'
 import { onStarted, partWithNews } from '@shared/ui/home'
 import { plugSound } from '@shared/ui/listen/listen-store'
 import { loadAtStart } from '@shared/ui/load-at-start'
 import { useVideoStore } from '@shared/ui/video/video-store'
-import { depthOf, wayFrom, type Way } from '@shared/ui/app/way'
+import { wayFrom, type Way } from '@shared/ui/common/way'
 
 export function App() {
   const page = useAppStore((state) => state.page)

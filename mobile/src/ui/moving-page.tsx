@@ -1,4 +1,4 @@
-import { wayFrom, type Way } from '@shared/ui/app/way'
+import { wayFrom, type Way } from '@shared/ui/common/way'
 import { createContext, use, useEffect, useState, type ReactNode } from 'react'
 import { Animated } from 'react-native'
 import { hasMotion, sideOf, timing } from './motion'

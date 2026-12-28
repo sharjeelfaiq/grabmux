@@ -17,6 +17,9 @@ export type HomePart = 'saved' | 'downloading'
 export const pageAbove = (page: Page): Page =>
   page === 'about' || page === 'sites' ? 'settings' : 'home'
 
+/** The first page has 0, Settings 1, and the pages below Settings 2. */
+export const depthOf = (page: Page): number => (page === 'home' ? 0 : 1 + depthOf(pageAbove(page)))
+
 /** What Settings say about subtitles. */
 type SubtitleSettings = Pick<Settings, 'subtitleLanguages' | 'subtitleFormat' | 'embedSubtitles'>
 

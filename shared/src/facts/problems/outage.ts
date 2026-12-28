@@ -1,3 +1,4 @@
+import { longDay } from '@shared/common/long-day'
 import { z } from 'zod'
 import type { FailureKind } from './failures'
 
@@ -81,15 +82,6 @@ export type OutageNews = z.infer<typeof outageNewsSchema>
 
 export const explains = (news: OutageNews | null, kind: FailureKind): news is OutageNews =>
   news !== null && news.failures.includes(kind)
-
-const MONTHS =
-  'January February March April May June July August September October November December'.split(' ')
-
-/** 2026-12-25 becomes 25 December 2026. */
-export function longDay(day: string): string {
-  const [year, month, date] = day.split('-').map(Number)
-  return `${date} ${MONTHS[(month ?? 1) - 1]} ${year}`
-}
 
 export const outageTitle = ({ site }: Pick<Outage, 'site'>): string => `Known problem with ${site}`
 

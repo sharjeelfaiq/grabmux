@@ -55,9 +55,22 @@ A feature without code in one of the places has no folder there. The tests in `s
 | `engines`   | The programs inside Grabmux, like yt-dlp: versions, updates, own additions, self-test | New versions of Grabmux itself (app)                 | engine-update                          | connection                |
 | `problems`  | What went wrong: failures, crashes, damaged data, outages, logs, reports              | Downloads that wait on purpose (queue)               | crash, damaged, cut-off, outage        | app, connection, update   |
 | `app`       | Grabmux as a whole: start, navigation, notifications, sounds, its updates, licences   | Anything that belongs to one feature only            | app, shell, app-update, notifications  | app, update, shortcut     |
+| `window`    | The window itself on Windows: size, closing, the small icon, its limits for safety    | What it shows (app)                                  | hidden                                 | -                         |
+| `outside`   | What the terminal and AI apps have in common on Windows. [ai-apps.md](ai-apps.md)     | Links from other programs (sites)                    | command, open-link                     | -                         |
+| `terminal`  | The command `grabmux` on Windows. [terminal.md](terminal.md)                          | What AI apps say the same way (outside)              | terminal                               | -                         |
+| `ai`        | The four tools for AI apps on Windows. [ai-apps.md](ai-apps.md)                       | What the terminal says the same way (outside)        | ai-answers                             | -                         |
 
-Only Windows has `ai/` ([ai-apps.md](ai-apps.md)), `terminal/` and `outside/` ([terminal.md](terminal.md)) and `window/`, all
-in `desktop/src/main/`.
+### What a feature may use of another one
+
+`npm run check-code` in `shared/` watches this. [shared/scripts/features.ts](../shared/scripts/features.ts) is the file to look into when it
+complains.
+
+- It lists the files of each feature that others may import. Take one of them. If none does what you need, add yours to the list.
+- It lists the few features that need each other, each with the reason. Two others may not. Often the shared piece belongs in
+  `common/`, or the file that needs both is a page.
+- What stands beside the folders, like `home.ts` in `shared/src/ui/` and everything in `pages/`, puts features together and may
+  use all of them. `common/` and `ui/` may use none, only what is in `facts/`.
+- A new feature needs a line in the table above.
 
 ## One example through all folders
 
@@ -75,15 +88,15 @@ Somebody marks a saved video as a favourite.
 
 ## Where something new belongs
 
-| New                                         | Where                                                                                                                                                                                                                                                                 |
-| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Site                                        | Its links: `facts/sites/video-link.ts`. What it says about a video: `backend/video/read-details.ts`. A sign-in of its own: `backend/sign-in/` and `backend/video/read-link.ts`. A site without all this is one that nobody tested: `backend/sites/untested-page.ts`   |
-| Step after the download                     | A function in `backend/downloads/finish-video.ts`, or a file for it in the folder of its feature. `backend/downloads/download-video.ts` calls it. A step that the user sees also needs a name in `messages/downloads.ts` and `ui/downloads/progress-text.ts`          |
-| Reason to wait or another order             | `backend/queue/next-item.ts`. What ends the waiting calls `DownloadQueue`                                                                                                                                                                                             |
-| Setting                                     | `messages/settings.ts`, its default in `backend/database/settings.ts`, its choices in `ui/settings/settings-choices.ts`, and a row in its group in `features/settings/` of both apps. If it changes something at once: `backend/settings/user-settings.ts`            |
-| Choice for one video                        | `messages/downloads.ts`, `ui/video/choices.ts`, and a line behind "Options" in both apps, which `features/video/choice-panel.tsx` shows. What a site does not offer is not shown. If other videos can have it too, `ui/video/preset-choices.ts` puts it into a preset |
-| Message                                     | A file in `messages/`, a function in `client.ts` and `GrabmuxApi`, and one line in `backend.ts`                                                                                                                                                                       |
-| Something that a system does in its own way | `shared/platform/` describes it, and both apps have their own                                                                                                                                                                                                         |
+| New                                         | Where                                                                                                                                                                                                                                                                                    |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Site                                        | Its links: `facts/sites/video-link.ts`. What it says about a video: `backend/video/read-details.ts`. A sign-in of its own: `backend/sign-in/` and `backend/video/read-link.ts`. A site without all this is one that nobody tested: `backend/sites/untested-page.ts`                      |
+| Step after the download                     | A function in `backend/downloads/finish-video.ts`, or a file for it in the folder of its feature. `backend/downloads/download-video.ts` calls it. A step that the user sees also needs a name in `messages/downloads.ts` and `ui/downloads/progress-text.ts`                             |
+| Reason to wait, or another order            | A reason to wait: `backend/queue/next-item.ts`. The order: `position` in `backend/queue/queue-store.ts`, which `new-order.ts` beside it changes. `DownloadQueue` calls both                                                                                                              |
+| Setting                                     | `messages/settings.ts`, its default in `backend/database/settings.ts`, its choices in `ui/settings/settings-choices.ts`, and a row in its group in `features/settings/` of both apps. If it changes something at once: `backend/settings/user-settings.ts`                               |
+| Choice for one video                        | `messages/downloads.ts`, `ui/video/choices.ts`, and a line behind "Options" in both apps, which `features/video/choice-panel.tsx` shows. What a site does not offer is not shown. If other videos can have it too, `ui/video/preset-choices.ts` puts it into a preset                    |
+| Message                                     | A file in `messages/`, a function in `client.ts` and in `GrabmuxApi` (`shared/src/api.ts`, for saved videos `saved-api.ts`), and its answer in `backend.ts`, `app-requests.ts` or `backend/queue/queue-requests.ts`. `desktop/tests/window/app.spec.ts` lists the names of all functions |
+| Something that a system does in its own way | `shared/platform/` describes it, and both apps have their own                                                                                                                                                                                                                            |
 
 [in-step.md](in-step.md) says which function is in which app, in the terminal, for AI apps and on the website, and a test reads
 it. A new function needs a line there.

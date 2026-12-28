@@ -18,7 +18,7 @@ import { checkFile, type Expected } from '@shared/backend/engines/check-file'
 import { cutSubtitles } from '@shared/backend/parts/cut-subtitles'
 import type { Cut } from '@shared/backend/parts/cuts'
 import { asText } from './plain-text'
-import { INFO_FILE } from '@shared/backend/downloads/fetch-streams'
+import { INFO_FILE } from '@shared/backend/engines/yt-dlp'
 import { commonArgs, ytDlp } from '@shared/backend/engines/yt-dlp'
 
 export interface WantedSubtitles {

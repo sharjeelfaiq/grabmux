@@ -1,5 +1,5 @@
 import { problem, video, type SiteLinks, type Target } from './link-parts'
-import { LIVE_PAGE } from '@shared/facts/live/live'
+import { LIVE_PAGE } from '@shared/facts/sites/live-page'
 import { CLIP, isClip, type KnownSite } from './sites'
 import { MUSIC_SITE_LINKS } from './music-site-links'
 import { POST_SITE_LINKS } from './post-site-links'

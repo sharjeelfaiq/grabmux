@@ -1,4 +1,4 @@
-import { wayFrom, type Way } from '@shared/ui/app/way'
+import { wayFrom, type Way } from '@shared/ui/common/way'
 import { hasMotion } from '@/lib/motion'
 
 // React takes a closed panel away at once, and so does the app: what lies below can be used from that

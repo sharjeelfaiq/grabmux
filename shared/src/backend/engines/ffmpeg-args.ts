@@ -18,3 +18,9 @@ export const argsForEnding = (ending: string): string[] => {
   if (ending === '.wav') return ['-rf64', 'auto']
   return /^\.(mp4|m4a|mov)$/.test(ending) ? ['-movflags', '+faststart'] : []
 }
+
+/** How many seconds of its new file FFmpeg has written, if this line says so. */
+export function secondsDone(line: string): number | undefined {
+  const [, microseconds] = /^out_time_us=(\d+)$/.exec(line) ?? []
+  return microseconds === undefined ? undefined : Number(microseconds) / 1_000_000
+}

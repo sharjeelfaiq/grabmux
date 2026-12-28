@@ -1,5 +1,6 @@
-import { readdir, stat, statfs } from 'node:fs/promises'
+import { mkdtemp, readdir, stat, statfs } from 'node:fs/promises'
 import { join } from 'node:path'
+import { workBase } from '@platform/saving'
 
 export type FolderCheck =
   | { ok: true; warning?: string }
@@ -47,3 +48,8 @@ export async function isAtFatLimit(folder: string): Promise<boolean> {
 /** True if the files in a folder could not be joined into one more file beside them. */
 export const isTooFull = async (folder: string): Promise<boolean> =>
   (await freeBytesIn(folder)) < (await sizeOf(folder))
+
+/** Creates the job's folder. On Windows it is in the save folder, so both are on one drive. */
+export function createWorkFolder(saveFolder: string): Promise<string> {
+  return mkdtemp(join(workBase(saveFolder), '.grabmux-'))
+}

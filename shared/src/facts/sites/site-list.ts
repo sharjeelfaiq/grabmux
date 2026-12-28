@@ -1,4 +1,4 @@
-import { longDay } from '@shared/facts/problems/outage'
+import { longDay } from '@shared/common/long-day'
 import type { KnownSite } from './sites'
 
 type System = 'windows' | 'android'

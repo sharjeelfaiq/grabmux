@@ -19,7 +19,8 @@ they do, and `scripts/` has them. Code in `shared/` never imports Electron, Reac
 Expo, and a lint rule checks this. What Windows and Android do differently, like starting a program
 or saving a file, is behind `@platform/...`: `shared/platform/` describes these functions, and each
 app has its own in `desktop/src/main/platform/` and `mobile/src/platform/`.
-[docs/code.md](docs/code.md) says which file does what, and where something new belongs.
+New code belongs in the folder of its feature, like `queue`, which has the same name in all three. The table in
+[docs/code.md](docs/code.md) says which folder that is, and what a feature may use of another one.
 
 ## How to work
 
@@ -247,11 +248,13 @@ The repository is public, so anybody can write into it (GM-297).
 `npm run check-code` in `shared/` checks all code of `desktop/`, `mobile/` and `shared/`. It reads
 the limits from this table, names each place that breaks one, and GitHub runs it too.
 
-| What                | Limit             | Where                                                                                                                                                                 |
-| ------------------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Length of a file    | 12,000 characters | Everywhere except `desktop/scripts/`. A longer file does more than one job, so split it                                                                               |
-| The same code twice | 75 words          | Everywhere, whatever the layout. What a screen draws is compared only inside one app, because React for Windows and for Android cannot share it. Imports do not count |
-| Code without a use  | none              | An export that no other file uses, tests included, a method that nothing calls, and a request to the backend that no screen sends. Also in `scripts/` and `.github/`  |
+| What                | Limit             | Where                                                                                                                                                                           |
+| ------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Length of a file    | 12,000 characters | Everywhere except `desktop/scripts/`. A longer file does more than one job, so split it                                                                                         |
+| The same code twice | 75 words          | Everywhere, whatever the layout. What a screen draws is compared only inside one app, because React for Windows and for Android cannot share it. Imports do not count           |
+| Code without a use  | none              | An export that no other file uses, tests included, a method that nothing calls, and a request to the backend that no screen sends. Also in `scripts/` and `.github/`            |
+| Files side by side  | 25                | In a folder of `src/` in `shared/`, `desktop/` and `mobile/`, and of the unit tests                                                                                             |
+| Ways past a feature | none              | A feature uses another one only through the files that `shared/scripts/features.ts` opens. No circles but those listed there with a reason. `ui/` and `common/` know no feature |
 
 Logic that both apps need goes into `shared/`, also when it is shorter than that. Raise a limit only
 with the owner's yes, never to get a change through.

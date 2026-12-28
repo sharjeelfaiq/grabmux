@@ -3,7 +3,7 @@ import { basename, dirname, join, resolve } from 'node:path'
 import { copyLargeFile, endOfData } from '@platform/files'
 import { workBase } from '@platform/saving'
 import type { RestartReason } from '@shared/api'
-import { createWorkFolder } from './fetch-streams'
+import { createWorkFolder } from '@shared/backend/files/folders'
 import { isStillOffered, readPlan } from '@shared/backend/video/stream-plan'
 
 const REMOVE = { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }

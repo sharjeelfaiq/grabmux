@@ -1,4 +1,4 @@
-import { isLivePage, LIVE_PAGE } from '@shared/facts/live/live'
+import { isLivePage, LIVE_PAGE } from '@shared/facts/sites/live-page'
 import { problem, video, type SiteLinks, type Target } from './link-parts'
 
 const NUMBER = /^\d{1,15}$/

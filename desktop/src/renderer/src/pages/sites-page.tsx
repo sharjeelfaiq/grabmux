@@ -1,6 +1,6 @@
 import { SITE_IDS, SITES } from '@shared/facts/sites/sites'
 import { brokenText, SITE_FACTS, triedText } from '@shared/facts/sites/site-list'
-import { TextPage } from '@/ui/rows'
+import { TextPage } from './text-page'
 import { SettingLine } from '@/ui/line'
 import { UntestedSearch } from '@/features/search/untested-search'
 

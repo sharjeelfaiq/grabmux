@@ -1,8 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import type { GrabmuxApi } from '@shared/api'
 import { REPORT_EVERY_MS } from '@shared/facts/downloads/pace'
-import type { Page } from '@shared/ui/app/app-store'
-import { depthOf } from '@shared/ui/app/way'
+import { depthOf, type Page } from '@shared/ui/app/app-store'
 import {
   AccessibilityInfo,
   Animated,

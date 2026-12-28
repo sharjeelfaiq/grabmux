@@ -18,7 +18,7 @@ import { isClips, MOST_CLIPS } from '@shared/facts/sites/stream-list-links'
 import { checkVideoLink } from '@shared/facts/sites/video-link'
 import type { Programs } from '@shared/backend/engines/programs'
 import type { RunningProgram } from '@shared/backend/common/running'
-import { dayOf } from '@shared/backend/video/parse-details'
+import { dayOf } from '@shared/backend/common/day-of'
 import { listReadersFor } from '@shared/backend/video/readers'
 import { commonArgs, isMessage, ytDlp } from '@shared/backend/engines/yt-dlp'
 

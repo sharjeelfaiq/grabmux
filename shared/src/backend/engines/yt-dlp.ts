@@ -6,6 +6,9 @@ import type { KeptPlayers } from '@shared/backend/engines/additions/keep-player'
 import { ONLY_PUBLIC_ARGS } from '@shared/backend/engines/additions/only-public'
 import type { Programs } from './programs'
 
+/** What yt-dlp said about a video, in the job's folder. */
+export const INFO_FILE = 'info.json'
+
 /** The program, and the way it goes to the internet. */
 export const ytDlp = ({ ytDlp: { path, connection } }: Programs) => ({
   file: path,

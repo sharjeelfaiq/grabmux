@@ -1,5 +1,6 @@
 import { isKnown, videoIdFor, type Site } from '@shared/facts/sites/sites'
-import { dayOf, type DetailsResult } from '@shared/backend/video/parse-details'
+import { type DetailsResult } from '@shared/backend/video/parse-details'
+import { dayOf } from '@shared/backend/common/day-of'
 import { pictureOf, type Pictures } from '@shared/backend/files/pictures'
 
 interface Photo extends Pictures {
