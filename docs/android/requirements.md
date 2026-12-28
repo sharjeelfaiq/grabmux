@@ -116,18 +116,19 @@ Favourite, Share, Collections and Options stand on the lower right, below each o
 Windows, Show in folder is in the place of Share, and the key H marks a favourite. A status that is not saved has Save there
 instead. The others come once it is saved.
 
-| What to do                     | On Windows                            | On Android                                    |
-| ------------------------------ | ------------------------------------- | --------------------------------------------- |
-| Go to the next one or the last | Wheel, arrow keys, two buttons        | Swipe, arrow keys, buttons of a screen reader |
-| Pause and play                 | Click, space bar, button              | Tap, button of a headset or keyboard          |
-| Play at 2x                     | Hold the mouse at an edge, or Options | Hold an edge, or Options                      |
-| Options                        | Right click, or the three dots        | Hold the middle, or the three dots            |
-| Mark a favourite               | The heart, or the key H               | The heart                                     |
-| Move in the video              | The line, or arrows to the side       | The same                                      |
-| Go 10 seconds back or on       | Options                               | Tap the left or right side twice, or Options  |
-| Fill the screen                | Options                               | Two fingers, or Options                       |
-| Bring the buttons back         | Right click, Escape                   | Hold the middle, Back                         |
-| Subtitles                      | Options, or the key C                 | Options                                       |
+| What to do                     | On Windows                                   | On Android                                    |
+| ------------------------------ | -------------------------------------------- | --------------------------------------------- |
+| Go to the next one or the last | Wheel, arrow keys, two buttons               | Swipe, arrow keys, buttons of a screen reader |
+| Pause and play                 | Click, space bar, button                     | Tap, button of a headset or keyboard          |
+| Play at 2x                     | Hold the mouse at an edge, or Options        | Hold an edge, or Options                      |
+| Options                        | Right click, or the three dots               | Hold the middle, or the three dots            |
+| Mark a favourite               | The heart, or the key H                      | The heart                                     |
+| Move in the video              | The line, or arrows to the side              | The same                                      |
+| Go 10 seconds back or on       | Options                                      | Tap the left or right side twice, or Options  |
+| Fill the screen                | Options                                      | Two fingers, or Options                       |
+| Show it on the whole screen    | Double click, the keys F and F11, or Options | It is there already                           |
+| Bring the buttons back         | Right click, Escape                          | Hold the middle, Back                         |
+| Subtitles                      | Options, or the key C                        | Options                                       |
 
 - The list is the one of the page Saved, with its order and filter, so videos and photos follow each other. It ends after the last video, and
   nothing is suggested or noted.
@@ -140,6 +141,9 @@ instead. The others come once it is saved.
   goes 10 seconds further. At the beginning and at the end it stops, and no other video begins.
 - While the line is dragged, the phone shows the picture of that place, or one that is at most a second away. The player of Android
   has a mode for this, in which nothing plays. It is on only while the finger is there.
+- On the whole screen of Windows (GM-314), the title bar is gone, and Escape or a way back leads to the window, which has its
+  old size and place. The buttons and the pointer go after 3 seconds without a move and come back with the next one. They stay
+  while a menu is open, while the video is paused, and while the keyboard is on a button.
 - Two fingers make the picture larger until it fills the screen, or show it whole. The choice holds until the page is closed.
   Windows has no such touch, so it is only in Options there.
 - Options has the subtitles that were saved with the video, in its file or beside it (F64). They are off at first. The choice

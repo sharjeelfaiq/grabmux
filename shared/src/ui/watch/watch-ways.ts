@@ -14,11 +14,12 @@ export const KEYS_AND_MOUSE: Ways = {
     { how: 'Hold the left or right side', does: 'Twice as fast' },
     { how: 'Wheel, up and down arrows', does: NEXT },
     { how: 'Left and right arrows', does: '5 seconds back or on' },
+    { how: 'Double click, F, F11', does: 'Whole screen' },
     { how: 'M', does: 'Sound off or on' },
     { how: 'H', does: 'Favourite' },
     { how: 'C', does: 'Subtitles off or on' },
     { how: 'Right click', does: 'Options' },
-    { how: 'Esc', does: 'Back' },
+    { how: 'Esc, Alt and left arrow', does: 'Back' },
   ],
 }
 

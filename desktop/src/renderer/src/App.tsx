@@ -13,6 +13,7 @@ import { openList } from '@/features/lists/other-lists'
 import { SendPanel } from '@/features/send/send-panel'
 import { TopBar } from '@/pages/top-bar'
 import { UndoBar } from '@/features/app/undo-bar'
+import { useGoBack } from '@/features/app/go-back'
 import { VideoPanel } from '@/pages/video-panel'
 import { SavedText } from '@/features/text/video-text'
 import { AboutPage } from '@/pages/about-page'
@@ -52,6 +53,7 @@ export function App() {
 
   useEffect(loadAtStart, [])
   useEffect(followUse, [])
+  useGoBack()
   useEffect(() => plugSound(createSoundOutput()), [])
 
   // The user clicked a notification.

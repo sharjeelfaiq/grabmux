@@ -96,7 +96,9 @@ is not there yet.
 A swipe between Saved, Statuses and Downloading (GM-303) and a swipe back from the pages above them (GM-304) are on the
 phone only, and so is a pull down that closes a panel (GM-305). The same holds for the line of the player, which is pulled up
 and swiped to the side (GM-313): on Windows the player opens as a panel at the side, where a pull has no meaning, and the
-keyboard has its keys. They are another way to something that every app has, so they
+keyboard has its keys. On Windows only are the back button of a mouse, a link dropped on the window and a video on the whole
+screen (GM-314): a phone has the back gesture and Share in other apps, and a video there already fills the screen. All of
+these are another way to something that every app has, so they
 have no line above. Windows has the parts in its title bar on every page, and the keyboard for them and for the panels.
 
 ## The same everywhere

@@ -1,3 +1,4 @@
+import { leaveStep, turnWhole } from './whole-screen'
 import { useEffect, type RefObject } from 'react'
 import { turnFavourite } from '@shared/ui/saved/favourites'
 import { useSubtitleStore } from '@shared/ui/watch/subtitle-store'
@@ -13,7 +14,7 @@ export function useWatchKeys(video: RefObject<HTMLVideoElement | null>): void {
       if (video.current) video.current.currentTime += by
     }
     const press = (event: KeyboardEvent) => {
-      const { key, target, ctrlKey, altKey, metaKey } = event
+      const { key, target, ctrlKey, altKey, metaKey, repeat } = event
       const isElsewhere =
         ctrlKey ||
         altKey ||
@@ -22,7 +23,7 @@ export function useWatchKeys(video: RefObject<HTMLVideoElement | null>): void {
         (target instanceof HTMLInputElement && target.type !== 'range')
       if (isElsewhere) return
       const isOnControl = target instanceof HTMLButtonElement || target instanceof HTMLInputElement
-      const { list, at, show, close, change, isPaused, isMuted, isBare } = useWatchStore.getState()
+      const { list, at, show, change, isPaused, isMuted, isBare } = useWatchStore.getState()
       const now = list?.[at]
       const isPhoto = now?.kind === 'photo'
       const run = {
@@ -41,7 +42,9 @@ export function useWatchKeys(video: RefObject<HTMLVideoElement | null>): void {
           now && isFromHistory(now) && !isBare
             ? () => void turnFavourite(now.item.id, (note) => change({ note }))
             : undefined,
-        Escape: () => (isBare ? change({ isBare: false, note: null }) : close()),
+        f: repeat ? undefined : turnWhole,
+        F11: repeat ? undefined : turnWhole,
+        Escape: leaveStep,
       }[key]
       if (!run) return
       event.preventDefault()

@@ -785,6 +785,19 @@ otherwise (GM-054). [maintenance.md](maintenance.md) has SignPath's conditions.
   folder. Otherwise it is shown as missing. Grabmux never deletes the file of such an entry.
 - A file that is damaged, too large, not from Grabmux or from a newer version is refused with the reason, and nothing changes.
 
+### Working with the mouse on Windows
+
+- The back button of a mouse and Alt with the left arrow go one step back, as the Back button in view or Escape does (GM-314):
+  from a menu, a step in a panel, a panel or a question, from the pages of Settings to where the user was, and from a video to
+  Saved. On the first page they do nothing. Words that were typed into a form and not saved keep it open, and the field with
+  them gets the keyboard.
+- A link that is dragged from a browser can be dropped anywhere in the window, also above a panel, and the window says so. It
+  is checked like a pasted one and opens the panel of its video. It never starts a download. Several links open the list for
+  several.
+- Marked words are taken only if there is a link in them. Before they are dropped, Windows does not say what is in them, so
+  the window offers nothing. Words above a field go into the field.
+- The phone has the back gesture and the share menu for this.
+
 ### Links from a text file
 
 - Settings, App opens a text file with one link on each line. On the PC it can also be dropped on the window. On Android another

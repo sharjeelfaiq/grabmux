@@ -234,6 +234,15 @@
   transform-origin: 0 0;
 }
 
+/* On the whole screen, what lies on the picture goes while nobody moves the pointer. */
+.quiet {
+  transition: opacity var(--motion-short) linear;
+  &.is-quiet {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
 /* The page Watch goes to another video by a short way up or down. */
 .watched {
   &[data-way='next'] {

@@ -26,7 +26,7 @@ describe('window safety settings', () => {
     expect(policy).not.toContain('unsafe')
   })
 
-  it('lets the page list the loudspeakers, and use nothing else', () => {
+  it('lets the page list the loudspeakers and fill the screen, and use nothing else', () => {
     type Check = Parameters<Session['setPermissionCheckHandler']>[0]
     type Request = Parameters<Session['setPermissionRequestHandler']>[0]
     let check: Check = null
@@ -42,8 +42,9 @@ describe('window safety settings', () => {
     expect(may('geolocation')).toBe(false)
     // Without a yes to this, no page hears anything through a microphone.
     const answers: boolean[] = []
-    request!(null as never, 'media', (isAllowed) => answers.push(isAllowed), {} as never)
-    expect(answers).toEqual([false])
+    for (const permission of ['media', 'pointerLock', 'fullscreen'] as const)
+      request!(null as never, permission, (isAllowed) => answers.push(isAllowed), {} as never)
+    expect(answers).toEqual([false, false, true])
   })
 
   it('opens only the development server socket during development', () => {
