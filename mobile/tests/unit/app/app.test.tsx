@@ -307,6 +307,9 @@ describe('previews of yt-dlp', () => {
     channel,
     isChecking: false,
     checkedAt: null,
+    bytes: null,
+    renewed: [],
+    isOffered: false,
     problem: null,
   })
   let asked: string[]

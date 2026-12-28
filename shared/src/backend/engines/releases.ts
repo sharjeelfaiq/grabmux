@@ -17,6 +17,8 @@ export interface Release {
   url: string
   bytes: number
   sha256: string
+  /** In milliseconds, if GitHub says so. */
+  publishedAt?: number
 }
 
 export type Fetch = (url: string, init?: RequestInit) => Promise<Response>
@@ -47,6 +49,7 @@ const releaseSchema = z.object({
   tag_name: z.string().regex(/^v?\d+(\.\d+)+$/),
   draft: z.literal(false),
   prerelease: z.literal(false),
+  published_at: z.string().nullish(),
   assets: releaseFiles,
 })
 
@@ -66,5 +69,6 @@ export async function latestRelease({ repo, asset }: Source, fetch: Fetch): Prom
   if (isPreview(version) !== (repo === PREVIEWS)) {
     throw new Error(`${version} is not the kind of version that ${repo} publishes`)
   }
-  return { version, ...file }
+  const publishedAt = Date.parse(release.published_at ?? '')
+  return { version, ...file, ...(!Number.isNaN(publishedAt) && { publishedAt }) }
 }

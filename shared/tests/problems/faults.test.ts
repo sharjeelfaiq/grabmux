@@ -28,13 +28,16 @@ const testsIn = (...folders: string[]) =>
         text: readFileSync(join(root, folder, file), 'utf8'),
       })),
   )
-const onWindows = testsIn('desktop/tests')
-const onAndroid = testsIn('mobile/tests', 'mobile/scripts/emulator')
+// Both apps play the scenes that they share.
+const scenes = 'shared/tests/engines'
+const onWindows = testsIn('desktop/tests', scenes)
+const onAndroid = testsIn('mobile/tests', 'mobile/scripts/emulator', scenes)
 
 /** "file: how its title begins", as in the table. */
 function isThere(cell: string, tests: typeof onWindows): boolean {
   const [name, title] = cell.split(/: (.*)/s)
-  return tests.some((one) => one.name === name && one.text.includes(`('${title}`))
+  const begins = [`('${title}`, `name: '${title}`, `name: \`${title}`]
+  return tests.some((one) => one.name === name && begins.some((text) => one.text.includes(text)))
 }
 
 const NOBODY_TRIED = 'on Windows only'

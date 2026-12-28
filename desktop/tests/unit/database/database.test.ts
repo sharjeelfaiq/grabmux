@@ -114,6 +114,8 @@ describe('openDatabase', () => {
       ...USUAL_NAMING,
       storyNoticeRead: false,
       aiApps: false,
+      renewsItself: false,
+      renewalOffered: false,
       hiddenNoticeRead: false,
       whenClosed: 'ask',
       ...USUAL_SPONSORS,

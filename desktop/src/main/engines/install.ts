@@ -8,6 +8,7 @@ import { pipeline } from 'node:stream/promises'
 import type { ReadableStream } from 'node:stream/web'
 import { promisify } from 'node:util'
 import { sha256, type EngineRecord } from './record'
+import { WrongFileError } from '@shared/backend/engines/programs'
 import type { Fetch, Release } from '@shared/backend/engines/releases'
 
 /** Stops a download that has gone quiet. A slow one may take as long as it needs. */
@@ -66,13 +67,16 @@ async function downloadVerified(release: Release, target: string, fetch: Fetch):
         bytes += chunk.length
         hash.update(chunk)
         // Never fill the drive with more than the release says it holds.
-        done(bytes > release.bytes ? new Error('The update is larger than expected') : null, chunk)
+        done(
+          bytes > release.bytes ? new WrongFileError('The update is larger than expected') : null,
+          chunk,
+        )
       },
     })
     const body = Readable.fromWeb(response.body as ReadableStream)
     await pipeline(body, check, createWriteStream(target), { signal: quiet.signal })
     if (hash.digest('hex') !== release.sha256) {
-      throw new Error('The update does not match its published checksum')
+      throw new WrongFileError('The update does not match its published checksum')
     }
   } finally {
     clearTimeout(timer)

@@ -1,6 +1,7 @@
 import type { AppName } from '@shared/facts/app/function-parts'
 import { hintText, type Hint } from '@shared/facts/guide/hints'
 import { newsText, useGuideStore } from '@shared/ui/guide/guide-store'
+import { useOfferStore } from '@shared/ui/engines/renewal-offer'
 import { useCollectionStore } from '@shared/ui/saved/collection-store'
 import { useKeptStore } from '@shared/ui/lists/kept-store'
 import { usePresetStore } from '@shared/ui/video/preset-store'
@@ -37,6 +38,9 @@ function follow(hint: Hint): void {
  * what the user is about to press.
  */
 export const hintNow = (): Hint | null => (isCalm() ? useGuideStore.getState().hint : null)
+
+/** Whether the page Saved asks now, once, how the download engine is renewed. */
+export const isOfferNow = (): boolean => isCalm() && useOfferStore.getState().isOffered
 
 /** What the line says, and what its two buttons do. */
 export function hintLine(hint: Hint, app: AppName) {

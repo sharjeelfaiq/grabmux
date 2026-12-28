@@ -169,6 +169,8 @@ test('connects the page to the backend and refuses wrong messages', async () => 
       noticeRead: false,
       storyNoticeRead: false,
       aiApps: false,
+      renewsItself: false,
+      renewalOffered: false,
       hiddenNoticeRead: false,
       whenClosed: 'ask',
       sponsorParts: 'off',

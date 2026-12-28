@@ -45,6 +45,7 @@ import { keepPrograms, type Programs } from '@shared/backend/engines/programs'
 import { EngineStore } from './engines/store'
 import { engineInfo } from './engines/info'
 import type { Fetch } from '@shared/backend/engines/releases'
+import { Renewal } from '@shared/backend/engines/renewal'
 import { createEngineUpdates } from './engines/create-updates'
 import { AppUpdates } from '@shared/backend/app/app-updates'
 import { OutageNotice } from '@shared/backend/problems/outage-notice'
@@ -52,7 +53,7 @@ import { loadUpdater } from './app/app-updates'
 import { encryptedFiles } from './app/encrypted-files'
 import { createKeepAwake } from './app/keep-awake'
 import { licenceFiles } from './app/licences'
-import { createCopyWatch, newCopies } from './sites/copied-links'
+import { COPIED_NOTICE, createCopyWatch, newCopies } from './sites/copied-links'
 import { watchConnection } from './internet/metered'
 import { createNotifier } from './app/notifications'
 import { askQuiet } from './app/quiet'
@@ -144,7 +145,8 @@ function startBackend(database: Database): void {
     testPrograms ? loadPrograms : undefined,
   )
   // Runs once the window is visible, so it cannot slow the start down.
-  if (!testPrograms) checkForUpdates = () => void updates.check().catch(() => undefined)
+  const renewal = new Renewal({ updates, settings })
+  if (!testPrograms) checkForUpdates = () => renewal.start()
   const sessions = new Sessions(data, secrets)
   void sessions.cleanUp().catch(() => undefined)
   void removeOldProgramFolders()
@@ -160,17 +162,10 @@ function startBackend(database: Database): void {
     readClipboard,
     () => mainWindow?.isFocused() ?? false,
     (link) =>
-      showNotification(
-        {
-          title: 'You copied a video link',
-          body: 'Click here to save the video with Grabmux.',
-          moment: 'A video link was copied',
-        },
-        (window) => {
-          waitingLink = link
-          window.webContents.send(LINK_EVENT)
-        },
-      ),
+      showNotification(COPIED_NOTICE, (window) => {
+        waitingLink = link
+        window.webContents.send(LINK_EVENT)
+      }),
   )
   watchCopies(settings.get().copiedLinks)
   const ownFolders = app.isPackaged ? [data, dirname(app.getPath('exe'))] : [data]
@@ -192,6 +187,7 @@ function startBackend(database: Database): void {
     engines: engineInfo,
     licenceFiles: licenceFiles(),
     updates,
+    renewal,
     sessions,
     outage: new OutageNotice({
       system: 'windows',

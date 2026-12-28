@@ -99,6 +99,7 @@ is left out.
 | F60 | Mark saved videos, photos and sound as favourites, and see and play only these                                | GM-328                                     |
 | F61 | List everything that Grabmux can do, say what a new version brought, and give at most one short hint a day    | GM-338                                     |
 | F62 | Send Grabmux to a friend: one sentence with the address of the website                                        | GM-343                                     |
+| F63 | Renew the download engine without asking, if the user has allowed it once                                     | GM-342                                     |
 
 These rules hold for all of them:
 

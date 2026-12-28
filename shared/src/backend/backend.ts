@@ -53,6 +53,10 @@ export class Backend extends QueueRequests implements Handlers {
     this.logs = new Logs(options, (log) => this.failed.logFile(log))
     this.awake = new StayAwake(options.keepAwake)
     this.guard = new ConnectionGuard(options, () => void this.connectionChanged())
+    options.renewal.watch({
+      running: () => this.logs.running,
+      mayDownload: () => this.guard.mayDownload(),
+    })
     this.readings = new Readings(options, this.logs, signal)
     this.texts = new VideoTexts(options, this.logs, this.readings)
     this.lists = new VideoLists(options, this.logs, this.readings, signal)
@@ -164,6 +168,7 @@ export class Backend extends QueueRequests implements Handlers {
   'settings:set': Answer<'settings:set'> = async (input) => {
     const settings = await changeSettings(this.options, input)
     this.guard.applySetting()
+    void this.options.renewal.look()
     return settings
   }
   'clipboard:take-link': Answer<'clipboard:take-link'> = () =>
@@ -232,6 +237,7 @@ export class Backend extends QueueRequests implements Handlers {
   async stopEverything(): Promise<void> {
     this.closing.abort()
     this.guard.close()
+    this.options.renewal.close()
     this.queue.close()
     this.followed.close()
     this.texts.stop()

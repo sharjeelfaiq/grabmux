@@ -70,6 +70,13 @@ export const START_AND_SAVE = {
     covers: ['Updates of Grabmux and of the engine'],
     ...both(FIRST, ['Settings', 'App', 'Updates and versions']),
   },
+  renewal: {
+    name: 'Keep downloads working by itself',
+    text: 'Grabmux renews its download programs without asking.',
+    group: 'start',
+    covers: ['Renew the engine without asking'],
+    ...both(LOOK, ['Settings', 'App', 'Updates and versions']),
+  },
   theme: {
     name: 'Theme',
     text: 'Choose a light or a dark look.',

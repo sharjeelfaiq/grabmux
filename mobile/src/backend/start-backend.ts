@@ -20,6 +20,7 @@ import { SettingsStore } from '@shared/backend/database/settings'
 import { UnfinishedStore } from '@shared/backend/database/unfinished'
 import { keepPrograms, type Programs } from '@shared/backend/engines/programs'
 import { latestRelease, previewOf, type Fetch } from '@shared/backend/engines/releases'
+import { Renewal } from '@shared/backend/engines/renewal'
 import { EngineUpdates } from '@shared/backend/engines/updates'
 import { OutageNotice } from '@shared/backend/problems/outage-notice'
 import { OwnConnection } from '@shared/backend/internet/own-connection'
@@ -111,6 +112,7 @@ export function startBackend(options: StartOptions) {
     usePrevious: () => programs.lookAgainAfter(store.usePrevious()),
     useStable: () => programs.lookAgainAfter(store.useStable()),
   })
+  const renewal = new Renewal({ updates, settings })
   const sessions = new Sessions(files, secrets)
   void sessions.cleanUp().catch(() => undefined)
 
@@ -159,6 +161,7 @@ export function startBackend(options: StartOptions) {
     engines: engineInfo,
     licenceFiles: LICENCES,
     updates,
+    renewal,
     sessions,
     outage: new OutageNotice({
       system: 'android',
@@ -243,11 +246,7 @@ export function startBackend(options: StartOptions) {
       alarm.update(queue)
       planned.update(queue, work.isShown)
       if (queue.hold) work.wait('Downloads wait', queue.hold.message)
-      else if (!backend.isDownloading) {
-        const isInLists = typeof queue.follow?.checking === 'number'
-        const what = isInLists ? 'for new videos in your lists' : 'whether a stream has started'
-        work.wait(isInLists ? 'Grabmux looks' : 'Grabmux waits', `It looks ${what}.`)
-      }
+      else if (!backend.isDownloading) work.waitToLook(typeof queue.follow?.checking === 'number')
       events.send(QUEUE_EVENT, queue)
     },
     keepAwake: work.keepAwake,
@@ -292,6 +291,6 @@ export function startBackend(options: StartOptions) {
       pictures,
       saveFolder: () => settings.get().saveFolder,
     }),
-    lookForUpdates: () => void updates.check().catch(() => undefined),
+    lookForUpdates: () => renewal.start(),
   }
 }

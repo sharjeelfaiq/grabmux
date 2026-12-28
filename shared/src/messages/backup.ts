@@ -7,6 +7,7 @@ export const movedSettingsSchema = settingsSchema
     ...{ saveFolder: true, noticeRead: true, storyNoticeRead: true, sponsorNoticeRead: true },
     ...{ hiddenNoticeRead: true, whenClosed: true },
     ...{ proxy: true, onlyIPv4: true, aiApps: true },
+    ...{ renewsItself: true, renewalOffered: true },
   })
   .partial()
 export type MovedSettings = z.infer<typeof movedSettingsSchema>

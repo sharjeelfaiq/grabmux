@@ -71,7 +71,7 @@ export class Readings {
   constructor(
     private readonly options: Pick<
       BackendOptions,
-      'programs' | 'sessions' | 'settings' | 'pictures'
+      'programs' | 'sessions' | 'settings' | 'pictures' | 'renewal'
     >,
     private readonly logs: Logs,
     private readonly closing: AbortSignal,

@@ -19,10 +19,20 @@ import { PcSide } from '@shared/backend/send/pc-side'
 import { QueueStore } from '@shared/backend/queue/queue-store'
 import { engineInfo } from '../../src/main/engines/info'
 import { UPDATABLE_ENGINES } from '../../src/main/engines/store'
+import { Renewal } from '@shared/backend/engines/renewal'
 import { EngineUpdates } from '@shared/backend/engines/updates'
 
 const unused = () => Promise.reject(new Error('Not used in this test'))
 const nothing = openDatabase(':memory:')
+const updates = new EngineUpdates({
+  engines: UPDATABLE_ENGINES,
+  programs: unused,
+  newest: unused,
+  install: unused,
+  previousVersions: unused,
+  usePrevious: unused,
+  useStable: unused,
+})
 
 /** Windows features that a backend test does not need. */
 export const testOptions = {
@@ -67,15 +77,9 @@ export const testOptions = {
     packages: 'packages.txt',
     chromium: 'chromium.html',
   },
-  updates: new EngineUpdates({
-    engines: UPDATABLE_ENGINES,
-    programs: unused,
-    newest: unused,
-    install: unused,
-    previousVersions: unused,
-    usePrevious: unused,
-    useStable: unused,
-  }),
+  updates,
+  // Nobody has switched it on.
+  renewal: new Renewal({ updates, settings: new SettingsStore(nothing, 'C:\\Videos') }),
   sessions: new Sessions(join(tmpdir(), 'grabmux-no-session'), { write: unused, read: unused }),
   sending: new PcSide(
     {

@@ -12,6 +12,13 @@ export function newCopies(read: () => Promise<string>): () => Promise<string | n
   }
 }
 
+/** What Windows shows about it. */
+export const COPIED_NOTICE = {
+  title: 'You copied a video link',
+  body: 'Click here to save the video with Grabmux.',
+  moment: 'A video link was copied',
+} as const
+
 const LOOK_EVERY_MS = 1000
 
 /**

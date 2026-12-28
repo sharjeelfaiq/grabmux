@@ -33,6 +33,9 @@ export interface Programs {
 /** Thrown when an engine runs but does not do its job, or does not run at all. */
 export class SelfTestError extends Error {}
 
+/** A download that is not the file that its makers have published. */
+export class WrongFileError extends Error {}
+
 /** A program that is not there or was changed, and that Grabmux could not repair. */
 export class BrokenProgram extends Error {
   constructor(
