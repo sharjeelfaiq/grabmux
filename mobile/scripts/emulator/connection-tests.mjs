@@ -53,14 +53,15 @@ test('goes on with one press after the phone has stopped Grabmux', async () => {
   await restart()
   const before = saved().length
   await showClip()
-  await control('slow=1')
+  // It never ends by itself, because a slow virtual phone may look only after some seconds.
+  await control('stalls=1')
   await pressDownload()
   await waitFor(/^\d+%$/, 60)
-  await control('')
   const id = shell(`pidof ${APP}`).trim()
   // As Android does it when it needs the memory.
   shell(`su 0 kill -9 ${id}`)
   await until(() => shell(`pidof ${APP} || true`).trim() !== id, 'the end of the app', 15)
+  await control('')
   await sleep(2000)
   await start()
   // Before version 11, Android does not say who it was.
