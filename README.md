@@ -7,16 +7,16 @@ the number of people who use Grabmux.
 
 | Date | Windows | New | Android | New | Together | New |
 | ---- | ------- | --- | ------- | --- | -------- | --- |
-| 2026-12-28 | 843 | +474 | 19 | +6 | 862 | +480 |
+| 2026-12-28 | 970 | +601 | 20 | +7 | 990 | +608 |
 | 2026-12-26 | 369 | - | 13 | - | 382 | - |
 
 ## Each version on 2026-12-28
 
 | Version | Downloads | New |
 | ------- | --------- | --- |
-| Windows 1.6.0 | 116 | +108 |
-| Android 1.0.0 | 19 | +6 |
-| Windows 1.5.0 | 210 | +90 |
-| Windows 1.4.1 | 219 | +102 |
-| Windows 1.4.0 | 154 | +91 |
-| Windows 1.3.0 | 144 | +83 |
+| Windows 1.6.0 | 145 | +137 |
+| Android 1.0.0 | 20 | +7 |
+| Windows 1.5.0 | 234 | +114 |
+| Windows 1.4.1 | 246 | +129 |
+| Windows 1.4.0 | 178 | +115 |
+| Windows 1.3.0 | 167 | +106 |
