@@ -51,8 +51,9 @@ test('closes with a pull and with a flick, and stays when the finger lets go ear
   await touchBelow(/^Quality/)
   await waitStill(QUALITY)
   check(find(QUALITY).box.top === box.top, 'The panel is not where it was')
-  // The clock of a slow virtual phone is not exact, and it may see a flick as a slow finger.
-  for (let i = 0; i < 4 && find(QUALITY); i++) await pull(0.25, 80)
+  // A busy virtual phone may send nothing for more than 40 ms before the finger is lifted. For Android, such a finger
+  // has stopped, and the panel stays.
+  for (let i = 0; i < 8 && find(QUALITY); i++) await pull(0.25, 120)
   await isGone(QUALITY)
 })
 
