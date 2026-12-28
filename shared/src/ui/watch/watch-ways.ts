@@ -16,6 +16,7 @@ export const KEYS_AND_MOUSE: Ways = {
     { how: 'Left and right arrows', does: '5 seconds back or on' },
     { how: 'M', does: 'Sound off or on' },
     { how: 'H', does: 'Favourite' },
+    { how: 'C', does: 'Subtitles off or on' },
     { how: 'Right click', does: 'Options' },
     { how: 'Esc', does: 'Back' },
   ],

@@ -9,6 +9,8 @@ export interface RunOptions {
   secretArgs?: readonly string[]
   /** Links typed by the user. They are always placed after "--". */
   links?: readonly string[]
+  /** A saved file that goes into the program, where programs cannot open it themselves. */
+  input?: string | undefined
   cwd?: string
   /** Added to what every program gets. It never stands in a log. */
   env?: Readonly<Record<string, string>>

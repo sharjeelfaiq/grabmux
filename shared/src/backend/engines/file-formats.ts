@@ -6,11 +6,16 @@ const FORMATS = [
   ...['jpeg_pipe', 'png_pipe', 'webp_pipe'],
 ].join(',')
 
-const allow = (formats: string) => ['-protocol_whitelist', 'file', '-format_whitelist', formats]
+const allow = (formats: string, protocol = 'file') => [
+  ...['-protocol_whitelist', protocol, '-format_whitelist', formats],
+]
 const ONLY_FORMATS = allow(FORMATS)
 
 /** How FFmpeg and FFprobe open a file: only this one, and only as one of the formats above. */
 export const openFile = (file: string): string[] => [...ONLY_FORMATS, '-i', file]
+
+/** The same for a file that goes into the program. */
+export const OPEN_INPUT = [...allow(FORMATS, 'pipe'), '-i', 'pipe:0']
 
 /** The same for a list that Grabmux wrote itself, and for each file in it. */
 export const openOwnList = (list: string): string[] => [

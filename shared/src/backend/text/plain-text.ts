@@ -7,7 +7,7 @@ const SIGNS: Partial<Record<string, string>> = {
 }
 
 /** The words of one line, without what tells a player how to show them. */
-const wordsIn = (line: string): string =>
+export const wordsIn = (line: string): string =>
   line
     .replace(/<[^<>]*>|\{\\[^{}]*\}/g, '')
     .replace(/&(#?\w+);/g, (whole, name: string) => SIGNS[name.toLowerCase()] ?? whole)
@@ -42,7 +42,7 @@ export function plainText(srt: string, isAutomatic: boolean): string {
 }
 
 /** How many of the next lines are those that came last. */
-function repeatedIn(all: readonly Said[], next: readonly string[]): number {
+export function repeatedIn(all: readonly Pick<Said, 'text'>[], next: readonly string[]): number {
   for (let count = Math.min(all.length, next.length); count > 0; count--) {
     if (next.slice(0, count).every((line, index) => line === all[all.length - count + index]!.text))
       return count

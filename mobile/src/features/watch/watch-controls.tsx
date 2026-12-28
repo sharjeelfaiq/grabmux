@@ -1,16 +1,18 @@
+import { formatDuration } from '@shared/common/format-duration'
 import { isFromHistory, useWatched, useWatchStore, type Shown } from '@shared/ui/watch/watch-store'
 import { useEventListener } from 'expo'
 import type { VideoPlayer } from 'expo-video'
 import { useEffect, useState } from 'react'
-import { AccessibilityInfo, View } from 'react-native'
+import { AccessibilityInfo, Pressable, useWindowDimensions, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { goBack } from '../app/place-store'
-import { ON_PICTURE, TAG } from '../../ui/colours'
+import { ON_PICTURE, RADIUS, TAG } from '../../ui/colours'
 import { IconButton } from '../../ui/icon'
 import { Status, Text } from '../../ui/text'
 import { Tag } from '../../ui/picture'
 import { PositionLine } from './position-line'
-import { SideButtons } from './side-buttons'
+import { isLowFor, SideButtons } from './side-buttons'
+import { Subtitles } from './subtitles'
 
 interface WatchControlsProps {
   now: Shown
@@ -23,6 +25,7 @@ export function WatchControls({ now, player }: WatchControlsProps) {
   const { hasBefore, hasNext, beforeLabel, nextLabel } = useWatched()
   const isVideo = now.kind === 'video'
   const insets = useSafeAreaInsets()
+  const { width, height } = useWindowDimensions()
   const hasReader = useScreenReader()
   const sides = { paddingLeft: insets.left + 8, paddingRight: insets.right + 8 }
   return (
@@ -56,6 +59,7 @@ export function WatchControls({ now, player }: WatchControlsProps) {
         </View>
       )}
       <View pointerEvents="box-none" style={{ flex: 1, alignItems: 'flex-end' }}>
+        {!isBare && <FromPlace left={insets.left + 16} />}
         {isFast && <Tag style={{ alignSelf: 'center', top: 12 }}>2x</Tag>}
         {/* With a screen reader, a swipe goes from word to word. */}
         {hasReader && !isBare && (
@@ -83,7 +87,21 @@ export function WatchControls({ now, player }: WatchControlsProps) {
           </View>
         )}
       </View>
-      {!isBare && <SideButtons now={now} />}
+      <View pointerEvents="box-none" style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
+        <View
+          pointerEvents="none"
+          style={{
+            flex: 1,
+            marginBottom: 14,
+            marginRight: 16 + (isBare ? insets.right : 0),
+            // Beside the row of buttons it is in the middle of the picture, if there is room.
+            marginLeft: insets.left + (!isBare && isLowFor(height) && width >= ROOMY ? ROW : 16),
+          }}
+        >
+          {isVideo && player && <Subtitles player={player} />}
+        </View>
+        {!isBare && <SideButtons now={now} />}
+      </View>
       {note && (
         <View
           pointerEvents="none"
@@ -117,6 +135,36 @@ export function WatchControls({ now, player }: WatchControlsProps) {
   )
 }
 
+/** Says for a moment that a long video did not begin at its beginning. */
+function FromPlace({ left }: { left: number }) {
+  const { from, startOver } = useWatchStore()
+  if (from === null) return null
+  return (
+    <View
+      style={{
+        ...{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: 16 },
+        ...{ alignSelf: 'flex-start', marginLeft: left, marginRight: 16, marginTop: 8 },
+        ...{ paddingHorizontal: 14, borderRadius: RADIUS.medium, backgroundColor: TAG },
+      }}
+    >
+      <Status style={{ color: ON_PICTURE }}>From {formatDuration(from)}</Status>
+      <Pressable
+        accessibilityRole="button"
+        onPress={startOver}
+        style={{ minHeight: 48, justifyContent: 'center' }}
+      >
+        <Text isBold style={{ color: ON_PICTURE, textDecorationLine: 'underline' }}>
+          From the beginning
+        </Text>
+      </Pressable>
+    </View>
+  )
+}
+
+/** The width of the buttons beside each other, and of a window with room for more. */
+const ROW = 256
+const ROOMY = 800
+
 /** Behind words, which have to be read on every picture. */
 const SHADE = 'rgba(10, 12, 11, 0.5)'
 
@@ -132,6 +180,8 @@ function PositionOf({ player }: { player: VideoPlayer }) {
   const seek = (wanted: number) => {
     Object.assign(player, { currentTime: wanted })
     setTime(wanted)
+    // The player says it only when it has arrived, and the user may leave before.
+    useWatchStore.getState().tell(wanted, all)
   }
   return <PositionLine now={time} all={all} onSeek={seek} isOnPicture />
 }

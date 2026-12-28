@@ -3,9 +3,11 @@ import {
   adb,
   api,
   check,
+  closeOptions,
   find,
   goHome,
   open,
+  openOption,
   picture,
   pressDownload,
   restart,
@@ -16,6 +18,7 @@ import {
   sleep,
   test,
   touch,
+  touchBelow,
   touchField,
   until,
   waitFor,
@@ -243,6 +246,43 @@ test('fits a phone held sideways and large letters', async () => {
   await sleep(2000)
   shell('input keyevent KEYCODE_BACK')
   await waitFor('Watch: Local: clip')
+})
+
+/** Reads the screen in a pause, at another second each time. */
+async function says(words) {
+  for (let i = 0; i < 10; i++) {
+    await pausedOn('Local: clip')
+    if (find(words)) return
+    touchPicture()
+  }
+  check(false, `It does not say: ${words}`)
+}
+
+test('shows subtitles beside a video and inside it', async () => {
+  for (const place of ['Files beside it', 'Inside the video']) {
+    await restart()
+    await showClip()
+    await openOption(/^Subtitles: /)
+    await touchBelow('English')
+    await touchBelow(place)
+    await closeOptions()
+    await pressDownload()
+    await waitFor('Saved and checked', 90)
+    await goHome()
+    await touch('Watch: Local: clip')
+    if (place === 'Files beside it') {
+      await pausedOn('Local: clip')
+      touchPicture(0.5, 900)
+      await touchBelow('English')
+      shell('input keyevent KEYCODE_BACK')
+      await waitFor('Options')
+      touchPicture()
+    }
+    // The choice counts for the next video too.
+    await says('Hello')
+    picture(`watch-subtitles-${place === 'Inside the video' ? 'inside' : 'beside'}`)
+    shell('input keyevent KEYCODE_BACK')
+  }
 })
 
 await runTests('watch')

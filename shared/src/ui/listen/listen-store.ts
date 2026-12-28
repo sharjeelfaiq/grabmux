@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { useHistoryStore } from '@shared/ui/saved/history-store'
 import { historyEntries, kindOf, type SavedVideo } from '@shared/ui/saved/history-view'
+import { beforePlace, isPlaceDue, keepPlace, placeOf } from '@shared/ui/saved/place-store'
 import { filesOf, useWatchStore, whyLeftOut, type Watched } from '@shared/ui/watch/watch-store'
 
 /** What the player of each app does. It goes on to the next one by itself, also with the screen off. */
@@ -44,13 +45,6 @@ export const TURNS = [
 /** How far back and forward go. */
 export const STEP_SECONDS = 15
 
-/** Shorter ones begin at their beginning. */
-const LONG_SECONDS = 10 * 60
-/** So near to its beginning or end, a recording has no place to remember. */
-const EDGE_SECONDS = 30
-/** The place is written down so often while it plays. */
-const KEEP_EVERY_SECONDS = 15
-
 interface ListenStore {
   /** What is played one after the other. Null when nothing is open. */
   list: Watched[] | null
@@ -88,8 +82,6 @@ let output: SoundOutput | null = null
 /** Each app has a player of its own. */
 export const plugSound = (player: SoundOutput): void => void (output = player)
 
-/** Where the user stopped each recording since the start. The history knows the older ones. */
-const places = new Map<number, SavedVideo['place'] | null>()
 /** Their order on the page, while they are mixed. */
 let ordered: Watched[] = []
 /** The one that the user has pressed, until something else plays. */
@@ -105,11 +97,11 @@ export const useListenStore = create<ListenStore>((set, get) => ({
   isMixed: false,
   open: (item, seconds, index) => {
     const mine = filesOf(item, 'sound', 'video')
-    const place = places.has(item.id) ? places.get(item.id) : item.place
+    const place = placeOf(item)
     const wanted = index ?? (seconds === undefined ? place?.index : undefined)
     const first = mine.find((one) => one.index === wanted) ?? mine[0]
     if (!first) return
-    keepPlace()
+    keepHere()
     const { list: watched, close: endWatching } = useWatchStore.getState()
     if (watched) endWatching()
     ordered = around(item, mine)
@@ -125,7 +117,7 @@ export const useListenStore = create<ListenStore>((set, get) => ({
   },
   show: (at) => {
     if (!get().list?.[at]) return
-    keepPlace()
+    keepHere()
     output?.show(at)
   },
   turn: () => (get().isPaused ? output?.play() : output?.pause()),
@@ -152,7 +144,7 @@ export const useListenStore = create<ListenStore>((set, get) => ({
   },
   showLarge: (isLarge) => set({ isLarge }),
   close: () => {
-    keepPlace()
+    keepHere()
     set(START)
     output?.close()
   },
@@ -195,23 +187,13 @@ function mix(list: Watched[], first: string): Watched[] {
   return [...list.filter(({ key }) => key === first), ...rest]
 }
 
-/** Remembers where a long recording is, and nothing about a short one. */
-function keepPlace(): void {
+/** Writes down where the one that plays is. */
+function keepHere(): void {
   const { list, at, seconds, all } = useListenStore.getState()
   const one = list?.[at]
-  if (!one || all === 0) return
-  const { item, index } = one
-  if ((item.durationSeconds ?? all) < LONG_SECONDS) return
-  const isFirst = index === 0
-  const isLast = index === (item.files?.length ?? 1) - 1
-  const isEdge = (isFirst && seconds < EDGE_SECONDS) || (isLast && all - seconds < EDGE_SECONDS)
-  const place = isEdge ? null : { index, seconds: Math.floor(seconds) }
-  const before = places.has(item.id) ? places.get(item.id) : item.place
-  if (before?.index === place?.index && before?.seconds === place?.seconds) return
-  places.set(item.id, place)
-  // Without it, the recording only begins at an older place.
-  void grabmux.keepPlace({ id: item.id, place }).catch(() => undefined)
+  if (one) keepPlace(one, seconds, all)
 }
+beforePlace(keepHere)
 
 export function hearNews({ key, seconds, all, isPaused, isAsleep }: SoundNews): void {
   const { list, at, isPaused: was } = useListenStore.getState()
@@ -220,7 +202,7 @@ export function hearNews({ key, seconds, all, isPaused, isAsleep }: SoundNews): 
   const isOther = found !== at
   if (isOther) {
     asked = null
-    keepPlace()
+    keepHere()
   }
   useListenStore.setState({
     ...{ at: found, seconds, isPaused },
@@ -229,14 +211,12 @@ export function hearNews({ key, seconds, all, isPaused, isAsleep }: SoundNews): 
     ...(isAsleep && { sleep: null }),
     ...(isOther && { note: null }),
   })
-  const place = places.get(list[found]!.item.id)
-  const isDue = !place || Math.abs(seconds - place.seconds) >= KEEP_EVERY_SECONDS
-  if (isDue || (isPaused && !was)) keepPlace()
+  if (isPlaceDue(list[found]!, seconds) || (isPaused && !was)) keepHere()
 }
 
 /** The player of the phone was ended by Android. */
 export const hearEnd = (): void => {
-  keepPlace()
+  keepHere()
   useListenStore.setState(START)
 }
 

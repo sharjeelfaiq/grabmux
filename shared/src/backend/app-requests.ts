@@ -10,6 +10,7 @@ import { openLinkFile, saveLinks, takeLinkFile } from '@shared/backend/saved/lin
 import { openPage } from '@shared/backend/app/open-page'
 import type { BackendOptions, ChosenFile } from './options'
 import { renameSaved } from '@shared/backend/saved/rename-saved'
+import { SavedSubtitles } from '@shared/backend/text/saved-subtitles'
 import {
   addSession,
   deleteChosenFile,
@@ -30,12 +31,14 @@ type Answer<N extends keyof Handlers> = Handlers[N]
 export class AppRequests {
   private readonly backups: Backups
   private readonly guide: Guide
+  private readonly subtitles: SavedSubtitles
   /** The file with the sign-in that was just added, until it is deleted. */
   private signInFile: ChosenFile | null = null
 
   constructor(protected readonly options: BackendOptions) {
     this.guide = new Guide(options)
     this.backups = new Backups(options)
+    this.subtitles = new SavedSubtitles(options)
   }
 
   'link:take': Answer<'link:take'> = async () => {
@@ -103,6 +106,8 @@ export class AppRequests {
     this.options.history.setPlace(id, place)
     return null
   }
+  'subtitles:saved': Answer<'subtitles:saved'> = (input) => this.subtitles.list(input)
+  'subtitles:lines': Answer<'subtitles:lines'> = (input) => this.subtitles.lines(input)
   'collections:get': Answer<'collections:get'> = async () => this.options.history.collections.list()
   'collections:change': Answer<'collections:change'> = async (wish) =>
     this.options.history.collections.change(wish)

@@ -728,6 +728,11 @@ Then look at the website:
     so, or by itself if you switch that on." Android gets the same sentence at the end of its updates.
   - Privacy page, in place of "Looks for a new yt-dlp or Deno, at each start": "Looks for a new yt-dlp or Deno, at each
     start. If you switched on that they renew themselves, also once a day".
+- With the first version that shows subtitles while watching and goes on where a video was stopped (GM-341), change these, and
+  then delete this point:
+  - Privacy page, in the list of what stays on the device: "for a long video or recording, the place where you stopped".
+  - Help page: subtitles while watching are under Options, and a video of 10 minutes or more goes on where it was stopped.
+  - Release notes: both functions, by their names in `functions-after.ts`.
 - The pictures still look like the app. New ones go into `docs/design/new`. The website and README.md
   show them.
 

@@ -8,6 +8,7 @@ import {
   type FolderCheck,
 } from '@shared/backend/files/folders'
 import { checkSpace } from '@shared/backend/downloads/space'
+import { openFile } from '@shared/backend/engines/file-formats'
 
 /** Partial files are in the save folder itself, so both are on one drive. */
 export const workBase = (saveFolder: string): string => saveFolder
@@ -116,6 +117,10 @@ export async function moveWithoutOverwriting(
   }
   throw new Error(`Too many files are already named ${name}`)
 }
+
+export const openSaved = (file: string): { args: string[]; input?: string } => ({
+  args: openFile(file),
+})
 
 export const deleteSaved = (file: string): Promise<void> => rm(file, { force: true })
 

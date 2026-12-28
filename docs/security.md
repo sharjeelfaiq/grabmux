@@ -233,6 +233,10 @@ looks them up and answers only with a video or sound file of the history. The pa
 connect to anything. No other program can open such an address, and playing needs no internet.
 `desktop/tests/unit/saved/saved-files.test.ts` tries addresses for other files.
 
+Subtitles for watching are read the same way, by the number of the entry (GM-341). Grabmux reads only those inside the video, and
+files beside it that have its name, the ending of its own subtitles and are not newer than the video. They become plain text, with
+limits for size and time (`shared/src/backend/text/saved-subtitles.ts`).
+
 ## Electron settings
 
 - The settings from GM-003 still hold: context isolation, sandbox, no Node.js in the
@@ -290,8 +294,8 @@ connect to anything. No other program can open such an address, and playing need
   pasted links. The app gives the page the name and the text of the file, never its path. A saved one has only links and titles.
 - After a bot check, Grabmux keeps the name of the site and the time, to warn before the next request
   (GM-242). It is deleted when the site answers again.
-- For a recording of 10 minutes or more, the history keeps where the user stopped listening (GM-286). It goes with the entry and is
-  not in the copy for another device. What was played, and when, is written nowhere.
+- For a recording or a video of 10 minutes or more, the history keeps where the user stopped (GM-286, GM-341). It goes with
+  the entry and with Clear history, can be forgotten in the menu of a video, and is not in the copy for another device. What was played, and when, is written nowhere.
 - What a hint needs is counted on the device and sent nowhere (GM-338): how many links were pasted, whether they were single
   ones within ten minutes, the last choices if they were the user's own, whether a saved video was watched, and the days on which a hint was shown
   (`shared/src/backend/guide/guide-state.ts`). No link, title or time of watching is in it. The history keeps the name and address of the

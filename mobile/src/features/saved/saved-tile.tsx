@@ -13,6 +13,7 @@ import {
   useFailedRow,
 } from '@shared/ui/saved/history-list'
 import { useHistoryStore } from '@shared/ui/saved/history-store'
+import { FORGET_PLACE, forgetPlace, useWatchedPart } from '@shared/ui/saved/place-store'
 import { RENAME } from '@shared/ui/files/name-choices'
 import { useSendStore } from '@shared/ui/send/send-store'
 import { sendName } from '@shared/ui/send/send-view'
@@ -27,7 +28,7 @@ import type { ReactNode } from 'react'
 import { Pressable, View } from 'react-native'
 import { savedFile } from '../../platform/saving'
 import { Button } from '../../ui/button'
-import { RADIUS } from '../../ui/colours'
+import { RADIUS, useColours } from '../../ui/colours'
 import { MenuButton, MenuNote, MoreMenu } from '../../ui/more-menu'
 import { Status, Text } from '../../ui/text'
 import { LogButtons } from '../problems/failure-message'
@@ -50,6 +51,7 @@ export function SavedTile({ item, isLarge, isRow }: SavedTileProps) {
   const press = useOpenSaved(item)
   const note = useCopied(item)
   const isFavourite = useIsFavourite(item.id)
+  const watched = useWatchedPart(item)
   const { videoId, title, durationSeconds, bytes } = item
   const isMissing = bytes === null
   const shape = isLarge ? 'large' : isRow ? 'row' : 'tile'
@@ -62,7 +64,7 @@ export function SavedTile({ item, isLarge, isRow }: SavedTileProps) {
       picture={
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${press.name}: ${title}${isFavourite ? ', favourite' : ''}`}
+          accessibilityLabel={`${press.name}: ${title}${isFavourite ? ', favourite' : ''}${watched ? `, ${watched.text}` : ''}`}
           accessibilityState={{ disabled: isMissing }}
           disabled={isMissing}
           onPress={press.run}
@@ -76,6 +78,7 @@ export function SavedTile({ item, isLarge, isRow }: SavedTileProps) {
               </Tag>
             )}
             {isFavourite && <FavouriteMark />}
+            {watched && <WatchedLine share={watched.share} />}
           </SavedPicture>
         </Pressable>
       }
@@ -91,11 +94,26 @@ export function SavedTile({ item, isLarge, isRow }: SavedTileProps) {
   )
 }
 
+/** How far a long video was watched. */
+function WatchedLine({ share }: { share: number }) {
+  const colours = useColours()
+  return (
+    <View
+      testID="watched"
+      style={{
+        ...{ position: 'absolute', left: 0, bottom: 0, height: 4, width: `${share * 100}%` },
+        backgroundColor: colours.primary,
+      }}
+    />
+  )
+}
+
 /** Everything that can be done with it besides opening it. */
 function SavedMenu({ item }: { item: HistoryList[number] }) {
   const { open, remove, askToDelete } = useHistoryStore()
   const copyLink = useCopyStore((state) => state.copyLink)
   const isFavourite = useIsFavourite(item.id)
+  const isUnfinished = useWatchedPart(item) !== null
   const { id, videoId, title, file, finishedAt, bytes } = item
   const isMissing = bytes === null
   const entry = (name: string, onPress: () => void) => (
@@ -113,6 +131,7 @@ function SavedMenu({ item }: { item: HistoryList[number] }) {
               () => void share(file).then((problem) => useHistoryStore.setState({ problem })),
             )}
           {canWatch(item) && entry(LISTEN_ONLY, () => useListenStore.getState().open(item))}
+          {isUnfinished && entry(FORGET_PLACE, () => forgetPlace(item))}
           {(canListen(item) || isPhoto(item)) &&
             entry('Open in another app', () => void open(item, 'open'))}
           {entry('Show in folder', () => void open(item, 'show'))}

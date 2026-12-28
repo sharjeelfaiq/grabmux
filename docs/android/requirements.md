@@ -98,6 +98,7 @@ instead. The others come once it is saved.
 | Mark a favourite               | The heart, or the key H               | The heart                                     |
 | Move in the video              | The line, or arrows to the side       | The same                                      |
 | Bring the buttons back         | Right click, Escape                   | Hold the middle, Back                         |
+| Subtitles                      | Options, or the key C                 | Options                                       |
 
 - The list is the one of the page Saved, with its order and filter, so videos and photos follow each other. It ends after the last video, and
   nothing is suggested or noted.
@@ -106,6 +107,12 @@ instead. The others come once it is saved.
 - Playing stops when the app is left. On Android it also stops for a call, for another app that plays
   something and when headphones are pulled out. It goes on only when the user wants it.
 - Only the one in view and the next one are loaded, however long the list is.
+- Options has the subtitles that were saved with the video, in its file or beside it (F64). They are off at first. The choice
+  counts for the next videos, with the same language if it is there. On Windows, the key C turns them off and on.
+- Programs cannot open the addresses of Android. So the app itself reads the file and gives it to FFmpeg, which takes the
+  subtitles out, and no copy of the video is made.
+- A video of 10 minutes or more goes on where it was stopped (F65), and a note offers its beginning. The first and last 30
+  seconds are never remembered. Watching and Listen only share the place.
 
 ### Listening to saved sound (F57)
 

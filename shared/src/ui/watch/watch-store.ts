@@ -1,6 +1,8 @@
 import { create } from 'zustand'
 import { useAppStore } from '@shared/ui/app/app-store'
 import { useHistoryStore } from '@shared/ui/saved/history-store'
+import { placeOf } from '@shared/ui/saved/place-store'
+import { goOn, hearPlayer, isSaidLongEnough, keepHere, leave, type Aim } from './watch-place'
 import {
   historyEntries,
   isPicture,
@@ -58,11 +60,12 @@ interface WatchStore {
   /** The user has opened the list of the keys or the touches. */
   hasSeenWays: boolean
   after: After
-  /** Where the player has to go. A new one each time, also to the same place. */
-  goTo: { seconds: number } | null
+  goTo: Aim
+  /** A long video goes on from this second, where the user stopped it. */
+  from: number | null
   /** What was left out, and why. */
   note: string | null
-  /** From the beginning, or from this second. */
+  /** From this second. Without it, a long video goes on where the user stopped it. */
   open: (item: SavedVideo, seconds?: number) => void
   /** Shows files that are not in the history. The function says why one of them cannot be shown. */
   openOthers: (list: Shown[], key: string, whyNot: WhyNot) => void
@@ -70,12 +73,16 @@ interface WatchStore {
   forget: (isGone: (one: Shown) => boolean, note: string) => void
   /** Goes on from this second. */
   jump: (seconds: number) => void
+  /** The first second of this video, also if it was split. */
+  startOver: () => void
   close: () => void
   /** Goes to another one. There is none before the first and after the last. */
   show: (at: number) => void
   change: (change: Partial<Pick<WatchStore, Changeable>>) => void
   /** Opens the file or its folder in another app. */
   openElsewhere: (action: 'open' | 'show') => Promise<void>
+  /** The player tells where it is. */
+  tell: (seconds: number, all: number) => void
   /** The end was reached. */
   end: () => void
   /** The file is not there, or this device cannot play it. */
@@ -93,6 +100,7 @@ type Changeable =
   | 'hasSeenWays'
   | 'after'
   | 'note'
+  | 'from'
 
 const START = {
   list: null,
@@ -107,6 +115,7 @@ const START = {
   hasSeenWays: false,
   after: 'repeat',
   goTo: null,
+  from: null,
   note: null,
 } as const
 
@@ -137,6 +146,9 @@ export async function whyLeftOut(one: Watched): Promise<string> {
   return `Left out, because it ${why}: ${one.title}`
 }
 
+/** What another app only shows has no place. */
+const savedOne = (one: Shown | undefined) => (one && isFromHistory(one) ? one : null)
+
 const lookAt = (item: SavedVideo) => filesOf(item, 'video', 'photo')
 
 export const useWatchStore = create<WatchStore>((set, get) => {
@@ -161,7 +173,9 @@ export const useWatchStore = create<WatchStore>((set, get) => {
 
   // Every way that leads away from the page ends it.
   useAppStore.subscribe(({ page }) => {
-    if (page !== 'watch' && get().list) set(START)
+    if (page === 'watch' || !get().list) return
+    leave()
+    set(START)
   })
   // The user may delete one while watching.
   useHistoryStore.subscribe(({ items }, before) => {
@@ -182,10 +196,15 @@ export const useWatchStore = create<WatchStore>((set, get) => {
       const whole = listOf('all')
       // It may be shown somewhere else than in this list.
       const all = [listOf(filter), whole].find(hasIt) ?? [...lookAt(item), ...whole]
-      const at = all.findIndex((one) => one.item.id === item.id)
-      if (at === -1) return
+      const first = all.findIndex((one) => one.item.id === item.id)
+      if (first === -1) return
+      const place = seconds === undefined ? placeOf(item) : null
+      const goesOn = (one: Watched) => one.item.id === item.id && one.index === place?.index
+      const at = Math.max(all.findIndex(goesOn), first)
       asked = all[at]!.key
-      set({ ...START, list: all, at, goTo: seconds === undefined ? null : { seconds } })
+      leave()
+      const start = seconds === undefined ? goOn(all[at]!) : { goTo: { seconds } }
+      set({ ...START, list: all, at, ...start })
       useAppStore.getState().openPage('watch')
     },
     openOthers: (list, key, why) => {
@@ -200,17 +219,28 @@ export const useWatchStore = create<WatchStore>((set, get) => {
       leaveOut(isGone)
       if (now && isGone(now) && get().list) set({ note })
     },
-    jump: (seconds) => set({ goTo: { seconds }, isPaused: false, note: null }),
+    jump: (seconds) => set({ goTo: { seconds }, from: null, isPaused: false, note: null }),
+    startOver: () => {
+      const { list, at, jump } = get()
+      const now = savedOne(list?.[at])
+      const first = now ? list!.findIndex((one) => savedOne(one)?.item === now.item) : -1
+      if (first !== -1 && first !== at) get().show(first)
+      jump(0)
+    },
     close: () => useAppStore.getState().openPage('home'),
     show: (wanted) => {
       const { list, at } = get()
       if (!list || wanted === at || wanted < 0 || wanted >= list.length) return
       asked = null
       const way = wanted > at ? 'next' : 'before'
-      set({ at: wanted, way, goTo: null, isPaused: false, isFast: false })
+      leave()
+      set({ at: wanted, way, ...goOn(savedOne(list[wanted])), isPaused: false, isFast: false })
       set({ areOptionsOpen: false, note: null })
     },
-    change: (change) => set(change),
+    change: (change) => {
+      set(change)
+      if (change.isPaused) keepHere()
+    },
     openElsewhere: async (action) => {
       const one = get().list?.[get().at]
       if (!one || !isFromHistory(one)) return
@@ -218,6 +248,13 @@ export const useWatchStore = create<WatchStore>((set, get) => {
       await useHistoryStore.getState().open(one.item, action, one.item.files && one.index)
       const { problem } = useHistoryStore.getState()
       if (problem && get().list) set({ note: problem })
+    },
+    tell: (seconds, all) => {
+      const { list, at, goTo, from } = get()
+      const one = list?.[at]
+      if (!one || !isFromHistory(one) || !(all > 0)) return
+      if (hearPlayer(one, seconds, all, goTo) && isSaidLongEnough(from, seconds))
+        set({ from: null })
     },
     end: () => {
       const { list, at, after, show } = get()

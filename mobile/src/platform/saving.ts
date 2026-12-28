@@ -1,6 +1,7 @@
 import type { RenameAnswer } from '@shared/backend/options'
 import type { FolderCheck } from '@shared/backend/files/folders'
 import { checkSpace } from '@shared/backend/downloads/space'
+import { OPEN_INPUT } from '@shared/backend/engines/file-formats'
 import engine from '../../modules/grabmux-engine'
 
 /** The phone's own Downloads, where nobody has to give a permission. */
@@ -153,6 +154,19 @@ export async function filesBeside(file: string): Promise<{ file: string; name: s
   const found = await engine.savedBeside(splitFile(file).address, `${savedName(file)}.`)
   return found.map((one) => ({ file: fileOf(one), name: one.name }))
 }
+
+/** Reads one of them as text, but only if Grabmux saved it at this time. */
+export async function readBeside(file: string, savedAt: number, most: number): Promise<string> {
+  const text = await engine.readSaved(splitFile(file).address, savedAt, most)
+  if (text === null) throw new Error('This is another file')
+  return text
+}
+
+/** Programs cannot open the addresses of Android, so the app itself reads the file for them. */
+export const openSaved = (file: string): { args: string[]; input: string } => ({
+  args: OPEN_INPUT,
+  input: splitFile(file).address,
+})
 
 export async function setFileDate(file: string, date: Date): Promise<void> {
   const isSet = await engine.setFileDate(splitFile(file).address, date.getTime())

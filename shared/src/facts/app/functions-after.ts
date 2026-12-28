@@ -99,6 +99,20 @@ export const AFTER_SAVING = {
     covers: ['Watch saved videos, see photos'],
     ...both(LOOK, ['Saved']),
   },
+  watchSubtitles: {
+    name: 'Subtitles while watching',
+    text: 'Switch them on under Options while a video plays.',
+    group: 'saved',
+    covers: ['Show subtitles while watching'],
+    ...both(LOOK, ['Saved', 'Watch', 'Options', 'Subtitles']),
+  },
+  watchOn: {
+    name: 'Go on where you stopped',
+    text: 'A video of 10 minutes or more goes on at the same place.',
+    group: 'saved',
+    covers: ['Go on where a long video was stopped'],
+    ...both(LOOK, ['Saved', 'Watch']),
+  },
   listen: {
     name: 'Listen only',
     text: 'The sound goes on while you do something else.',

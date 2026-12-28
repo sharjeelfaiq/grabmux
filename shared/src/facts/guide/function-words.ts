@@ -42,6 +42,8 @@ export const OTHER_WORDS: Partial<Record<FunctionId, string>> = {
   goesOn: 'background screen off lock',
   savedVideos: 'history delete remove find share open',
   watch: 'play player fullscreen fast swipe keys',
+  watchSubtitles: 'captions cc language translation size letters',
+  watchOn: 'resume continue place position remember',
   listen: 'background music screen off player podcast',
   favourites: 'heart like favorites star',
   collections: 'folders sort groups playlist album',

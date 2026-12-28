@@ -129,6 +129,8 @@ export interface BackendOptions {
   renameFile: (file: string, savedAt: number, name: string) => Promise<RenameAnswer>
   /** The files in the same folder whose names begin like the one of this file, without its ending. */
   filesBeside: (file: string) => Promise<{ file: string; name: string }[]>
+  /** Reads one of them as text, if Grabmux saved it at this time and it has no more bytes. */
+  readBeside: (file: string, savedAt: number, most: number) => Promise<string>
   /** Opens a web page in the user's browser. Only for addresses in Grabmux's own code. */
   openPage: (address: string) => Promise<void>
   showInFolder: (file: string) => void

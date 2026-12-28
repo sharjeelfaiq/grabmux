@@ -23,6 +23,10 @@ const photo = (id: string) => (photos ? `${photos}/${id}.jpg` : null)
 const scene = location.hash.slice(1).split('+')
 const is = (name: string) => scene.includes(name)
 
+const SAID = is('urdu')
+  ? 'یہ پل ہر سال بارش کے بعد دوبارہ بنایا جاتا ہے'
+  : 'The river has been slower since they built the bridge.'
+
 const settings: SettingsReply = {
   saveFolder: is('settings') ? 'content://tree/1' : 'Download/Grabmux',
   saveFolderFound: true,
@@ -36,6 +40,9 @@ const settings: SettingsReply = {
   renewsItself: true,
   renewalOffered: true,
   aiApps: false,
+  showSubtitles: is('subtitles'),
+  watchLanguage: is('urdu') ? 'Urdu' : 'English',
+  subtitleSize: is('large') ? 'large' : 'normal',
   hiddenNoticeRead: false,
   whenClosed: 'ask',
   theme: 'system',
@@ -146,7 +153,13 @@ const history = is('first')
             videoId: `vimeo:${id}`,
           }))
         : []),
-    ].map((item) => (is('sorted') ? { ...item, collections: [(item.id % 2) + 1] } : item))
+    ]
+      .map((item) =>
+        item.id === 2 && is('stopped')
+          ? { ...item, durationSeconds: 7205, place: { index: 0, seconds: 2412 } }
+          : item,
+      )
+      .map((item) => (is('sorted') ? { ...item, collections: [(item.id % 2) + 1] } : item))
 const queued = (id: number, title: string, state: QueueState['items'][number]['state']) =>
   ({
     id,
@@ -252,6 +265,11 @@ const answers: Partial<Record<keyof GrabmuxApi, unknown>> = {
       ]
     : [],
   getHistory: history,
+  getSavedSubtitles: [
+    { id: 'inside:0', name: 'English' },
+    { id: 'beside:ur', name: 'Urdu' },
+  ],
+  getSubtitleLines: [{ from: 0, to: 9999, text: SAID }],
   getNews: is('news') ? ['follow', 'statuses', 'collections'] : [],
   getHint: { id: 'follow', channel: 'NASA', link: 'https://a.b', videos: 3 },
   getCollections: is('sorted')
@@ -561,6 +579,15 @@ if (is('sorted')) {
     if (is('of')) showFor({ ...saved(2, 'The moon through a small telescope', day) })
     if (is('all')) showCollections()
     if (is('one')) showOne(1)
+  }, 300)
+}
+if (is('watched')) {
+  const { useWatchStore } = await import('@shared/ui/watch/watch-store')
+  const { useHistoryStore } = await import('@shared/ui/saved/history-store')
+  setTimeout(() => {
+    void useWatchStore.getState().open(useHistoryStore.getState().items![1]!)
+    if (is('choose')) useWatchStore.getState().change({ areOptionsOpen: true })
+    if (is('bare')) useWatchStore.getState().change({ isBare: true })
   }, 300)
 }
 if (is('heard')) {
