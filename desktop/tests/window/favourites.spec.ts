@@ -110,7 +110,9 @@ async function stillBox(one: Locator) {
     .poll(async () => {
       const before = await place()
       await page.waitForTimeout(300)
-      return (await place()) === before && page.evaluate(() => document.getAnimations().length === 0)
+      return (
+        (await place()) === before && page.evaluate(() => document.getAnimations().length === 0)
+      )
     })
     .toBe(true)
   return (await one.boundingBox())!
