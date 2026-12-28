@@ -2,6 +2,7 @@ import { Component } from 'react'
 import type { Page } from '@shared/ui/app/app-store'
 import { useWatchStore } from '@shared/ui/watch/watch-store'
 import { hasMotion, timing } from '@/lib/motion'
+import { copyOf, groundAt, shownAt } from '@/lib/picture-copy'
 
 // The page changes at once and can be used from that moment. What is seen of the change is only a copy of the
 // picture and the page that has gone, and nothing can press or read them.
@@ -36,25 +37,6 @@ function wholeIn(page: DOMRect, { width, height }: DOMRect): DOMRect {
   const [left, top] = [(page.width - wide) / 2, (page.height - high) / 2]
   return new DOMRect(page.left + left, page.top + top, wide, high)
 }
-
-/** A copy of the picture in the shape that it has in the list. */
-function copyOf(address: string, page: DOMRect, place: DOMRect): HTMLImageElement {
-  const copy = new Image()
-  copy.dataset['grows'] = ''
-  copy.decoding = 'sync'
-  copy.src = address
-  Object.assign(copy.style, {
-    left: `${place.left - page.left}px`,
-    top: `${place.top - page.top}px`,
-    width: `${place.width}px`,
-    height: `${place.height}px`,
-  })
-  return copy
-}
-
-/** Shows something at one place as if it were at another one. Its shape is the same in both. */
-const shownAt = (shown: DOMRect, own: DOMRect) =>
-  `translate(${shown.left - own.left}px, ${shown.top - own.top}px) scale(${shown.width / own.width})`
 
 /** The page that has gone, as it was. */
 function goneOf({ main, place }: Before): HTMLElement {
@@ -130,14 +112,7 @@ function close(before: Before): void {
   const { main, place, address, black } = before
   for (const video of main.querySelectorAll('video')) video.pause()
   main.querySelector('[data-grow]')?.replaceChildren()
-  const ground = document.createElement('div')
-  ground.className = 'closing'
-  ground.inert = true
-  ground.ariaHidden = 'true'
-  // Above everything, like a panel that leaves.
-  ground.popover = 'manual'
-  Object.assign(ground.style, { top: `${place.top}px`, left: `${place.left}px` })
-  Object.assign(ground.style, { width: `${place.width}px`, height: `${place.height}px` })
+  const ground = groundAt(place)
   const gone = goneOf(before)
   ground.append(gone)
   document.body.append(ground)

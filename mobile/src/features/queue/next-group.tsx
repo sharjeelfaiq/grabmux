@@ -9,6 +9,7 @@ import { Stack, Wrap } from '../../ui/layout'
 import { MenuButton, MenuNote, MoreMenu } from '../../ui/more-menu'
 import { moveNext } from '../../ui/motion'
 import { Text } from '../../ui/text'
+import { useTravelPlace } from '../downloads/travelling-picture'
 import { NextRow } from './next-row'
 import { SavedPicture } from '../../ui/picture'
 
@@ -22,6 +23,7 @@ export function NextGroup({ row, queue }: NextGroupProps) {
   const colours = useColours()
   const list = useGroupRow(row, queue)
   const { name, change } = list
+  const { place, opacity } = useTravelPlace(list.picture, 'row')
   const [shown, setShown] = useState(0)
   const isOpen = shown > 0
   const show = (count: number) => {
@@ -46,7 +48,11 @@ export function NextGroup({ row, queue }: NextGroupProps) {
   return (
     <Stack gap={4}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-        <SavedPicture videoId={list.picture} style={{ width: 112, borderRadius: RADIUS.medium }} />
+        <SavedPicture
+          videoId={list.picture}
+          place={place}
+          style={{ width: 112, borderRadius: RADIUS.medium, opacity }}
+        />
         <View style={{ flex: 1 }}>
           <Text isBold numberOfLines={2} style={{ fontSize: 15, lineHeight: 20 }}>
             {name}

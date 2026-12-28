@@ -4,7 +4,9 @@ import { useListenStore } from '@shared/ui/listen/listen-store'
 import { amountText, percentOf } from '@shared/ui/downloads/progress-text'
 import { useWaitingCount } from '@shared/ui/home'
 import { useRunningNow } from '@shared/ui/downloads/running-now'
-import type { ReactNode } from 'react'
+import { useHistoryStore } from '@shared/ui/saved/history-store'
+import { savedLabel, seeSaved, useNewSaved } from '@shared/ui/saved/new-saved'
+import { useEffect, type ReactNode } from 'react'
 import { Pressable, useWindowDimensions, View } from 'react-native'
 import {
   BAR_WORDS,
@@ -72,12 +74,7 @@ export function BottomBar({ place }: { place: BarPlace }) {
               backgroundColor: colours.card,
             }}
           >
-            <Tab
-              icon="saved"
-              name={BAR_WORDS.saved}
-              isOn={marked === 'saved'}
-              onPress={() => showPart('saved')}
-            />
+            <SavedTab isOn={marked === 'saved'} isOpen={place === 'saved'} />
             {hasStatuses && (
               <Tab
                 icon="statuses"
@@ -152,6 +149,43 @@ function Tab({ icon, name, label = name, isOn, onPress, sign, children }: TabPro
         </>
       )}
     </Pressable>
+  )
+}
+
+/** A quiet point says that something was saved since Saved was open. */
+function SavedTab({ isOn, isOpen }: { isOn: boolean; isOpen: boolean }) {
+  const colours = useColours()
+  const items = useHistoryStore((state) => state.items)
+  const fresh = useNewSaved()
+  useEffect(() => {
+    if (isOpen) seeSaved()
+  }, [isOpen, items])
+  const count = isOpen ? 0 : fresh
+  return (
+    <Tab
+      icon="saved"
+      name={BAR_WORDS.saved}
+      label={savedLabel(count)}
+      isOn={isOn}
+      onPress={() => showPart('saved')}
+    >
+      {count > 0 && (
+        <View
+          testID="new-saved"
+          style={{
+            position: 'absolute',
+            // Beside the icon, which is in the middle.
+            left: '50%',
+            marginLeft: 13,
+            top: 10,
+            width: 9,
+            height: 9,
+            borderRadius: 5,
+            backgroundColor: colours.foreground,
+          }}
+        />
+      )}
+    </Tab>
   )
 }
 

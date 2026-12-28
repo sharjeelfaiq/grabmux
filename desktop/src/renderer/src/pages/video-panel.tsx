@@ -234,6 +234,7 @@ function VideoHead({ video }: { video: Video }) {
       <div className="shrink-0 not-short:-mx-5 not-short:-mt-5">
         <Frame
           hasPicture={picture.url !== null}
+          travels={{ videoId: id, kind: 'panel' }}
           className="max-h-[27vh] w-full rounded-none short:w-32 short:rounded-md"
         >
           <LargeImage picture={picture} />

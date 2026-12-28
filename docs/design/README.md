@@ -127,6 +127,7 @@ Microsoft's Fluent on Windows and Google's Material on Android.
 | A download or a reading goes on | The line glides, or runs without an end  | The same                                                             |
 | Another video while watching    | Comes a short way from below or above    | The pages follow the finger                                          |
 | A saved video opens and closes  | Its picture grows, and goes back         | The same                                                             |
+| A video is started or saved     | Its picture goes to its next place       | The same                                                             |
 | Another part of the app         | Changes at once                          | The pages follow the finger, and a press on the bar changes at once  |
 | Back by a swipe                 | Has none                                 | The page follows the finger, and the one before lies still behind it |
 | A panel closes by a pull        | Has none                                 | It follows the finger, and the page around it becomes lighter        |
@@ -142,6 +143,11 @@ Microsoft's Fluent on Windows and Google's Material on Android.
 - The picture of a saved video grows from its place into the middle, with Long and Moves, while the page becomes black
   (GM-307). The video takes over at its first picture. Closing goes the other way, to the video that was watched last, and the
   list is scrolled to it. The picture is never stretched. Without a picture, or when it is out of view, the page only fades.
+- The picture of a video goes with it, with Long and Moves (GM-309): from its panel to the top of Downloading or to its row in
+  the queue, from the row to the top when its turn comes, and from there into the line "Saved and checked". It moves only if
+  both places are in view. Nothing moves for a download that failed, on another page, or behind a panel that is open.
+- A small point beside Saved, in the colour of the words, says that something was saved since Saved was open. A screen reader
+  says how many. It is there without motion too, and goes when Saved is opened.
 - These stay still: what is pointed at, problems, words and numbers, and the page while it scrolls.
 - Only the place and the transparency move, and colours change, because the graphics chip can do that
   without slowing a download.
