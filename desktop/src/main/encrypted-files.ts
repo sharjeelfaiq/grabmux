@@ -1,5 +1,5 @@
 import { readFile, writeFile } from 'node:fs/promises'
-import type { SecretFiles } from '@shared/backend/session/session-store'
+import type { SecretFiles } from '@shared/backend/sign-in/session-store'
 
 /** Encrypts with a key that Windows keeps for the signed-in Windows user. */
 interface Encryption {

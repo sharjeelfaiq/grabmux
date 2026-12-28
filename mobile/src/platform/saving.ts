@@ -1,6 +1,6 @@
 import type { RenameAnswer } from '@shared/backend/options'
-import type { FolderCheck } from '@shared/backend/video/folders'
-import { checkSpace } from '@shared/backend/video/space'
+import type { FolderCheck } from '@shared/backend/files/folders'
+import { checkSpace } from '@shared/backend/downloads/space'
 import engine from '../../modules/grabmux-engine'
 
 /** The phone's own Downloads, where nobody has to give a permission. */

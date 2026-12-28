@@ -1,5 +1,5 @@
-import { SITES } from '@shared/sites'
-import { createSavedSessions, SIGN_INS_NOTE } from '@shared/ui/sign-in'
+import { SITES } from '@shared/facts/sites/sites'
+import { createSavedSessions, SIGN_INS_NOTE } from '@shared/ui/sign-in/sign-in'
 import { useEffect, useState } from 'react'
 import { Button } from '../../ui/button'
 import { Alert, Text } from '../../ui/text'

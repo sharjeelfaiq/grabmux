@@ -1,10 +1,10 @@
 import type { Video } from '@shared/api'
-import type { QualityChoice } from '@shared/quality'
+import type { QualityChoice } from '@shared/facts/video/quality'
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import { GeneralQuality } from '@/components/general-quality'
 import { SoundPicker } from '@/components/sound-picker'
-import { useVideoStore } from '@shared/ui/video-store'
-import { chosenIn } from '@shared/ui/choices'
+import { useVideoStore } from '@shared/ui/video/video-store'
+import { chosenIn } from '@shared/ui/video/choices'
 
 // Which streams are taken and what the file says is tested in desktop/tests.
 const low = { resolution: 360, label: '360p', estimatedBytes: null }

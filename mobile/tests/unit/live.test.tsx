@@ -14,16 +14,20 @@ const grabmux = {
 }
 Object.assign(globalThis, { grabmux })
 // The stores listen to it as soon as they are loaded.
-const { chosenIn } = jest.requireActual<typeof import('@shared/ui/choices')>('@shared/ui/choices')
-const { useDownloadStore } = jest.requireActual<typeof import('@shared/ui/download-store')>(
-  '@shared/ui/download-store',
+const { chosenIn } = jest.requireActual<typeof import('@shared/ui/video/choices')>(
+  '@shared/ui/video/choices',
 )
-const { videoOfRecording } = jest.requireActual<typeof import('@shared/ui/live')>('@shared/ui/live')
-const { useUnfinishedStore } = jest.requireActual<typeof import('@shared/ui/unfinished-store')>(
-  '@shared/ui/unfinished-store',
+const { useDownloadStore } = jest.requireActual<
+  typeof import('@shared/ui/downloads/download-store')
+>('@shared/ui/downloads/download-store')
+const { videoOfRecording } =
+  jest.requireActual<typeof import('@shared/ui/live/live')>('@shared/ui/live/live')
+const { useUnfinishedStore } = jest.requireActual<
+  typeof import('@shared/ui/downloads/unfinished-store')
+>('@shared/ui/downloads/unfinished-store')
+const { useVideoStore } = jest.requireActual<typeof import('@shared/ui/video/video-store')>(
+  '@shared/ui/video/video-store',
 )
-const { useVideoStore } =
-  jest.requireActual<typeof import('@shared/ui/video-store')>('@shared/ui/video-store')
 const { LiveChoices } = jest.requireActual<typeof import('@/components/live-choices')>(
   '@/components/live-choices',
 )

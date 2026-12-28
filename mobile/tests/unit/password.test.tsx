@@ -1,12 +1,12 @@
 import type { DetailsReply } from '@shared/api'
-import type { FailureKind } from '@shared/failures'
+import type { FailureKind } from '@shared/facts/problems/failures'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import type { ComponentType } from 'react'
 import { startBackend } from '@/backend/start-backend'
 import '../native/engine'
 import { linkField } from './screens'
 
-// The rules are the same in both apps, see desktop/tests/unit/video-sites.test.ts. This is about the
+// The rules are the same in both apps, see desktop/tests/unit/sites/video-sites.test.ts. This is about the
 // field on the phone.
 let App: ComponentType
 beforeAll(async () => {

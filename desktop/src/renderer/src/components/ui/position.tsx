@@ -1,4 +1,4 @@
-import { formatDuration } from '@shared/format-duration'
+import { formatDuration } from '@shared/common/format-duration'
 
 interface PositionProps {
   /** In seconds, like the length. */

@@ -1,11 +1,11 @@
 import { z } from 'zod'
 import { videoIdSchema } from './video-id'
-import { failureSchema } from '../failures'
-import { versionSchema } from '../picture'
-import { songSchema } from '../song'
-import { soundTrackSchema } from '../sound-languages'
-import { subtitleTrackSchema } from '../subtitles'
-import { MAX_VIDEO_NAME } from '../video-name'
+import { failureSchema } from '@shared/facts/problems/failures'
+import { versionSchema } from '@shared/facts/video/picture'
+import { songSchema } from '@shared/facts/files/song'
+import { soundTrackSchema } from '@shared/facts/video/sound-languages'
+import { subtitleTrackSchema } from '@shared/facts/text/subtitles'
+import { MAX_VIDEO_NAME } from '@shared/facts/files/video-name'
 
 const pastedText = z.string().max(4000)
 

@@ -1,7 +1,7 @@
 import { Component, useState, type ReactNode } from 'react'
 import { FeedbackButton } from '@/components/feedback-button'
 import { Button } from '@/components/ui/button'
-import { CRASH, noteCrash } from '@shared/ui/crash'
+import { CRASH, noteCrash } from '@shared/ui/problems/crash'
 
 /** Shows a calm page in place of one with an error, which would leave the window empty. */
 export class CrashGate extends Component<{ children: ReactNode }, { isBroken: boolean }> {

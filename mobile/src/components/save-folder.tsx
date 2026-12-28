@@ -1,4 +1,4 @@
-import { useAppStore } from '@shared/ui/app-store'
+import { useAppStore } from '@shared/ui/app/app-store'
 import { useEffect, useState } from 'react'
 import { folderName } from '../platform/saving'
 import { Button } from '../ui/button'

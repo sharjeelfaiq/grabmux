@@ -1,9 +1,9 @@
-import { formatBytes } from '@shared/format-bytes'
-import { qualityName } from '@shared/quality'
+import { formatBytes } from '@shared/common/format-bytes'
+import { qualityName } from '@shared/facts/video/quality'
 import { Button } from '@/components/ui/button'
 import { Moving } from '@/components/ui/moving'
-import { useIsDownloading } from '@shared/ui/running-now'
-import { useUnfinishedStore } from '@shared/ui/unfinished-store'
+import { useIsDownloading } from '@shared/ui/downloads/running-now'
+import { useUnfinishedStore } from '@shared/ui/downloads/unfinished-store'
 
 /** Downloads that a restart, a crash or a lost connection stopped before the end. */
 export function UnfinishedDownloads() {

@@ -1,5 +1,5 @@
 import { EventEmitter } from 'node:events'
-import type { SoundNews } from '@shared/ui/listen-store'
+import type { SoundNews } from '@shared/ui/listen/listen-store'
 import type { SoundFile } from '../../modules/grabmux-engine/listening'
 
 // Listening.kt for tests on this computer. Nothing is heard, and a test says what happens.

@@ -1,4 +1,4 @@
-import { removalText, showUndoFor, useUndoStore } from '@shared/ui/undo-store'
+import { removalText, showUndoFor, useUndoStore } from '@shared/ui/common/undo-store'
 import { useEffect } from 'react'
 import { AccessibilityInfo } from 'react-native'
 import { DarkButton, DarkLine } from '../ui/dark-line'

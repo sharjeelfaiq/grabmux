@@ -1,5 +1,5 @@
-import { formatBytes } from '@shared/format-bytes'
-import { formatDuration } from '@shared/format-duration'
+import { formatBytes } from '@shared/common/format-bytes'
+import { formatDuration } from '@shared/common/format-duration'
 import type { Outside } from '../outside/outside'
 import { readOutside } from '../outside/read-outside'
 import { videoFacts, type VideoFacts } from '../outside/video-facts'

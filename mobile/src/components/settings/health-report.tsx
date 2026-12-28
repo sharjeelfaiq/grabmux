@@ -1,4 +1,4 @@
-import { askHealthLines, CRASH, HEALTH } from '@shared/ui/crash'
+import { askHealthLines, CRASH, HEALTH } from '@shared/ui/problems/crash'
 import { useEffect, useState } from 'react'
 import { Button } from '../../ui/button'
 import { Wrap } from '../../ui/layout'

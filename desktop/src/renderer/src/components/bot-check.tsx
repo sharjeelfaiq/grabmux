@@ -1,13 +1,13 @@
 import { useId, useState, type ReactNode } from 'react'
 import type { QueueState } from '@shared/api'
-import type { Failure } from '@shared/failures'
+import type { Failure } from '@shared/facts/problems/failures'
 import {
   botCheckHelp,
   OTHER_THINGS,
   reminderNotices,
   useReminderProblem,
   type NextStep,
-} from '@shared/ui/bot-check'
+} from '@shared/ui/sign-in/bot-check'
 import { Button } from '@/components/ui/button'
 import { NOTICE } from '@/components/ui/notice'
 

@@ -1,6 +1,6 @@
 import { z } from 'zod'
-import { healthSchema } from '../health'
-import { outageNewsSchema } from '../outage'
+import { healthSchema } from '@shared/facts/problems/health'
+import { outageNewsSchema } from '@shared/facts/problems/outage'
 
 const licenceName = z.enum([
   'grabmux',

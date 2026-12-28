@@ -6,8 +6,8 @@ import { DownloadingNow } from '@/components/now'
 import { OtherLists, useOtherLists } from '@/components/other-lists'
 import { Moving } from '@/components/ui/moving'
 import { PAGE } from '@/components/ui/page'
-import { useDownloadStore } from '@shared/ui/download-store'
-import { onStarted, useHome, useIsQuiet } from '@shared/ui/home'
+import { useDownloadStore } from '@shared/ui/downloads/download-store'
+import { onStarted, useHome, useIsQuiet } from '@shared/ui/app/home'
 
 /** What is being saved and what became of the last one, and beside it what waits. */
 export function DownloadingPage({ queue }: { queue: QueueState | null }) {

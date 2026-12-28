@@ -68,7 +68,7 @@ test('offers the form without an account first, once it has an address', async (
 
 test('calls both forms the same everywhere, and no page names only the one on GitHub', async () => {
   const { help, problems, android } = await pages(FORM)
-  const { reportWords } = await import('@app/reports')
+  const { reportWords } = await import('@app/facts/problems/reports')
   for (const text of [help, ...problems]) {
     const footer = text.slice(text.indexOf('<footer'))
     expect(footer).toContain(`>${reportWords.report}</a>`)

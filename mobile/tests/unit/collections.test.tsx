@@ -7,7 +7,7 @@ import { openDatabase } from '@/database/open-database'
 import engine from '../native/engine'
 
 // The real screen and storage. How the collections are kept is tested in
-// desktop/tests/unit/collections.test.ts, which both apps share.
+// desktop/tests/unit/saved/collections.test.ts, which both apps share.
 const DATABASE = 'collections.db'
 const best = { kind: 'best' } as const
 

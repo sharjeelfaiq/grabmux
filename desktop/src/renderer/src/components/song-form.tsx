@@ -1,7 +1,7 @@
 import type { Video } from '@shared/api'
-import { MAX_SONG_TEXT } from '@shared/song'
-import type { Choices } from '@shared/ui/choices'
-import { SONG_NOTE, songChoices } from '@shared/ui/song-choices'
+import { MAX_SONG_TEXT } from '@shared/facts/files/song'
+import type { Choices } from '@shared/ui/video/choices'
+import { SONG_NOTE, songChoices } from '@shared/ui/files/song-choices'
 import { Button } from '@/components/ui/button'
 import { TextField } from '@/components/ui/text-field'
 

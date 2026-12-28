@@ -1,4 +1,4 @@
-import { FIRST_PRESETS } from '@shared/preset'
+import { FIRST_PRESETS } from '@shared/facts/video/preset'
 import type {
   GrabmuxApi,
   HistoryList,
@@ -11,9 +11,9 @@ import type {
   VideoTextReply,
   Video,
 } from '@shared/api'
-import { rewordFailures } from '@shared/failures'
-import { USUAL_NAMING } from '@shared/naming'
-import { USUAL_SPONSORS } from '@shared/sponsors'
+import { rewordFailures } from '@shared/facts/problems/failures'
+import { USUAL_NAMING } from '@shared/facts/files/naming'
+import { USUAL_SPONSORS } from '@shared/facts/parts/sponsors'
 import { AppRegistry } from 'react-native'
 
 // The hash names the scene, for example #queue. Everything below is sample data. The query may name
@@ -424,11 +424,11 @@ answers.findSponsors = {
 rewordFailures({})
 
 const { App } = await import('../../src/app')
-const { useAppStore } = await import('@shared/ui/app-store')
-const { useVideoStore } = await import('@shared/ui/video-store')
-const { useDownloadStore } = await import('@shared/ui/download-store')
-const { useQueueStore } = await import('@shared/ui/queue-store')
-const { SETTINGS_GROUPS } = await import('@shared/ui/settings-choices')
+const { useAppStore } = await import('@shared/ui/app/app-store')
+const { useVideoStore } = await import('@shared/ui/video/video-store')
+const { useDownloadStore } = await import('@shared/ui/downloads/download-store')
+const { useQueueStore } = await import('@shared/ui/queue/queue-store')
+const { SETTINGS_GROUPS } = await import('@shared/ui/settings/settings-choices')
 const { useStatusStore } = await import('../../src/store/status-store')
 const { openStatus } = await import('../../src/store/open-status')
 const { showText } = await import('../../src/store/text-store')
@@ -446,11 +446,11 @@ for (const extra of ['planned', 'unfinished', 'lists'] as const) {
 }
 if (is('find') || is('words')) openExtra('search')
 if (is('later')) {
-  const { useScheduleStore } = await import('@shared/ui/schedule-store')
+  const { useScheduleStore } = await import('@shared/ui/queue/schedule-store')
   useScheduleStore.setState({ isOpen: true, pause: '07:00' })
 }
 if (is('backup')) {
-  const { useBackupStore } = await import('@shared/ui/backup-store')
+  const { useBackupStore } = await import('@shared/ui/settings/backup-store')
   const opened = {
     status: 'ok',
     madeAt: Date.now() - 9e8,
@@ -466,7 +466,7 @@ for (const settingsGroup of SETTINGS_GROUPS) {
 }
 if (is('words') || is('search')) useVideoStore.getState().changeLink('mars rover', true)
 if (is('search')) {
-  const { useSearchStore } = await import('@shared/ui/search-store')
+  const { useSearchStore } = await import('@shared/ui/search/search-store')
   await useSearchStore.getState().start('mars rover')
   if (is('ticked')) useSearchStore.getState().tick('4', true)
 }
@@ -505,8 +505,8 @@ if (is('channel')) {
     .changeLink(`https://www.youtube.com/@NASA${is('lists') ? '/playlists' : ''}`, true)
 }
 if (is('send')) {
-  const { useSendStore } = await import('@shared/ui/send-store')
-  const { words } = await import('@shared/ui/words')
+  const { useSendStore } = await import('@shared/ui/send/send-store')
+  const { words } = await import('@shared/ui/common/words')
   Object.assign(words, { otherDevice: 'PC', thisDevice: 'phone' })
   const state = {
     ...{
@@ -535,7 +535,7 @@ if (is('send')) {
   }, 300)
 }
 if (is('sorted')) {
-  const { useCollectionStore } = await import('@shared/ui/collection-store')
+  const { useCollectionStore } = await import('@shared/ui/saved/collection-store')
   setTimeout(() => {
     const { showFor, showOne, showCollections } = useCollectionStore.getState()
     if (is('of')) showFor({ ...saved(2, 'The moon through a small telescope', day) })
@@ -544,7 +544,7 @@ if (is('sorted')) {
   }, 300)
 }
 if (is('heard')) {
-  const { hearNews, useListenStore } = await import('@shared/ui/listen-store')
+  const { hearNews, useListenStore } = await import('@shared/ui/listen/listen-store')
   setTimeout(() => {
     useListenStore.getState().open(saved(1, 'Riding the coast road at dawn', 3_600_000))
     const { list, showLarge } = useListenStore.getState()
@@ -553,7 +553,7 @@ if (is('heard')) {
   }, 300)
 }
 if (is('says')) {
-  const { showTextOf, useVideoTextStore } = await import('@shared/ui/video-text-store')
+  const { showTextOf, useVideoTextStore } = await import('@shared/ui/text/video-text-store')
   setTimeout(() => {
     if (is('video')) useVideoTextStore.getState().show({ videoId: video.id, title: video.title })
     else showTextOf({ ...saved(9, video.title, 0), quality: { kind: 'best' } })
@@ -561,7 +561,7 @@ if (is('says')) {
   }, 300)
 }
 if (is('new') || is('change')) {
-  const { useKeptStore } = await import('@shared/ui/kept-store')
+  const { useKeptStore } = await import('@shared/ui/lists/kept-store')
   setTimeout(() => {
     const [first] = useKeptStore.getState().lists
     if (!first) return
@@ -571,7 +571,7 @@ if (is('new') || is('change')) {
   }, 300)
 }
 if (is('many')) {
-  const { useListStore } = await import('@shared/ui/list-store')
+  const { useListStore } = await import('@shared/ui/lists/list-store')
   setTimeout(() => {
     useListStore.getState().tickAll(true)
     void useListStore.getState().save(true)
@@ -609,7 +609,7 @@ presses
     )
   })
 if (is('filter')) {
-  const { useListStore } = await import('@shared/ui/list-store')
+  const { useListStore } = await import('@shared/ui/lists/list-store')
   setTimeout(() => useListStore.getState().changeFilter({ words: 'the', period: '2025' }), 300)
 }
 if (is('loading')) useVideoStore.setState({ link, state: { status: 'loading' } as never })

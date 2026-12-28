@@ -5,8 +5,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, expect, it } from 'vitest'
 import { keepPlayers } from '@shared/backend/engines/keep-player'
-import { fetchStreams } from '@shared/backend/video/fetch-streams'
-import { trimUnfinished } from '@shared/backend/video/work-folder'
+import { fetchStreams } from '@shared/backend/downloads/fetch-streams'
+import { trimUnfinished } from '@shared/backend/downloads/work-folder'
 import { serveLocalVideo, type LocalVideo } from './local-video'
 
 const PIECES = 1500

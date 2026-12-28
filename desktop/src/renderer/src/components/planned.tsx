@@ -1,4 +1,4 @@
-import { usePlannedList, type PlannedRow } from '@shared/ui/planned-list'
+import { usePlannedList, type PlannedRow } from '@shared/ui/live/planned-list'
 import { Button } from '@/components/ui/button'
 import { Moving } from '@/components/ui/moving'
 

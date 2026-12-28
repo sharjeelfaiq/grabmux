@@ -1,5 +1,5 @@
-import { useSearchOffer } from '@shared/ui/search-store'
-import { useVideoStore } from '@shared/ui/video-store'
+import { useSearchOffer } from '@shared/ui/search/search-store'
+import { useVideoStore } from '@shared/ui/video/video-store'
 import { useState } from 'react'
 import { TextInput, View } from 'react-native'
 import { RADIUS, useColours } from '../ui/colours'

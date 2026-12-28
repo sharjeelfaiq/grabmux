@@ -1,6 +1,6 @@
 import type { HistoryList, Video } from '@shared/api'
-import { chosenIn } from '@shared/ui/choices'
-import { useVideoStore } from '@shared/ui/video-store'
+import { chosenIn } from '@shared/ui/video/choices'
+import { useVideoStore } from '@shared/ui/video/video-store'
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import { SplitPicker } from '@/components/split-picker'
 
@@ -53,8 +53,8 @@ it('opens each file of the group in the history', async () => {
     grabmux: { onDownloadEvent: () => undefined, onQueueChange: () => undefined },
   })
   // This store listens to the backend from its first moment on.
-  const { useHistoryStore } = jest.requireActual<typeof import('@shared/ui/history-store')>(
-    '@shared/ui/history-store',
+  const { useHistoryStore } = jest.requireActual<typeof import('@shared/ui/saved/history-store')>(
+    '@shared/ui/saved/history-store',
   )
   const { SavedFiles } = jest.requireActual<typeof import('@/components/saved-files')>(
     '@/components/saved-files',

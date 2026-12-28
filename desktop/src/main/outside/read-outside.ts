@@ -1,11 +1,11 @@
-import { failureInWords, type Failure } from '@shared/failures'
-import { readListLink } from '@shared/list-link'
-import { isStory, isUntested } from '@shared/sites'
-import { checkAnyLink } from '@shared/untested-link'
-import { checkVideoLink } from '@shared/video-link'
+import { failureInWords, type Failure } from '@shared/facts/problems/failures'
+import { readListLink } from '@shared/facts/lists/list-link'
+import { isStory, isUntested } from '@shared/facts/sites/sites'
+import { checkAnyLink } from '@shared/facts/sites/untested-link'
+import { checkVideoLink } from '@shared/facts/sites/video-link'
 import type { Backend } from '@shared/backend/backend'
 import type { SettingsStore } from '@shared/backend/database/settings'
-import { stopReading, type KnownVideo } from '@shared/backend/reading/readings'
+import { stopReading, type KnownVideo } from '@shared/backend/video/readings'
 
 /** Why nothing was saved. The kind is a short word for programs, and the message is for people. */
 export interface Problem {

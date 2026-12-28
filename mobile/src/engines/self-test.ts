@@ -5,10 +5,10 @@ import {
   TEST_CLIP,
   testClipInfo,
 } from '@shared/backend/engines/self-test'
-import { checkFile } from '@shared/backend/video/check-file'
+import { checkFile } from '@shared/backend/downloads/check-file'
 import { downloadSettings } from '@shared/backend/video/download-settings'
-import { fetchStreams } from '@shared/backend/video/fetch-streams'
-import { findWorkFiles } from '@shared/backend/video/fetch-streams'
+import { fetchStreams } from '@shared/backend/downloads/fetch-streams'
+import { findWorkFiles } from '@shared/backend/downloads/fetch-streams'
 import { mkdir, rm } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'

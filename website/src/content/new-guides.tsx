@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { MAX_PLANNED } from '@app/planned'
+import { MAX_PLANNED } from '@app/facts/live/planned'
 import { Bullets, Steps, TextLink } from '@/components/parts'
 import { hasSites, isBothNew, ONLY_PC } from '@/lib/site'
 

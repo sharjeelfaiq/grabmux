@@ -6,6 +6,7 @@ export default defineConfig({
   resolve: {
     alias: {
       '@app': path.join(here, '../shared/src'),
+      '@shared': path.join(here, '../shared/src'),
       '@': path.join(here, 'src'),
       zod: path.join(here, 'node_modules/zod'),
     },

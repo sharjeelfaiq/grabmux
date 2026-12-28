@@ -8,9 +8,9 @@ import {
 import { FoundBelow } from '@/components/found-below'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-import { useAppStore } from '@shared/ui/app-store'
-import { useSearchOffer } from '@shared/ui/search-store'
-import { useVideoStore } from '@shared/ui/video-store'
+import { useAppStore } from '@shared/ui/app/app-store'
+import { useSearchOffer } from '@shared/ui/search/search-store'
+import { useVideoStore } from '@shared/ui/video/video-store'
 
 /** One field for a link, several links or words. It is on every page. */
 export function LinkField({ isLarge }: { isLarge?: boolean }) {

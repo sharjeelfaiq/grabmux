@@ -1,4 +1,4 @@
-import { STATUS_FILTERS } from '@shared/ui/history-list'
+import { STATUS_FILTERS } from '@shared/ui/saved/history-list'
 import { AccessibilityInfo } from 'react-native'
 import { hasBothKinds, useStatusStore, wantedStatuses } from '../store/status-store'
 import { moveNext } from '../ui/motion'

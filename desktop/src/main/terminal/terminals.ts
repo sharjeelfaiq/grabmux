@@ -1,6 +1,6 @@
 import { setTimeout as sleep } from 'node:timers/promises'
 import { APP_NAME } from '@shared/app-info'
-import { errorText } from '@shared/backend/error-text'
+import { errorText } from '@shared/backend/common/error-text'
 import { AiSaves } from '../ai/ai-saves'
 import { AiTexts } from '../ai/ai-texts'
 import type { Ai } from '../ai/serve-ai'

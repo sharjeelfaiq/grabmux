@@ -1,6 +1,6 @@
 import { createWriteStream, mkdirSync, type WriteStream } from 'node:fs'
 import { dirname } from 'node:path'
-import { hidePrivateText } from '@shared/backend/private-text'
+import { hidePrivateText } from '@shared/backend/common/private-text'
 
 /** One text file with everything the programs of one job printed. */
 export class JobLog {

@@ -1,4 +1,4 @@
-import { LINK_FILE, useLinkFileStore } from '@shared/ui/link-file-store'
+import { LINK_FILE, useLinkFileStore } from '@shared/ui/saved/link-file-store'
 import { Buttons, Note, Problem, SettingLine } from '@/components/settings/line'
 import { Button } from '@/components/ui/button'
 

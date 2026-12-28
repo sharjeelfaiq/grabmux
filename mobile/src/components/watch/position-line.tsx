@@ -1,4 +1,4 @@
-import { formatDuration } from '@shared/format-duration'
+import { formatDuration } from '@shared/common/format-duration'
 import { useRef, useState } from 'react'
 import { View } from 'react-native'
 import { ON_PICTURE, useColours } from '../../ui/colours'

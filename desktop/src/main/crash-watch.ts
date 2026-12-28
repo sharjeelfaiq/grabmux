@@ -1,6 +1,6 @@
 import { join } from 'node:path'
 import { app, clipboard, dialog, type BrowserWindow } from 'electron'
-import { Crashes } from '@shared/backend/crashes'
+import { Crashes } from '@shared/backend/problems/crashes'
 
 /** So many crashes of the window within a minute mean that opening it again does not help. */
 const MOST_CRASHES = 3

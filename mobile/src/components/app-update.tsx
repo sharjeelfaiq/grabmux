@@ -1,6 +1,6 @@
 import type { AppUpdateStatus } from '@shared/api'
 import { APP_NAME } from '@shared/app-info'
-import { lastCheckText, updateText, useAppUpdateStore } from '@shared/ui/app-update-store'
+import { lastCheckText, updateText, useAppUpdateStore } from '@shared/ui/app/app-update-store'
 import { useSyncExternalStore } from 'react'
 import { View } from 'react-native'
 import { installProblem } from '../store/install-problem'

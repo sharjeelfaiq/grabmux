@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react'
-import { ICONS, type IconName } from '@shared/ui/icons'
+import { ICONS, type IconName } from '@shared/ui/common/icons'
 import { cn } from '@/lib/utils'
 
 interface IconProps {

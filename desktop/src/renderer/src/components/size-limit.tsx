@@ -7,7 +7,7 @@ import {
   OWN,
   typeLimit,
   type SizeLimitChoices,
-} from '@shared/ui/size-limit'
+} from '@shared/ui/video/size-limit'
 import { Named } from '@/components/ui/named'
 import { NativeSelect } from '@/components/ui/native-select'
 import { TextField } from '@/components/ui/text-field'

@@ -4,9 +4,9 @@ import { SaveFolderLine } from '@/components/save-folder'
 import { Button } from '@/components/ui/button'
 import { Panel, PanelTitle } from '@/components/ui/panel'
 import { WaitingLine } from '@/components/ui/progress'
-import { useQueueStore } from '@shared/ui/queue-store'
-import { useBackToResults } from '@shared/ui/search-store'
-import { useVideoStore } from '@shared/ui/video-store'
+import { useQueueStore } from '@shared/ui/queue/queue-store'
+import { useBackToResults } from '@shared/ui/search/search-store'
+import { useVideoStore } from '@shared/ui/video/video-store'
 
 /** Also forgets the link that opened it. */
 export const closePanel = () => useVideoStore.getState().changeLink('', true)

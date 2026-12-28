@@ -5,10 +5,10 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import type { ComponentType } from 'react'
 import { AppState, BackHandler, StyleSheet } from 'react-native'
 import { REPORT_PAGE } from '@shared/app-info'
-import { reportWords } from '@shared/reports'
-import { SITES } from '@shared/sites'
-import { useOutageStore } from '@shared/ui/outage-store'
-import { useVideoStore } from '@shared/ui/video-store'
+import { reportWords } from '@shared/facts/problems/reports'
+import { SITES } from '@shared/facts/sites/sites'
+import { useOutageStore } from '@shared/ui/problems/outage-store'
+import { useVideoStore } from '@shared/ui/video/video-store'
 import { startBackend } from '@/backend/start-backend'
 import { phone, savedPath } from '../native/engine'
 import { serveVideo, type LocalVideo } from './helpers'
@@ -23,8 +23,8 @@ let video: LocalVideo
 let started: ReturnType<typeof startBackend>
 let App: ComponentType
 let showPart: (typeof import('@/store/place-store'))['showPart']
-let useQueueStore: (typeof import('@shared/ui/queue-store'))['useQueueStore']
-let useHistoryStore: (typeof import('@shared/ui/history-store'))['useHistoryStore']
+let useQueueStore: (typeof import('@shared/ui/queue/queue-store'))['useQueueStore']
+let useHistoryStore: (typeof import('@shared/ui/saved/history-store'))['useHistoryStore']
 let goBack: () => unknown
 /** Android lets Grabmux see what was copied from this moment on. */
 let comeToFront: () => void
@@ -60,12 +60,11 @@ beforeAll(async () => {
   App = (require('@/app') as typeof import('@/app')).App
   showPart =
     jest.requireActual<typeof import('@/store/place-store')>('@/store/place-store').showPart
-  useQueueStore =
-    jest.requireActual<typeof import('@shared/ui/queue-store')>(
-      '@shared/ui/queue-store',
-    ).useQueueStore
-  useHistoryStore = jest.requireActual<typeof import('@shared/ui/history-store')>(
-    '@shared/ui/history-store',
+  useQueueStore = jest.requireActual<typeof import('@shared/ui/queue/queue-store')>(
+    '@shared/ui/queue/queue-store',
+  ).useQueueStore
+  useHistoryStore = jest.requireActual<typeof import('@shared/ui/saved/history-store')>(
+    '@shared/ui/saved/history-store',
   ).useHistoryStore
 })
 afterAll(() => {

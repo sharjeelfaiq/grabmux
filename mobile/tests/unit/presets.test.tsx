@@ -1,5 +1,5 @@
 import type { SettingsReply, Video } from '@shared/api'
-import { FIRST_PRESETS } from '@shared/preset'
+import { FIRST_PRESETS } from '@shared/facts/video/preset'
 import { fireEvent, render, screen } from '@testing-library/react-native'
 
 const setSettings = jest.fn((change: object) =>
@@ -15,11 +15,15 @@ Object.assign(globalThis, {
   },
 })
 // The stores listen to it as soon as they are loaded.
-const { useAppStore } =
-  jest.requireActual<typeof import('@shared/ui/app-store')>('@shared/ui/app-store')
-const { useVideoStore } =
-  jest.requireActual<typeof import('@shared/ui/video-store')>('@shared/ui/video-store')
-const { chosenIn } = jest.requireActual<typeof import('@shared/ui/choices')>('@shared/ui/choices')
+const { useAppStore } = jest.requireActual<typeof import('@shared/ui/app/app-store')>(
+  '@shared/ui/app/app-store',
+)
+const { useVideoStore } = jest.requireActual<typeof import('@shared/ui/video/video-store')>(
+  '@shared/ui/video/video-store',
+)
+const { chosenIn } = jest.requireActual<typeof import('@shared/ui/video/choices')>(
+  '@shared/ui/video/choices',
+)
 const { ChoicePanel } = jest.requireActual<typeof import('@/components/choice-panel')>(
   '@/components/choice-panel',
 )
@@ -30,7 +34,7 @@ const { PresetPanel, PresetsLine } = jest.requireActual<
   typeof import('@/components/settings/preset-settings')
 >('@/components/settings/preset-settings')
 
-// What a preset means for each kind of video is tested in desktop/tests/unit/presets.test.ts.
+// What a preset means for each kind of video is tested in desktop/tests/unit/video/presets.test.ts.
 const quality = { resolution: 1080, label: '1080p', estimatedBytes: null }
 const video: Video = {
   id: 'kites_00001',

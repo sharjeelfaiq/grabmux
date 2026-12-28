@@ -81,9 +81,9 @@ export const PARTS = {
     'desktop/tests/installer',
     'desktop/tests/update-server.ts',
     'shared/package-lock.json',
-    'shared/src/backend/app-updates.ts',
+    'shared/src/backend/app/app-updates.ts',
     'shared/src/backend/database',
-    'shared/src/backend/session',
+    'shared/src/backend/sign-in',
     'shared/tests',
   ],
   mobile: [

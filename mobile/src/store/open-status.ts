@@ -1,6 +1,6 @@
-import { STATUS_GONE } from '@shared/status'
-import { dateInSentence } from '@shared/ui/date-text'
-import { isFromHistory, useWatchStore, type Shown } from '@shared/ui/watch-store'
+import { STATUS_GONE } from '@shared/facts/statuses/status'
+import { dateInSentence } from '@shared/ui/common/date-text'
+import { isFromHistory, useWatchStore, type Shown } from '@shared/ui/watch/watch-store'
 import type { StatusFile } from '../../modules/grabmux-engine'
 import { isVideo, useStatusStore, wantedStatuses } from './status-store'
 

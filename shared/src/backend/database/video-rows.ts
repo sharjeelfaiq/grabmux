@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { qualityChoiceSchema } from '@shared/quality'
+import { qualityChoiceSchema } from '@shared/facts/video/quality'
 
 /** The columns that every list of videos has. */
 export const videoColumns = {

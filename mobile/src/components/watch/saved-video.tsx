@@ -1,5 +1,5 @@
-import { useIsHeld } from '@shared/ui/video-text-store'
-import { FAST, isEdge, useWatchStore, type Shown } from '@shared/ui/watch-store'
+import { useIsHeld } from '@shared/ui/text/video-text-store'
+import { FAST, isEdge, useWatchStore, type Shown } from '@shared/ui/watch/watch-store'
 import { useEventListener } from 'expo'
 import { useVideoPlayer, VideoView, type VideoPlayer } from 'expo-video'
 import { useEffect, useState } from 'react'

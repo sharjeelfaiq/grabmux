@@ -1,6 +1,6 @@
 import type { Video } from '@shared/api'
-import { chosenIn } from '@shared/ui/choices'
-import { useVideoStore } from '@shared/ui/video-store'
+import { chosenIn } from '@shared/ui/video/choices'
+import { useVideoStore } from '@shared/ui/video/video-store'
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import { ExtraPicker, OnlyExtras } from '@/components/extra-picker'
 

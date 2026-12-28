@@ -1,17 +1,32 @@
 import { useState, type ReactNode } from 'react'
 import type { Progress } from '@shared/api'
-import { formatBytes } from '@shared/format-bytes'
-import { formatDuration } from '@shared/format-duration'
-import { nameWithSubtitles, qualityName } from '@shared/quality'
-import { speedText } from '@shared/speed-limit'
+import { formatBytes } from '@shared/common/format-bytes'
+import { formatDuration } from '@shared/common/format-duration'
+import { nameWithSubtitles, qualityName } from '@shared/facts/video/quality'
+import { speedText } from '@shared/facts/downloads/speed-limit'
 import { Frame, LargeImage, Tag, useLargePicture, useSavedPicture } from '@/components/picture'
 import { DiscardDialog, StopDialog } from '@/components/stop-dialog'
 import { Button } from '@/components/ui/button'
 import { useGlide } from '@/components/ui/progress'
-import { titleOf, useDownloadStore, type RunningDownload } from '@shared/ui/download-store'
-import { amountText, percentOf, progressText, RESTARTED, timeText } from '@shared/ui/progress-text'
-import { useQueueStore } from '@shared/ui/queue-store'
-import { canFinish, liftSpeedLimit, useRunningNow, type RunningCard } from '@shared/ui/running-now'
+import {
+  titleOf,
+  useDownloadStore,
+  type RunningDownload,
+} from '@shared/ui/downloads/download-store'
+import {
+  amountText,
+  percentOf,
+  progressText,
+  RESTARTED,
+  timeText,
+} from '@shared/ui/downloads/progress-text'
+import { useQueueStore } from '@shared/ui/queue/queue-store'
+import {
+  canFinish,
+  liftSpeedLimit,
+  useRunningNow,
+  type RunningCard,
+} from '@shared/ui/downloads/running-now'
 
 /** The video that is being saved now, whether from the queue or not. */
 export function DownloadingNow() {

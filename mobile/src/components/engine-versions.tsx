@@ -3,7 +3,7 @@ import {
   createEngineVersions,
   engineSummary,
   hasEngineUpdate,
-} from '@shared/ui/engine-versions'
+} from '@shared/ui/engines/engine-versions'
 import { useEffect, useState } from 'react'
 import { View } from 'react-native'
 import { Button } from '../ui/button'

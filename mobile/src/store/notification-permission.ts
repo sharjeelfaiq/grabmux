@@ -1,4 +1,4 @@
-import { useAppStore } from '@shared/ui/app-store'
+import { useAppStore } from '@shared/ui/app/app-store'
 import { PermissionsAndroid, Platform } from 'react-native'
 
 const POST = PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS

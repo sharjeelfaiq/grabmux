@@ -7,11 +7,11 @@ import {
   type AvailableQuality,
   type Container,
   type QualityChoice,
-} from '@shared/quality'
-import { versionFor } from '@shared/choose-version'
-import { bytesOfMade, madeSoundOf } from '@shared/sound-format'
-import { codecOf, versionSchema, type Version } from '@shared/picture'
-import { wantedSounds } from '@shared/sound-languages'
+} from '@shared/facts/video/quality'
+import { versionFor } from '@shared/facts/video/choose-version'
+import { bytesOfMade, madeSoundOf } from '@shared/facts/files/sound-format'
+import { codecOf, versionSchema, type Version } from '@shared/facts/video/picture'
+import { wantedSounds } from '@shared/facts/video/sound-languages'
 import { inOneLanguage, listSounds } from './list-sounds'
 import type { VideoDetails, VideoFormat } from './parse-details'
 import { hasAudio, hasVideo } from './site-formats'

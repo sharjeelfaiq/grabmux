@@ -1,4 +1,4 @@
-import { classifyFailure } from '@shared/backend/video/classify-failure'
+import { classifyFailure } from '@shared/backend/downloads/classify-failure'
 import engine from '../../modules/grabmux-engine'
 import { runProgram } from '../../src/platform/run-program'
 import { check, same, test } from './harness'

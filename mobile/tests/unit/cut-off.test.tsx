@@ -4,7 +4,7 @@ import type { ComponentType } from 'react'
 import { startBackend } from '@/backend/start-backend'
 import { openDatabase } from '@/database/open-database'
 import { phoneSteps } from '@/store/phone-steps'
-import { words } from '@shared/ui/words'
+import { words } from '@shared/ui/common/words'
 import { SettingsStore } from '@shared/backend/database/settings'
 import engine, { phone } from '../native/engine'
 

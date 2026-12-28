@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process'
 import { join } from 'node:path'
-import type { QualityChoice } from '@shared/quality'
+import type { QualityChoice } from '@shared/facts/video/quality'
 import { startBackend } from '../../src/backend/start-backend'
 import { phone, savedPath } from '../native/engine'
 import { ended, serveVideo, type LocalVideo } from './helpers'

@@ -1,5 +1,5 @@
-import { startIn, withStart } from '@app/link-time'
-import { addressOf, checkVideoLink } from '@app/video-link'
+import { startIn, withStart } from '@app/facts/sites/link-time'
+import { addressOf, checkVideoLink } from '@app/facts/sites/video-link'
 
 export type Device = 'windows' | 'android' | 'other'
 

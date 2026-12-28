@@ -1,8 +1,14 @@
-import { useHistoryStore } from '@shared/ui/history-store'
-import { LISTEN_ONLY, useListenStore } from '@shared/ui/listen-store'
-import { READ_TEXT, showTextOf } from '@shared/ui/video-text-store'
-import { isStatus } from '@shared/status'
-import { AFTER, isFromHistory, SPEEDS, useWatchStore, type Shown } from '@shared/ui/watch-store'
+import { useHistoryStore } from '@shared/ui/saved/history-store'
+import { LISTEN_ONLY, useListenStore } from '@shared/ui/listen/listen-store'
+import { READ_TEXT, showTextOf } from '@shared/ui/text/video-text-store'
+import { isStatus } from '@shared/facts/statuses/status'
+import {
+  AFTER,
+  isFromHistory,
+  SPEEDS,
+  useWatchStore,
+  type Shown,
+} from '@shared/ui/watch/watch-store'
 import type { VideoPlayer } from 'expo-video'
 import { View } from 'react-native'
 import { Button } from '../../ui/button'

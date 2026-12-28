@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { HistoryList } from '@shared/api'
-import { countFiles } from '@shared/split'
-import { useOpenPiece } from '@shared/ui/listen-view'
+import { countFiles } from '@shared/facts/parts/split'
+import { useOpenPiece } from '@shared/ui/listen/listen-view'
 import { Button } from '@/components/ui/button'
 import { dragOut } from '@/lib/drag-out'
 

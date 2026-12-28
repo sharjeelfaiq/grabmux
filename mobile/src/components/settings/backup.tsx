@@ -1,4 +1,4 @@
-import { BACKUP_NOTE, backupTexts, useBackupStore } from '@shared/ui/backup-store'
+import { BACKUP_NOTE, backupTexts, useBackupStore } from '@shared/ui/settings/backup-store'
 import { View } from 'react-native'
 import { Button } from '../../ui/button'
 import { Choice } from '../../ui/choice'

@@ -1,21 +1,21 @@
 import type { Settings } from '@shared/api'
 import { Note, Row, SettingLine, SwitchRow } from '@/components/settings/line'
 import { PickOne } from '@/components/settings/pick-one'
-import { useAppStore } from '@shared/ui/app-store'
+import { useAppStore } from '@shared/ui/app/app-store'
 import {
   FILE_DATES,
   FILE_NAMES,
   nameExample,
   NAMES_NOTE,
   NAMING_SWITCHES,
-} from '@shared/ui/naming-choices'
+} from '@shared/ui/files/naming-choices'
 import {
   CHAPTERS_NOTE,
   COVER_NOTE,
   FILE_DETAILS_NOTE,
   insideText,
   SOUND_COVERS,
-} from '@shared/ui/settings-choices'
+} from '@shared/ui/settings/settings-choices'
 
 /** How the files are called, and into which folders they go. */
 export function FileNames({ settings }: { settings: Settings }) {

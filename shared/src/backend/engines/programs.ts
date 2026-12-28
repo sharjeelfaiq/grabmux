@@ -1,7 +1,7 @@
 import { stat } from 'node:fs/promises'
 import { basename } from 'node:path'
 import type { EngineStatus } from '@shared/api'
-import { classifyFailure } from '../video/classify-failure'
+import { classifyFailure } from '@shared/backend/downloads/classify-failure'
 import type { KeptPlayers } from './keep-player'
 
 /** Programs that can be replaced without a new version of Grabmux. */

@@ -1,4 +1,4 @@
-import { OutageNotice } from '@shared/backend/outage-notice'
+import { OutageNotice } from '@shared/backend/problems/outage-notice'
 import { openDatabase } from '@/database/open-database'
 import { phone } from '../native/engine'
 

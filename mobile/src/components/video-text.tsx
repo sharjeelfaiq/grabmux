@@ -1,4 +1,4 @@
-import { useVideoText, useVideoTextStore } from '@shared/ui/video-text-store'
+import { useVideoText, useVideoTextStore } from '@shared/ui/text/video-text-store'
 import type { ReactNode } from 'react'
 import { FlatList, Pressable, useWindowDimensions, View } from 'react-native'
 import { Button } from '../ui/button'

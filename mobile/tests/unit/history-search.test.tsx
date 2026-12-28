@@ -1,5 +1,5 @@
 import type { HistoryList } from '@shared/api'
-import { WHOLE_HISTORY } from '@shared/ui/history-view'
+import { WHOLE_HISTORY } from '@shared/ui/saved/history-view'
 import { fireEvent, render, screen, within } from '@testing-library/react-native'
 
 const deleteSavedFiles = jest.fn(() => Promise.resolve<string | null>(null))
@@ -18,10 +18,11 @@ Object.assign(globalThis, {
   },
 })
 // The stores listen to it as soon as they are loaded.
-const { useHistoryStore } = jest.requireActual<typeof import('@shared/ui/history-store')>(
-  '@shared/ui/history-store',
+const { useHistoryStore } = jest.requireActual<typeof import('@shared/ui/saved/history-store')>(
+  '@shared/ui/saved/history-store',
 )
-const { words } = jest.requireActual<typeof import('@shared/ui/words')>('@shared/ui/words')
+const { words } =
+  jest.requireActual<typeof import('@shared/ui/common/words')>('@shared/ui/common/words')
 const { Saved } = jest.requireActual<typeof import('@/components/saved')>('@/components/saved')
 
 const saved = (id: number, more: Partial<HistoryList[number]> = {}): HistoryList[number] => ({
@@ -56,8 +57,9 @@ it('filters and sorts a long history', async () => {
 })
 
 it('finds saved videos by the words in the field for links', async () => {
-  const { useVideoStore } =
-    jest.requireActual<typeof import('@shared/ui/video-store')>('@shared/ui/video-store')
+  const { useVideoStore } = jest.requireActual<typeof import('@shared/ui/video/video-store')>(
+    '@shared/ui/video/video-store',
+  )
   const { SearchPage } =
     jest.requireActual<typeof import('@/pages/search-page')>('@/pages/search-page')
   useHistoryStore.setState({ items: Array.from({ length: 12 }, (_, index) => saved(12 - index)) })

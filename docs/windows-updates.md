@@ -68,8 +68,8 @@ When they are final, and before changing to them:
 | ------------------------------------------------------------ | -------------------------------------------------------- |
 | The check in the app                                         | `desktop/src/main/update-signature.ts`                   |
 | The commands of the owner                                    | `desktop/scripts/make-update-keys.ts`, `sign-release.ts` |
-| No, wrong, foreign or old signature, changed file, spare key | `desktop/tests/unit/update-signature.test.ts`            |
-| Locked keys, and signing of the right file only              | `desktop/tests/unit/update-keys.test.ts`                 |
+| No, wrong, foreign or old signature, changed file, spare key | `desktop/tests/unit/app/update-signature.test.ts`        |
+| Locked keys, and signing of the right file only              | `desktop/tests/unit/app/update-keys.test.ts`             |
 | The window, with and without the right signature             | `desktop/tests/window/app-update.spec.ts`                |
 | The installed app, with keys made for the test               | `desktop/tests/installer/installer.spec.ts`              |
 | Updates from every published version                         | `desktop/tests/installer/updates.spec.ts`                |

@@ -1,7 +1,7 @@
 import type { QueueState, Settings } from '@shared/api'
 import { reminderNotice } from '@shared/backend/queue/reminders'
 import { AWAKE_BEFORE_MS } from '@platform/system'
-import { MOMENTS, type Sound } from '@shared/sounds'
+import { MOMENTS, type Sound } from '@shared/facts/app/sounds'
 import { AppState } from 'react-native'
 import engine from '../../modules/grabmux-engine'
 

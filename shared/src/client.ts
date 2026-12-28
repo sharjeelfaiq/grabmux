@@ -16,7 +16,7 @@ import {
   SEND_EVENT,
   SOUND_EVENT,
 } from '@shared/events'
-import type { Sound } from '@shared/sounds'
+import type { Sound } from '@shared/facts/app/sounds'
 
 type Ask = (name: RequestName, input: unknown) => Promise<unknown>
 /** Answers with a function that stops listening. */

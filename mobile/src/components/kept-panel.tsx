@@ -6,9 +6,9 @@ import {
   FOLLOW_TIMES,
   REMOVE_NOTE,
   useKeptChange,
-} from '@shared/ui/kept-lists'
-import { useKeptStore } from '@shared/ui/kept-store'
-import { words } from '@shared/ui/words'
+} from '@shared/ui/lists/kept-lists'
+import { useKeptStore } from '@shared/ui/lists/kept-store'
+import { words } from '@shared/ui/common/words'
 import { useState } from 'react'
 import { View } from 'react-native'
 import { askForNotifications } from '../store/notification-permission'

@@ -1,4 +1,4 @@
-import { timeOf } from '@shared/video-text'
+import { timeOf } from '@shared/facts/text/video-text'
 import type { Outside } from '../outside/outside'
 import { textOutside, type OutsideText } from '../outside/text-outside'
 import { plain } from '../terminal/plain'

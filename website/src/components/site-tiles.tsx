@@ -1,4 +1,4 @@
-import { SITES } from '@app/sites'
+import { SITES } from '@app/facts/sites/sites'
 import { shownSites } from '@/lib/site'
 
 /** The names of all sites. Each leads to what works there. */

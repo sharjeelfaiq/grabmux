@@ -1,6 +1,6 @@
 import type { Video } from '@shared/api'
-import type { Choices } from '@shared/ui/choices'
-import { CODEC_NOTE, moreChoices, VERSIONS_NOTE } from '@shared/ui/picture-choices'
+import type { Choices } from '@shared/ui/video/choices'
+import { CODEC_NOTE, moreChoices, VERSIONS_NOTE } from '@shared/ui/video/picture-choices'
 import { View } from 'react-native'
 import { Button } from '../ui/button'
 import { Choice, RadioChoices } from '../ui/choice'

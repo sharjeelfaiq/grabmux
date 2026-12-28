@@ -4,8 +4,8 @@ import { GeneralQuality } from '@/components/general-quality'
 import { PresetBar } from '@/components/preset-bar'
 import { Button } from '@/components/ui/button'
 import { Panel, PanelTitle } from '@/components/ui/panel'
-import { isAlone } from '@shared/ui/extra-choices'
-import { CHANGE_NOTE, changeTitle, useChangeStore } from '@shared/ui/change-store'
+import { isAlone } from '@shared/ui/video/extra-choices'
+import { CHANGE_NOTE, changeTitle, useChangeStore } from '@shared/ui/queue/change-store'
 
 /** Another quality or format for videos in the queue. */
 export function ChangePanel() {

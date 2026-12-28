@@ -1,4 +1,4 @@
-import { stopReading, type KnownVideo, type Reading } from '../reading/readings'
+import { stopReading, type KnownVideo, type Reading } from '@shared/backend/video/readings'
 
 /** What is known about queued videos before their turn comes, by queue item. */
 export class QueuedDetails {

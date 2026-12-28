@@ -1,6 +1,6 @@
 import { useId, useState } from 'react'
-import { useAppStore } from '@shared/ui/app-store'
-import { extraChoices, generalSubtitles, type ExtrasFor } from '@shared/ui/extra-choices'
+import { useAppStore } from '@shared/ui/app/app-store'
+import { extraChoices, generalSubtitles, type ExtrasFor } from '@shared/ui/video/extra-choices'
 import { Button } from '@/components/ui/button'
 import { Named } from '@/components/ui/named'
 import { NativeSelect } from '@/components/ui/native-select'

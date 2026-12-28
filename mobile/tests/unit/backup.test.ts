@@ -1,7 +1,7 @@
 import type { HistoryList } from '@shared/api'
 import { phone } from '../native/engine'
 import { startBackend } from '../../src/backend/start-backend'
-import { writeBackup } from '@shared/backend/backup/backup-file'
+import { writeBackup } from '@shared/backend/settings/backup-file'
 
 let count = 0
 const start = () =>

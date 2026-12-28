@@ -1,9 +1,9 @@
 import { useEffect } from 'react'
 import type { Video } from '@shared/api'
-import { linkOffer } from '@shared/ui/link-offer'
-import { useSponsorLine } from '@shared/ui/sponsor-store'
-import { useVideoStore } from '@shared/ui/video-store'
-import { READ_TEXT, TEXT_OFFER, useVideoTextStore } from '@shared/ui/video-text-store'
+import { linkOffer } from '@shared/ui/sites/link-offer'
+import { useSponsorLine } from '@shared/ui/parts/sponsor-store'
+import { useVideoStore } from '@shared/ui/video/video-store'
+import { READ_TEXT, TEXT_OFFER, useVideoTextStore } from '@shared/ui/text/video-text-store'
 import { Button } from '@/components/ui/button'
 
 interface OfferProps {

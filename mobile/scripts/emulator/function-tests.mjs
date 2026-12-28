@@ -37,7 +37,7 @@ import {
 } from './phone.mjs'
 
 const appInfo = readFileSync(new URL('../../../shared/src/app-info.ts', import.meta.url), 'utf8')
-/** The button for the form on GitHub, see shared/src/reports.ts. */
+/** The button for the form on GitHub, see shared/src/facts/problems/reports.ts. */
 const GITHUB_FORM = /REPORT_PAGE: string = ''/.test(appInfo)
   ? 'Open the feedback form'
   : 'Use GitHub instead'

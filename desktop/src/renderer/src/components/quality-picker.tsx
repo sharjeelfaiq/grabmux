@@ -1,12 +1,12 @@
 import { useId, useState, type ReactNode } from 'react'
 import type { Video } from '@shared/api'
-import type { QualityChoice } from '@shared/quality'
-import { isMusic, siteOf } from '@shared/sites'
+import type { QualityChoice } from '@shared/facts/video/quality'
+import { isMusic, siteOf } from '@shared/facts/sites/sites'
 import { Button } from '@/components/ui/button'
 import { Radio } from '@/components/ui/radio'
 import { RadioChoices } from '@/components/ui/radio-choices'
 import { WordChoices } from '@/components/ui/word-tabs'
-import { heldBackText, READ_WITHOUT_SIGN_IN } from '@shared/ui/held-back'
+import { heldBackText, READ_WITHOUT_SIGN_IN } from '@shared/ui/sign-in/held-back'
 import {
   missingResolution,
   pictureAgain,
@@ -14,10 +14,10 @@ import {
   shortList,
   soundTiles,
   type QualityTile,
-} from '@shared/ui/quality-tiles'
-import { useAppStore } from '@shared/ui/app-store'
-import { MP3_LEVELS, soundChoices, withMp3Level } from '@shared/ui/settings-choices'
-import { useVideoStore } from '@shared/ui/video-store'
+} from '@shared/ui/video/quality-tiles'
+import { useAppStore } from '@shared/ui/app/app-store'
+import { MP3_LEVELS, soundChoices, withMp3Level } from '@shared/ui/settings/settings-choices'
+import { useVideoStore } from '@shared/ui/video/video-store'
 
 interface QualityPickerProps {
   video: Video

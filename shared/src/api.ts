@@ -1,5 +1,5 @@
 import type { z } from 'zod'
-import type { Health } from './health'
+import type { Health } from '@shared/facts/problems/health'
 import { videoRequests, type DetailsReply, type Video } from './messages/videos'
 import { keptListRequests, type KeptList, type LookReply } from './messages/kept-lists'
 import { listRequests, type ListPart, type ListReply, type ListVideoReply } from './messages/lists'
@@ -36,10 +36,10 @@ import { aiRequests, type AiSetup } from './messages/ai-apps'
 import { collectionRequests } from './messages/collections'
 import { sendRequests, type SendDevices, type SendState } from './messages/send'
 import { videoTextRequests, type TextOutcome, type VideoTextReply } from './messages/video-text'
-import type { ChannelTab } from './list-link'
-import type { OutageNews } from './outage'
+import type { ChannelTab } from '@shared/facts/lists/list-link'
+import type { OutageNews } from '@shared/facts/problems/outage'
 import type { SavedApi } from './saved-api'
-import type { Sound } from './sounds'
+import type { Sound } from '@shared/facts/app/sounds'
 
 // What the window and the backend say to each other. Each subject has a file in messages/.
 

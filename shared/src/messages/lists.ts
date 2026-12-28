@@ -1,6 +1,6 @@
 import { z } from 'zod'
-import { failureSchema } from '../failures'
-import { CHANNEL_TABS } from '../list-link'
+import { failureSchema } from '@shared/facts/problems/failures'
+import { CHANNEL_TABS } from '@shared/facts/lists/list-link'
 import { videoIdSchema } from './video-id'
 
 export const listEntry = z.object({

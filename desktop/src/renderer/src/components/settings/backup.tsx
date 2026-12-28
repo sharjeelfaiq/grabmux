@@ -1,4 +1,4 @@
-import { BACKUP_NOTE, backupTexts, useBackupStore } from '@shared/ui/backup-store'
+import { BACKUP_NOTE, backupTexts, useBackupStore } from '@shared/ui/settings/backup-store'
 import { Buttons, Note, Problem, SettingLine } from '@/components/settings/line'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'

@@ -1,6 +1,6 @@
 import type { Video } from '@shared/api'
-import type { Choices } from '@shared/ui/choices'
-import { SPLIT_LABEL, splitChoices, WHOLE_LABEL } from '@shared/ui/split-choices'
+import type { Choices } from '@shared/ui/video/choices'
+import { SPLIT_LABEL, splitChoices, WHOLE_LABEL } from '@shared/ui/parts/split-choices'
 import { Switch } from '@/components/ui/switch'
 import { Tick } from '@/components/ui/tick'
 

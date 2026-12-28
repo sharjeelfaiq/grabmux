@@ -1,7 +1,7 @@
 import { createHash, createPublicKey, verify } from 'node:crypto'
 import { createReadStream } from 'node:fs'
 import { rm } from 'node:fs/promises'
-import { UncheckedUpdate } from '@shared/backend/app-updates'
+import { UncheckedUpdate } from '@shared/backend/app/app-updates'
 
 /** The two public keys of the owner, see docs/windows-updates.md. Empty until they are made. */
 export type UpdateKeys = Record<'first' | 'spare', string>

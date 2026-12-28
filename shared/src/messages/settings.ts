@@ -1,11 +1,11 @@
 import { z } from 'zod'
-import { usualContainerSchema, qualityChoiceSchema } from '../quality'
-import { subtitleFormatSchema, usualLanguagesSchema } from '../subtitles'
-import { sponsorKindSchema, sponsorWishSchema } from '../sponsors'
-import { presetsSchema } from '../preset'
-import { proxyModeSchema } from '../proxy'
-import { speedLimitSchema } from '../speed-limit'
-import { themeSchema } from '../theme'
+import { usualContainerSchema, qualityChoiceSchema } from '@shared/facts/video/quality'
+import { subtitleFormatSchema, usualLanguagesSchema } from '@shared/facts/text/subtitles'
+import { sponsorKindSchema, sponsorWishSchema } from '@shared/facts/parts/sponsors'
+import { presetsSchema } from '@shared/facts/video/preset'
+import { proxyModeSchema } from '@shared/facts/internet/proxy'
+import { speedLimitSchema } from '@shared/facts/downloads/speed-limit'
+import { themeSchema } from '@shared/facts/app/theme'
 
 /** Room for a long list of links. */
 export const MAX_CLIPBOARD = 20_000

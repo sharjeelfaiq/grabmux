@@ -1,8 +1,8 @@
 # Sites
 
 Grabmux saves videos from YouTube, TikTok, Facebook, Instagram, X, Reddit, Vimeo, Dailymotion, Twitch,
-Kick, Pinterest, Snapchat, LinkedIn, Bluesky, SoundCloud, Bandcamp and Mixcloud. `shared/src/sites.ts` names the sites.
-`shared/src/site-links.ts`, `video-site-links.ts`, `stream-site-links.ts` and `post-site-links.ts` beside it know the forms of their links. yt-dlp does the reading, as
+Kick, Pinterest, Snapchat, LinkedIn, Bluesky, SoundCloud, Bandcamp and Mixcloud. `shared/src/facts/sites/sites.ts` names the sites.
+`shared/src/facts/sites/site-links.ts`, `video-site-links.ts`, `stream-site-links.ts` and `post-site-links.ts` beside it know the forms of their links. yt-dlp does the reading, as
 it does for YouTube.
 
 | Site        | Links                                                                    | What differs from YouTube                                                                                |
@@ -51,7 +51,7 @@ often, but never too seldom.
 
 ## Posts of X and Reddit
 
-- yt-dlp names their videos by the file. No link leads to that, so `video/post-names.ts` gives them the ID of
+- yt-dlp names their videos by the file. No link leads to that, so `sites/post-names.ts` gives them the ID of
   the post, like `x:1900000000000000001` and `reddit:1kite01`.
 - Both sizes of X hold the same recording. Grabmux takes picture and sound apart, because X names the right
   sizes only there (measured with two posts on 2026-12-25).
@@ -69,7 +69,7 @@ often, but never too seldom.
 Neither has a sign-in in Grabmux, because both show their public videos to everyone.
 
 - yt-dlp cannot read Vimeo's own pages without an account. Vimeo's public player works for guests, but wants to
-  know on which page it is. Grabmux names its own address, `https://grabmux.app/` (`video/vimeo.ts`). It never names
+  know on which page it is. Grabmux names its own address, `https://grabmux.app/` (`sites/vimeo.ts`). It never names
   another page. Where an owner allows only some websites, Vimeo refuses, and Grabmux says that the video is not
   available.
 - The names of the copy-protected streams of Vimeo have `/drm/` in their addresses. yt-dlp would notice that only while
@@ -129,8 +129,8 @@ They work without a sign-in, and Grabmux offers none. Only single posts are save
 
 ## SoundCloud, Bandcamp and Mixcloud
 
-They have only sound, so `isMusic` in `shared/src/sites.ts` changes the words of the app to "track" and leaves out
-every choice with a picture. `shared/src/backend/video/music.ts` completes what yt-dlp says about a track.
+They have only sound, so `isMusic` in `shared/src/facts/sites/sites.ts` changes the words of the app to "track" and leaves out
+every choice with a picture. `shared/src/backend/sites/music.ts` completes what yt-dlp says about a track.
 
 - **SoundCloud** plays many tracks to guests only for 30 seconds. yt-dlp marks these parts, and would save them as if
   they were whole. Grabmux refuses them with the reason `preview`. The link of a private track ends with a secret

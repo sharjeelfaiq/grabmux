@@ -1,6 +1,6 @@
 import type { QueueState } from '@shared/api'
 import { APP_NAME } from '@shared/app-info'
-import { countVideos } from '@shared/count-videos'
+import { countVideos } from '@shared/common/count-videos'
 
 interface Going {
   title: string | undefined

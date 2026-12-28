@@ -1,4 +1,4 @@
-import { isFromHistory, useWatched, useWatchStore, type Shown } from '@shared/ui/watch-store'
+import { isFromHistory, useWatched, useWatchStore, type Shown } from '@shared/ui/watch/watch-store'
 import { useEventListener } from 'expo'
 import type { VideoPlayer } from 'expo-video'
 import { useEffect, useState } from 'react'

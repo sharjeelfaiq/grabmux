@@ -1,5 +1,5 @@
 import { Button } from '@/components/ui/button'
-import { useAppStore } from '@shared/ui/app-store'
+import { useAppStore } from '@shared/ui/app/app-store'
 
 /** The folder in use, with a warning when it is gone. */
 export function SaveFolderPath() {

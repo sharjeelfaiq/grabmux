@@ -1,5 +1,5 @@
-import type { HistorySearch } from '@shared/ui/history-list'
-import { isWhole } from '@shared/ui/history-view'
+import type { HistorySearch } from '@shared/ui/saved/history-list'
+import { isWhole } from '@shared/ui/saved/history-view'
 import { useState } from 'react'
 import { View } from 'react-native'
 import { Button } from '../ui/button'

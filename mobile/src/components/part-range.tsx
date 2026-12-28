@@ -1,4 +1,4 @@
-import type { partChoices } from '@shared/ui/part-choices'
+import type { partChoices } from '@shared/ui/parts/part-choices'
 import { useState } from 'react'
 import { View } from 'react-native'
 import { RADIUS, useColours } from '../ui/colours'

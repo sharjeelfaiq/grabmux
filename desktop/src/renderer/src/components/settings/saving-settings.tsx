@@ -6,9 +6,9 @@ import { PresetsLine } from '@/components/settings/preset-settings'
 import { SponsorSettings } from '@/components/settings/sponsor-settings'
 import { SubtitleSettings } from '@/components/settings/subtitle-settings'
 import { RadioChoices } from '@/components/ui/radio-choices'
-import { useAppStore } from '@shared/ui/app-store'
-import { defaultChoices } from '@shared/ui/preset-choices'
-import { CONTAINER_CHOICES } from '@shared/ui/settings-choices'
+import { useAppStore } from '@shared/ui/app/app-store'
+import { defaultChoices } from '@shared/ui/video/preset-choices'
+import { CONTAINER_CHOICES } from '@shared/ui/settings/settings-choices'
 
 /** Where videos go, how good they are and what is in their files. */
 export function SavingSettings() {

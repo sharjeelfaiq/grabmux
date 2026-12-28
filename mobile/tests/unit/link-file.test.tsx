@@ -6,8 +6,9 @@ import { phone } from '../native/engine'
 const options = { version: '1.0.0', isRelease: false, databaseName: 'link-file.db' }
 globalThis.grabmux = startBackend(options).client
 const { App } = jest.requireActual<typeof import('@/app')>('@/app')
-const { useAppStore } =
-  jest.requireActual<typeof import('@shared/ui/app-store')>('@shared/ui/app-store')
+const { useAppStore } = jest.requireActual<typeof import('@shared/ui/app/app-store')>(
+  '@shared/ui/app/app-store',
+)
 
 const link = (id: string) => `https://www.youtube.com/watch?v=${id}`
 const press = async (name: string) =>

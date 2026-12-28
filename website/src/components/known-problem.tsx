@@ -1,4 +1,4 @@
-import { longDay, outageText, outageTitle, type Outage } from '@app/outage'
+import { longDay, outageText, outageTitle, type Outage } from '@app/facts/problems/outage'
 import { APP_NAME } from '@/lib/site'
 
 /** The same notice as in the apps. A page cannot know which versions the reader has. */

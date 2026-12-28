@@ -2,10 +2,10 @@
 // Run it with `npm run sounds` in shared/ after a change, and listen to both.
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { SOUND_FILES, type Sound } from '../src/sounds.ts'
+import { SOUND_FILES, type Sound } from '../src/facts/app/sounds.ts'
 
 const RATE = 44_100
-/** Loud enough beside the usual sounds of Windows and Android, see desktop/tests/unit/sounds.test.ts. */
+/** Loud enough beside the usual sounds of Windows and Android, see desktop/tests/unit/app/sounds.test.ts. */
 const PEAK = 10 ** (-9 / 20)
 /** The end fades to nothing, so that it never clicks. */
 const FADE = 0.08

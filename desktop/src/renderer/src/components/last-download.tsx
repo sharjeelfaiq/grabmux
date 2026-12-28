@@ -1,9 +1,9 @@
 import { useState, type ReactNode } from 'react'
 import type { Video } from '@shared/api'
-import { formatBytes } from '@shared/format-bytes'
-import { qualityName } from '@shared/quality'
-import { countFiles } from '@shared/split'
-import { subtitleTexts, type SubtitleResult } from '@shared/subtitles'
+import { formatBytes } from '@shared/common/format-bytes'
+import { qualityName } from '@shared/facts/video/quality'
+import { countFiles } from '@shared/facts/parts/split'
+import { subtitleTexts, type SubtitleResult } from '@shared/facts/text/subtitles'
 import { FailureMessage } from '@/components/failure-message'
 import { Frame, LargeImage, useLargePicture } from '@/components/picture'
 import { Button } from '@/components/ui/button'
@@ -14,10 +14,10 @@ import {
   useDownloadStore,
   type FailedDownload,
   type FinishedDownload,
-} from '@shared/ui/download-store'
-import { keepVideo } from '@shared/ui/bot-check'
-import { SAVED_NOTES } from '@shared/ui/progress-text'
-import { useVideoStore } from '@shared/ui/video-store'
+} from '@shared/ui/downloads/download-store'
+import { keepVideo } from '@shared/ui/sign-in/bot-check'
+import { SAVED_NOTES } from '@shared/ui/downloads/progress-text'
+import { useVideoStore } from '@shared/ui/video/video-store'
 
 /** How the download ended that the user started, until it is closed or the next one starts. */
 export function LastDownload() {

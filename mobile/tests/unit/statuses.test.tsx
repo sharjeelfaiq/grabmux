@@ -30,7 +30,9 @@ const statusStore = () =>
   (require('@/store/status-store') as typeof import('@/store/status-store')).useStatusStore
 const shownKinds = () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
-  (require('@shared/ui/watch-store') as typeof import('@shared/ui/watch-store')).useWatchStore
+  (
+    require('@shared/ui/watch/watch-store') as typeof import('@shared/ui/watch/watch-store')
+  ).useWatchStore
     .getState()
     .list?.map(({ kind }) => kind)
 let goBack: () => unknown

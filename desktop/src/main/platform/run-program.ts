@@ -7,7 +7,7 @@ import {
   type RunOptions,
   type RunningProgram,
   type RunResult,
-} from '@shared/backend/running'
+} from '@shared/backend/common/running'
 import { makeProgramFolder } from './program-folder'
 
 /** Starts a program directly, never through a shell. */

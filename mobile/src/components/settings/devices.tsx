@@ -1,5 +1,5 @@
-import { useSendStore } from '@shared/ui/send-store'
-import { deviceLine, DEVICES_NOTE, sendName } from '@shared/ui/send-view'
+import { useSendStore } from '@shared/ui/send/send-store'
+import { deviceLine, DEVICES_NOTE, sendName } from '@shared/ui/send/send-view'
 import { useEffect } from 'react'
 import { View } from 'react-native'
 import { Button } from '../../ui/button'

@@ -1,11 +1,11 @@
 import { Note, Problem, SettingLine, SwitchLine, SwitchRow } from '@/components/settings/line'
 import { ConnectionTestRow, OnlyIPv4Row, ProxyRow } from '@/components/settings/proxy-settings'
 import { TextField } from '@/components/ui/text-field'
-import { readSpeedLimit } from '@shared/speed-limit'
-import { useAppStore } from '@shared/ui/app-store'
-import { proxyModes, useProxyMode } from '@shared/ui/proxy-form'
-import { PIECES, SPEED, startOf, typeSpeed } from '@shared/ui/speed-choice'
-import { UNTESTED_SETTING } from '@shared/ui/untested'
+import { readSpeedLimit } from '@shared/facts/downloads/speed-limit'
+import { useAppStore } from '@shared/ui/app/app-store'
+import { proxyModes, useProxyMode } from '@shared/ui/internet/proxy-form'
+import { PIECES, SPEED, startOf, typeSpeed } from '@shared/ui/downloads/speed-choice'
+import { UNTESTED_SETTING } from '@shared/ui/sites/untested'
 import { useState } from 'react'
 
 function SpeedLimit({ usual }: { usual: string }) {

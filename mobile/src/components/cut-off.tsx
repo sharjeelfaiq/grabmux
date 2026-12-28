@@ -1,6 +1,6 @@
 import type { QueueState } from '@shared/api'
-import { cutOffTexts } from '@shared/ui/cut-off'
-import { useQueueStore } from '@shared/ui/queue-store'
+import { cutOffTexts } from '@shared/ui/problems/cut-off'
+import { useQueueStore } from '@shared/ui/queue/queue-store'
 import { useState } from 'react'
 import { View } from 'react-native'
 import { openPhoneSettings, phoneSteps } from '../store/phone-steps'

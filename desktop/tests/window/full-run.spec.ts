@@ -6,7 +6,7 @@ import {
   failureMessage,
   FAILURES,
   type FailureKind,
-} from '../../../shared/src/failures'
+} from '../../../shared/src/facts/problems/failures'
 import errors from '../samples/errors.json' with { type: 'json' }
 import { linkOf } from './fake-details'
 import { fakeEngine, sampleText, type Behaviour } from './fake-engine'

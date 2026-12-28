@@ -1,5 +1,5 @@
 import type { QueueState } from '@shared/api'
-import { checkVideoLink } from '@shared/video-link'
+import { checkVideoLink } from '@shared/facts/sites/video-link'
 import { isInQueue } from './queue-store'
 
 interface NewVideo {

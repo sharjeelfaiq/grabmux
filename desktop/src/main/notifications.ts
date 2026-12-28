@@ -1,6 +1,6 @@
 import type { BrowserWindow, Notification, NotificationConstructorOptions } from 'electron'
 import { SOUND_EVENT } from '@shared/api'
-import type { Notice } from '@shared/backend/notices'
+import type { Notice } from '@shared/backend/app/notices'
 import type { HowToTell } from '@shared/backend/options'
 import type { AskQuiet } from './quiet'
 import { bringBack } from './window/bring-back'

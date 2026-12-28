@@ -6,8 +6,8 @@ import {
   folderExists,
   freeBytesIn,
   type FolderCheck,
-} from '@shared/backend/video/folders'
-import { checkSpace } from '@shared/backend/video/space'
+} from '@shared/backend/files/folders'
+import { checkSpace } from '@shared/backend/downloads/space'
 
 /** Partial files are in the save folder itself, so both are on one drive. */
 export const workBase = (saveFolder: string): string => saveFolder

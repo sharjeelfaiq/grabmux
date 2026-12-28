@@ -1,6 +1,12 @@
 import type { ExtensionBrowser } from '@shared/api'
-import type { SignInSite } from '@shared/sites'
-import { addSignIn, deleteSignInFile, LAST_STEP, LEFT_FILE, signInTexts } from '@shared/ui/sign-in'
+import type { SignInSite } from '@shared/facts/sites/sites'
+import {
+  addSignIn,
+  deleteSignInFile,
+  LAST_STEP,
+  LEFT_FILE,
+  signInTexts,
+} from '@shared/ui/sign-in/sign-in'
 import { useState } from 'react'
 import { View } from 'react-native'
 import { Button } from '../ui/button'

@@ -6,9 +6,9 @@ import {
   useCollectionLine,
   useCollectionList,
   useCollectionStore,
-} from '@shared/ui/collection-store'
-import { shortFacts } from '@shared/ui/history-list'
-import type { SavedVideo } from '@shared/ui/history-view'
+} from '@shared/ui/saved/collection-store'
+import { shortFacts } from '@shared/ui/saved/history-list'
+import type { SavedVideo } from '@shared/ui/saved/history-view'
 import { useState } from 'react'
 import { View } from 'react-native'
 import { Button } from '../ui/button'

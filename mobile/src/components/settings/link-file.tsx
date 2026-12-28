@@ -1,4 +1,4 @@
-import { LINK_FILE, useLinkFileStore } from '@shared/ui/link-file-store'
+import { LINK_FILE, useLinkFileStore } from '@shared/ui/saved/link-file-store'
 import { Button } from '../../ui/button'
 import { Wrap } from '../../ui/layout'
 import { Alert, Status, Text } from '../../ui/text'

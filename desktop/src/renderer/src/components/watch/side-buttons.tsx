@@ -1,5 +1,5 @@
-import { COLLECTIONS, useCollectionStore } from '@shared/ui/collection-store'
-import { useWatchStore, type Watched } from '@shared/ui/watch-store'
+import { COLLECTIONS, useCollectionStore } from '@shared/ui/saved/collection-store'
+import { useWatchStore, type Watched } from '@shared/ui/watch/watch-store'
 import { FavouriteButton } from '@/components/favourite'
 import { IconButton } from '@/components/ui/icon'
 import { WatchOptions } from './watch-options'

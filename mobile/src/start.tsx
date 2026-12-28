@@ -1,5 +1,5 @@
-import { rewordFailures } from '@shared/failures'
-import { words } from '@shared/ui/words'
+import { rewordFailures } from '@shared/facts/problems/failures'
+import { words } from '@shared/ui/common/words'
 import Constants from 'expo-constants'
 import { registerWorkTask } from './backend/work-notice'
 import { startBackend } from './backend/start-backend'

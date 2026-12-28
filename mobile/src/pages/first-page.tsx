@@ -1,4 +1,4 @@
-import { MAIN_SITES } from '@shared/sites'
+import { MAIN_SITES } from '@shared/facts/sites/sites'
 import { ScrollView, useWindowDimensions, View } from 'react-native'
 import { useBarSpace } from '../components/bottom-bar'
 import { Notices } from '../components/notices'

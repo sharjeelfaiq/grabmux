@@ -1,8 +1,8 @@
 import type { Video } from '@shared/api'
-import type { QualityChoice } from '@shared/quality'
-import { isMusic, siteOf } from '@shared/sites'
-import { useAppStore } from '@shared/ui/app-store'
-import { heldBackText, READ_WITHOUT_SIGN_IN } from '@shared/ui/held-back'
+import type { QualityChoice } from '@shared/facts/video/quality'
+import { isMusic, siteOf } from '@shared/facts/sites/sites'
+import { useAppStore } from '@shared/ui/app/app-store'
+import { heldBackText, READ_WITHOUT_SIGN_IN } from '@shared/ui/sign-in/held-back'
 import {
   missingResolution,
   pictureAgain,
@@ -10,9 +10,9 @@ import {
   shortList,
   soundTiles,
   type QualityTile,
-} from '@shared/ui/quality-tiles'
-import { MP3_LEVELS, soundChoices, withMp3Level } from '@shared/ui/settings-choices'
-import { useVideoStore } from '@shared/ui/video-store'
+} from '@shared/ui/video/quality-tiles'
+import { MP3_LEVELS, soundChoices, withMp3Level } from '@shared/ui/settings/settings-choices'
+import { useVideoStore } from '@shared/ui/video/video-store'
 import { View } from 'react-native'
 import { Button } from '../ui/button'
 import { Choice, RadioChoices } from '../ui/choice'

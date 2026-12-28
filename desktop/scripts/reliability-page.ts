@@ -3,14 +3,14 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
-import { FAILURES } from '@shared/failures'
+import { FAILURES } from '@shared/facts/problems/failures'
 import {
   addResult,
   resultSchema,
   resultsSchema,
   triedOf,
   type TestResult,
-} from '@shared/reliability/result'
+} from '@shared/facts/engines/result'
 import {
   FACTS_FILE,
   readList,

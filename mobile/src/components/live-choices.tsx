@@ -1,5 +1,5 @@
-import type { Choices } from '@shared/ui/choices'
-import { useLiveChoices } from '@shared/ui/live'
+import type { Choices } from '@shared/ui/video/choices'
+import { useLiveChoices } from '@shared/ui/live/live'
 import { Button } from '../ui/button'
 import { Select } from '../ui/select'
 import { Status, Text } from '../ui/text'

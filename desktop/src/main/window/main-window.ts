@@ -1,6 +1,6 @@
 import { app, type BrowserWindow } from 'electron'
 import type { Backend } from '@shared/backend/backend'
-import type { Crashes } from '@shared/backend/crashes'
+import type { Crashes } from '@shared/backend/problems/crashes'
 import type { SettingsStore } from '@shared/backend/database/settings'
 import { askBeforeClosing } from '../close-guard'
 import { reviveWindow } from '../crash-watch'

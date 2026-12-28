@@ -1,5 +1,5 @@
-import { isAlone } from '@shared/ui/extra-choices'
-import { CHANGE_NOTE, changeTitle, useChangeStore } from '@shared/ui/change-store'
+import { isAlone } from '@shared/ui/video/extra-choices'
+import { CHANGE_NOTE, changeTitle, useChangeStore } from '@shared/ui/queue/change-store'
 import { Button } from '../ui/button'
 import { Sheet, SheetRoom, SheetTitle } from '../ui/sheet'
 import { Alert, Text } from '../ui/text'

@@ -1,9 +1,9 @@
 import { Named } from '@/components/ui/named'
 import { NativeSelect } from '@/components/ui/native-select'
 import { RadioChoices } from '@/components/ui/radio-choices'
-import { qualityName } from '@shared/quality'
-import { generalQuality, type GeneralQualityProps } from '@shared/ui/general-quality'
-import { CONTAINER_CHOICES, qualityValue } from '@shared/ui/settings-choices'
+import { qualityName } from '@shared/facts/video/quality'
+import { generalQuality, type GeneralQualityProps } from '@shared/ui/video/general-quality'
+import { CONTAINER_CHOICES, qualityValue } from '@shared/ui/settings/settings-choices'
 import { SizeLimit } from '@/components/size-limit'
 
 /** Quality and file type for videos that were not read yet. */

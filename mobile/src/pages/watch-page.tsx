@@ -1,5 +1,5 @@
-import { useIsHeld } from '@shared/ui/video-text-store'
-import { useWatched, useWatchStore, type Shown } from '@shared/ui/watch-store'
+import { useIsHeld } from '@shared/ui/text/video-text-store'
+import { useWatched, useWatchStore, type Shown } from '@shared/ui/watch/watch-store'
 import type { VideoPlayer } from 'expo-video'
 import { useEffect, useRef, useState } from 'react'
 import { FlatList, View } from 'react-native'

@@ -1,6 +1,6 @@
 import type { DownloadEvent } from '@shared/api'
 import { latestRelease, previewOf, type Fetch } from '@shared/backend/engines/releases'
-import type { QualityChoice } from '@shared/quality'
+import type { QualityChoice } from '@shared/facts/video/quality'
 import { startBackend } from '../../src/backend/start-backend'
 import { savedFile } from '../../src/platform/saving'
 import { EngineStore, YT_DLP } from '../../src/engines/engine-store'

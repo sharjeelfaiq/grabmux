@@ -1,6 +1,6 @@
 import { REPORT_PAGE } from '@app/app-info'
-import { explain, type FailureKind } from '@app/failures'
-import type { KnownSite } from '@app/sites'
+import { explain, type FailureKind } from '@app/facts/problems/failures'
+import type { KnownSite } from '@app/facts/sites/sites'
 import { hasMoreSites, isPcAhead } from '@/lib/site'
 
 /** Each of these pages links it at its end. Its button in the app has another name in older versions. */

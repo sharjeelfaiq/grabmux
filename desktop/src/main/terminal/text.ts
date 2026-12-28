@@ -1,4 +1,4 @@
-import { AUTOMATIC_NOTE } from '@shared/ui/subtitle-choices'
+import { AUTOMATIC_NOTE } from '@shared/ui/text/subtitle-choices'
 import type { Outside } from '../outside/outside'
 import { textOutside } from '../outside/text-outside'
 import type { Terminal } from './connection'

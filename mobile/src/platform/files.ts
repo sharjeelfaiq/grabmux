@@ -1,4 +1,4 @@
-import { fromBase64, toBase64 } from '@shared/backend/base64'
+import { fromBase64, toBase64 } from '@shared/backend/common/base64'
 import engine from '../../modules/grabmux-engine'
 
 export const endOfData = (path: string): Promise<number> => engine.endOfData(path)

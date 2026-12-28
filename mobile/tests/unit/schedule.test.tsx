@@ -6,7 +6,7 @@ import { phone } from '../native/engine'
 import { openTab } from './screens'
 
 // The real screen, queue and storage. Only Android and the site are played. What happens at the time
-// is tested in desktop/tests/unit/schedule.test.ts, which both apps share.
+// is tested in desktop/tests/unit/queue/schedule.test.ts, which both apps share.
 let App: ComponentType
 beforeAll(async () => {
   globalThis.fetch = () => Promise.reject(new Error('No internet in tests'))

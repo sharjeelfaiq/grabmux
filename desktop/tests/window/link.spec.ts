@@ -1,5 +1,5 @@
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
-import type { FailureKind } from '../../../shared/src/failures'
+import type { FailureKind } from '../../../shared/src/facts/problems/failures'
 import { fakeDetails, linkOf, readCount, sampleVideo } from './fake-details'
 import { launchApp } from './launch'
 import { linkField, pasteLink } from './paste'

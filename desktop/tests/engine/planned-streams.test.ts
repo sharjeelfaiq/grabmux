@@ -14,7 +14,7 @@ import { testOptions } from './backend-options'
 import { serveStreams, type LocalStreams } from './local-stream'
 import { makeMedia, serveLocalVideo, type LocalVideo } from './local-video'
 
-// When Grabmux looks is in tests/unit/planned-streams.test.ts. This is what it does with the real
+// When Grabmux looks is in tests/unit/live/planned-streams.test.ts. This is what it does with the real
 // programs when a stream starts while something else is being downloaded.
 const PICTURE = [
   ...['-f', 'lavfi', '-i', 'testsrc2=size=320x180:rate=25:duration=20'],

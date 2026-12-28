@@ -9,8 +9,9 @@ globalThis.grabmux = startBackend(options).client
 const { InternetSettings } = jest.requireActual<
   typeof import('@/components/settings/internet-settings')
 >('@/components/settings/internet-settings')
-const { useAppStore } =
-  jest.requireActual<typeof import('@shared/ui/app-store')>('@shared/ui/app-store')
+const { useAppStore } = jest.requireActual<typeof import('@shared/ui/app/app-store')>(
+  '@shared/ui/app/app-store',
+)
 
 const press = async (name: string | RegExp) =>
   act(async () => void (await fireEvent.press(screen.getByRole('button', { name }))))

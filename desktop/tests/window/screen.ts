@@ -1,5 +1,5 @@
 import { expect, type ElectronApplication, type Page } from '@playwright/test'
-import type { SettingsGroup } from '../../../shared/src/ui/settings-choices'
+import type { SettingsGroup } from '../../../shared/src/ui/settings/settings-choices'
 import { linkOf } from './fake-details'
 import { pasteLink } from './paste'
 

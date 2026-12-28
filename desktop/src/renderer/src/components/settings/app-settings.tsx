@@ -8,9 +8,9 @@ import { SignInSettings } from '@/components/settings/sign-in-settings'
 import { Button } from '@/components/ui/button'
 import { RadioChoices } from '@/components/ui/radio-choices'
 import { playSound } from '@/lib/play-sound'
-import { useAppStore } from '@shared/ui/app-store'
-import { useAppUpdateStore } from '@shared/ui/app-update-store'
-import { SOUND_CHOICES, SOUNDS_NOTE, themeChoices } from '@shared/ui/settings-choices'
+import { useAppStore } from '@shared/ui/app/app-store'
+import { useAppUpdateStore } from '@shared/ui/app/app-update-store'
+import { SOUND_CHOICES, SOUNDS_NOTE, themeChoices } from '@shared/ui/settings/settings-choices'
 
 const THEMES = themeChoices('Same as Windows')
 const COPIED_LINKS: { value: CopiedLinks; label: string; short: string }[] = [

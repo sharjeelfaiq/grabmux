@@ -1,4 +1,4 @@
-import type { FolderCheck } from '@shared/backend/video/folders'
+import type { FolderCheck } from '@shared/backend/files/folders'
 
 /**
  * Where partial files go. If this is not the save folder itself, a finished file is copied and

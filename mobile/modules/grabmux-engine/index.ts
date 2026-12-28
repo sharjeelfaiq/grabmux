@@ -1,4 +1,4 @@
-import type { Sound } from '@shared/sounds'
+import type { Sound } from '@shared/facts/app/sounds'
 import { requireNativeModule, type NativeModule } from 'expo'
 
 interface FileState {

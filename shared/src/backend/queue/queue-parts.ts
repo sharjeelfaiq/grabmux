@@ -1,6 +1,6 @@
 import type { QueueState, SavedNote } from '@shared/api'
-import type { Failure } from '@shared/failures'
-import type { Site } from '@shared/sites'
+import type { Failure } from '@shared/facts/problems/failures'
+import type { Site } from '@shared/facts/sites/sites'
 import type { SavedQueueItem } from './queue-store'
 
 export type QueueOutcome =

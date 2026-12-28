@@ -1,5 +1,5 @@
 import { Fragment, useId } from 'react'
-import { useVideoText, useVideoTextStore } from '@shared/ui/video-text-store'
+import { useVideoText, useVideoTextStore } from '@shared/ui/text/video-text-store'
 import { closePanel } from '@/components/panel-parts'
 import { Button } from '@/components/ui/button'
 import { NativeSelect } from '@/components/ui/native-select'

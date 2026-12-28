@@ -1,6 +1,6 @@
 import { connect, isIPv6, type Socket } from 'node:net'
 import { connect as connectSecurely } from 'node:tls'
-import type { Proxy } from '@shared/proxy'
+import type { Proxy } from '@shared/facts/internet/proxy'
 import { certificates } from './certificates'
 
 const TIME_LIMIT_MS = 20_000

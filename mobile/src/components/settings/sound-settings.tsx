@@ -1,5 +1,5 @@
-import { useAppStore } from '@shared/ui/app-store'
-import { SOUND_CHOICES, SOUNDS_NOTE } from '@shared/ui/settings-choices'
+import { useAppStore } from '@shared/ui/app/app-store'
+import { SOUND_CHOICES, SOUNDS_NOTE } from '@shared/ui/settings/settings-choices'
 import engine from '../../../modules/grabmux-engine'
 import { playSound } from '../../store/play-sound'
 import { Button } from '../../ui/button'

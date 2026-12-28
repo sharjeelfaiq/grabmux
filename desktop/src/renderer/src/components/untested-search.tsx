@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { findUntested, UNTESTED_SEARCH } from '@shared/ui/untested-search'
+import { findUntested, UNTESTED_SEARCH } from '@shared/ui/search/untested-search'
 import { Row } from '@/components/rows'
 import { TextField } from '@/components/ui/text-field'
 

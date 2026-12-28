@@ -1,5 +1,5 @@
-import { SITE_IDS, SITES } from '@shared/sites'
-import { brokenText, SITE_FACTS, triedText } from '@shared/site-list'
+import { SITE_IDS, SITES } from '@shared/facts/sites/sites'
+import { brokenText, SITE_FACTS, triedText } from '@shared/facts/sites/site-list'
 import { TextPage } from '@/components/rows'
 import { SettingLine } from '@/components/settings/line'
 import { UntestedSearch } from '@/components/untested-search'

@@ -1,14 +1,14 @@
 import type { ComponentProps, ReactNode } from 'react'
 import { SavedPicture } from '@/components/picture'
 import { Icon } from '@/components/ui/icon'
-import { wordsIn } from '@shared/search'
-import { useAppStore } from '@shared/ui/app-store'
-import { shortFacts, useCollectionMatches, useMatches } from '@shared/ui/history-list'
-import { useHistoryStore } from '@shared/ui/history-store'
-import { WHOLE_HISTORY, type SavedVideo } from '@shared/ui/history-view'
-import { SEARCH_NOTE, useSearchOffer } from '@shared/ui/search-store'
-import { useVideoStore } from '@shared/ui/video-store'
-import { useOpenSaved } from '@shared/ui/listen-view'
+import { wordsIn } from '@shared/facts/search/search'
+import { useAppStore } from '@shared/ui/app/app-store'
+import { shortFacts, useCollectionMatches, useMatches } from '@shared/ui/saved/history-list'
+import { useHistoryStore } from '@shared/ui/saved/history-store'
+import { WHOLE_HISTORY, type SavedVideo } from '@shared/ui/saved/history-view'
+import { SEARCH_NOTE, useSearchOffer } from '@shared/ui/search/search-store'
+import { useVideoStore } from '@shared/ui/video/video-store'
+import { useOpenSaved } from '@shared/ui/listen/listen-view'
 
 /** So many saved videos are shown here. The others are one press away. */
 const SHOWN = 4

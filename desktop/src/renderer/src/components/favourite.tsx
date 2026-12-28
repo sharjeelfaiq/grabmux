@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react'
-import { FAVOURITE, turnFavourite, useIsFavourite } from '@shared/ui/favourites'
+import { FAVOURITE, turnFavourite, useIsFavourite } from '@shared/ui/saved/favourites'
 import { Icon, IconButton } from '@/components/ui/icon'
 import { cn } from '@/lib/utils'
 

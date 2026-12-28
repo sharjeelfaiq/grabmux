@@ -3,7 +3,7 @@ import { stat } from 'node:fs/promises'
 import { extname } from 'node:path'
 import { Readable } from 'node:stream'
 import { protocol } from 'electron'
-import { WATCH_SCHEME } from '@shared/watch-address'
+import { WATCH_SCHEME } from '@shared/facts/watch/watch-address'
 
 /** What the history knows about a saved video. */
 export interface SavedFiles {

@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { ownProxySchema } from '../proxy'
+import { ownProxySchema } from '@shared/facts/internet/proxy'
 
 const proxyReply = z.object({
   /** Null when none is saved. */

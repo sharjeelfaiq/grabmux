@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { FEEDBACK_PAGE, HELP_PAGE, REPORT_PAGE, WEBSITE } from '@shared/app-info'
-import { reportWords } from '@shared/reports'
+import { reportWords } from '@shared/facts/problems/reports'
 import { Linking } from 'react-native'
 import { startBackend } from '@/backend/start-backend'
 

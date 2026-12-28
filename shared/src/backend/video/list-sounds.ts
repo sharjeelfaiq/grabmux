@@ -1,5 +1,5 @@
-import { languageName } from '@shared/language-names'
-import { soundTrackSchema, type SoundTrack } from '@shared/sound-languages'
+import { languageName } from '@shared/facts/text/language-names'
+import { soundTrackSchema, type SoundTrack } from '@shared/facts/video/sound-languages'
 import type { VideoFormat } from './parse-details'
 import { hasAudio, hasVideo } from './site-formats'
 

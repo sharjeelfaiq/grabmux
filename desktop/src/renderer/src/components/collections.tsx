@@ -7,9 +7,9 @@ import {
   useCollectionLine,
   useCollectionList,
   useCollectionStore,
-} from '@shared/ui/collection-store'
-import { shortFacts } from '@shared/ui/history-list'
-import type { SavedVideo } from '@shared/ui/history-view'
+} from '@shared/ui/saved/collection-store'
+import { shortFacts } from '@shared/ui/saved/history-list'
+import type { SavedVideo } from '@shared/ui/saved/history-view'
 import { SavedPicture } from '@/components/picture'
 import { Button } from '@/components/ui/button'
 import { LineButton } from '@/components/ui/line-button'

@@ -8,7 +8,7 @@ import engine from '../native/engine'
 import { openTab } from './screens'
 
 // The real screen, queue and storage. Only the site is played, see
-// desktop/tests/unit/kept-lists.test.ts for how new videos are found, which both apps share.
+// desktop/tests/unit/lists/kept-lists.test.ts for how new videos are found, which both apps share.
 const DATABASE = 'kept.db'
 const link = (name: string) => `https://www.youtube.com/${name}`
 const entry = (id: string): ListEntry => ({

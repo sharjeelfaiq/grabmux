@@ -1,5 +1,5 @@
 import type { QueueState } from '@shared/api'
-import { useIsQuiet } from '@shared/ui/home'
+import { useIsQuiet } from '@shared/ui/app/home'
 import { ScrollView, View } from 'react-native'
 import { useBarSpace } from '../components/bottom-bar'
 import { LastDownload } from '../components/last-download'

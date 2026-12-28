@@ -1,6 +1,6 @@
 import type { Video } from '@shared/api'
-import type { Choices } from '@shared/ui/choices'
-import { soundList } from '@shared/ui/sound-choices'
+import type { Choices } from '@shared/ui/video/choices'
+import { soundList } from '@shared/ui/video/sound-choices'
 import { View } from 'react-native'
 import { Choice } from '../ui/choice'
 import { Text } from '../ui/text'

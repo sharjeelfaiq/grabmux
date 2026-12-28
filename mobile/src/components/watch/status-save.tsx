@@ -1,5 +1,5 @@
-import { useHistoryStore } from '@shared/ui/history-store'
-import { useWatchStore, type Shown } from '@shared/ui/watch-store'
+import { useHistoryStore } from '@shared/ui/saved/history-store'
+import { useWatchStore, type Shown } from '@shared/ui/watch/watch-store'
 import { useEffect } from 'react'
 import { AppState } from 'react-native'
 import { savedStatus, savedText, useStatusStore } from '../../store/status-store'

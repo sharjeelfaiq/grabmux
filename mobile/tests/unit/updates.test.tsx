@@ -16,7 +16,7 @@ import {
 } from '../../../shared/tests/old-databases'
 import { closeAll } from '../native/sqlite'
 
-// The same updates as in desktop/tests/unit/updates.test.ts, through the database of the phone.
+// The same updates as in desktop/tests/unit/database/updates.test.ts, through the database of the phone.
 let folder: string
 let file: string
 beforeEach(() => {

@@ -11,7 +11,7 @@ import { launchApp, newProfile } from './launch'
 import { pasteLink } from './paste'
 import { button, lastDownload, now, panel, queueRows, savedTiles, saveTo, unfold } from './screen'
 
-// When Grabmux looks is in tests/unit/planned-streams.test.ts. Here are the window and the programs.
+// When Grabmux looks is in tests/unit/live/planned-streams.test.ts. Here are the window and the programs.
 const HOUR = 60 * 60 * 1000
 let profile: string
 let folder: string

@@ -1,6 +1,6 @@
 import { useId } from 'react'
-import type { HistorySearch } from '@shared/ui/history-list'
-import { isWhole } from '@shared/ui/history-view'
+import type { HistorySearch } from '@shared/ui/saved/history-list'
+import { isWhole } from '@shared/ui/saved/history-view'
 import { IconButton } from '@/components/ui/icon'
 import { Radio } from '@/components/ui/radio'
 

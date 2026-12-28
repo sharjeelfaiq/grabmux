@@ -1,5 +1,5 @@
 import type { GoodCopy } from '@shared/backend/database/good-copies'
-import { damagedTexts } from '@shared/ui/damaged'
+import { damagedTexts } from '@shared/ui/problems/damaged'
 import { useState, type ComponentType } from 'react'
 import { ScrollView } from 'react-native'
 import { useColours } from '../ui/colours'

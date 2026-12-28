@@ -1,6 +1,6 @@
 import type { Post } from '@shared/api'
-import { formatDuration } from '@shared/format-duration'
-import { useVideoStore } from '@shared/ui/video-store'
+import { formatDuration } from '@shared/common/format-duration'
+import { useVideoStore } from '@shared/ui/video/video-store'
 import { View } from 'react-native'
 import { Choice } from '../ui/choice'
 import { RADIUS, useColours } from '../ui/colours'

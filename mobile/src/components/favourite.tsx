@@ -1,4 +1,4 @@
-import { FAVOURITE, turnFavourite, useIsFavourite } from '@shared/ui/favourites'
+import { FAVOURITE, turnFavourite, useIsFavourite } from '@shared/ui/saved/favourites'
 import { useEffect, useState } from 'react'
 import { Animated, Pressable, View } from 'react-native'
 import { ON_PICTURE, TAG } from '../ui/colours'

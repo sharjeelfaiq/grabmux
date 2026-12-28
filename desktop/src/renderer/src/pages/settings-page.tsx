@@ -4,8 +4,8 @@ import { HelpSettings } from '@/components/settings/help-settings'
 import { InternetSettings } from '@/components/settings/internet-settings'
 import { ListSettings } from '@/components/settings/list-settings'
 import { SavingSettings } from '@/components/settings/saving-settings'
-import { useAppStore } from '@shared/ui/app-store'
-import { SETTINGS_GROUPS, type SettingsGroup } from '@shared/ui/settings-choices'
+import { useAppStore } from '@shared/ui/app/app-store'
+import { SETTINGS_GROUPS, type SettingsGroup } from '@shared/ui/settings/settings-choices'
 
 const GROUPS: Record<SettingsGroup, ComponentType> = {
   Saving: SavingSettings,

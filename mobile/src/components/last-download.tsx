@@ -1,17 +1,17 @@
 import type { Video } from '@shared/api'
-import { formatBytes } from '@shared/format-bytes'
-import { qualityName } from '@shared/quality'
-import { countFiles } from '@shared/split'
-import { subtitleTexts, type SubtitleResult } from '@shared/subtitles'
+import { formatBytes } from '@shared/common/format-bytes'
+import { qualityName } from '@shared/facts/video/quality'
+import { countFiles } from '@shared/facts/parts/split'
+import { subtitleTexts, type SubtitleResult } from '@shared/facts/text/subtitles'
 import {
   titleOf,
   useDownloadStore,
   type FailedDownload,
   type FinishedDownload,
-} from '@shared/ui/download-store'
-import { keepVideo } from '@shared/ui/bot-check'
-import { SAVED_NOTES } from '@shared/ui/progress-text'
-import { useVideoStore } from '@shared/ui/video-store'
+} from '@shared/ui/downloads/download-store'
+import { keepVideo } from '@shared/ui/sign-in/bot-check'
+import { SAVED_NOTES } from '@shared/ui/downloads/progress-text'
+import { useVideoStore } from '@shared/ui/video/video-store'
 import { useState } from 'react'
 import { View } from 'react-native'
 import { savedFile } from '../platform/saving'

@@ -1,5 +1,5 @@
 import type { SettingsReply, Video } from '@shared/api'
-import { FIRST_PRESETS } from '@shared/preset'
+import { FIRST_PRESETS } from '@shared/facts/video/preset'
 import { fireEvent, render, screen } from '@testing-library/react-native'
 
 Object.assign(globalThis, {
@@ -9,10 +9,12 @@ Object.assign(globalThis, {
   },
 })
 // The stores listen to it as soon as they are loaded.
-const { useAppStore } =
-  jest.requireActual<typeof import('@shared/ui/app-store')>('@shared/ui/app-store')
-const { useVideoStore } =
-  jest.requireActual<typeof import('@shared/ui/video-store')>('@shared/ui/video-store')
+const { useAppStore } = jest.requireActual<typeof import('@shared/ui/app/app-store')>(
+  '@shared/ui/app/app-store',
+)
+const { useVideoStore } = jest.requireActual<typeof import('@shared/ui/video/video-store')>(
+  '@shared/ui/video/video-store',
+)
 const { ChoicePanel } = jest.requireActual<typeof import('@/components/choice-panel')>(
   '@/components/choice-panel',
 )

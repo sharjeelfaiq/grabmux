@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { app } from 'electron'
-import type { Updater } from '@shared/backend/app-updates'
+import type { Updater } from '@shared/backend/app/app-updates'
 import updateKeys from '../../update-keys.json' with { type: 'json' }
 import type { Connection } from './connection/connection'
 import { downloadChecked, type OfferedUpdate, type UpdateKeys } from './update-signature'

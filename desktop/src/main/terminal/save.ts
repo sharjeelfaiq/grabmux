@@ -1,4 +1,4 @@
-import { amountText, progressText } from '@shared/ui/progress-text'
+import { amountText, progressText } from '@shared/ui/downloads/progress-text'
 import type { Outside } from '../outside/outside'
 import type { OutsideSave, Wish } from '../outside/outside-save'
 import type { Terminal } from './connection'

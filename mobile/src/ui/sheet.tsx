@@ -1,4 +1,4 @@
-import { wayFrom } from '@shared/ui/way'
+import { wayFrom } from '@shared/ui/common/way'
 import {
   createContext,
   use,

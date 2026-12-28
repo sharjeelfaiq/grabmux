@@ -1,8 +1,8 @@
 import type { SettingsReply, SponsorReply, Video } from '@shared/api'
-import { USUAL_SPONSORS } from '@shared/sponsors'
-import { useAppStore } from '@shared/ui/app-store'
-import { chosenIn } from '@shared/ui/choices'
-import { useVideoStore } from '@shared/ui/video-store'
+import { USUAL_SPONSORS } from '@shared/facts/parts/sponsors'
+import { useAppStore } from '@shared/ui/app/app-store'
+import { chosenIn } from '@shared/ui/video/choices'
+import { useVideoStore } from '@shared/ui/video/video-store'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { SponsorSettings } from '@/components/settings/sponsor-settings'
 

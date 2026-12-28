@@ -1,7 +1,7 @@
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-import { useAppStore } from '@shared/ui/app-store'
-import { offerCopiedLink } from '@shared/ui/copied-link'
+import { useAppStore } from '@shared/ui/app/app-store'
+import { offerCopiedLink } from '@shared/ui/sites/copied-link'
 
 /** Shown until the user has confirmed it once. Small beside the choices for a video. */
 export function PermissionNotice({ isSmall }: { isSmall?: boolean }) {

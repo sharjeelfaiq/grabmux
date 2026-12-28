@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { View } from 'react-native'
-import { findUntested, UNTESTED_SEARCH } from '@shared/ui/untested-search'
+import { findUntested, UNTESTED_SEARCH } from '@shared/ui/search/untested-search'
 import { Text } from '../ui/text'
 import { TextField } from '../ui/text-field'
 import { Row } from './rows'

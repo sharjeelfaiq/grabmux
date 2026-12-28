@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useLinkFileStore } from '@shared/ui/link-file-store'
+import { useLinkFileStore } from '@shared/ui/saved/link-file-store'
 import { isOwnDrag } from '@/lib/drag-out'
 
 const hasFiles = (event: DragEvent) => event.dataTransfer?.types.includes('Files') === true

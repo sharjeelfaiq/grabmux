@@ -1,5 +1,5 @@
 import type { EngineChannel, EngineStatus } from '@shared/api'
-import type { Failure } from '@shared/failures'
+import type { Failure } from '@shared/facts/problems/failures'
 import { SelfTestError, type Programs, type UpdatableEngine } from './programs'
 import type { Release } from './releases'
 import { compareVersions, isPreview } from './version'

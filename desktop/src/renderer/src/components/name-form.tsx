@@ -1,8 +1,8 @@
 import { useEffect } from 'react'
 import type { Video } from '@shared/api'
-import type { Choices } from '@shared/ui/choices'
-import { NAME_NOTE, nameChoices, useNameExample } from '@shared/ui/name-choices'
-import { MAX_VIDEO_NAME } from '@shared/video-name'
+import type { Choices } from '@shared/ui/video/choices'
+import { NAME_NOTE, nameChoices, useNameExample } from '@shared/ui/files/name-choices'
+import { MAX_VIDEO_NAME } from '@shared/facts/files/video-name'
 import { Button } from '@/components/ui/button'
 import { TextField } from '@/components/ui/text-field'
 

@@ -3,7 +3,7 @@ import { APP_NAME } from '@shared/app-info'
 import { Row } from '@/components/settings/line'
 import { NOTICE } from '@/components/ui/notice'
 import { Button } from '@/components/ui/button'
-import { lastCheckText, updateText, useAppUpdateStore } from '@shared/ui/app-update-store'
+import { lastCheckText, updateText, useAppUpdateStore } from '@shared/ui/app/app-update-store'
 
 /** Tells on the download page that a newer Grabmux exists. Silent in every other case. */
 export function AppUpdateNotice() {

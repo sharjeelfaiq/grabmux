@@ -1,5 +1,5 @@
-import { useAppStore } from '@shared/ui/app-store'
-import { offerCopiedLink } from '@shared/ui/copied-link'
+import { useAppStore } from '@shared/ui/app/app-store'
+import { offerCopiedLink } from '@shared/ui/sites/copied-link'
 import { View } from 'react-native'
 import { Button } from '../ui/button'
 import { Text } from '../ui/text'

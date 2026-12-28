@@ -53,7 +53,7 @@ the app, without a new version of Grabmux.
    - On Android, a preview may need a newer Python than the app has. Grabmux then refuses it and says
      so. Only a new version of the app brings another Python.
 4. If yt-dlp has a new error text, add it to `desktop/tests/samples/errors.json` and to
-   `shared/src/backend/video/classify-failure.ts`, so that users see the right message.
+   `shared/src/backend/downloads/classify-failure.ts`, so that users see the right message.
 
 Never put a log with a cookie or a stream address in a public issue.
 
@@ -93,7 +93,7 @@ A notice that nobody removes ends by itself after its last day. Write only what 
 promise a date for a fix, and never write that a fix helps against the bot check.
 
 If you have no computer at hand, edit `notice.json` on GitHub. The tests of `shared/` say whether the
-apps can read it. The rules are in `shared/src/outage.ts`: plain English letters, at most 200 characters,
+apps can read it. The rules are in `shared/src/facts/problems/outage.ts`: plain English letters, at most 200 characters,
 no web address, at most 60 days.
 
 The file is on `raw.githubusercontent.com`, and not on grabmux.app, for these reasons:
@@ -269,7 +269,7 @@ Splitting a video into its chapters uses the same cut, see `split-video.ts` and 
 
 Leaving out sponsor parts joins pieces of the same file with FFmpeg's `concat`, see `sponsor-parts.ts`. If SponsorBlock
 changes its address or its answer, the app says that it cannot be reached and saves whole videos. Then compare
-`shared/src/backend/sponsor-block.ts` with https://wiki.sponsor.ajay.app/w/API_Docs and with `sponsorblock.py` of yt-dlp.
+`shared/src/backend/parts/sponsor-block.ts` with https://wiki.sponsor.ajay.app/w/API_Docs and with `sponsorblock.py` of yt-dlp.
 
 ### Live streams
 
@@ -442,15 +442,15 @@ for each site, without links:
 
 | Result              | What to do                                                                                                                                                                                                           |
 | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| works               | Write the day into `tried` in `shared/src/site-list.ts`. The apps and the website show it                                                                                                                            |
+| works               | Write the day into `tried` in `shared/src/facts/sites/site-list.ts`. The apps and the website show it                                                                                                                |
 | slow                | Reading took more than 30 seconds. Try again later. If it stays, look for the reason in the log                                                                                                                      |
-| sign-in needed      | Usual for Instagram now and then. If a site that worked without one asks for it every time, change `signIn` in `shared/src/site-list.ts`                                                                             |
+| sign-in needed      | Usual for Instagram now and then. If a site that worked without one asks for it every time, change `signIn` in `shared/src/facts/sites/site-list.ts`                                                                 |
 | too many requests   | Wait an hour, then try again                                                                                                                                                                                         |
 | no connection       | Check your connection and whether the site itself is down                                                                                                                                                            |
 | choose another link | That video is gone, protected or not for everyone. Put another one into the file                                                                                                                                     |
 | changed             | Go through [the steps for YouTube](#when-youtube-breaks-downloads), which are the same for every site: an update of the engine, then its preview. If yt-dlp has no repair yet, mark the site as described below here |
 
-To mark a site as broken, add this to it in `shared/src/site-list.ts` and bring it to `main`. The website
+To mark a site as broken, add this to it in `shared/src/facts/sites/site-list.ts` and bring it to `main`. The website
 then shows it within minutes, without a new version of the apps:
 
 ```
@@ -459,7 +459,7 @@ broken: { since: '2027-01-05', what: 'most videos cannot be read.' },
 
 If many people have the problem, also [tell them in the apps](#tell-everyone-about-a-problem). If the
 error text is new, add it to `desktop/tests/samples/errors.json` and to
-`shared/src/backend/video/classify-failure.ts`. Take the mark away when the site works again.
+`shared/src/backend/downloads/classify-failure.ts`. Take the mark away when the site works again.
 
 Update curl_cffi and the other Python packages of the Android app when a site refuses the phone and not
 the PC, and otherwise with every second release. [The engine of the Android
@@ -471,7 +471,7 @@ that is named at the top of [yt-dlp-options.md](yt-dlp-options.md). Add each new
 or why it is left out, make a ticket for one that is useful, and change the version and the day.
 
 Then run `npm run site-names` in `desktop/`, after `npm run engines`. It writes the names of the sites that yt-dlp
-knows and nobody tested into `shared/src/untested-sites.json`, which both apps search under "Which sites work". It leaves
+knows and nobody tested into `shared/src/facts/sites/untested-sites.json`, which both apps search under "Which sites work". It leaves
 out what is broken, tested or for adults. Read what changed before you commit it.
 
 **Trial run:** on 2026-12-25 the command was tried with a stand-in for yt-dlp, because the sites refuse the
@@ -482,17 +482,17 @@ computer it was written on. The first run with real links is still to be done by
 Only after the owner agreed, and never one whose videos are sold or protected. Until then its links
 can be tried like those of every other site ([requirements](requirements.md#websites-that-nobody-tested)).
 
-1. Name it in `shared/src/sites.ts` and teach `shared/src/site-links.ts` the forms of its links. Take it
+1. Name it in `shared/src/facts/sites/sites.ts` and teach `shared/src/facts/sites/site-links.ts` the forms of its links. Take it
    out of the list `LATER` there.
 2. Let yt-dlp read a public video that you may save. Put its answer, with made-up names and addresses,
    into `desktop/tests/samples`, and look at which qualities belong together (`video/site-formats.ts`).
 3. Add its error texts to the samples and to `classify-failure.ts`.
-4. If it can need a sign-in, add its cookies to `session/session-sites.ts` and what it says about who can
+4. If it can need a sign-in, add its cookies to `sign-in/session-sites.ts` and what it says about who can
    see a video to `engines/say-public.ts`.
-5. Write what works and what does not into `shared/src/site-list.ts`, and the site into the form
+5. Write what works and what does not into `shared/src/facts/sites/site-list.ts`, and the site into the form
    `.github/ISSUE_TEMPLATE/feedback.yml`.
-6. Tests: the links, right and wrong (`shared/tests/video-link.test.ts`), the qualities and the names
-   (`desktop/tests/unit/sites.test.ts` and `mobile/tests/unit/sites.test.ts`), and the errors. None of them
+6. Tests: the links, right and wrong (`shared/tests/sites/video-link.test.ts`), the qualities and the names
+   (`desktop/tests/unit/sites/sites.test.ts` and `mobile/tests/unit/sites.test.ts`), and the errors. None of them
    may ask the site.
 7. Run `npm run trial` with five real links on a home connection, and try the app on a phone.
 8. Add the addresses that it uses to [security.md](security.md) and to the privacy page.
@@ -607,7 +607,7 @@ Both apps are published on the same page of GitHub, so their releases must not b
   were marked as the latest, Windows copies would find no update and the website would not build.
   It would keep showing the version from before.
 - If it happened, edit the newest Windows release and turn on "Set as the latest release".
-- The website knows Android versions by their tag (`shared/src/release-tags.ts`). Any other kind of
+- The website knows Android versions by their tag (`shared/src/facts/app/release-tags.ts`). Any other kind of
   tag stops its build, so use only these two.
 
 ## Release the Android app
@@ -695,7 +695,7 @@ back to an earlier version.
 ### Change a text
 
 1. Find the sentence in `website/src/app` or `website/src/content`. Titles and messages of the help
-   come from `shared/src/failures.ts`, and what is new comes from the release on GitHub.
+   come from `shared/src/facts/problems/failures.ts`, and what is new comes from the release on GitHub.
 2. Change it on a branch of its own, in plain English and true for the newest published version.
    After a change of the privacy, terms or licence page, also change `LEGAL_CHANGED` in
    `website/src/lib/site.ts`. The owner approves these three pages.

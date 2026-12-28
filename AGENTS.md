@@ -124,7 +124,7 @@ signed-out download on the owner's connection (GM-014). TikTok, Facebook and Ins
 
 Grabmux never asks for a password, and Google blocks signing in inside apps. So the user chooses a cookie file that they
 exported themselves. Do not disguise Grabmux as another browser to get around
-this. `shared/src/backend/session/` is the only place that handles the
+this. `shared/src/backend/sign-in/` is the only place that handles the
 sessions. The development command `npm run try` uses its own, from
 `desktop/.dev/youtube-cookies.txt`.
 

@@ -1,4 +1,4 @@
-import { reportWords } from '@shared/reports'
+import { reportWords } from '@shared/facts/problems/reports'
 import { useState, type ComponentProps } from 'react'
 import { Button } from '@/components/ui/button'
 

@@ -1,5 +1,5 @@
 import { Button } from '@/components/ui/button'
-import { removalText, useUndoStore } from '@shared/ui/undo-store'
+import { removalText, useUndoStore } from '@shared/ui/common/undo-store'
 
 /** Says for some seconds what was removed, and brings it back. */
 export function UndoBar() {

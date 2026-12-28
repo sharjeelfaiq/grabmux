@@ -6,7 +6,7 @@ import '../native/engine'
 import { linkField } from './screens'
 
 // The real screen and the real queue. Only the search itself is played, see
-// desktop/tests/unit/search.test.ts for that part, which both apps share.
+// desktop/tests/unit/search/search.test.ts for that part, which both apps share.
 const entry = (id: string, more: Partial<ListEntry> = {}): ListEntry => ({
   id,
   title: `Kite ${id}`,

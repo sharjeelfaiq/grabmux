@@ -1,6 +1,13 @@
 import { useEffect } from 'react'
-import { useAppStore } from '@shared/ui/app-store'
-import { IPV4, PROXY, proxyModes, TEST, useProxyForm, useProxyMode } from '@shared/ui/proxy-form'
+import { useAppStore } from '@shared/ui/app/app-store'
+import {
+  IPV4,
+  PROXY,
+  proxyModes,
+  TEST,
+  useProxyForm,
+  useProxyMode,
+} from '@shared/ui/internet/proxy-form'
 import type { TextInputProps } from 'react-native'
 import { Button } from '../../ui/button'
 import { Stack, Wrap } from '../../ui/layout'

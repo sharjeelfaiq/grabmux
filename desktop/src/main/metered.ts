@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { createInterface } from 'node:readline'
-import type { Connection, WatchConnection } from '@shared/backend/connection'
+import type { Connection, WatchConnection } from '@shared/backend/internet/connection'
 import { startPowerShell } from './powershell'
 
 const LOOK_EVERY_SECONDS = 3

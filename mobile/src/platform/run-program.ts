@@ -3,7 +3,7 @@ import {
   type RunningProgram,
   type RunOptions,
   type RunResult,
-} from '@shared/backend/running'
+} from '@shared/backend/common/running'
 import engine from '../../modules/grabmux-engine'
 
 let lastId = 0

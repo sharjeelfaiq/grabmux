@@ -1,4 +1,4 @@
-import { ICONS } from '@shared/ui/icons'
+import { ICONS } from '@shared/ui/common/icons'
 import { act, render, screen, waitFor } from '@testing-library/react-native'
 import * as Clipboard from 'expo-clipboard'
 import { readFileSync } from 'node:fs'
@@ -17,10 +17,12 @@ jest.mock('react-native/Libraries/Components/ToastAndroid/ToastAndroid', () => (
 const options = { version: '1.0.0', isRelease: false, databaseName: 'shortcuts.db' }
 globalThis.grabmux = startBackend(options).client
 const { App } = jest.requireActual<typeof import('@/app')>('@/app')
-const { useAppStore } =
-  jest.requireActual<typeof import('@shared/ui/app-store')>('@shared/ui/app-store')
-const { useVideoStore } =
-  jest.requireActual<typeof import('@shared/ui/video-store')>('@shared/ui/video-store')
+const { useAppStore } = jest.requireActual<typeof import('@shared/ui/app/app-store')>(
+  '@shared/ui/app/app-store',
+)
+const { useVideoStore } = jest.requireActual<typeof import('@shared/ui/video/video-store')>(
+  '@shared/ui/video/video-store',
+)
 const { useStatusStore } =
   jest.requireActual<typeof import('@/store/status-store')>('@/store/status-store')
 const { showPart } = jest.requireActual<typeof import('@/store/place-store')>('@/store/place-store')

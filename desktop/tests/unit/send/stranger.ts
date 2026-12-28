@@ -2,7 +2,7 @@ import { expect } from 'vitest'
 import { LineError, type Place } from '@shared/backend/send/line'
 import type { PcSide } from '@shared/backend/send/pc-side'
 import { promiseOf, type Offered } from '@shared/backend/send/wire'
-import { targetIn } from '@shared/send-address'
+import { targetIn } from '@shared/facts/send/send-address'
 import { newIdentity } from '../../../src/main/send/certificate'
 import { device, HERE, nodeLine, pcOf, until } from './two-devices'
 

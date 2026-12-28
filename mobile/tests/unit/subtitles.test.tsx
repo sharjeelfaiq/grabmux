@@ -2,7 +2,7 @@ import type { Video } from '@shared/api'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import type { ComponentType } from 'react'
 
-// Which track is taken is tested in shared/tests/subtitles.test.ts, and the files in desktop/tests.
+// Which track is taken is tested in shared/tests/text/subtitles.test.ts, and the files in desktop/tests.
 let App: ComponentType
 let show: (video: Video) => void
 let openSettings: () => void
@@ -15,8 +15,9 @@ beforeAll(async () => {
   later.mockRestore()
   App = (require('@/app') as typeof import('@/app')).App
   const { useVideoStore } =
-    require('@shared/ui/video-store') as typeof import('@shared/ui/video-store')
-  const { useAppStore } = require('@shared/ui/app-store') as typeof import('@shared/ui/app-store')
+    require('@shared/ui/video/video-store') as typeof import('@shared/ui/video/video-store')
+  const { useAppStore } =
+    require('@shared/ui/app/app-store') as typeof import('@shared/ui/app/app-store')
   /* eslint-enable @typescript-eslint/no-require-imports */
   show = (video) => {
     useAppStore.getState().openPage('home')
@@ -88,7 +89,8 @@ it('chooses the languages from Settings, and names one that is missing', async (
   expect(await grabmux.getSettings()).toMatchObject({ subtitleLanguages: ['en'] })
   await act(async () => void (await grabmux.setSettings({ subtitleLanguages: ['en', 'ta'] })))
   /* eslint-disable-next-line @typescript-eslint/no-require-imports */
-  const { useAppStore } = require('@shared/ui/app-store') as typeof import('@shared/ui/app-store')
+  const { useAppStore } =
+    require('@shared/ui/app/app-store') as typeof import('@shared/ui/app/app-store')
   await act(() => useAppStore.getState().loadSettings())
   await act(async () => show({ ...video, id: 'kites_00002' }))
   expect(

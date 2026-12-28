@@ -1,5 +1,5 @@
-import { useAppStore } from '@shared/ui/app-store'
-import { extraChoices, generalSubtitles, type ExtrasFor } from '@shared/ui/extra-choices'
+import { useAppStore } from '@shared/ui/app/app-store'
+import { extraChoices, generalSubtitles, type ExtrasFor } from '@shared/ui/video/extra-choices'
 import { Button } from '../ui/button'
 import { Choice } from '../ui/choice'
 import { Named, Stack } from '../ui/layout'

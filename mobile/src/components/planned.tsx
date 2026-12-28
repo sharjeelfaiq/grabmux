@@ -1,4 +1,4 @@
-import { usePlannedList, type PlannedRow } from '@shared/ui/planned-list'
+import { usePlannedList, type PlannedRow } from '@shared/ui/live/planned-list'
 import { View } from 'react-native'
 import { Button } from '../ui/button'
 import { Lines, Stack, Wrap } from '../ui/layout'

@@ -1,10 +1,10 @@
 import type { Video } from '@shared/api'
-import { chosenIn } from '@shared/ui/choices'
-import { useVideoStore } from '@shared/ui/video-store'
+import { chosenIn } from '@shared/ui/video/choices'
+import { useVideoStore } from '@shared/ui/video/video-store'
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import { SongForm } from '@/components/song-form'
 
-// What the site says about a song is tested in desktop/tests/unit/song.test.ts.
+// What the site says about a song is tested in desktop/tests/unit/files/song.test.ts.
 const song = { title: 'Red kites', artist: 'Kite Club', album: '' }
 const video: Video = {
   ...{ id: 'kites_00001', title: 'Red kites', channel: 'Kite Club', durationSeconds: 100 },

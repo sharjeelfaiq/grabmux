@@ -1,4 +1,4 @@
-import { CRASH, noteCrash } from '@shared/ui/crash'
+import { CRASH, noteCrash } from '@shared/ui/problems/crash'
 import { Component, useState, type ReactNode } from 'react'
 import { ScrollView } from 'react-native'
 import { useColours } from '../ui/colours'

@@ -10,9 +10,9 @@ rules are in [AGENTS.md](../AGENTS.md), and the look is in [design/README.md](de
 | `/`               | Says what Grabmux does, for whom, what it saves and what it leaves out                                                         |
 | `/download`       | Offers the newest installer, and explains the Windows warning, the checksum, updates and removal. The same for the Android app |
 | `/help`           | Guides, and a list of all messages of the app                                                                                  |
-| `/help/<message>` | One answer for each message in `shared/src/failures.ts`                                                                        |
+| `/help/<message>` | One answer for each message in `shared/src/facts/problems/failures.ts`                                                         |
 | `/releases`       | What is new in each published version, from GitHub                                                                             |
-| `/sites`          | What works on each site, from `shared/src/site-list.ts`                                                                        |
+| `/sites`          | What works on each site, from `shared/src/facts/sites/site-list.ts`                                                            |
 | `/reliability`    | The results of our own tests with real videos, also bad and older ones                                                         |
 | `/privacy`        | What the website and the app do with data                                                                                      |
 | `/terms`          | What Grabmux may be used for, no warranty, and its independence                                                                |
@@ -29,9 +29,9 @@ rules are in [AGENTS.md](../AGENTS.md), and the look is in [design/README.md](de
 | Logo, icon and pictures                        | `docs/design` and `desktop/build/icon.ico`                                                  |
 | Name, project address and feedback forms       | `shared/src/app-info.ts`                                                                    |
 | Results of the tests with real videos          | `website/src/content/reliability.json`, written by `npm run reliability-page` in `desktop/` |
-| What works on each site                        | `shared/src/site-list.ts`, which the apps show too                                          |
+| What works on each site                        | `shared/src/facts/sites/site-list.ts`, which the apps show too                              |
 | A problem that everyone has                    | `notice.json`, see [maintenance.md](maintenance.md)                                         |
-| Titles and messages of the help                | `shared/src/failures.ts`                                                                    |
+| Titles and messages of the help                | `shared/src/facts/problems/failures.ts`                                                     |
 | Sites of yt-dlp, Deno and FFmpeg               | `desktop/engines.json`                                                                      |
 
 The name and address behind "Made by" in the footer are `MAKER` in `website/src/lib/site.ts` (GM-289).
@@ -65,7 +65,7 @@ description of each main page (GM-416). Google ignores such files, and nobody kn
 
 The field on the home page hands a link to the app on the same device.
 
-1. The script checks the link with `shared/src/video-link.ts` and explains a wrong one in the words
+1. The script checks the link with `shared/src/facts/sites/video-link.ts` and explains a wrong one in the words
    of the app.
 2. On Windows it opens `grabmux://open/<link>`. On Android it opens an `intent:` address, which leads
    to the download page if the app is missing and the browser understands it.

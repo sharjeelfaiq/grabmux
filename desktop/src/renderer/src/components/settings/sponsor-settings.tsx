@@ -6,7 +6,7 @@ import {
   SPONSORS_NOTE,
   useSponsorKinds,
   useSponsorSettings,
-} from '@shared/ui/sponsor-settings'
+} from '@shared/ui/settings/sponsor-settings'
 import { Buttons, Note, SettingLine } from '@/components/settings/line'
 import { Button } from '@/components/ui/button'
 import { Tick } from '@/components/ui/tick'

@@ -1,5 +1,5 @@
 import { AGE_LIMIT } from '@shared/backend/engines/age-limit'
-import { classifyFailure } from '@shared/backend/video/classify-failure'
+import { classifyFailure } from '@shared/backend/downloads/classify-failure'
 import { hasYtDlp, withYtDlp } from '../yt-dlp-code'
 
 // The real yt-dlp with a made-up answer. YouTube is not contacted.

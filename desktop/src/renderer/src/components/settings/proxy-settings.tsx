@@ -3,8 +3,15 @@ import { Row, SwitchRow } from '@/components/settings/line'
 import { PickOne } from '@/components/settings/pick-one'
 import { Button } from '@/components/ui/button'
 import { TextField } from '@/components/ui/text-field'
-import { useAppStore } from '@shared/ui/app-store'
-import { IPV4, PROXY, proxyModes, TEST, useProxyForm, useProxyMode } from '@shared/ui/proxy-form'
+import { useAppStore } from '@shared/ui/app/app-store'
+import {
+  IPV4,
+  PROXY,
+  proxyModes,
+  TEST,
+  useProxyForm,
+  useProxyMode,
+} from '@shared/ui/internet/proxy-form'
 
 const Labelled = ({ name, children }: { name: string; children: ReactNode }) => (
   <label className="grid gap-1 text-sm">

@@ -1,6 +1,6 @@
 import type { ListEntry } from '@shared/api'
-import { canBeSaved } from '@shared/ui/list-store'
-import { useResultFacts, useSearchStore, useSearchTexts } from '@shared/ui/search-store'
+import { canBeSaved } from '@shared/ui/lists/list-store'
+import { useResultFacts, useSearchStore, useSearchTexts } from '@shared/ui/search/search-store'
 import { FailureMessage } from '@/components/failure-message'
 import { closePanel, Footer, Simple } from '@/components/panel-parts'
 import { AddLinksButton, UsualQuality } from '@/components/several-links'

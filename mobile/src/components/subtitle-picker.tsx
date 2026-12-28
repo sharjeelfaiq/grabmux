@@ -1,6 +1,6 @@
 import type { Video } from '@shared/api'
-import { trackName, type SubtitleTrack } from '@shared/subtitles'
-import type { Choices } from '@shared/ui/choices'
+import { trackName, type SubtitleTrack } from '@shared/facts/text/subtitles'
+import type { Choices } from '@shared/ui/video/choices'
 import {
   areFiles,
   AUTOMATIC_NOTE,
@@ -9,7 +9,7 @@ import {
   SUBTITLE_PLACES,
   TRANSLATION_NOTE,
   translationsFor,
-} from '@shared/ui/subtitle-choices'
+} from '@shared/ui/text/subtitle-choices'
 import { useState } from 'react'
 import { View } from 'react-native'
 import { Button } from '../ui/button'

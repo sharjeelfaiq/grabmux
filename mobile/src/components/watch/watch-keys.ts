@@ -1,5 +1,5 @@
-import { isHeld } from '@shared/ui/video-text-store'
-import { useWatchStore } from '@shared/ui/watch-store'
+import { isHeld } from '@shared/ui/text/video-text-store'
+import { useWatchStore } from '@shared/ui/watch/watch-store'
 import type { VideoPlayer } from 'expo-video'
 import { useEffect } from 'react'
 import { DeviceEventEmitter } from 'react-native'

@@ -1,6 +1,6 @@
 import { Fragment } from 'react'
 import { MainButton } from '@/components/parts'
-import { formatBytes } from '@app/format-bytes'
+import { formatBytes } from '@app/common/format-bytes'
 import type { AppFile } from '@/lib/releases'
 import { hasSites, isBothNew, isPcAhead, newest } from '@/lib/site'
 

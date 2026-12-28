@@ -1,6 +1,6 @@
 import type { Video } from '@shared/api'
-import type { Choices } from '@shared/ui/choices'
-import { moreChoices } from '@shared/ui/picture-choices'
+import type { Choices } from '@shared/ui/video/choices'
+import { moreChoices } from '@shared/ui/video/picture-choices'
 import {
   LIMIT_NOTE,
   LIMIT_OPTIONS,
@@ -9,7 +9,7 @@ import {
   OWN,
   typeLimit,
   type SizeLimitChoices,
-} from '@shared/ui/size-limit'
+} from '@shared/ui/video/size-limit'
 import { useState } from 'react'
 import { View } from 'react-native'
 import { Choice } from '../ui/choice'

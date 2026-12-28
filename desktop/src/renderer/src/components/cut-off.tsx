@@ -1,6 +1,6 @@
 import type { QueueState } from '@shared/api'
-import { cutOffTexts } from '@shared/ui/cut-off'
-import { useQueueStore } from '@shared/ui/queue-store'
+import { cutOffTexts } from '@shared/ui/problems/cut-off'
+import { useQueueStore } from '@shared/ui/queue/queue-store'
 import { Button } from '@/components/ui/button'
 import { NOTICE } from '@/components/ui/notice'
 

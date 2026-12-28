@@ -1,7 +1,7 @@
 import type { QueueState } from '@shared/api'
-import type { ConnectionGuard } from '../connection'
-import { canFetchParts, detailsOfPart } from '../video/cut-part'
-import { estimateDownload } from '../video/qualities'
+import type { ConnectionGuard } from '@shared/backend/internet/connection'
+import { canFetchParts, detailsOfPart } from '@shared/backend/parts/cut-part'
+import { estimateDownload } from '@shared/backend/video/qualities'
 import type { SavedQueueItem } from './queue-store'
 import type { QueuedDetails } from './queued-details'
 

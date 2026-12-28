@@ -1,5 +1,5 @@
 import { useState, type CSSProperties } from 'react'
-import { glideMs } from '@shared/pace'
+import { glideMs } from '@shared/facts/downloads/pace'
 
 /**
  * Two styles that show so many percent of something: one for what covers it from the left, and one

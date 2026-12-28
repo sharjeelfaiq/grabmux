@@ -143,7 +143,7 @@ test('saves what was recorded before a crash', async () => {
 
 test('saves the recording before Grabmux closes', async () => {
   await app.evaluate(({ dialog }) => {
-    // What the question says is in tests/unit/close-guard.test.ts.
+    // What the question says is in tests/unit/window/close-guard.test.ts.
     dialog.showMessageBox = () => Promise.resolve({ response: 1, checkboxChecked: false })
   })
   await record()

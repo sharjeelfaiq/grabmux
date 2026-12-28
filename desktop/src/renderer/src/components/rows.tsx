@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { IconButton } from '@/components/ui/icon'
-import { useAppStore } from '@shared/ui/app-store'
+import { useAppStore } from '@shared/ui/app/app-store'
 
 /** A list of facts, one below the other. */
 export const Rows = ({ children }: { children: ReactNode }) => (

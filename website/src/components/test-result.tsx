@@ -1,5 +1,5 @@
-import { isOldResult, OLD_AFTER_DAYS } from '@app/reliability/age'
-import { reasonText, triedOf, type TestResult } from '@app/reliability/result'
+import { isOldResult, OLD_AFTER_DAYS } from '@app/facts/engines/age'
+import { reasonText, triedOf, type TestResult } from '@app/facts/engines/result'
 import { Bullets } from '@/components/parts'
 import { dayText } from '@/lib/site'
 

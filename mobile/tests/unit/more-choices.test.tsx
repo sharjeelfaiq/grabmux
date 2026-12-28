@@ -1,7 +1,7 @@
 import type { Video } from '@shared/api'
-import type { Version } from '@shared/picture'
-import { chosenIn } from '@shared/ui/choices'
-import { useVideoStore } from '@shared/ui/video-store'
+import type { Version } from '@shared/facts/video/picture'
+import { chosenIn } from '@shared/ui/video/choices'
+import { useVideoStore } from '@shared/ui/video/video-store'
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import { TypePicker } from '@/components/type-picker'
 

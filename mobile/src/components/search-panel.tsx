@@ -1,6 +1,6 @@
 import type { ListEntry } from '@shared/api'
-import { canBeSaved } from '@shared/ui/list-store'
-import { useResultFacts, useSearchStore, useSearchTexts } from '@shared/ui/search-store'
+import { canBeSaved } from '@shared/ui/lists/list-store'
+import { useResultFacts, useSearchStore, useSearchTexts } from '@shared/ui/search/search-store'
 import { Pressable, View } from 'react-native'
 import { Button } from '../ui/button'
 import { Mark } from '../ui/choice'

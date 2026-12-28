@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { reportWords } from '@shared/reports'
+import { reportWords } from '@shared/facts/problems/reports'
 import { HealthReport } from '@/components/settings/health-report'
 import { FeedbackButton } from '@/components/feedback-button'
 import { Buttons, Note, Problem, SettingLine } from '@/components/settings/line'
 import { LineButton } from '@/components/ui/line-button'
-import { useAppStore } from '@shared/ui/app-store'
+import { useAppStore } from '@shared/ui/app/app-store'
 
 /** Where to look when something is not clear. */
 export function HelpSettings() {

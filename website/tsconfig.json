@@ -24,6 +24,7 @@
     "paths": {
       "@/*": ["./src/*"],
       "@app/*": ["../shared/src/*"],
+      "@shared/*": ["../shared/src/*"],
       "zod": ["./node_modules/zod"]
     },
     "allowJs": true

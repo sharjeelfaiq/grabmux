@@ -1,7 +1,7 @@
 import { join } from 'node:path'
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { REPORT_PAGE } from '../../../shared/src/app-info'
-import { reportWords } from '../../../shared/src/reports'
+import { reportWords } from '../../../shared/src/facts/problems/reports'
 import { linkOf } from './fake-details'
 import { fakeEngine } from './fake-engine'
 import { launchApp, newProfile } from './launch'

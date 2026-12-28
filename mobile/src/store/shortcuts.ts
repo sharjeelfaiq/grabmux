@@ -1,5 +1,5 @@
-import { useAppStore } from '@shared/ui/app-store'
-import { useVideoStore } from '@shared/ui/video-store'
+import { useAppStore } from '@shared/ui/app/app-store'
+import { useVideoStore } from '@shared/ui/video/video-store'
 import { AppState, ToastAndroid } from 'react-native'
 import engine, { type Shortcut } from '../../modules/grabmux-engine'
 import { BAR_WORDS, openExtra, paste, showPart, showStatuses } from './place-store'

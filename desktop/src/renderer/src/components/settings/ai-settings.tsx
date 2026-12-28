@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { AiSetup } from '@shared/api'
-import { useAppStore } from '@shared/ui/app-store'
+import { useAppStore } from '@shared/ui/app/app-store'
 import { Row, SettingLine, SwitchRow } from '@/components/settings/line'
 import { Button } from '@/components/ui/button'
 

@@ -3,10 +3,10 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { keepPlayers } from '@shared/backend/engines/keep-player'
 import type { Programs } from '@shared/backend/engines/programs'
-import { classifyFailure } from '@shared/backend/video/classify-failure'
+import { classifyFailure } from '@shared/backend/downloads/classify-failure'
 import { readersFor } from '@shared/backend/video/readers'
-import { commonArgs, isMessage } from '@shared/backend/video/yt-dlp'
-import { checkVideoLink } from '@shared/video-link'
+import { commonArgs, isMessage } from '@shared/backend/downloads/yt-dlp'
+import { checkVideoLink } from '@shared/facts/sites/video-link'
 import {
   badLink,
   BAD_LINKS,

@@ -1,5 +1,5 @@
-import { useHistoryStore } from '@shared/ui/history-store'
-import { useSavedBefore } from '@shared/ui/saved-before'
+import { useHistoryStore } from '@shared/ui/saved/history-store'
+import { useSavedBefore } from '@shared/ui/saved/saved-before'
 import { useEffect } from 'react'
 import { savedFile } from '../platform/saving'
 import { Button } from '../ui/button'

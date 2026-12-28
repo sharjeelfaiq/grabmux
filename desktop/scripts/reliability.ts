@@ -5,13 +5,17 @@ import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import type { Programs } from '@shared/backend/engines/programs'
 import { runProgram } from '../src/main/platform/run-program'
-import { classifyFailure } from '@shared/backend/video/classify-failure'
+import { classifyFailure } from '@shared/backend/downloads/classify-failure'
 import { downloadSettings } from '@shared/backend/video/download-settings'
-import { downloadVideo } from '@shared/backend/video/download-video'
+import { downloadVideo } from '@shared/backend/downloads/download-video'
 import { listQualities, soundOf } from '@shared/backend/video/qualities'
 import { readDetails } from '@shared/backend/video/read-details'
-import { isWithoutStreams, nearestResolution, type QualityChoice } from '../../shared/src/quality'
-import { checkVideoLink } from '../../shared/src/video-link'
+import {
+  isWithoutStreams,
+  nearestResolution,
+  type QualityChoice,
+} from '../../shared/src/facts/video/quality'
+import { checkVideoLink } from '../../shared/src/facts/sites/video-link'
 import { developmentPrograms } from './try-download'
 
 export interface TestVideo {

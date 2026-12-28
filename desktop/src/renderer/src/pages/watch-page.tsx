@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type WheelEvent } from 'react'
-import { useIsHeld } from '@shared/ui/video-text-store'
-import { isEdge, isFromHistory, useWatched, useWatchStore } from '@shared/ui/watch-store'
+import { useIsHeld } from '@shared/ui/text/video-text-store'
+import { isEdge, isFromHistory, useWatched, useWatchStore } from '@shared/ui/watch/watch-store'
 import { DeleteDialog } from '@/components/delete-dialog'
 import { Tag } from '@/components/picture'
 import { Icon, IconButton } from '@/components/ui/icon'

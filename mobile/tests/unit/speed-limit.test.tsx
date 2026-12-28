@@ -13,11 +13,12 @@ Object.assign(globalThis, {
   },
 })
 // The stores listen to it as soon as they are loaded.
-const { useAppStore } =
-  jest.requireActual<typeof import('@shared/ui/app-store')>('@shared/ui/app-store')
-const { useDownloadStore } = jest.requireActual<typeof import('@shared/ui/download-store')>(
-  '@shared/ui/download-store',
+const { useAppStore } = jest.requireActual<typeof import('@shared/ui/app/app-store')>(
+  '@shared/ui/app/app-store',
 )
+const { useDownloadStore } = jest.requireActual<
+  typeof import('@shared/ui/downloads/download-store')
+>('@shared/ui/downloads/download-store')
 const { InternetSettings } = jest.requireActual<
   typeof import('@/components/settings/internet-settings')
 >('@/components/settings/internet-settings')

@@ -1,5 +1,5 @@
 import type { HistoryList, VideoTextReply } from '@shared/api'
-import { useAppStore } from '@shared/ui/app-store'
+import { useAppStore } from '@shared/ui/app/app-store'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 
 const english = { id: 'en', name: 'English', isAutomatic: false }
@@ -25,14 +25,15 @@ Object.assign(globalThis, {
   },
 })
 // The stores listen to it as soon as they are loaded.
-const { useHistoryStore } = jest.requireActual<typeof import('@shared/ui/history-store')>(
-  '@shared/ui/history-store',
+const { useHistoryStore } = jest.requireActual<typeof import('@shared/ui/saved/history-store')>(
+  '@shared/ui/saved/history-store',
 )
-const { useWatchStore } =
-  jest.requireActual<typeof import('@shared/ui/watch-store')>('@shared/ui/watch-store')
+const { useWatchStore } = jest.requireActual<typeof import('@shared/ui/watch/watch-store')>(
+  '@shared/ui/watch/watch-store',
+)
 const { showTextOf, useVideoTextStore } = jest.requireActual<
-  typeof import('@shared/ui/video-text-store')
->('@shared/ui/video-text-store')
+  typeof import('@shared/ui/text/video-text-store')
+>('@shared/ui/text/video-text-store')
 const { SavedText } =
   jest.requireActual<typeof import('@/components/video-text')>('@/components/video-text')
 

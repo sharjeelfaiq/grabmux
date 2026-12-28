@@ -3,7 +3,7 @@ import { basename } from 'node:path'
 import { expect, test } from '@playwright/test'
 import { launchApp, newProfile } from './launch'
 import { openSettings, saveFolder } from './screen'
-import { SITES } from '../../../shared/src/sites'
+import { SITES } from '../../../shared/src/facts/sites/sites'
 
 test('shows the version and opens every licence text', async () => {
   const app = await launchApp()

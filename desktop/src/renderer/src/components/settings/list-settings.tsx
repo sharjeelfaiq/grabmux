@@ -4,7 +4,7 @@ import { DevicesLine } from '@/components/settings/devices'
 import { Note, Problem, SettingLine } from '@/components/settings/line'
 import { LinkFileLine } from '@/components/settings/link-file'
 import { Button } from '@/components/ui/button'
-import { useMemory } from '@shared/ui/saved-before'
+import { useMemory } from '@shared/ui/saved/saved-before'
 
 /** What Grabmux knows, and what can be taken along. */
 export const ListSettings = () => (

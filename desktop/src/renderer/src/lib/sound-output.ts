@@ -1,13 +1,13 @@
-import { watchAddress } from '@shared/watch-address'
-import { loadPicture } from '@shared/ui/picture'
+import { watchAddress } from '@shared/facts/watch/watch-address'
+import { loadPicture } from '@shared/ui/video/picture'
 import {
   hearNews,
   hearProblem,
   STEP_SECONDS,
   useListenStore,
   type SoundOutput,
-} from '@shared/ui/listen-store'
-import { useWatchStore, type Watched } from '@shared/ui/watch-store'
+} from '@shared/ui/listen/listen-store'
+import { useWatchStore, type Watched } from '@shared/ui/watch/watch-store'
 
 const MINUTE_MS = 60_000
 

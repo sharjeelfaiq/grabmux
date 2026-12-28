@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { extname, resolve, sep } from 'node:path'
 import { protocol } from 'electron'
-import { WATCH_SCHEME } from '@shared/watch-address'
+import { WATCH_SCHEME } from '@shared/facts/watch/watch-address'
 
 export const APP_SCHEME = 'app'
 export const APP_URL = `${APP_SCHEME}://grabmux/index.html`

@@ -1,4 +1,4 @@
-import { asksForPassword, failureMessage } from '@shared/failures'
+import { asksForPassword, failureMessage } from '@shared/facts/problems/failures'
 import {
   LOG_AND_REPORT,
   reportParts,
@@ -7,8 +7,8 @@ import {
   type FailureMessageProps,
   type FailureReportProps,
   type LogButtonsProps,
-} from '@shared/ui/failure-step'
-import { reportWords } from '@shared/reports'
+} from '@shared/ui/problems/failure-step'
+import { reportWords } from '@shared/facts/problems/reports'
 import { useState, type ReactNode } from 'react'
 import { View } from 'react-native'
 import { Button } from '../ui/button'

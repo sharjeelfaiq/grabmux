@@ -6,7 +6,7 @@ import {
   SPONSORS_NOTE,
   useSponsorKinds,
   useSponsorSettings,
-} from '@shared/ui/sponsor-settings'
+} from '@shared/ui/settings/sponsor-settings'
 import { Button } from '../../ui/button'
 import { Choice } from '../../ui/choice'
 import { Wrap } from '../../ui/layout'

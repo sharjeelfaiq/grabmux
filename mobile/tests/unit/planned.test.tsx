@@ -7,7 +7,7 @@ import { phone } from '../native/engine'
 import { linkField } from './screens'
 
 // The real screen and backend. Only Android and the site are played. When Grabmux looks is tested in
-// desktop/tests/unit/planned-streams.test.ts, and the recording in tests/device/live.ts.
+// desktop/tests/unit/live/planned-streams.test.ts, and the recording in tests/device/live.ts.
 const HOUR = 60 * 60 * 1000
 const TITLE = 'Kites over the hill'
 let App: ComponentType

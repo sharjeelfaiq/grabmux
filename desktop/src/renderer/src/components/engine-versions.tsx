@@ -7,7 +7,7 @@ import {
   createEngineVersions,
   engineSummary,
   hasEngineUpdate,
-} from '@shared/ui/engine-versions'
+} from '@shared/ui/engines/engine-versions'
 
 export function EngineVersions() {
   const [useEngineVersions] = useState(createEngineVersions)

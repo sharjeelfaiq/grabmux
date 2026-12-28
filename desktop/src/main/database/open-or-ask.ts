@@ -3,7 +3,7 @@ import { app, dialog } from 'electron'
 import type { Database } from 'better-sqlite3'
 import { GoodCopies } from '@shared/backend/database/good-copies'
 import { DamagedDatabase, replaceDamaged } from '@shared/backend/database/open-safely'
-import { damagedTexts } from '@shared/ui/damaged'
+import { damagedTexts } from '@shared/ui/problems/damaged'
 import { refuseTerminal } from '../terminal/terminals'
 import { databaseFiles, openDatabase } from './open-database'
 

@@ -1,9 +1,9 @@
-import type { Failure } from '@shared/failures'
+import type { Failure } from '@shared/facts/problems/failures'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { startBackend } from '@/backend/start-backend'
 
 // What the backend does about an age limit is the same in both apps, see
-// desktop/tests/unit/session-store.test.ts. This is about what the phone says and offers.
+// desktop/tests/unit/sign-in/session-store.test.ts. This is about what the phone says and offers.
 const options = { version: '1.0.0', isRelease: false, databaseName: 'age-check.db' }
 globalThis.grabmux = startBackend(options).client
 const { FailureMessage } = jest.requireActual<typeof import('@/components/failure-message')>(

@@ -1,5 +1,5 @@
 import type { Session, WebContents, WebPreferences } from 'electron'
-import { WATCH_SCHEME } from '@shared/watch-address'
+import { WATCH_SCHEME } from '@shared/facts/watch/watch-address'
 
 /** Safety settings shared by every window. Do not loosen these. */
 export const secureWebPreferences = {

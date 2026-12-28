@@ -2,7 +2,7 @@ import type { ClientRequest, IncomingMessage } from 'node:http'
 import type { RequestOptions } from 'node:https'
 import { net, session } from 'electron'
 import type { Fetch } from '@shared/backend/engines/releases'
-import type { ConnectionPort, Reached, Way } from '@shared/backend/proxy/own-connection'
+import type { ConnectionPort, Reached, Way } from '@shared/backend/internet/own-connection'
 import { createOwnFetch, ownRequest } from './own-request'
 import { ProxyError, type Path } from './tunnel'
 

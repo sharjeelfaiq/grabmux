@@ -1,5 +1,5 @@
-import type { Sound } from '@shared/sounds'
-import { isHearing } from '@shared/ui/listen-view'
+import type { Sound } from '@shared/facts/app/sounds'
+import { isHearing } from '@shared/ui/listen/listen-view'
 import engine from '../../modules/grabmux-engine'
 
 /** Android keeps it quiet when the phone is, or during a call. */

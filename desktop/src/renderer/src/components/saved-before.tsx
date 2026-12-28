@@ -1,8 +1,8 @@
 import { useEffect } from 'react'
 import { Button } from '@/components/ui/button'
 import { NOTICE } from '@/components/ui/notice'
-import { useHistoryStore } from '@shared/ui/history-store'
-import { useSavedBefore } from '@shared/ui/saved-before'
+import { useHistoryStore } from '@shared/ui/saved/history-store'
+import { useSavedBefore } from '@shared/ui/saved/saved-before'
 
 /** Says that this video was saved before. It can be saved again all the same. */
 export function SavedBefore() {

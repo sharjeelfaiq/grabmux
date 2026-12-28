@@ -1,4 +1,4 @@
-import type { ConnectionPort } from '@shared/backend/proxy/own-connection'
+import type { ConnectionPort } from '@shared/backend/internet/own-connection'
 import engine from '../../modules/grabmux-engine'
 
 const NO_PROXY = { host: '', port: 0, user: '', password: '' }

@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { qualityChoiceSchema, type QualityChoice } from '@shared/quality'
+import { qualityChoiceSchema, type QualityChoice } from '@shared/facts/video/quality'
 import type { Database } from './database'
 import type { RemovedRow } from './removed-rows'
 

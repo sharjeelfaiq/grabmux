@@ -1,5 +1,5 @@
 import type { Database } from '../src/backend/database/database'
-import type { QualityChoice } from '../src/quality'
+import type { QualityChoice } from '../src/facts/video/quality'
 
 // Only types come from other files, so the scripts for the emulator can use this without a build.
 

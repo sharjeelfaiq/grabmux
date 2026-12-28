@@ -1,14 +1,14 @@
 import type { ReactNode } from 'react'
-import { countVideos } from '@shared/count-videos'
-import { findPreset, usualName } from '@shared/preset'
-import type { SeveralLinks as Links } from '@shared/video-link'
+import { countVideos } from '@shared/common/count-videos'
+import { findPreset, usualName } from '@shared/facts/video/preset'
+import type { SeveralLinks as Links } from '@shared/facts/sites/video-link'
 import { PresetBar } from '@/components/preset-bar'
 import { Button } from '@/components/ui/button'
 import { Tick } from '@/components/ui/tick'
-import { useAppStore } from '@shared/ui/app-store'
-import { useQueueStore } from '@shared/ui/queue-store'
-import { useVideoStore } from '@shared/ui/video-store'
-import { firstOf, useLinksToAdd } from '@shared/ui/links-to-add'
+import { useAppStore } from '@shared/ui/app/app-store'
+import { useQueueStore } from '@shared/ui/queue/queue-store'
+import { useVideoStore } from '@shared/ui/video/video-store'
+import { firstOf, useLinksToAdd } from '@shared/ui/sites/links-to-add'
 
 /** What was found in a pasted list or a file, before anything is added to the queue. */
 export function SeveralLinks({ found }: { found: Links }) {

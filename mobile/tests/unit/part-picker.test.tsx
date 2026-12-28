@@ -1,10 +1,10 @@
 import type { Video } from '@shared/api'
-import { chosenIn } from '@shared/ui/choices'
-import { useVideoStore } from '@shared/ui/video-store'
+import { chosenIn } from '@shared/ui/video/choices'
+import { useVideoStore } from '@shared/ui/video/video-store'
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import { PartPicker } from '@/components/part-picker'
 
-// Which times are fine and what a part becomes is tested in desktop/tests/unit/part.test.ts.
+// Which times are fine and what a part becomes is tested in desktop/tests/unit/parts/part.test.ts.
 const quality = { resolution: 1080, label: '1080p', estimatedBytes: null }
 const video: Video = {
   id: 'kites_00001',

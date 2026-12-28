@@ -1,7 +1,7 @@
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import type { Proxy } from '@shared/proxy'
+import type { Proxy } from '@shared/facts/internet/proxy'
 import { createOwnFetch } from '../../src/main/connection/own-request'
 import { ProxyError } from '../../src/main/connection/tunnel'
 import { httpProxy, socksProxy, type LocalProxy } from './local-proxy'

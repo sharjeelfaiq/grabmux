@@ -1,6 +1,6 @@
 import { useEffect, type RefObject } from 'react'
-import { turnFavourite } from '@shared/ui/favourites'
-import { isFromHistory, useWatchStore } from '@shared/ui/watch-store'
+import { turnFavourite } from '@shared/ui/saved/favourites'
+import { isFromHistory, useWatchStore } from '@shared/ui/watch/watch-store'
 
 /** How far an arrow to the side goes, in seconds. */
 const STEP = 5

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
-import { SITES } from '@shared/sites'
+import { SITES } from '@shared/facts/sites/sites'
 import { Note, Problem, Row, SettingLine } from '@/components/settings/line'
 import { Button } from '@/components/ui/button'
-import { createSavedSessions, SIGN_INS_NOTE } from '@shared/ui/sign-in'
+import { createSavedSessions, SIGN_INS_NOTE } from '@shared/ui/sign-in/sign-in'
 
 /** Only the sites with a sign-in that can be deleted. */
 export function SignInSettings() {

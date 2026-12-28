@@ -1,10 +1,25 @@
-import { formatDuration } from '@shared/format-duration'
-import { nameWithSubtitles, qualityName } from '@shared/quality'
-import { speedText } from '@shared/speed-limit'
-import { titleOf, useDownloadStore, type RunningDownload } from '@shared/ui/download-store'
-import { amountText, percentOf, progressText, RESTARTED, timeText } from '@shared/ui/progress-text'
-import { useQueueStore } from '@shared/ui/queue-store'
-import { canFinish, liftSpeedLimit, useRunningNow, type RunningCard } from '@shared/ui/running-now'
+import { formatDuration } from '@shared/common/format-duration'
+import { nameWithSubtitles, qualityName } from '@shared/facts/video/quality'
+import { speedText } from '@shared/facts/downloads/speed-limit'
+import {
+  titleOf,
+  useDownloadStore,
+  type RunningDownload,
+} from '@shared/ui/downloads/download-store'
+import {
+  amountText,
+  percentOf,
+  progressText,
+  RESTARTED,
+  timeText,
+} from '@shared/ui/downloads/progress-text'
+import { useQueueStore } from '@shared/ui/queue/queue-store'
+import {
+  canFinish,
+  liftSpeedLimit,
+  useRunningNow,
+  type RunningCard,
+} from '@shared/ui/downloads/running-now'
 import { useState } from 'react'
 import { Animated, useWindowDimensions, View } from 'react-native'
 import { Button } from '../ui/button'

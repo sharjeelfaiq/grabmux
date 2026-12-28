@@ -1,4 +1,4 @@
-import { useWatchStore, type Shown } from '@shared/ui/watch-store'
+import { useWatchStore, type Shown } from '@shared/ui/watch/watch-store'
 import { useEffect, useState } from 'react'
 import { Image, Pressable } from 'react-native'
 import { savedFile } from '../../platform/saving'

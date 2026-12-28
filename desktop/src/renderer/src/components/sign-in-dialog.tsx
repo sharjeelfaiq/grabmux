@@ -1,7 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ExtensionBrowser } from '@shared/api'
-import type { SignInSite } from '@shared/sites'
-import { addSignIn, deleteSignInFile, LAST_STEP, LEFT_FILE, signInTexts } from '@shared/ui/sign-in'
+import type { SignInSite } from '@shared/facts/sites/sites'
+import {
+  addSignIn,
+  deleteSignInFile,
+  LAST_STEP,
+  LEFT_FILE,
+  signInTexts,
+} from '@shared/ui/sign-in/sign-in'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
 

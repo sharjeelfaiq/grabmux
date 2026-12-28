@@ -2,11 +2,11 @@ import { rm } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 import type { QueueState, UnfinishedList } from '@shared/api'
-import type { UnfinishedDownload, UnfinishedStore } from '../database/unfinished'
-import { withoutName, withShownTitle } from '@shared/video-name'
-import { isInQueue } from '../queue/queue-store'
-import { folderExists, sizeOf } from '../video/folders'
-import { isRecording } from './recordings'
+import type { UnfinishedDownload, UnfinishedStore } from '@shared/backend/database/unfinished'
+import { withoutName, withShownTitle } from '@shared/facts/files/video-name'
+import { isInQueue } from '@shared/backend/queue/queue-store'
+import { folderExists, sizeOf } from '@shared/backend/files/folders'
+import { isRecording } from '@shared/backend/live/recordings'
 
 const REMOVE = { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }
 

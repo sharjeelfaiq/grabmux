@@ -1,6 +1,6 @@
 import type { Video } from '@shared/api'
-import type { Choices } from '@shared/ui/choices'
-import { EXACT_NOTE, ONLY_WHOLE_NOTE, partChoices } from '@shared/ui/part-choices'
+import type { Choices } from '@shared/ui/video/choices'
+import { EXACT_NOTE, ONLY_WHOLE_NOTE, partChoices } from '@shared/ui/parts/part-choices'
 import { View } from 'react-native'
 import { Button } from '../ui/button'
 import { Choice } from '../ui/choice'

@@ -4,7 +4,7 @@ import { serveStdio, StdioServerTransport } from '@modelcontextprotocol/server/s
 import { z } from 'zod'
 import { APP_NAME, WEBSITE } from '@shared/app-info'
 import { aiSaveSchema } from '@shared/backend/database/ai-saves'
-import type { QualityChoice } from '@shared/quality'
+import type { QualityChoice } from '@shared/facts/video/quality'
 import type { Terminal } from '../terminal/connection'
 import type { AiSaves } from './ai-saves'
 import type { AiTexts } from './ai-texts'

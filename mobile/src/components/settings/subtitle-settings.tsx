@@ -5,7 +5,7 @@ import {
   USUAL_PLACES,
   usualLanguages,
   usualPlace,
-} from '@shared/ui/subtitle-choices'
+} from '@shared/ui/text/subtitle-choices'
 import { View } from 'react-native'
 import { Button } from '../../ui/button'
 import { Select } from '../../ui/select'

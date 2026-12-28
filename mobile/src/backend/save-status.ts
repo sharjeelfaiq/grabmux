@@ -1,8 +1,8 @@
-import { fromBase64 } from '@shared/backend/base64'
+import { fromBase64 } from '@shared/backend/common/base64'
 import type { HistoryStore } from '@shared/backend/database/history'
 import type { PictureStore } from '@shared/backend/database/pictures'
-import { errorText } from '@shared/backend/error-text'
-import { STATUS_FAILED, STATUS_GONE, STATUS_NAME, statusId } from '@shared/status'
+import { errorText } from '@shared/backend/common/error-text'
+import { STATUS_FAILED, STATUS_GONE, STATUS_NAME, statusId } from '@shared/facts/statuses/status'
 import engine, { type StatusFile } from '../../modules/grabmux-engine'
 import { copyToFolder } from '../platform/saving'
 

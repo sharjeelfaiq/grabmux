@@ -1,6 +1,6 @@
 import type { DownloadEvent, Settings } from '@shared/api'
-import type { QualityChoice } from '@shared/quality'
-import type { SubtitleChoice } from '@shared/subtitles'
+import type { QualityChoice } from '@shared/facts/video/quality'
+import type { SubtitleChoice } from '@shared/facts/text/subtitles'
 import { startBackend } from '../../src/backend/start-backend'
 import { check, until } from './harness'
 import { control, useLocalVideo } from './local-video'

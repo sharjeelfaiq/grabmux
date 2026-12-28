@@ -1,5 +1,5 @@
 import type { CopiedLinks } from '@shared/api'
-import { cleanLink } from '@shared/video-link'
+import { cleanLink } from '@shared/facts/sites/video-link'
 
 /** Answers with what is on the clipboard, but only once for each text. */
 export function newCopies(read: () => Promise<string>): () => Promise<string | null> {

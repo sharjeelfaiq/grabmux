@@ -1,7 +1,7 @@
-import type { Preset } from '@shared/preset'
-import { SAVED_LOW } from '@shared/ui/held-back'
-import { videoForPage } from '@shared/backend/reading/video-for-page'
-import type { KnownVideo } from '@shared/backend/reading/readings'
+import type { Preset } from '@shared/facts/video/preset'
+import { SAVED_LOW } from '@shared/ui/sign-in/held-back'
+import { videoForPage } from '@shared/backend/video/video-for-page'
+import type { KnownVideo } from '@shared/backend/video/readings'
 import { estimateDownload } from '@shared/backend/video/qualities'
 
 /** What a terminal and an AI app learn about a video before it is saved. */

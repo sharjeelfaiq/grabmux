@@ -24,7 +24,7 @@ import { SelfTestError } from '@shared/backend/engines/programs'
 import { selfTest } from '../src/main/engines/self-test'
 import { EngineStore } from '../src/main/engines/store'
 import type { GrabmuxApi } from '../../shared/src/api'
-import { FAILURES } from '../../shared/src/failures'
+import { FAILURES } from '../../shared/src/facts/problems/failures'
 import {
   answerPicker,
   bestTile,

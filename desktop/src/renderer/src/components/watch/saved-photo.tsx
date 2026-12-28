@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { watchAddress } from '@shared/watch-address'
-import { useWatchStore, type Watched } from '@shared/ui/watch-store'
+import { watchAddress } from '@shared/facts/watch/watch-address'
+import { useWatchStore, type Watched } from '@shared/ui/watch/watch-store'
 import { cn } from '@/lib/utils'
 
 /** Shows one saved photo whole. The next one is only made ready. */

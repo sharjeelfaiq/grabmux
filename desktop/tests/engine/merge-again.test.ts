@@ -6,7 +6,7 @@ import { Backend } from '@shared/backend/backend'
 import { openDatabase } from '../../src/main/database/open-database'
 import { SettingsStore } from '@shared/backend/database/settings'
 import type { DownloadEvent, StartReply } from '../../../shared/src/api'
-import type { QualityChoice } from '../../../shared/src/quality'
+import type { QualityChoice } from '../../../shared/src/facts/video/quality'
 import { testOptions } from './backend-options'
 import { serveLocalVideo, type LocalVideo } from './local-video'
 

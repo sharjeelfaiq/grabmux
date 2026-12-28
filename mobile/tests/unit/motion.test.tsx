@@ -1,8 +1,8 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import type { GrabmuxApi } from '@shared/api'
-import { REPORT_EVERY_MS } from '@shared/pace'
-import type { Page } from '@shared/ui/app-store'
-import { depthOf } from '@shared/ui/way'
+import { REPORT_EVERY_MS } from '@shared/facts/downloads/pace'
+import type { Page } from '@shared/ui/app/app-store'
+import { depthOf } from '@shared/ui/common/way'
 import {
   AccessibilityInfo,
   Animated,
@@ -111,8 +111,9 @@ describe.each([
     })
     const { moveParts } =
       jest.requireActual<typeof import('@/pages/moving-parts')>('@/pages/moving-parts')
-    const { useQueueStore } =
-      jest.requireActual<typeof import('@shared/ui/queue-store')>('@shared/ui/queue-store')
+    const { useQueueStore } = jest.requireActual<typeof import('@shared/ui/queue/queue-store')>(
+      '@shared/ui/queue/queue-store',
+    )
     const end = moveParts()
     const item = (id: number) => ({ id, state: 'waiting' })
     const change = (...ids: number[]) =>
@@ -126,8 +127,9 @@ describe.each([
     change(2, 1)
     expect(tell).toHaveBeenCalledTimes(hasMotion ? 2 : 0)
     // News above the videos come or go.
-    const { useOutageStore } =
-      jest.requireActual<typeof import('@shared/ui/outage-store')>('@shared/ui/outage-store')
+    const { useOutageStore } = jest.requireActual<
+      typeof import('@shared/ui/problems/outage-store')
+    >('@shared/ui/problems/outage-store')
     useOutageStore.setState({ news: { isClosed: false } as never })
     expect(tell).toHaveBeenCalledTimes(hasMotion ? 3 : 0)
     useOutageStore.setState({ news: { isClosed: true } as never })

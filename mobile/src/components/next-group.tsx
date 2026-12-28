@@ -1,5 +1,5 @@
 import type { QueueState } from '@shared/api'
-import { SHOWN_VIDEOS, useGroupRow, type GroupRow } from '@shared/ui/queue-view'
+import { SHOWN_VIDEOS, useGroupRow, type GroupRow } from '@shared/ui/queue/queue-view'
 import { useState } from 'react'
 import { View } from 'react-native'
 import { askForNotifications } from '../store/notification-permission'

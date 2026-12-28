@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Buttons, Note, SettingLine } from '@/components/settings/line'
 import { Button } from '@/components/ui/button'
-import { askHealthLines, CRASH, HEALTH } from '@shared/ui/crash'
+import { askHealthLines, CRASH, HEALTH } from '@shared/ui/problems/crash'
 
 /** How the last downloads ended, and the errors that nobody expected. */
 export function HealthReport() {

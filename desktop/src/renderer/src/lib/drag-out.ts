@@ -1,5 +1,5 @@
 import type { DragEvent } from 'react'
-import { useHistoryStore, type SavedFile } from '@shared/ui/history-store'
+import { useHistoryStore, type SavedFile } from '@shared/ui/saved/history-store'
 
 let isOwn = false
 /** The file comes from Grabmux itself, so the window does not offer to read it as a list of links. */
