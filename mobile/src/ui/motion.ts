@@ -12,6 +12,9 @@ export const TIMES = {
   long: 300,
 } as const
 
+/** When a page that was pulled goes away: after this part of its width, or with so many dp in a second. */
+export const PULL = { far: 0.35, fast: 500 } as const
+
 type Curve = [x1: number, y1: number, x2: number, y2: number]
 export const CURVES: Record<'comes' | 'moves', Curve> = {
   comes: [0.05, 0.7, 0.1, 1],

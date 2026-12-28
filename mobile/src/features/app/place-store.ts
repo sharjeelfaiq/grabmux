@@ -2,6 +2,7 @@ import { depthOf, pageAbove, useAppStore, type HomePart, type Page } from '@shar
 import { useGuideStore } from '@shared/ui/guide/guide-store'
 import { useVideoStore } from '@shared/ui/video/video-store'
 import { useWatchStore } from '@shared/ui/watch/watch-store'
+import { useEffect } from 'react'
 import { create } from 'zustand'
 import { useStatusStore } from '../statuses/status-store'
 import { showText, useTextStore } from './text-store'
@@ -11,20 +12,37 @@ type Extra = 'search' | 'planned' | 'unfinished' | 'lists'
 /** Where the user is. The first three are beside each other in the bar. */
 export type Place = HomePart | 'statuses' | Extra | Exclude<Page, 'home'>
 
-const usePlaceStore = create<{ extra: Extra | null }>(() => ({ extra: null }))
+interface PlaceState {
+  extra: Extra | null
+  /** What was typed in the search when it was left. */
+  typed: string
+  /** The page that was seen behind another one until a swipe took that away. */
+  swipedTo: string | null
+}
+const usePlaceStore = create<PlaceState>(() => ({ extra: null, typed: '', swipedTo: null }))
 
 export const openExtra = (extra: Extra | null): void => usePlaceStore.setState({ extra })
 
-const placeIn = (page: Page, part: HomePart, isStatuses: boolean, extra: Extra | null): Place =>
-  page !== 'home' ? page : isStatuses ? 'statuses' : (extra ?? part)
+/** From Settings and the pages below it, some can also be opened from the search or by a hint. */
+const isBelowVideos = (page: Page, extra: Extra | null, isFromVideos: boolean): boolean =>
+  extra !== null || (page === 'functions' && isFromVideos)
 
-export function usePlace(): Place {
+/** The places through which Back leads, with the shown one last. Nothing waits below a video. */
+export function usePath(): readonly Place[] {
   const { page, part } = useAppStore()
   const isStatuses = useStatusStore((state) => state.isOpen)
   const extra = usePlaceStore((state) => state.extra)
+  const isFromVideos = useGuideStore((state) => state.isFromVideos)
   // What is wrong with a link is said beside the field.
   const isRejected = useVideoStore(({ state }) => state.status === 'rejected')
-  return placeIn(page, part, isStatuses, isRejected ? 'search' : extra)
+  if (page === 'watch') return [page]
+  const path: Place[] = [isStatuses ? 'statuses' : part]
+  const above = isRejected ? 'search' : extra
+  if (above && !isStatuses) path.push(above)
+  if (page === 'home') return path
+  const between = pageAbove(page)
+  if (between !== 'home' && !isBelowVideos(page, extra, isFromVideos)) path.push(between)
+  return [...path, page]
 }
 
 /** The parts beside each other. */
@@ -86,9 +104,21 @@ export function showStatuses(): void {
   void useStatusStore.getState().open()
 }
 
+/** What was typed there the last time is there again. */
+export function openSearch(): void {
+  const { typed } = usePlaceStore.getState()
+  usePlaceStore.setState({ extra: 'search', typed: '' })
+  const { link, changeLink } = useVideoStore.getState()
+  if (typed && !link) changeLink(typed, false)
+}
+
 export function closeSearch(): void {
-  openExtra(null)
-  useVideoStore.getState().changeLink('', true)
+  const { extra } = usePlaceStore.getState()
+  const { link, state, changeLink } = useVideoStore.getState()
+  // Not what was pasted and is wrong, and no link that was read.
+  const isTyped = extra === 'search' && (state.status === 'empty' || state.status === 'rejected')
+  usePlaceStore.setState({ extra: null, typed: isTyped ? link : '' })
+  changeLink('', true)
 }
 
 /** Reads what was copied. Without a link in it, the page for typing and searching opens. */
@@ -98,16 +128,15 @@ export async function paste(): Promise<void> {
   if (status !== 'empty' && status !== 'rejected') return
   // The statuses would hide that page.
   useStatusStore.getState().close()
-  if (status === 'empty') openExtra('search')
+  if (status === 'empty') openSearch()
 }
 
-/** From Settings and the pages below it. Some can also be opened from the search or by a hint. */
+/** From Settings and the pages below it. */
 export function leavePage(): void {
   const { page, openPage } = useAppStore.getState()
-  const isBelowVideos =
-    usePlaceStore.getState().extra !== null ||
-    (page === 'functions' && useGuideStore.getState().isFromVideos)
-  openPage(isBelowVideos ? 'home' : pageAbove(page))
+  const { extra } = usePlaceStore.getState()
+  const isBelow = isBelowVideos(page, extra, useGuideStore.getState().isFromVideos)
+  openPage(isBelow ? 'home' : pageAbove(page))
 }
 
 /** Goes one step back inside the app. False when there is no such step. */
@@ -143,4 +172,19 @@ export function goBack(): boolean {
   if (part === 'saved' && !statuses.isOpen) return false
   showPart('saved')
   return true
+}
+
+/** After a finger has pulled a page away. The one below it is there already and does not come in again. */
+export function swipeBack(swipedTo: string): void {
+  usePlaceStore.setState({ swipedTo })
+  goBack()
+}
+
+/** Forgotten as soon as another page is shown. */
+export function useSwipedTo(shown: string): string | null {
+  const swipedTo = usePlaceStore((state) => state.swipedTo)
+  useEffect(() => {
+    if (swipedTo && swipedTo !== shown) usePlaceStore.setState({ swipedTo: null })
+  }, [swipedTo, shown])
+  return swipedTo
 }

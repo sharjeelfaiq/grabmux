@@ -162,6 +162,22 @@ one, and the mark in the bar goes along. Without WhatsApp there are two of them.
 - Nothing swipes while the keyboard or a panel is open. The edges of the screen belong to Android's back gesture.
 - Each part keeps its place in the list. The statuses of the last time stay until the folder was read again.
 
+## Swipe back
+
+On every page above the parts of the bar, a swipe to the right goes one step back (GM-304): Settings, the sites, About, What
+Grabmux can do, Search, Planned, Unfinished downloads, Following, and a log or a licence. It may start anywhere.
+
+- It calls the same `goBack` as the button on the page and the gesture of Android, so all three lead to the same place.
+- `page-stack.tsx` keeps the pages through which Back leads on top of each other, each as it was left. `SwipeAway.kt` moves
+  the upper one with the finger and makes the others invisible, also for screen readers and keys. The parts of the bar and a
+  video that plays are left out, because a swipe means something else there.
+- The page goes when the finger went a third of the width or was quick, from `PULL` in `mobile/src/ui/motion.ts`.
+- A swipe that starts on something that moves to the side itself, or on marked words, stays with that. The edges belong to
+  Android. When it takes the finger for its own gesture, the page glides back, so nothing counts twice.
+- What was half typed in Search is there again when it is opened the next time, however it was left.
+- Android's own preview of the page behind (predictive back) stays off. React Native listens to it only from Android 16 on, so
+  with it Back would close the app on Android 13 to 15. And while an app handles Back itself, Android shows no preview.
+
 ## Things that Android does not have
 
 | On Windows                                     | On Android                                                                                                        |

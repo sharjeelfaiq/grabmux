@@ -3,7 +3,13 @@ import { WHAT_IT_CAN_DO, type Place } from '@shared/ui/guide/function-list'
 import { useRef, type ComponentRef } from 'react'
 import { type ScrollView } from 'react-native'
 import { PageLayout } from '../features/app/page-layout'
-import { openExtra, showHome, showPart, showStatuses } from '../features/app/place-store'
+import {
+  openExtra,
+  openSearch,
+  showHome,
+  showPart,
+  showStatuses,
+} from '../features/app/place-store'
 import { FunctionList } from '../features/guide/function-list'
 
 function goTo(place: Place): void {
@@ -21,7 +27,7 @@ function goTo(place: Place): void {
     case 'search':
       showHome()
       openPage('home')
-      return openExtra('search')
+      return openSearch()
     case 'sites':
       return openPage('sites')
   }

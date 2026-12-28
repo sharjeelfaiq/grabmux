@@ -10,7 +10,7 @@ import { useSendStore } from '@shared/ui/send/send-store'
 import { useVideoStore } from '@shared/ui/video/video-store'
 import { StatusBar } from 'expo-status-bar'
 import { setBackgroundColorAsync } from 'expo-system-ui'
-import { useEffect, type ComponentType } from 'react'
+import { useEffect } from 'react'
 import { AppState, BackHandler, KeyboardAvoidingView, useColorScheme, View } from 'react-native'
 import {
   initialWindowMetrics,
@@ -18,37 +18,17 @@ import {
   useSafeAreaInsets,
 } from 'react-native-safe-area-context'
 import engine from '../modules/grabmux-engine'
-import { BottomBar } from './pages/bottom-bar'
 import { ChangePanel } from './features/queue/change-panel'
 import { CollectionPanel } from './features/saved/collections'
 import { KeptPanel } from './features/lists/kept-panel'
-import { ListenLine, ListenPanel } from './features/listen/listening'
+import { ListenPanel } from './features/listen/listening'
 import { BackupDialog } from './features/settings/backup'
 import { PresetPanel } from './features/settings/preset-settings'
-import { RunningNow } from './features/app/top-bar'
 import { SendPanel } from './features/send/send-panel'
 import { VideoPanel } from './pages/video-panel'
 import { SavedText } from './features/text/video-text'
-import { AboutPage } from './pages/about-page'
-import { FunctionsPage } from './pages/functions-page'
-import { ListsPage, PlannedPage, UnfinishedPage } from './pages/extra-pages'
-import { BarParts } from './pages/bar-parts'
-import { SearchPage } from './pages/search-page'
-import { SettingsPage } from './pages/settings-page'
-import { SitesPage } from './pages/sites-page'
-import { TextPage } from './pages/text-page'
-import { WatchPage } from './pages/watch-page'
-import {
-  depthOfPlace,
-  goBack,
-  isInBar,
-  openExtra,
-  showHome,
-  showPart,
-  usePlace,
-  type BarPlace,
-  type Place,
-} from './features/app/place-store'
+import { PageStack } from './pages/page-stack'
+import { goBack, openExtra, showHome, showPart, usePath } from './features/app/place-store'
 import { tellBySound } from './features/listen/play-sound'
 import { followPlayer, soundOutput } from './features/listen/sound-output'
 import { followShortcuts } from './features/app/shortcuts'
@@ -57,22 +37,6 @@ import { useTextStore } from './features/app/text-store'
 import { useColours } from './ui/colours'
 import { useIsTyping } from './ui/keyboard'
 import { watchMotion } from './ui/motion'
-import { MovingPage, useWay, WayContext } from './ui/moving-page'
-
-const PAGES: Record<Exclude<Place, BarPlace>, ComponentType> = {
-  search: SearchPage,
-  planned: PlannedPage,
-  unfinished: UnfinishedPage,
-  lists: ListsPage,
-  settings: SettingsPage,
-  functions: FunctionsPage,
-  sites: SitesPage,
-  about: AboutPage,
-  watch: WatchPage,
-}
-
-/** A log or a licence can be opened from every page. */
-const TEXT_DEPTH = 3
 
 export function App() {
   return (
@@ -156,17 +120,15 @@ function Frame() {
   const colours = useColours()
   const insets = useSafeAreaInsets()
   const isTyping = useIsTyping()
-  const place = usePlace()
+  const path = usePath()
   const shown = useTextStore((state) => state.shown)
   // A video fills the whole screen, on black.
-  const isWatching = place === 'watch' && !shown
+  const isWatching = path.includes('watch') && !shown
   const isDark = useColorScheme() === 'dark' || isWatching
   useEffect(() => {
     void setBackgroundColorAsync(colours.background)
     void engine.setButtonsForDark(isDark)
   }, [colours.background, isDark])
-  const hasBar = !shown && isInBar(place)
-  const way = useWay(shown ? 'text' : place, shown ? TEXT_DEPTH : depthOfPlace(place))
 
   return (
     <KeyboardAvoidingView
@@ -185,31 +147,7 @@ function Frame() {
         }}
       >
         <StatusBar style={isWatching ? 'light' : 'auto'} />
-        {/* The bar has its place in here, so it stays above the buttons of Android. */}
-        <View style={{ flex: 1 }}>
-          <WayContext value={way}>
-            {shown ? (
-              <MovingPage key="text">
-                <TextPage shown={shown} />
-              </MovingPage>
-            ) : isInBar(place) ? (
-              <BarParts key="parts" place={place} />
-            ) : (
-              <OtherPage key={place} place={place} />
-            )}
-          </WayContext>
-          {hasBar ? (
-            <BottomBar place={place} />
-          ) : (
-            place !== 'search' &&
-            !isWatching && (
-              <>
-                <RunningNow />
-                <ListenLine />
-              </>
-            )
-          )}
-        </View>
+        <PageStack path={path} text={shown} />
       </View>
       {/* A log or a licence that was opened from one of these is above it. */}
       {!shown && <VideoPanel />}
@@ -222,14 +160,5 @@ function Frame() {
       {!shown && <PresetPanel />}
       {!shown && <BackupDialog />}
     </KeyboardAvoidingView>
-  )
-}
-
-function OtherPage({ place }: { place: keyof typeof PAGES }) {
-  const Page = PAGES[place]
-  return (
-    <MovingPage>
-      <Page />
-    </MovingPage>
   )
 }

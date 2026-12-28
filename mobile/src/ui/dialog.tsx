@@ -1,9 +1,10 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { use, useEffect, useState, type ReactNode } from 'react'
 import { Animated, Modal, Pressable, ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { BACKDROP, RADIUS, useColours } from './colours'
 import { AboveKeyboard } from './keyboard'
 import { hasMotion, timing } from './motion'
+import { IsCovered } from './moving-page'
 import { Heading } from './text'
 
 /** The page below, darkened. A touch on it closes what lies above. */
@@ -36,6 +37,8 @@ interface WindowProps {
 export function AboveWindow({ onBack, children }: WindowProps) {
   // Android would make a new window for another kind of motion.
   const [animationType] = useState<'fade' | 'none'>(() => (hasMotion() ? 'fade' : 'none'))
+  // It would lie above the page that covers its own.
+  if (use(IsCovered)) return null
   return (
     <Modal
       transparent
