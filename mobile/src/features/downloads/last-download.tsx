@@ -19,12 +19,11 @@ import { useState } from 'react'
 import { View } from 'react-native'
 import { savedFile } from '../../platform/saving'
 import { Button } from '../../ui/button'
-import { RADIUS } from '../../ui/colours'
 import { Notice, Stack, Wrap } from '../../ui/layout'
 import { MenuButton, MenuGroup, MoreMenu } from '../../ui/above/more-menu'
 import { Alert, Status, Text } from '../../ui/text'
 import { FailureMessage } from '../problems/failure-message'
-import { Frame, LargeImage, useLargePicture } from '../../ui/picture'
+import { Frame, LargeImage, ROW_PICTURE, useLargePicture } from '../../ui/picture'
 import { share } from '../saved/share'
 import { useTravelPlace } from './travelling-picture'
 
@@ -192,7 +191,7 @@ function SavedNow({ video }: { video: Video }) {
 function SmallPicture({ video }: { video: Video }) {
   const picture = useLargePicture(video.id, video.thumbnailUrl)
   return (
-    <Frame hasPicture={picture.url !== null} style={{ width: 112, borderRadius: RADIUS.medium }}>
+    <Frame hasPicture={picture.url !== null} style={ROW_PICTURE}>
       <LargeImage picture={picture} />
     </Frame>
   )

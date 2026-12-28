@@ -19,15 +19,9 @@ import {
   touch,
   waitFor,
 } from './phone.mjs'
+import { canBeFelt, tapsGiven } from './fingers.mjs'
 import { isPart, swipeAside } from './swiping.mjs'
 
-/** The light taps that Android gave for Grabmux and did not leave out. It keeps a list only since Android 12. */
-function tapsGiven() {
-  const list = shell('dumpsys vibrator_manager')
-  return list
-    .split('\n')
-    .filter((line) => line.includes(APP) && !/ignored|cancelled_superseded/i.test(line)).length
-}
 const setFeedback = (isOn) => shell(`settings put system haptic_feedback_enabled ${isOn ? 1 : 0}`)
 
 test('gives a light tap, and none when the phone is set to that', async () => {
@@ -45,10 +39,7 @@ test('gives a light tap, and none when the phone is set to that', async () => {
   }
   console.log(`     Taps without the feedback of the phone: ${given[0]}, with it: ${given[1]}`)
   check(given[0] === 0, 'The setting of the phone does not count')
-  // A virtual phone may have nothing that vibrates. Then Android leaves out every tap.
-  if (!/hasVibrator[^\n]*true|Vibrator(Id)?s?[^\n]*\[\d/.test(shell('dumpsys vibrator_manager')))
-    return
-  check(given[1] > 0, 'There was no tap')
+  if (canBeFelt()) check(given[1] > 0, 'There was no tap')
 })
 
 test('shows a keyboard where it is, and only on the page that is open', async () => {

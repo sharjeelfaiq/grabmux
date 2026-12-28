@@ -4,6 +4,7 @@ import { AccessibilityInfo, Dimensions, ScrollView } from 'react-native'
 import { startBackend } from '@/backend/start-backend'
 import type { Box } from '@/features/saved/picture-places'
 import { itemAt, rowAt, rowsOf } from '@/features/saved/rows'
+import { targetOf } from '../screens'
 
 // Two thousand saved videos on a phone. Nothing has a size here, so the test says how high each picture is, and what
 // stands above the drawn ones is read from the page. The real thing is in scripts/emulator/long-list-tests.mjs.
@@ -169,7 +170,7 @@ it('has a handle while a finger scrolls, with the month beside it', async () => 
   await act(async () => void (await fireEvent(page(), 'scrollBeginDrag')))
   await scrollTo(3100)
   const handle = () => screen.queryByTestId('scroll-handle', { includeHiddenElements: true })
-  expect(handle()).not.toBeNull()
+  expect(targetOf(handle()!)).toEqual({ width: 48, height: 48 })
   expect(screen.queryByText(/ 20\d\d$/)).toBeNull()
 
   const at = (pageY: number) => ({ nativeEvent: { pageY, locationY: 20 } })

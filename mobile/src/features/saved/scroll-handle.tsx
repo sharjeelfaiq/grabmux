@@ -7,6 +7,7 @@ import { boxOf, type ShownView } from './picture-places'
 
 /** Less than so many screens are quickly scrolled through. */
 const LONG = 4
+/** Its drawing is narrower than what a finger can touch. */
 const HEIGHT = 48
 /** From the upper edge and from what covers the lower one. */
 const MARGIN = 8
@@ -88,7 +89,7 @@ export function ScrollHandle({ page, onGone }: { page: ListPage; onGone: () => v
       onResponderRelease={letGo}
       onResponderTerminate={letGo}
       style={{
-        ...{ position: 'absolute', top: MARGIN, right: 0, width: 44, height: HEIGHT },
+        ...{ position: 'absolute', top: MARGIN, right: 0, width: HEIGHT, height: HEIGHT },
         ...{ alignItems: 'flex-end', justifyContent: 'center' },
         transform: [{ translateY: y }],
       }}

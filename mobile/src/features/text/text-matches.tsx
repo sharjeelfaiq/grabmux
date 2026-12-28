@@ -1,7 +1,6 @@
 import { useTextMatches } from '@shared/ui/text/text-search'
-import { RADIUS } from '../../ui/colours'
 import { Stack } from '../../ui/layout'
-import { SavedPicture } from '../../ui/picture'
+import { ROW_PICTURE, SavedPicture } from '../../ui/picture'
 import { RowBox, RowButton, Rows, RowWords } from '../../ui/rows/group'
 import { Text } from '../../ui/text'
 import { Marked } from './marked'
@@ -16,11 +15,7 @@ export const TextMatches = ({ matches }: { matches: Match[] }) => (
         <RowBox
           style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start' }}
         >
-          <SavedPicture
-            videoId={item.videoId}
-            isSmall
-            style={{ width: 96, borderRadius: RADIUS.medium }}
-          />
+          <SavedPicture videoId={item.videoId} isSmall style={ROW_PICTURE} />
           <RowWords name={item.title} note={note} lines={2} />
         </RowBox>
         {places.map(({ seconds, time, label, parts, open }) => (

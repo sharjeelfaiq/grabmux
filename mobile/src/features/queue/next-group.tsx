@@ -19,7 +19,7 @@ import { useTravelPlace } from '../downloads/travelling-picture'
 import { MoveButtons } from './move-buttons'
 import { NextRow, paleness, StateWords } from './next-row'
 import { Movable, useReorder } from './reorder'
-import { SavedPicture } from '../../ui/picture'
+import { ROW_PICTURE, SavedPicture } from '../../ui/picture'
 
 interface NextGroupProps {
   row: GroupRow
@@ -49,7 +49,7 @@ export function NextGroup({ row, queue }: NextGroupProps) {
         <SavedPicture
           videoId={list.picture}
           place={place}
-          style={{ width: 112, borderRadius: RADIUS.medium, opacity: opacity * paleness(row.word) }}
+          style={{ ...ROW_PICTURE, opacity: opacity * paleness(row.word) }}
         />
         <View style={{ flex: 1 }}>
           <Text isBold numberOfLines={2} size="tile">

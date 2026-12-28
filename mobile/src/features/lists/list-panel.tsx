@@ -11,7 +11,7 @@ import { FlatList, View } from 'react-native'
 import { askForNotifications } from '../app/notification-permission'
 import { Button } from '../../ui/button'
 import { Choice } from '../../ui/choice'
-import { RADIUS, useRaised } from '../../ui/colours'
+import { useRaised } from '../../ui/colours'
 import { Stack, Wrap } from '../../ui/layout'
 import { Sheet, SHEET_CONTENT, SheetTitle } from '../../ui/above/sheet'
 import { SoftPicture } from '../../ui/soft-picture'
@@ -23,7 +23,7 @@ import { KeepList } from './kept-lists'
 import { ListChoices, ListStepPage, type ListStep } from './list-choices'
 import { ReadingList } from './reading-list'
 import { BackToResults, closePanel, Footer, Simple } from '../video/panel-parts'
-import { useSavedPicture } from '../../ui/picture'
+import { ROW_PICTURE, useSavedPicture } from '../../ui/picture'
 import { Pressable } from '../../ui/pressable'
 
 const ROW = 76
@@ -231,15 +231,7 @@ function Row({ entry, place, isTicked, onTick, onOpen }: RowProps) {
     )
   }
   const picture = hasPicture(entry.id) && (
-    <View
-      style={{
-        width: 104,
-        aspectRatio: 16 / 9,
-        borderRadius: RADIUS.small,
-        overflow: 'hidden',
-        backgroundColor: raised,
-      }}
-    >
+    <View style={{ ...ROW_PICTURE, backgroundColor: raised }}>
       {address && <SoftPicture source={{ uri: address }} />}
     </View>
   )

@@ -267,7 +267,7 @@ class GrabmuxEngineModule : Module() {
 
     Function("feel") { moment: String ->
       appContext.currentActivity?.run {
-        runOnUiThread { window.decorView.let { if (moment == "hold") Feeling.hold(it) else Feeling.pass(it) } }
+        runOnUiThread { Feeling.of(moment, window.decorView) }
       }
       Unit
     }

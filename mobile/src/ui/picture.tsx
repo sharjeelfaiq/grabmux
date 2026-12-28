@@ -8,6 +8,13 @@ import { Text } from './text'
 
 /** What YouTube sends in place of a picture that it does not have is this wide. */
 const NONE_WIDTH = 120
+/** Beside words, a picture has the same size and corners in every list. */
+export const ROW_PICTURE = {
+  width: 112,
+  aspectRatio: 16 / 9,
+  borderRadius: RADIUS.medium,
+  overflow: 'hidden',
+} as const
 export const FILL = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 } as const
 
 /** The large picture of a video, or the small one where there is no other. */

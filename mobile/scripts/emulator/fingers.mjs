@@ -1,6 +1,6 @@
 // Fingers that hold and drag. Android's own command begins to move before the app counts a hold, so this writes what the
 // glass of the virtual phone hears.
-import { shell, size } from './phone.mjs'
+import { api, APP, shell, size } from './phone.mjs'
 
 const [SYNC, KEY, PLACE] = [0, 1, 3]
 const [SLOT, X, Y, FINGER, PRESSURE, TOUCH] = [47, 53, 54, 57, 58, 330]
@@ -69,3 +69,15 @@ export function pinch(from, to) {
   })
   shell(touching(both.flatMap((places) => [places, 0.03])))
 }
+
+/** The light taps that Android gave for Grabmux and did not leave out. It keeps a list only since Android 12. */
+export function tapsGiven() {
+  const list = shell('dumpsys vibrator_manager')
+  return list
+    .split('\n')
+    .filter((line) => line.includes(APP) && !/ignored|cancelled_superseded/i.test(line)).length
+}
+/** A virtual phone may have nothing that vibrates. Then Android leaves out every tap. */
+export const canBeFelt = () =>
+  api >= 31 &&
+  /hasVibrator[^\n]*true|Vibrator(Id)?s?[^\n]*\[\d/.test(shell('dumpsys vibrator_manager'))

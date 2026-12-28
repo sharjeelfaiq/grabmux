@@ -18,7 +18,7 @@ import { Sheet, SheetTitle } from '../../ui/above/sheet'
 import { Alert, Status, Text } from '../../ui/text'
 import { TextField } from '../../ui/text-field'
 import { Chips } from '../../ui/chips'
-import { SavedPicture } from '../../ui/picture'
+import { ROW_PICTURE, SavedPicture } from '../../ui/picture'
 import { Rows } from '../../ui/rows/group'
 
 /** How many videos are drawn at first, and with each press. */
@@ -177,9 +177,7 @@ function One({ id }: { id: number }) {
             label={item.title}
             onChoose={() => one.toggle(item.id)}
           >
-            <View style={{ width: 80 }}>
-              <SavedPicture videoId={item.videoId} />
-            </View>
+            <SavedPicture videoId={item.videoId} isSmall style={ROW_PICTURE} />
             <View style={{ flex: 1 }}>
               <Text isBold numberOfLines={2} size="tile">
                 {item.title}

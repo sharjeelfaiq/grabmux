@@ -1,6 +1,6 @@
 // Waiting videos in another order, with a finger that holds and drags. Which row makes room when is in
 // desktop/tests/unit/queue/order.test.ts. Here is what only a real Android shows.
-import { dragging, dragOver } from './fingers.mjs'
+import { canBeFelt, dragging, dragOver, tapsGiven } from './fingers.mjs'
 import {
   addToQueue,
   check,
@@ -51,8 +51,11 @@ test('puts a video above another one with a finger, and below it again', async (
   await isOrder(SECOND, FIRST)
   picture('dragged')
   const [now, next] = [placeOf(SECOND), placeOf(FIRST)]
+  const before = canBeFelt() ? tapsGiven() : null
   dragOver(now, { x: next.x, y: next.y + 60 })
   await isOrder(FIRST, SECOND)
+  // One for holding, and one for the place that it has passed.
+  if (before !== null) check(tapsGiven() - before >= 2, 'The hand did not feel the new place')
   // It went up and down, and never to the part beside it.
   await isPart('Downloading')
 })

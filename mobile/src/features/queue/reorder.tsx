@@ -14,10 +14,11 @@ import {
   BackHandler,
   type GestureResponderEvent,
   type LayoutChangeEvent,
+  View,
 } from 'react-native'
 import engine from '../../../modules/grabmux-engine'
-import { RADIUS, useColours } from '../../ui/colours'
-import { hasMotion, keepStill, timing } from '../../ui/motion'
+import { RADIUS, useRaised } from '../../ui/colours'
+import { hasMotion, keepStill, springing, timing } from '../../ui/motion'
 import { Pressable } from '../../ui/pressable'
 import { scrollAtEdge, setDragging, STEP_MS, useDragPage } from '../saved/drag-page'
 import { boxOf, type ShownView } from '../saved/picture-places'
@@ -48,11 +49,18 @@ const offsetOf = ({ offsets }: Pick<Held<Row>, 'offsets'>, key: string): Animate
  * Not with the native driver: the page takes the offsets away in the same step in which it draws the new order.
  * Otherwise the rows would be seen in wrong places for a moment.
  */
-function glide(offset: Animated.Value, toValue: number, time: 'short' | 'long'): Promise<void> {
+function glide(offset: Animated.Value, toValue: number, isHeld = false): Promise<void> {
   if (!hasMotion()) return Promise.resolve(offset.setValue(toValue))
-  const how = { ...timing(time, 'moves'), toValue, useNativeDriver: false }
-  return new Promise((done) => Animated.timing(offset, how).start(() => done()))
+  const own = { toValue, useNativeDriver: false }
+  return new Promise((done) =>
+    (isHeld
+      ? Animated.spring(offset, { ...springing('page'), ...LIES, ...own })
+      : Animated.timing(offset, { ...timing('long', 'moves'), ...own })
+    ).start(() => done()),
+  )
 }
+/** Nobody sees less than half a point, so the new order does not wait for it. */
+const LIES = { restDisplacementThreshold: 0.5, restSpeedThreshold: 10 }
 
 /** Holding a waiting row picks it up, and it follows the finger. The others make room. */
 export function useReorder<R extends Row>(all: readonly R[], count: number) {
@@ -71,7 +79,7 @@ export function useReorder<R extends Row>(all: readonly R[], count: number) {
   const putBack = async () => {
     if (!held || !finger.current) return
     letGo()
-    await Promise.all([...held.offsets.values()].map((offset) => glide(offset, 0, 'short')))
+    await Promise.all([...held.offsets].map(([key, offset]) => glide(offset, 0, key === held.key)))
     setHeld((now) => (now === held ? null : now))
   }
   const follow = (held: Held<R>) => {
@@ -86,11 +94,13 @@ export function useReorder<R extends Row>(all: readonly R[], count: number) {
     const room = roomFor(places, rows, held.key, now.y - now.grip - own.y - slot.top)
     offsetOf(held, held.key).setValue(room.by)
     const before = now.room?.shifts
+    // The hand feels each place that it passes.
+    if (now.room && now.room.at !== room.at) engine.feel('step')
     now.room = room
     for (const { key } of places) {
       const shift = room.shifts.get(key) ?? 0
       if (key !== held.key && shift !== (before?.get(key) ?? 0))
-        void glide(offsetOf(held, key), shift, 'long')
+        void glide(offsetOf(held, key), shift)
     }
   }
   const step = useEffectEvent(() => {
@@ -110,7 +120,7 @@ export function useReorder<R extends Row>(all: readonly R[], count: number) {
     keepStill(true)
     const [place] = await Promise.all([
       moveRow(row, to),
-      glide(offsetOf(held, held.key), now.room.lands, 'short'),
+      glide(offsetOf(held, held.key), now.room.lands, true),
     ])
     setHeld(null)
     keepStill(false)
@@ -192,29 +202,30 @@ export function useReorder<R extends Row>(all: readonly R[], count: number) {
   }
 }
 
+/** The ground of the row that is held, a little larger than it. So its words never mix with those below it. */
+const Lifted = () => (
+  <View
+    testID="lifted"
+    style={{
+      ...{ position: 'absolute', top: -8, left: -8, right: -8, bottom: -8 },
+      ...{ borderRadius: RADIUS.large, backgroundColor: useRaised() },
+      boxShadow: '0 2px 8px rgba(0, 0, 0, 0.3)',
+    }}
+  />
+)
+
 interface MovableProps extends ReturnType<ReturnType<typeof useReorder>['place']> {
   children: ReactNode
 }
 /** A row that can be picked up. Its buttons keep their own presses. */
 export function Movable({ offset, isHeld, onLayout, onHold, children }: MovableProps) {
-  const colours = useColours()
   return (
     <Animated.View
       onLayout={onLayout}
       collapsable={false}
-      style={[
-        offset && { transform: [{ translateY: offset }] },
-        // With a ground, so that its words never mix with those below it.
-        isHeld && {
-          zIndex: 1,
-          borderRadius: RADIUS.medium,
-          backgroundColor: colours.background,
-          outlineWidth: 2,
-          outlineColor: colours.border,
-          outlineOffset: 4,
-        },
-      ]}
+      style={[offset && { transform: [{ translateY: offset }] }, isHeld && { zIndex: 1 }]}
     >
+      {isHeld && <Lifted />}
       <Pressable
         // The row itself is lifted.
         isQuiet

@@ -1,6 +1,7 @@
 import type { Video } from '@shared/api'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { startBackend } from '@/backend/start-backend'
+import { targetOf } from '../screens'
 
 const options = { version: '1.0.0', isRelease: true, databaseName: 'reading.db' }
 globalThis.grabmux = startBackend(options).client
@@ -59,6 +60,7 @@ it('keeps the places when the answer comes', async () => {
   await measure("Reading the video's details", 591)
   const folder = names('button').at(-1)
   expect([names('button')[0], folder]).toEqual(['Close', expect.stringMatching(/^Goes to /)])
+  expect(targetOf(screen.getByRole('button', { name: /^Goes to / })).height).toBe(48)
   await show({ status: 'ready', video })
   // 56 of the window stay free above a sheet.
   expect(sheet('Video')).toHaveStyle({ height: '75%' })
