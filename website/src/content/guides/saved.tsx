@@ -14,6 +14,7 @@ const TOUCHES = [
     ? [['Back or forward', 'Tap twice on the left or right', '← and →, 5 seconds']]
     : [['Back or forward', 'Drag the line at the bottom', '← and →, 5 seconds']]),
   ['Sound off', 'The loudspeaker', 'M'],
+  ...(has('favourites') ? [['Mark a favourite', 'The heart', 'H']] : []),
   ['Close', 'Back', 'Esc'],
 ]
 
@@ -95,7 +96,7 @@ export const SAVED: Guide[] = [
         <Only of="watch" />
       </>
     ),
-    functions: ['watch', 'subtitlesWhileWatching', 'goOnWatching', 'swipe'],
+    functions: ['watch', 'favourites', 'subtitlesWhileWatching', 'goOnWatching', 'swipe'],
     words:
       'play player watch full screen swipe keys shortcuts speed repeat next subtitles favourite favorite resume',
     sections: [
@@ -203,7 +204,7 @@ export const SAVED: Guide[] = [
         <Only of="collections" />
       </>
     ),
-    functions: ['collections'],
+    functions: ['collections', 'favourites'],
     words: 'sort organize folder playlist album tag category group favourites favorites like heart',
     sections: [
       {
@@ -228,6 +229,17 @@ export const SAVED: Guide[] = [
             </li>
             <li>A video can be in several. Removing a collection deletes no file.</li>
           </Bullets>
+        ),
+      },
+      {
+        heading: 'Favourites',
+        needs: 'favourites',
+        content: (
+          <p>
+            Press the heart on a video, a photo or a sound that you play. The collection{' '}
+            <Press>Favourites</Press> then stands first above your saved videos. Another press takes
+            the heart away and deletes nothing.
+          </p>
         ),
       },
     ],
