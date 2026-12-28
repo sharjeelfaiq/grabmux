@@ -261,11 +261,14 @@ export async function start(wants = '', first = MAIN_PAGE) {
 }
 /** The page Saved, from its top, without a panel. */
 export async function goHome() {
-  for (let i = 0; i < 6 && !find(MAIN_PAGE); i++) {
-    shell('input keyevent KEYCODE_BACK')
+  for (let i = 0; i < 6; i++) {
+    const screen = look()
+    if (screen.some(({ words }) => words.includes(MAIN_PAGE))) break
+    // Android describes nothing while the screen changes, for example during a download. Back could leave the app then.
+    if (screen.length > 0) shell('input keyevent KEYCODE_BACK')
     await sleep(1000)
   }
-  await waitFor(MAIN_PAGE, 10)
+  await waitFor(MAIN_PAGE, 60)
   // The versions before 1.2.0 have only one page. While something new is there, the bar says how much.
   const saved = /^Saved(, \d+ new)?$/
   if (find(saved)) await touch(saved)
