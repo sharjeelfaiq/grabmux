@@ -3,6 +3,7 @@ import { useWatchStore } from '@shared/ui/watch/watch-store'
 import type { VideoPlayer } from 'expo-video'
 import { useEffect } from 'react'
 import { DeviceEventEmitter } from 'react-native'
+import { bringBack } from './leaving'
 
 /** How far an arrow to the side goes, in seconds. */
 const STEP = 5
@@ -22,6 +23,7 @@ export function useWatchKeys(player: VideoPlayer | null): void {
       const { at, show, areOptionsOpen } = useWatchStore.getState()
       const isElsewhere = areOptionsOpen || isHeld()
       if (eventKeyAction !== KEY_DOWN || isElsewhere) return
+      bringBack()
       const run: Partial<Record<string, () => void>> = {
         up: () => show(at - 1),
         previous: () => show(at - 1),

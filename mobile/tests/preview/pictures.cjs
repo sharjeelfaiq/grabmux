@@ -74,11 +74,13 @@ void app.whenReady().then(async () => {
     for (let i = 0; i < 50 && (await isEmpty()); i++) await pause(100)
     // The first page of the program is still loading its pictures.
     await pause(
-      /held|pulled|thousands|answered|menu-|field-|open-line-|drag-/.test(name)
-        ? 3000
-        : scene === scenes[0]
-          ? 1500
-          : 700,
+      /left/.test(name)
+        ? 5000
+        : /held|pulled|thousands|answered|menu-|field-|open-line-|drag-/.test(name)
+          ? 3000
+          : scene === scenes[0]
+            ? 1500
+            : 700,
     )
     if (what) await touch(window, what)
     const picture = await window.webContents.capturePage()

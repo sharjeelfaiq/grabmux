@@ -20,6 +20,9 @@ has() { [ "$part" = "$1" ] || [ "$part" = all ]; }
 
 bash scripts/emulator/more-memory.sh || exit 1
 bash scripts/emulator/open-app.sh || exit 1
+# As somebody who has asked Android for more time to act, because a virtual phone is slow. Otherwise the buttons above
+# a video leave before a test finds them. watch-tests.mjs also tries it without this.
+adb shell settings put secure accessibility_interactive_ui_timeout_ms 600000
 if [ "$part" = updates ]; then
   node scripts/emulator/update-tests.mjs || failed=1
   node scripts/emulator/first-start.mjs || exit 1

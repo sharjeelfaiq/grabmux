@@ -7,14 +7,13 @@ import { useEffect, useState } from 'react'
 import { Animated, View } from 'react-native'
 import engine from '../../../modules/grabmux-engine'
 import { savedFile } from '../../platform/saving'
-import { ON_PICTURE, TAG } from '../../ui/colours'
-import { Icon } from '../../ui/icon'
 import { HOLD_MS } from '../../ui/motion'
 import { FILL, Tag } from '../../ui/picture'
 import { Pressable } from '../../ui/pressable'
 import { useShownSize } from './fills'
 import { isDragged, isOwnDoing, noteOwnDoing } from './own-doing'
 import { PinchRoom, usePinch } from './pinch'
+import { PlaySign } from './play-sign'
 import type { Size } from './size'
 import { useTaps } from './taps'
 
@@ -134,25 +133,7 @@ export function SavedVideo({ one, screen, isShown, onPlayer, onSeen }: SavedVide
             style={FILL}
           />
         </Animated.View>
-        {isShown && isPaused && (
-          <View
-            pointerEvents="none"
-            style={[FILL, { alignItems: 'center', justifyContent: 'center' }]}
-          >
-            <View
-              style={{
-                width: 72,
-                height: 72,
-                borderRadius: 36,
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: TAG,
-              }}
-            >
-              <Icon name="play" size={36} colour={ON_PICTURE} />
-            </View>
-          </View>
-        )}
+        {isShown && <PlaySign isPaused={isPaused} />}
         {isShown && skipped && <SkipNote {...skipped} width={screen.width} />}
       </Pressable>
     </PinchRoom>

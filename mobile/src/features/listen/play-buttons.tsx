@@ -2,13 +2,10 @@ import { STEP_SECONDS, useListenStore } from '@shared/ui/listen/listen-store'
 import type { useListening } from '@shared/ui/listen/listen-view'
 import { useWindowDimensions, View } from 'react-native'
 import { Button } from '../../ui/button'
-import { RADIUS, useColours } from '../../ui/colours'
+import { PLAY_SIGN, RADIUS, useColours } from '../../ui/colours'
 import { Icon, IconButton } from '../../ui/icon'
 import { Ground, Pressable } from '../../ui/pressable'
 
-const SIZE = 72
-/** Of the sign for pause. The one for play is round. */
-const PAUSE_CORNERS = 20
 /** With less room for each letter, the two steps stand below the others. */
 const NARROW = 300
 
@@ -65,6 +62,7 @@ export function PlayButtons({ heard }: { heard: NonNullable<ReturnType<typeof us
 function PlayButton() {
   const { isPaused, turn } = useListenStore()
   const { primary } = useColours()
+  const { size, play, pause } = PLAY_SIGN
   return (
     <Pressable
       accessibilityRole="button"
@@ -73,11 +71,11 @@ function PlayButton() {
       isDrawnInside
     >
       <Ground
-        radius={isPaused ? SIZE / 2 : PAUSE_CORNERS}
+        radius={isPaused ? play : pause}
         pressedRadius={RADIUS.medium}
         ground="signal"
         style={{
-          ...{ width: SIZE, height: SIZE, alignItems: 'center', justifyContent: 'center' },
+          ...{ width: size, height: size, alignItems: 'center', justifyContent: 'center' },
           backgroundColor: primary,
         }}
       >

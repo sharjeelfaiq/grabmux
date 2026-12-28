@@ -1,4 +1,5 @@
 import { formatDuration } from '@shared/common/format-duration'
+import { useIsHeld } from '@shared/ui/text/video-text-store'
 import { isFromHistory, useWatched, useWatchStore, type Shown } from '@shared/ui/watch/watch-store'
 import { useEventListener } from 'expo'
 import type { VideoPlayer } from 'expo-video'
@@ -6,11 +7,12 @@ import { useEffect, useState } from 'react'
 import { useWindowDimensions, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { goBack } from '../app/place-store'
-import { ON_PICTURE, RADIUS, TAG } from '../../ui/colours'
+import { ON_PICTURE, RADIUS, SHADE, TAG } from '../../ui/colours'
 import { IconButton } from '../../ui/icon'
 import { Status, Text } from '../../ui/text'
 import { Tag } from '../../ui/picture'
 import { Pressable } from '../../ui/pressable'
+import { Leaves, useLeavingSoon } from './leaving'
 import { drag, forgetDrag } from './own-doing'
 import { useScreenReader } from '../../ui/screen-reader'
 import { PositionLine } from './position-line'
@@ -25,11 +27,15 @@ interface WatchControlsProps {
 /** What lies above the picture. Only its buttons take a touch, and all others reach the picture. */
 export function WatchControls({ now, player }: WatchControlsProps) {
   const { at, show, change, isMuted, isBare, isFast, note } = useWatchStore()
+  const { isPaused, areOptionsOpen } = useWatchStore()
   const { hasBefore, hasNext, beforeLabel, nextLabel } = useWatched()
   const isVideo = now.kind === 'video'
   const insets = useSafeAreaInsets()
   const { width, height } = useWindowDimensions()
   const hasReader = useScreenReader()
+  // A question or a panel lies above the page.
+  const isElsewhere = useIsHeld() || areOptionsOpen
+  useLeavingSoon(!isVideo || !player || isPaused || isElsewhere || hasReader)
   const sides = { paddingLeft: insets.left + 8, paddingRight: insets.right + 8 }
   return (
     <View
@@ -37,7 +43,7 @@ export function WatchControls({ now, player }: WatchControlsProps) {
       style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
     >
       {!isBare && (
-        <View
+        <Leaves
           style={{
             flexDirection: 'row',
             alignItems: 'center',
@@ -59,7 +65,7 @@ export function WatchControls({ now, player }: WatchControlsProps) {
               onPress={() => change({ isMuted: !isMuted })}
             />
           )}
-        </View>
+        </Leaves>
       )}
       <View pointerEvents="box-none" style={{ flex: 1, alignItems: 'flex-end' }}>
         {!isBare && <FromPlace left={insets.left + 16} />}
@@ -103,7 +109,11 @@ export function WatchControls({ now, player }: WatchControlsProps) {
         >
           {isVideo && player && <Subtitles player={player} />}
         </View>
-        {!isBare && <SideButtons now={now} />}
+        {!isBare && (
+          <Leaves>
+            <SideButtons now={now} />
+          </Leaves>
+        )}
       </View>
       {note && (
         <View
@@ -120,7 +130,7 @@ export function WatchControls({ now, player }: WatchControlsProps) {
         </View>
       )}
       {!isBare && (isVideo || !isFromHistory(now)) ? (
-        <View style={{ paddingBottom: insets.bottom + 4, backgroundColor: SHADE, ...sides }}>
+        <Leaves style={{ paddingBottom: insets.bottom + 4, backgroundColor: SHADE, ...sides }}>
           {isVideo && <Position player={player} />}
           {!isFromHistory(now) && (
             <Text
@@ -130,7 +140,7 @@ export function WatchControls({ now, player }: WatchControlsProps) {
               Ask the person who posted it before you share it.
             </Text>
           )}
-        </View>
+        </Leaves>
       ) : (
         <View pointerEvents="none" style={{ height: insets.bottom }} />
       )}
@@ -169,9 +179,6 @@ function FromPlace({ left }: { left: number }) {
 /** The width of the buttons beside each other, and of a window with room for more. */
 const ROW = 256
 const ROOMY = 800
-
-/** Behind words, which have to be read on every picture. */
-const SHADE = 'rgba(10, 12, 11, 0.5)'
 
 function Position({ player }: { player: VideoPlayer | null }) {
   return player && <PositionOf player={player} />
