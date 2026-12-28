@@ -18,7 +18,7 @@ function unsent(layer: Element): HTMLInputElement | undefined {
 }
 
 /** One step back, as the Back button that is in view, or Escape. Answers whether there was one. */
-export function goBack(): boolean {
+function goBack(): boolean {
   const menu = last<HTMLElement>('[popover=auto]:popover-open')
   if (menu) {
     menu.hidePopover()

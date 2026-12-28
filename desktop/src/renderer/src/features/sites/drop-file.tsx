@@ -1,14 +1,15 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useLinkFileStore } from '@shared/ui/saved/link-file-store'
-import { checkPasted } from '@shared/ui/sites/untested'
 import { useVideoStore } from '@shared/ui/video/video-store'
+import { readListLink } from '@shared/facts/lists/list-link'
+import { checkAnyLink } from '@shared/facts/sites/untested-link'
 import { readSeveralLinks } from '@shared/facts/sites/video-link'
 import { isOwnDrag } from '@/features/saved/drag-out'
 import { leaveWhole } from '@/features/watch/whole-screen'
 
 /** What Windows says about something above the window. Only a drop tells what is in it. */
 type Kind = 'link' | 'file' | 'words'
-function kindOf({ dataTransfer }: DragEvent): Kind | null {
+function dragged({ dataTransfer }: DragEvent): Kind | null {
   const types = dataTransfer?.types ?? []
   // The picture of a video on a page comes with its link and as a file too.
   if (types.includes('text/uri-list')) return 'link'
@@ -27,6 +28,9 @@ const linksIn = (list: string) =>
     .filter((line) => line && !line.startsWith('#'))
     .join('\n')
 
+const hasLink = (text: string) =>
+  readSeveralLinks(text) !== null || readListLink(text) !== undefined || checkAnyLink(text).ok
+
 /** Something is dragged that began on this page, such as a picture of it. */
 let isFromHere = false
 
@@ -39,7 +43,7 @@ export function DropFile() {
     const { signal } = ends
     /** Null for everything that is not for the window. */
     const taken = (event: DragEvent): Kind | null => {
-      const kind = kindOf(event)
+      const kind = dragged(event)
       if (kind === null || (kind === 'words' && isField(event.target))) return null
       event.preventDefault()
       return isFromHere || isOwnDrag() ? null : kind
@@ -66,7 +70,7 @@ export function DropFile() {
         kind === 'link'
           ? linksIn(dataTransfer.getData('text/uri-list'))
           : dataTransfer.getData('text/plain').trim()
-      if (kind === 'words' && !readSeveralLinks(text) && !checkPasted(text).ok) return
+      if (kind === 'words' && !hasLink(text)) return
       // What is wrong with a link stands below the field, which is not on the whole screen.
       void leaveWhole()
       const { pasteSeveral, changeLink } = useVideoStore.getState()
