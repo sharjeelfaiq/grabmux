@@ -61,6 +61,8 @@ function lineStart() {
 /** What the line does while the details of the clip are read. */
 async function linesWhileReading() {
   await goHome()
+  // Its yellow button can look like the line, before the panel lies above it.
+  if (find('Not now')) await touch('Not now')
   // Its own command waits until the panel is there, and a slow virtual phone has read the details by then.
   shell(
     `am start -n ${APP}/.MainActivity -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT '${LINK}' > /dev/null 2>&1 &`,

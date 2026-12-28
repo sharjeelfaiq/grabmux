@@ -1,6 +1,5 @@
 import type { HistoryList } from '@shared/api'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
-import type { TestInstance } from 'test-renderer'
 import { AccessibilityInfo, Dimensions, ScrollView } from 'react-native'
 import { startBackend } from '@/backend/start-backend'
 import type { Box } from '@/features/saved/picture-places'
@@ -73,7 +72,7 @@ const scrollTo = async (y: number) => {
 const topOf = (id: number) => (id === 1 ? 0 : LARGE + GAP + Math.floor((id - 2) / 2) * (HIGH + GAP))
 const roomAbove = () => {
   const [first] = screen.getByLabelText('Saved videos').children
-  const { style, testID } = (first as TestInstance).props
+  const { style, testID } = (first as ReturnType<typeof screen.getByTestId>).props
   return testID ? 0 : (style as { height: number }).height
 }
 const press = (name: string | RegExp, role = 'button') =>
