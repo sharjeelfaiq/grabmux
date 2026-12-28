@@ -351,7 +351,8 @@ export async function waitStill(wanted, seconds) {
     box = find(wanted)?.box
     return box && last && box.top === last.top && box.left === last.left
   }
-  await until(isStill, `${wanted} stands still`, 20)
+  // On a busy computer, one look at the screen can take half a minute.
+  await until(isStill, `${wanted} stands still`, 90)
 }
 export async function until(is, text, seconds = 60) {
   const end = Date.now() + seconds * 1000
