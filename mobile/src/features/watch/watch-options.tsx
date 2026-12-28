@@ -20,11 +20,12 @@ import { TOUCHES } from '@shared/ui/watch/watch-ways'
 import type { VideoPlayer } from 'expo-video'
 import { useState } from 'react'
 import { useWindowDimensions, View } from 'react-native'
-import { Button } from '../../ui/button'
 import { useFills, useShownSize } from './fills'
 import { WaysList } from './ways-list'
 import { Named, Stack } from '../../ui/layout'
+import { MenuButton, MenuGroup } from '../../ui/above/more-menu'
 import { Sheet, SheetTitle } from '../../ui/above/sheet'
+import { RowBox, Rows } from '../../ui/rows/group'
 import { Switch } from '../../ui/switch'
 import { Text } from '../../ui/text'
 import { Connected } from '../../ui/connected'
@@ -38,16 +39,16 @@ export function WatchOptions({ now, player }: { now: Shown; player: VideoPlayer 
   const subtitles = useSubtitleChoices()
   const saved = isFromHistory(now) ? now : null
   const close = () => change({ areOptionsOpen: false })
-  const entry = (name: string, run: () => void) => (
-    <Button
-      variant="row"
+  const entry = (name: string, run: () => void, isDeleting = false) => (
+    <MenuButton
+      isDeleting={isDeleting}
       onPress={() => {
         close()
         run()
       }}
     >
       {name}
-    </Button>
+    </MenuButton>
   )
   return (
     <Sheet label="Options" onClose={close}>
@@ -93,36 +94,39 @@ export function WatchOptions({ now, player }: { now: Shown; player: VideoPlayer 
           <Fill />
         </Stack>
       )}
-      <View style={{ marginHorizontal: -8 }}>
-        {isVideo &&
-          player &&
-          SKIPS.map(({ by, name }) => (
-            <Button
-              key={name}
-              variant="row"
-              onPress={() => skipTo(player.currentTime + by, player.duration)}
-            >
-              {name}
-            </Button>
-          ))}
-        {saved &&
-          isVideo &&
-          entry(LISTEN_ONLY, () => listen(saved.item, player?.currentTime ?? 0, saved.index))}
-        {saved &&
-          isVideo &&
-          !isStatus(saved.item.videoId) &&
-          entry(READ_TEXT, () => showTextOf(saved.item))}
-        {isVideo &&
-          entry('Only the video', () =>
-            change({
-              isBare: true,
-              note: 'Hold the middle of the picture to bring the buttons back.',
-            }),
-          )}
-        {saved && entry('Open in another app', () => void openElsewhere('open'))}
-        {saved && entry('Delete file', () => askToDelete([saved.item]))}
+      <Stack gap={8}>
+        <MenuGroup name="Open and share">
+          {isVideo &&
+            player &&
+            SKIPS.map(({ by, name }) => (
+              <MenuButton
+                key={name}
+                onPress={() => skipTo(player.currentTime + by, player.duration)}
+              >
+                {name}
+              </MenuButton>
+            ))}
+          {isVideo &&
+            entry('Only the video', () =>
+              change({
+                isBare: true,
+                note: 'Hold the middle of the picture to bring the buttons back.',
+              }),
+            )}
+          {saved &&
+            isVideo &&
+            entry(LISTEN_ONLY, () => listen(saved.item, player?.currentTime ?? 0, saved.index))}
+          {saved && entry('Open in another app', () => void openElsewhere('open'))}
+          {saved &&
+            isVideo &&
+            !isStatus(saved.item.videoId) &&
+            entry(READ_TEXT, () => showTextOf(saved.item))}
+        </MenuGroup>
         {isVideo && <Ways />}
-      </View>
+        <MenuGroup name="Delete">
+          {saved && entry('Delete file', () => askToDelete([saved.item]), true)}
+        </MenuGroup>
+      </Stack>
     </Sheet>
   )
 }
@@ -157,9 +161,8 @@ function Ways() {
   const { name } = TOUCHES
   const change = useWatchStore((state) => state.change)
   return (
-    <>
-      <Button
-        variant="row"
+    <Rows>
+      <MenuButton
         accessibilityState={{ expanded: isOpen }}
         onPress={() => {
           setIsOpen(!isOpen)
@@ -167,8 +170,12 @@ function Ways() {
         }}
       >
         {name}
-      </Button>
-      {isOpen && <WaysList style={{ paddingHorizontal: 8, paddingBottom: 8 }} />}
-    </>
+      </MenuButton>
+      {isOpen && (
+        <RowBox>
+          <WaysList />
+        </RowBox>
+      )}
+    </Rows>
   )
 }

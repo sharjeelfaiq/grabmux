@@ -1,5 +1,5 @@
 import type { QueueState } from '@shared/api'
-import { keyOf } from '@shared/ui/queue/order'
+import { canMove, keyOf } from '@shared/ui/queue/order'
 import { SHOWN_VIDEOS, useGroupRow, type GroupRow } from '@shared/ui/queue/queue-view'
 import { useState } from 'react'
 import { View } from 'react-native'
@@ -7,7 +7,7 @@ import { askForNotifications } from '../app/notification-permission'
 import { Button } from '../../ui/button'
 import { RADIUS, useColours } from '../../ui/colours'
 import { Stack, Wrap } from '../../ui/layout'
-import { MenuButton, MenuNote, MoreMenu } from '../../ui/above/more-menu'
+import { MenuButton, MenuGroup, MoreMenu } from '../../ui/above/more-menu'
 import { moveNext } from '../../ui/motion'
 import { Text } from '../../ui/text'
 import { useTravelPlace } from '../downloads/travelling-picture'
@@ -56,24 +56,33 @@ export function NextGroup({ row, queue }: NextGroupProps) {
           </Text>
         </View>
         <View style={{ marginRight: -12, marginLeft: -8 }}>
-          <MoreMenu title={name}>
-            <MoveButtons row={row} title={name} />
-            {list.hasWaiting && (
-              <MenuButton
-                accessibilityLabel={`Change quality: ${name}`}
-                onPress={list.changeQuality}
-              >
-                Change quality
-              </MenuButton>
-            )}
-            <MenuButton accessibilityLabel={`Remove all: ${name}`} onPress={() => change('remove')}>
-              Remove all
-            </MenuButton>
-            <MenuNote>
+          <MoreMenu
+            title={name}
+            facts={
               <Text size="small" tone="muted">
                 {list.about}
               </Text>
-            </MenuNote>
+            }
+          >
+            <MenuGroup name="Change">
+              {canMove(row) && <MoveButtons row={row} title={name} />}
+              {list.hasWaiting && (
+                <MenuButton
+                  accessibilityLabel={`Change quality: ${name}`}
+                  onPress={list.changeQuality}
+                >
+                  Change quality
+                </MenuButton>
+              )}
+            </MenuGroup>
+            <MenuGroup name="Remove">
+              <MenuButton
+                accessibilityLabel={`Remove all: ${name}`}
+                onPress={() => change('remove')}
+              >
+                Remove all
+              </MenuButton>
+            </MenuGroup>
           </MoreMenu>
         </View>
       </View>

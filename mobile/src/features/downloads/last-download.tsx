@@ -18,7 +18,7 @@ import { savedFile } from '../../platform/saving'
 import { Button } from '../../ui/button'
 import { RADIUS } from '../../ui/colours'
 import { Notice, Stack, Wrap } from '../../ui/layout'
-import { MenuButton, MenuNote, MoreMenu } from '../../ui/above/more-menu'
+import { MenuButton, MenuGroup, MoreMenu } from '../../ui/above/more-menu'
 import { Alert, Status, Text } from '../../ui/text'
 import { FailureMessage } from '../problems/failure-message'
 import { Frame, LargeImage, useLargePicture } from '../../ui/picture'
@@ -66,18 +66,24 @@ function Finished({ download }: { download: FinishedDownload }) {
             Saved and checked
           </Status>
         </View>
-        <MoreMenu title={title}>
-          <MenuButton onPress={() => void open('show')}>Show in folder</MenuButton>
-          <MenuNote>
-            <Text size="small" tone="muted">
-              {[qualityName(choice.quality), files && countFiles(files), formatBytes(bytes)]
-                .filter(Boolean)
-                .join(', ')}
-            </Text>
-            <Text size="small" tone="muted">
-              {savedFile(file).name}
-            </Text>
-          </MenuNote>
+        <MoreMenu
+          title={title}
+          facts={
+            <>
+              <Text size="small" tone="muted">
+                {[qualityName(choice.quality), files && countFiles(files), formatBytes(bytes)]
+                  .filter(Boolean)
+                  .join(', ')}
+              </Text>
+              <Text size="small" tone="muted">
+                {savedFile(file).name}
+              </Text>
+            </>
+          }
+        >
+          <MenuGroup name="Open and share">
+            <MenuButton onPress={() => void open('show')}>Show in folder</MenuButton>
+          </MenuGroup>
         </MoreMenu>
       </View>
       {notes?.map((note) => (
