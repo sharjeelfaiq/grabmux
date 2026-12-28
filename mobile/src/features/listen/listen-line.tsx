@@ -48,11 +48,12 @@ function Line({ isCard, now }: { isCard: boolean | undefined; now: Watched }) {
         alignItems: 'center',
         minHeight: LINE_HEIGHT,
         paddingLeft: 8,
+        overflow: 'hidden',
         ...(isCard
           ? {
               borderWidth: 1,
               borderColor: colours.border,
-              borderRadius: RADIUS.sheet,
+              borderRadius: RADIUS.large,
               backgroundColor: colours.card,
             }
           : {
@@ -94,6 +95,25 @@ function Line({ isCard, now }: { isCard: boolean | undefined; now: Watched }) {
         onPress={turn}
       />
       <IconButton name="close" label="Stop listening" onPress={close} />
+      <PlaceInSound />
+    </View>
+  )
+}
+
+/** At the lower edge. Nobody can press it, and the large view says the same in words. */
+function PlaceInSound() {
+  const { primary, track } = useColours()
+  const share = useListenStore(({ seconds, all }) => (all > 0 ? Math.min(seconds / all, 1) : 0))
+  return (
+    <View
+      testID="place-in-sound"
+      pointerEvents="none"
+      style={{
+        ...{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 3 },
+        backgroundColor: track,
+      }}
+    >
+      <View style={{ width: `${share * 100}%`, height: 3, backgroundColor: primary }} />
     </View>
   )
 }

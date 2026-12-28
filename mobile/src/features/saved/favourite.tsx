@@ -11,10 +11,12 @@ interface FavouriteButtonProps {
   /** The number of the saved video. */
   id: number
   onProblem: (problem: string) => void
+  /** It stands on the page, and not on a picture. */
+  isOnPage?: boolean
 }
 
 /** The heart is filled for a favourite, so that it does not depend on its colour alone. */
-export function FavouriteButton({ id, onProblem }: FavouriteButtonProps) {
+export function FavouriteButton({ id, onProblem, isOnPage }: FavouriteButtonProps) {
   const isFavourite = useIsFavourite(id)
   const [filled] = useState(() => new Animated.Value(isFavourite ? 1 : 0))
   useEffect(() => {
@@ -28,7 +30,7 @@ export function FavouriteButton({ id, onProblem }: FavouriteButtonProps) {
       accessibilityLabel={FAVOURITE}
       accessibilityState={{ checked: isFavourite }}
       onPress={() => void turnFavourite(id, onProblem)}
-      ground="picture"
+      ground={isOnPage ? 'page' : 'picture'}
       radius={24}
       style={{
         width: 48,
@@ -36,14 +38,14 @@ export function FavouriteButton({ id, onProblem }: FavouriteButtonProps) {
         borderRadius: 24,
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: TAG,
+        backgroundColor: isOnPage ? undefined : TAG,
       }}
     >
-      <Icon name="heart" colour={ON_PICTURE} />
+      <Icon name="heart" colour={isOnPage ? 'foreground' : ON_PICTURE} />
       <Animated.View
         style={[FILL, { alignItems: 'center', justifyContent: 'center', opacity: filled }]}
       >
-        <Icon name="heartFull" colour="primary" />
+        <Icon name="heartFull" colour={isOnPage ? 'mark' : 'primary'} />
       </Animated.View>
     </Pressable>
   )

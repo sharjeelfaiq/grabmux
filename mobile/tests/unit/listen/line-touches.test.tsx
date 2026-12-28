@@ -48,7 +48,7 @@ const store = () => useListenStore.getState()
 // The large view has the same name.
 const line = () => screen.getAllByLabelText('Listening', { includeHiddenElements: true })[0]!
 const share = () => (way as unknown as { __getValue: () => number }).__getValue()
-const isLargeShown = () => screen.queryByRole('radio', { name: 'Mixed' }) !== null
+const isLargeShown = () => screen.queryByRole('combobox', { name: /^Order: / }) !== null
 /** How far the titles are moved. */
 const aside = () => {
   const moved = screen

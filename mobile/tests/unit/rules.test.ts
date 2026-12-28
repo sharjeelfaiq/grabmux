@@ -109,6 +109,7 @@ describe('the source code', () => {
       'chips.tsx',
       'connected.tsx',
       'group.tsx',
+      'play-buttons.tsx',
     ])
     expect(inside.every(({ text }) => /<(Answer|Ground|EndsGround)\b/.test(text))).toBe(true)
   })

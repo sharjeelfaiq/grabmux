@@ -1,10 +1,12 @@
 import { HistoryStore } from '@shared/backend/database/history'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native'
 import type { ComponentType } from 'react'
+import { StyleSheet, type ViewStyle } from 'react-native'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { startBackend } from '@/backend/start-backend'
 import { openDatabase } from '@/backend/open-database'
+import { useMotionStore } from '@/ui/motion'
 import engine, { phone } from '../../native/engine'
 import { player } from '../../native/listening'
 
@@ -49,6 +51,11 @@ const button = (name: string | RegExp) => screen.getByRole('button', { name })
 const press = (name: string | RegExp) => act(async () => void (await fireEvent.press(button(name))))
 const choose = (name: string) =>
   act(async () => void (await fireEvent.press(screen.getByRole('radio', { name }))))
+const list = (name: string) => screen.getByRole('combobox', { name: new RegExp(`^${name}: `) })
+const chooseIn = async (name: string, choice: string) => {
+  await act(async () => void (await fireEvent.press(list(name))))
+  await choose(choice)
+}
 const line = () => screen.getByLabelText('Listening')
 const hears = (title: string) => player.isPlaying && player.files[player.at]!.title === title
 const titles = () => player.files.map(({ title }) => title)
@@ -67,7 +74,7 @@ it('plays saved sound in the order of the page, with a line and a large view', a
   expect(titles()).toEqual(['Talk', 'Rain', 'Song'])
   expect(player.files[0]!.address).toBe(addresses.get('Talk'))
   await press('Show player: Talk')
-  expect(screen.getByText('Order, 1 of 3')).toBeOnTheScreen()
+  expect(within(list('Order')).getByText('In order, 1 of 3')).toBeOnTheScreen()
   expect(button('The one before')).toBeDisabled()
   const heart = screen.getByRole('togglebutton', { name: 'Favourite' })
   for (const checked of [true, false]) {
@@ -83,14 +90,14 @@ it('plays saved sound in the order of the page, with a line and a large view', a
   expect(player.seconds).toBe(100)
   await choose('1.5x')
   expect(player.speed).toBe(1.5)
-  await choose('30 min')
+  await chooseIn('Stop playing', '30 min')
   expect(player.sleep).toBe(30)
   await tell({ isPlaying: false }, { isAsleep: true })
-  expect(screen.getByRole('radio', { name: 'Off' })).toBeChecked()
-  await choose('Mixed')
+  expect(list('Stop playing')).toHaveProp('accessibilityLabel', 'Stop playing: Off')
+  await chooseIn('Order', 'Mixed')
   expect(titles()[0]).toBe('Talk')
   expect(titles().sort()).toEqual(['Rain', 'Song', 'Talk'])
-  await choose('In order')
+  await chooseIn('Order', 'In order')
   expect(titles()).toEqual(['Talk', 'Rain', 'Song'])
   await press('Close')
   await act(async () => {
@@ -98,6 +105,27 @@ it('plays saved sound in the order of the page, with a line and a large view', a
   })
   expect(player.files).toEqual([])
   expect(screen.queryByLabelText('Listening')).toBeNull()
+})
+
+it('says with its shape whether it plays, and shows the place on the line', async () => {
+  await start()
+  await press('Play: Talk')
+  await tell({ seconds: 50 }, { all: 200 })
+  const place = screen.getByTestId('place-in-sound', { includeHiddenElements: true })
+  expect(place.children[0]).toHaveStyle({ width: '25%' })
+  // Without motion each shape is there at once.
+  useMotionStore.setState({ hasMotion: false })
+  await press('Show player: Talk')
+  const [play] = screen.getAllByRole('button', { name: 'Pause' }).slice(-1)
+  const shape = () =>
+    StyleSheet.flatten(
+      (play!.children[0] as unknown as { props: { style: ViewStyle } }).props.style,
+    )
+  expect(shape()).toMatchObject({ width: 72, height: 72, borderRadius: 20 })
+  await act(async () => void (await fireEvent.press(play!)))
+  expect(player.isPlaying).toBe(false)
+  expect(shape()).toMatchObject({ borderRadius: 36 })
+  await press('Close')
 })
 
 it('follows what the phone does by itself, and remembers the place in a long recording', async () => {

@@ -13,6 +13,8 @@ interface ButtonProps extends Omit<PressableProps, 'children' | 'style'> {
   isSmall?: boolean
   /** Higher, for the main button of a panel. */
   isLarge?: boolean
+  /** A few letters that share a line with others. */
+  isNarrow?: boolean
   /** One of several of which some are on. */
   isOn?: boolean
   /** It deletes something. */
@@ -29,7 +31,7 @@ const SIZES = {
 }
 
 export function Button(props: ButtonProps) {
-  const { variant = 'quiet', isSmall, isLarge, isOn, isDeleting, ...rest } = props
+  const { variant = 'quiet', isSmall, isLarge, isNarrow, isOn, isDeleting, ...rest } = props
   const { disabled, children, style, ...others } = rest
   const colours = useColours()
   const isBare = variant === 'link' || variant === 'plain'
@@ -78,7 +80,7 @@ export function Button(props: ButtonProps) {
           ground={isOn ? 'dark' : isMain ? 'signal' : 'page'}
           style={{
             ...inside,
-            paddingHorizontal: room.paddingHorizontal,
+            paddingHorizontal: isNarrow ? 4 : room.paddingHorizontal,
             backgroundColor: disabled ? colours.foreground + FADED.ground : ground,
           }}
         >
