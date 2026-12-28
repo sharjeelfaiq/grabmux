@@ -349,7 +349,8 @@ test('shows About and a licence, and goes back with the Back button', async () =
   await touchBelow(/^Read the Python licence/)
   await waitFor('Copy all')
   picture('licence')
-  for (const wanted of ['Included programs', /^Save to/, MAIN_PAGE]) {
+  // Settings comes back as it was left, with its last lines.
+  for (const wanted of ['Included programs', 'Downloads and errors', MAIN_PAGE]) {
     shell('input keyevent KEYCODE_BACK')
     await waitFor(wanted, 10)
   }
