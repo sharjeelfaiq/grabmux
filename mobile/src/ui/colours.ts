@@ -10,6 +10,7 @@ export const COLOURS = {
   'muted-foreground': ['#565e58', '#a9b1ab'],
   ground: ['#eff1ed', '#181b19'],
   row: ['#ffffff', '#262a27'],
+  'row-hover': ['#e6e9e4', '#343935'],
   chosen: ['#ffe7a3', '#4d3d0a'],
   border: ['#dfe3dc', '#2f3431'],
   track: ['#6b736c', '#565e58'],
@@ -44,6 +45,12 @@ export const Beneath = createContext<'plain' | 'toned' | 'row'>('plain')
 export function useGround(): string {
   const { background, ground } = useColours()
   return use(Beneath) === 'toned' ? ground : background
+}
+
+/** The ground of a title while something lies below it. */
+export function useTitleGround(): string {
+  const colours = useColours()
+  return use(Beneath) === 'toned' ? colours['row-hover'] : colours.ground
 }
 
 /** The ground of a row, a second button or a list to choose from, so that it is seen where it stands. */

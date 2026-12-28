@@ -2,7 +2,7 @@
 // The parts have commas between them, because Electron takes a colon for a web address.
 // electron tests/preview/pictures.cjs <page> <folder> [scene,theme,width,height,touch ...]
 // The touch is "press=" with the name of something that a finger holds down, or "tab=" with how often a
-// keyboard goes on.
+// keyboard goes on, or "scroll=300~260" for the ways that the page goes one after the other.
 const { app, BrowserWindow, nativeTheme, session } = require('electron')
 const { writeFileSync, mkdirSync } = require('node:fs')
 const { join } = require('node:path')
@@ -24,6 +24,18 @@ async function touch({ webContents }, what) {
     await webContents.debugger.sendCommand('Emulation.setFocusEmulationEnabled', { enabled: true })
     for (let i = 0; i < Number(value); i++) {
       for (const type of ['keyDown', 'keyUp']) webContents.sendInputEvent({ type, keyCode: 'Tab' })
+    }
+  } else if (way === 'scroll') {
+    for (const y of value.split('~')) {
+      await webContents.executeJavaScript(`{
+        const pages = [...document.querySelectorAll('div')].filter(
+          (one) => one.scrollHeight > one.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(one).overflowY),
+        )
+        const isSeen = (one) => { const box = one.getBoundingClientRect(); return box.left >= 0 && box.left < innerWidth }
+        // Its own scrollTo is that of React Native.
+        pages.filter(isSeen).at(-1).scrollTop = ${Number(y)}
+      }`)
+      await pause(400)
     }
   } else {
     const place = await webContents.executeJavaScript(`{

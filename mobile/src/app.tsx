@@ -35,6 +35,7 @@ import { PageStack } from './pages/page-stack'
 import { goBack, openExtra, showHome, showPart, usePath } from './features/app/place-store'
 import { tellBySound } from './features/listen/play-sound'
 import { followPlayer, soundOutput } from './features/listen/sound-output'
+import { BehindAndroid } from './features/app/title-ground'
 import { followShortcuts } from './features/app/shortcuts'
 import { useStatusStore } from './features/statuses/status-store'
 import { useTextStore } from './features/app/text-store'
@@ -155,6 +156,7 @@ function Frame() {
       >
         <StatusBar style={isWatching ? 'light' : 'auto'} />
         <PageStack path={path} text={shown} />
+        {!isWatching && <BehindAndroid {...insets} />}
       </View>
       <TravellingPicture />
       {/* A log or a licence that was opened from one of these is above it. */}

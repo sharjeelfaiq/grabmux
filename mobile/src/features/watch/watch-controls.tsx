@@ -3,7 +3,7 @@ import { isFromHistory, useWatched, useWatchStore, type Shown } from '@shared/ui
 import { useEventListener } from 'expo'
 import type { VideoPlayer } from 'expo-video'
 import { useEffect, useState } from 'react'
-import { AccessibilityInfo, useWindowDimensions, View } from 'react-native'
+import { useWindowDimensions, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { goBack } from '../app/place-store'
 import { ON_PICTURE, RADIUS, TAG } from '../../ui/colours'
@@ -12,6 +12,7 @@ import { Status, Text } from '../../ui/text'
 import { Tag } from '../../ui/picture'
 import { Pressable } from '../../ui/pressable'
 import { drag, forgetDrag } from './own-doing'
+import { useScreenReader } from '../../ui/screen-reader'
 import { PositionLine } from './position-line'
 import { isLowFor, SideButtons } from './side-buttons'
 import { Subtitles } from './subtitles'
@@ -198,14 +199,4 @@ function PositionOf({ player }: { player: VideoPlayer }) {
   const follow = (wanted: number | null) =>
     drag(player, wanted === null ? null : Math.min(wanted, all - 0.1))
   return <PositionLine now={time} all={all} onSeek={seek} onDrag={follow} isOnPicture />
-}
-
-function useScreenReader(): boolean {
-  const [isOn, setIsOn] = useState(false)
-  useEffect(() => {
-    void AccessibilityInfo.isScreenReaderEnabled().then(setIsOn)
-    const change = AccessibilityInfo.addEventListener('screenReaderChanged', setIsOn)
-    return () => change.remove()
-  }, [])
-  return isOn
 }

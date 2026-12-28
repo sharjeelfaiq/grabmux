@@ -11,7 +11,7 @@ type ScrollNews = NativeSyntheticEvent<NativeScrollEvent>
 const tops = new Map<string, () => void>()
 export const goToTop = (name: string): void => tops.get(name)?.()
 
-interface DragPageProps extends Pick<ListPage, 'place' | 'below'> {
+interface DragPageProps extends Pick<ListPage, 'place' | 'above' | 'below'> {
   /** As the bar calls it. */
   name: string
   scroll: { ref: ListPage['scroll']; onScroll: (event: ScrollNews) => void }
@@ -25,19 +25,19 @@ interface DragPageProps extends Pick<ListPage, 'place' | 'below'> {
     },
   ) => ReactNode
 }
-export function DragPage({ name, scroll, place, below, children }: DragPageProps) {
+export function DragPage({ name, scroll, place, above, below, children }: DragPageProps) {
   const isDragging = useIsDragging()
   const [listeners] = useState(() => new Set<(news: NativeScrollEvent) => void>())
   const [isByHand, setIsByHand] = useState(false)
   const page = useMemo(
     (): ListPage => ({
-      ...{ scroll: scroll.ref, place, below },
+      ...{ scroll: scroll.ref, place, above, below },
       hear: (listen) => {
         listeners.add(listen)
         return () => void listeners.delete(listen)
       },
     }),
-    [scroll.ref, place, below, listeners],
+    [scroll.ref, place, above, below, listeners],
   )
   const top = useEffectEvent(() => {
     const view = scroll.ref.current
@@ -52,7 +52,7 @@ export function DragPage({ name, scroll, place, below, children }: DragPageProps
   }, [name])
   return (
     <PageContext value={page}>
-      <View style={{ flex: 1 }}>
+      <View style={{ flex: 1, overflow: 'hidden' }}>
         {children({
           testID: `page ${name}`,
           ref: scroll.ref,

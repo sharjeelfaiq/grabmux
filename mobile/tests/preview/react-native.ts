@@ -18,6 +18,8 @@ export const TurboModuleRegistry = { get: () => null, getEnforcing: () => null }
 const listen = AppState.addEventListener.bind(AppState) as (...input: unknown[]) => unknown
 AppState.addEventListener = (name: string, listener: () => void) =>
   name === 'focus' ? { remove: () => undefined } : listen(name, listener)
+// A browser says that there is always one.
+AccessibilityInfo.isScreenReaderEnabled = () => Promise.resolve(location.hash.includes('reader'))
 AccessibilityInfo.getRecommendedTimeoutMillis = (usual: number) => Promise.resolve(usual)
 // It answers later there, and React Native at once.
 type Answer = (x: number, y: number, width: number, height: number) => void
