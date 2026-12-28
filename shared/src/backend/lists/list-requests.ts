@@ -1,6 +1,7 @@
 import type { Handlers } from '@shared/backend/answer-request'
 import { AppRequests } from '@shared/backend/app-requests'
 import type { FollowedLists } from './followed-lists'
+import type { OutsideLists } from './outside-lists'
 import type { VideoLists } from './video-lists'
 
 type Answer<N extends keyof Handlers> = Handlers[N]
@@ -9,6 +10,10 @@ type Answer<N extends keyof Handlers> = Handlers[N]
 export abstract class ListRequests extends AppRequests {
   protected abstract readonly lists: VideoLists
   protected abstract readonly followed: FollowedLists
+
+  get outsideLists(): OutsideLists {
+    return this.lists.outside
+  }
 
   'list:open': Answer<'list:open'> = (input) => this.lists.open(input)
   'list:tabs': Answer<'list:tabs'> = (input) => this.lists.tabs(input)

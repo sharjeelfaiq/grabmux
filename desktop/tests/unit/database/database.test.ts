@@ -115,6 +115,7 @@ describe('openDatabase', () => {
       ...USUAL_NAMING,
       storyNoticeRead: false,
       aiApps: false,
+      aiSavedVideos: false,
       showSubtitles: false,
       watchLanguage: null,
       subtitleSize: 'normal',

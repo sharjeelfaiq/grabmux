@@ -54,7 +54,7 @@ export const OTHER_WORDS: Partial<Record<FunctionId, string>> = {
   remembered: 'already duplicate twice before',
   backup: 'export import transfer new phone copy restore',
   terminal: 'command line powershell cmd console',
-  aiApps: 'claude mcp assistant agent',
+  aiApps: 'claude cursor code mcp assistant agent',
   notSaved: 'error failed retry problem',
   feedback: 'report bug contact support idea',
   help: 'faq guide licence version about',

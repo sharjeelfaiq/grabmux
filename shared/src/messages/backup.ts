@@ -6,7 +6,7 @@ export const movedSettingsSchema = settingsSchema
   .omit({
     ...{ saveFolder: true, noticeRead: true, storyNoticeRead: true, sponsorNoticeRead: true },
     ...{ hiddenNoticeRead: true, whenClosed: true },
-    ...{ proxy: true, onlyIPv4: true, aiApps: true },
+    ...{ proxy: true, onlyIPv4: true, aiApps: true, aiSavedVideos: true },
     ...{ renewsItself: true, renewalOffered: true },
   })
   .partial()

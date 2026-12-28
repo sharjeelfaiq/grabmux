@@ -68,6 +68,8 @@ export const settingsSchema = z.object({
   renewalOffered: z.boolean(),
   /** AI apps on this PC may save videos through Grabmux. Only the Windows app can do that. */
   aiApps: z.boolean(),
+  /** They may also search the saved videos and look at pictures of them. */
+  aiSavedVideos: z.boolean(),
   /** For everything that is downloaded, except the recording of a stream. */
   speedLimit: speedLimitSchema,
   /** Title, channel, date and link are written into each saved file. */

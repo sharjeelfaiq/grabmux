@@ -12,6 +12,7 @@ import { earlierBotCheck } from '@shared/backend/sign-in/bot-checks'
 import type { Logs } from '@shared/backend/problems/logs'
 import type { BackendOptions } from '@shared/backend/options'
 import { classifyFailure } from '@shared/backend/engines/classify-failure'
+import { OutsideLists } from './outside-lists'
 import { readList, readWhichExist, type ListFacts } from './read-list'
 import { KeptLists, type ShownList } from './kept-lists'
 import { lacksTab, namesOf, refusedAsGuest, whyNotShown } from './list-answers'
@@ -83,6 +84,8 @@ export class VideoLists {
   /** Those that the user keeps. */
   readonly kept: KeptLists
   readonly search: Search
+  /** For AI apps. What they read never takes the place of what the page shows. */
+  readonly outside: OutsideLists
 
   constructor(
     private readonly options: Pick<BackendOptions, 'programs' | 'settings' | 'kept' | 'pictures'>,
@@ -92,6 +95,7 @@ export class VideoLists {
   ) {
     this.videos = new ListVideos(readings)
     this.search = new Search(options, logs, closing)
+    this.outside = new OutsideLists(options, logs, closing)
     this.kept = new KeptLists(options, logs, () => this.shown, closing)
   }
 

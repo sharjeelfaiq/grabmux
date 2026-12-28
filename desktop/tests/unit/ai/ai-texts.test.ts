@@ -7,11 +7,13 @@ vi.mock(import('../../../src/main/outside/text-outside'))
 const link = 'https://www.youtube.com/watch?v=aqz-KE-bpKQ'
 const about = { language: 'English', languages: ['English', 'German'], isAutomatic: false }
 const count = vi.fn()
+const note = vi.fn()
+const patience = () => new AbortController().signal
 let texts: AiTexts
 
 beforeEach(() => {
   vi.clearAllMocks()
-  texts = new AiTexts({} as Outside, { count })
+  texts = new AiTexts({} as Outside, { count, note, patience })
 })
 const answerWith = (paragraphs: { seconds: number; text: string }[], title = 'Kites') =>
   vi.mocked(textOutside).mockResolvedValue({ ok: true, text: { title, ...about, paragraphs } })

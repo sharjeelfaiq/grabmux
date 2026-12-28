@@ -1,3 +1,4 @@
+import { aiDeedSchema, type AiDeed } from '@shared/messages/ai-apps'
 import { keptAiSavesSchema, type KeptAiSaves } from './ai-saves'
 import { z } from 'zod'
 import { queueScheduleSchema, settingsSchema, type QueueSchedule, type Settings } from '@shared/api'
@@ -22,7 +23,10 @@ const BOT_CHECKS = 'botChecks'
 const SCHEDULE = 'schedule'
 const PLANNED = 'planned'
 const AI_REQUESTS = 'aiRequests'
+const AI_LOOKS = 'aiLooks'
 const AI_SAVES = 'aiSaves'
+const AI_DEEDS = 'aiDeeds'
+const AI_CONNECTED = 'aiConnected'
 const WORK = 'work'
 const CUT_OFF = 'cutOff'
 const PLACED = 'placed'
@@ -84,6 +88,7 @@ export class SettingsStore {
       renewsItself: false,
       renewalOffered: false,
       aiApps: false,
+      aiSavedVideos: false,
       hiddenNoticeRead: false,
       whenClosed: 'ask',
       speedLimit: null,
@@ -154,12 +159,42 @@ export class SettingsStore {
 
   /** When AI apps asked a site for something, in milliseconds. */
   get aiRequests(): number[] {
-    const parsed = z.array(z.number()).safeParse(parseJson(this.read(AI_REQUESTS) ?? '[]'))
-    return parsed.success ? parsed.data : []
+    return this.times(AI_REQUESTS)
   }
 
   set aiRequests(times: number[]) {
     this.save({ [AI_REQUESTS]: times })
+  }
+
+  /** When they looked at a picture of a saved video. */
+  get aiLooks(): number[] {
+    return this.times(AI_LOOKS)
+  }
+
+  set aiLooks(times: number[]) {
+    this.save({ [AI_LOOKS]: times })
+  }
+
+  private times(key: string): number[] {
+    return z.array(z.number()).safeParse(parseJson(this.read(key) ?? '[]')).data ?? []
+  }
+
+  /** What they did last, the newest one first. */
+  get aiDeeds(): AiDeed[] {
+    return z.array(aiDeedSchema).safeParse(parseJson(this.read(AI_DEEDS) ?? '[]')).data ?? []
+  }
+
+  set aiDeeds(deeds: AiDeed[]) {
+    this.save({ [AI_DEEDS]: deeds })
+  }
+
+  /** When an AI app has started Grabmux last. */
+  get aiConnectedAt(): number | null {
+    return z.number().safeParse(parseJson(this.read(AI_CONNECTED) ?? 'null')).data ?? null
+  }
+
+  set aiConnectedAt(at: number | null) {
+    this.save({ [AI_CONNECTED]: at })
   }
 
   /** What AI apps have saved lately, so that they can still ask after a new start. */

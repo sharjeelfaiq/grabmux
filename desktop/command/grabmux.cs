@@ -72,6 +72,8 @@ static class Program {
       return Ask(args);
     } catch (FileNotFoundException error) {
       return Fail("not-there", error.Message);
+    } catch (NotSupportedException error) {
+      return Fail("too-old", error.Message);
     } catch (TimeoutException error) {
       return Fail("no-answer", error.Message);
     } catch (Exception error) {
@@ -247,9 +249,29 @@ static class Program {
       "Grabmux did not answer. Look whether its window asks something. If this terminal runs as administrator, use a normal one.");
   }
 
+  /**
+   * Usually it is beside this. The setup file for Claude has only this small program in it, which then
+   * looks where the installer puts Grabmux.
+   */
+  static string FindApp() {
+    var beside = Path.GetFullPath(Path.Combine(Folder, "..", "..", "Grabmux.exe"));
+    if (File.Exists(beside)) return beside;
+    var data = Environment.GetEnvironmentVariable("LOCALAPPDATA");
+    if (String.IsNullOrEmpty(data)) data = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+    var folder = Path.Combine(data, "Programs", "grabmux");
+    var installed = Path.Combine(folder, "Grabmux.exe");
+    if (!File.Exists(installed)) {
+      throw new FileNotFoundException("Grabmux was not found on this PC. Install it from https://grabmux.app and open it once.");
+    }
+    // Versions without this command do not know what they are asked here.
+    if (!File.Exists(Path.Combine(folder, "resources", "command", "grabmux.exe"))) {
+      throw new NotSupportedException("This version of Grabmux is too old for it. Open Grabmux and update it in Settings, under App.");
+    }
+    return installed;
+  }
+
   static void Start(string argument) {
-    var app = Path.GetFullPath(Path.Combine(Folder, "..", "..", "Grabmux.exe"));
-    if (!File.Exists(app)) throw new FileNotFoundException("Grabmux.exe was not found beside this command.");
+    var app = FindApp();
     // Otherwise Ctrl+C would end Grabmux too, together with everything else that it is doing.
     Environment.SetEnvironmentVariable("ELECTRON_NO_ATTACH_CONSOLE", "1");
     // With the shell, Grabmux does not keep the output of this program open. The path and the argument

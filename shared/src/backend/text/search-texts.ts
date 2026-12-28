@@ -18,7 +18,11 @@ const BEFORE = 70
 const BEHIND = 130
 
 /** Where these words are said in the saved videos. No site is asked. */
-export function searchTexts({ history, texts, settings }: Options, words: string): TextMatch[] {
+export function searchTexts(
+  { history, texts, settings }: Options,
+  words: string,
+  most = MOST_VIDEOS,
+): TextMatch[] {
   const wanted = wantedIn(words)
   if (wanted.length === 0) return []
   const { sponsorParts } = settings.get()
@@ -34,7 +38,7 @@ export function searchTexts({ history, texts, settings }: Options, words: string
     const items = saved.get(row.videoId)
     if (!place || !items) continue
     const known = matches.get(row.videoId)
-    if (!known && matches.size === MOST_VIDEOS) break
+    if (!known && matches.size === most) break
     // The same video can be saved twice, and one of the files can be only a part of it.
     const [first] = items.flatMap((item) => {
       const at = placeInFile(item, place.seconds, sponsorParts)
@@ -64,9 +68,9 @@ export interface FoundVideo {
 }
 
 /** Those with the words in the title, and then those in which they are said. For a terminal. */
-export function searchSaved(options: Options, words: string): FoundVideo[] {
+export function searchSaved(options: Options, words: string, most?: number): FoundVideo[] {
   const saved = options.history.list()
-  const matches = searchTexts(options, words)
+  const matches = searchTexts(options, words, most)
   const hasWords = textHas(words)
   const inTitle = saved.filter(({ title }) => hasWords(title))
   const spoken = matches.flatMap(({ id }) => saved.find((item) => item.id === id) ?? [])

@@ -11,7 +11,7 @@ import { refusedAsGuest } from '@shared/backend/lists/list-answers'
 /** As many as YouTube tells at once. */
 const PAGE = 20
 
-const addressOf = (words: string): string =>
+export const addressOf = (words: string): string =>
   `https://www.youtube.com/results?search_query=${encodeURIComponent(words).replace(/'/g, '%27')}`
 
 /** Searches YouTube for the user, always as a guest. The words are kept nowhere, also not in the log. */
