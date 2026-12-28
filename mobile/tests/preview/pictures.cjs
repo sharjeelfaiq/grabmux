@@ -59,7 +59,8 @@ void app.whenReady().then(async () => {
     await window.loadFile(page, { hash: name, query: photos ? { photos } : {} })
     const isEmpty = () => window.webContents.executeJavaScript('!document.body.innerText.trim()')
     for (let i = 0; i < 50 && (await isEmpty()); i++) await pause(100)
-    await pause(/held|pulled|thousands/.test(name) ? 3000 : 700)
+    // The first page of the program is still loading its pictures.
+    await pause(/held|pulled|thousands/.test(name) ? 3000 : scene === scenes[0] ? 1500 : 700)
     if (what) await touch(window, what)
     const picture = await window.webContents.capturePage()
     const file = [name, theme, width, ...what.replace(/\W+/g, '-').split(' ')].filter(Boolean)

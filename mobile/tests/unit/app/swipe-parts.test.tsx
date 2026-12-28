@@ -1,7 +1,7 @@
 import type { HistoryList } from '@shared/api'
 import { STATUS_NAME } from '@shared/facts/statuses/status'
 import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react-native'
-import { I18nManager, Keyboard } from 'react-native'
+import { Animated, I18nManager, Keyboard, StyleSheet, type ViewStyle } from 'react-native'
 import { startBackend } from '@/backend/start-backend'
 import engine, { phone } from '../../native/engine'
 import { whatsapp } from '../../native/statuses'
@@ -170,6 +170,54 @@ it('keeps the place of a page, also when Android says that a hidden one is at it
   scrolledTo(420, HEIGHT)
   scrolledTo(0, 0)
   expect(place.y).toBe(420)
+})
+
+describe('the mark of the open part', () => {
+  /** Where the tabs are, from the left. */
+  const TABS = { Saved: 10, [STATUS_NAME]: 90, Downloading: 180 }
+  const markAt = () => {
+    const style = StyleSheet.flatten(screen.getByTestId('bar-mark').props['style'] as ViewStyle)
+    return (style!.transform as { translateX: number }[])[0]!.translateX
+  }
+  async function startWithTabs() {
+    await start(['com.whatsapp'])
+    for (const [name, x] of Object.entries(TABS)) {
+      const layout = { x, y: 0, width: 80, height: 64 }
+      await fireEvent(screen.getByRole('tab', { name }), 'layout', { nativeEvent: { layout } })
+    }
+  }
+
+  it('is behind its sign, goes with a finger without the app, and calmly after a press', async () => {
+    const follow = jest.spyOn(Animated, 'attachNativeEvent')
+    const spring = jest.spyOn(Animated, 'spring')
+    await startWithTabs()
+    // 56 wide in the middle of a tab that is 80 wide.
+    expect(markAt()).toBe(TABS.Saved + 12)
+
+    // Android itself moves it, from the place of the row.
+    const detach = jest.fn()
+    follow.mockReturnValue({ detach })
+    await drag(0, 100)
+    expect(follow.mock.calls[0]!.slice(1, 3)).toEqual([
+      'onScroll',
+      [{ nativeEvent: { contentOffset: { x: expect.any(Animated.Value) } } }],
+    ])
+    expect(detach).not.toHaveBeenCalled()
+    await letGoAt(400)
+    expect(detach).toHaveBeenCalledTimes(1)
+
+    spring.mockClear()
+    await openTab('Downloading')
+    expect(spring.mock.calls.map(([, { toValue }]) => toValue)).toEqual([800])
+    follow.mockRestore()
+    spring.mockRestore()
+  })
+
+  it('begins on the right in a language that is read from there', async () => {
+    I18nManager.isRTL = true
+    await startWithTabs()
+    expect(markAt()).toBe(TABS.Saved + 12)
+  })
 })
 
 it('does not swipe while the keyboard is open', async () => {

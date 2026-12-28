@@ -330,7 +330,7 @@ without a border. It follows the light or dark setting of the visitor.
 - One yellow button for the main action of a place, and none where there is no main action.
 - In the panel of a video, the save folder and the Download button stay in view at every size.
 - The progress is a yellow line that crosses the picture of the video, with the percentage as text. The
-  bar of the phone shows both on every part.
+  bar of the phone shows both on the other parts.
 - What is seldom needed is behind the three dots.
 - A video is shown in one place only: now, next or saved.
 - Each error shows one plain message, one next step, and two plain words below them: "What this means", which opens its page
@@ -348,6 +348,16 @@ without a border. It follows the light or dark setting of the visitor.
   inside a row. On a picture it is white with a dark edge, and on a dark line it has the colour of the page. A
   finger never leaves one ([source](https://www.w3.org/WAI/WCAG22/Understanding/focus-appearance.html)).
 - `mobile/src/ui/pressable.tsx` draws both for the whole phone app, and a test finds what goes around it.
+
+### The bar of the phone
+
+- The bar and Paste lie above the page: they have a ground of their own and a soft shadow, and the page fades into its own
+  colour below them, so no half line of it stands beside them. The bar has round ends, and Paste has corners of 16 like
+  [Google's button for the main action](https://m3.material.io/components/floating-action-button/specs).
+- A mark of 56 by 32 in Chosen lies behind the sign of the open part. Android moves it with the finger that swipes, however busy
+  the app is. After a press it goes there with the spring Page.
+- While a video is downloaded, the other parts show the percentage in place of the arrow, with a line below it. Downloading
+  itself shows its arrow, because the page says the same in large letters.
 
 ### Buttons on the phone
 

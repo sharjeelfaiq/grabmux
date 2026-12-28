@@ -6,7 +6,7 @@ import { useRunningNow } from '@shared/ui/downloads/running-now'
 import { useHistoryStore } from '@shared/ui/saved/history-store'
 import { savedLabel, seeSaved, useNewSaved } from '@shared/ui/saved/new-saved'
 import { useEffect, useRef, type ReactNode } from 'react'
-import { useWindowDimensions, View } from 'react-native'
+import { useWindowDimensions, View, type ViewProps } from 'react-native'
 import { create } from 'zustand'
 import {
   BAR_WORDS,
@@ -19,7 +19,7 @@ import {
 import { useStatusStore } from '../features/statuses/status-store'
 import { RADIUS, useColours } from '../ui/colours'
 import { Icon } from '../ui/icon'
-import { Answer, Pressable } from '../ui/pressable'
+import { Answer, Ground, Pressable } from '../ui/pressable'
 import { ProgressBar } from '../ui/progress'
 import { Text } from '../ui/text'
 import { ListenLine } from '../features/listen/listen-line'
@@ -27,6 +27,7 @@ import { StatusSaveBar } from '../features/statuses/status-save-bar'
 import { ChoiceBar } from '../features/saved/choosing'
 import { goToTop } from '../features/saved/list-page'
 import { UndoBar } from '../features/app/undo-bar'
+import { MARK, useBarMark } from './bar-mark'
 
 const HEIGHT = 64
 const EDGE = 12
@@ -41,7 +42,9 @@ export const useBarSpace = (): number => {
   return BAR_SPACE + (lines > 0 ? lines + GAP : 0)
 }
 /** Letters in the bar grow with those of the phone, but only as far as there is room. */
-const LARGEST = 1.25
+const useLargest = () => (useWindowDimensions().width < 380 ? 1.1 : 1.25)
+/** They lie above the page. In the dark theme their lighter ground says so. */
+const ABOVE = { elevation: 3 }
 
 /** The parts of the app beside each other, and the button that begins everything. */
 export function BottomBar({ place }: { place: BarPlace }) {
@@ -50,56 +53,84 @@ export function BottomBar({ place }: { place: BarPlace }) {
   const colours = useColours()
   const isNarrow = useWindowDimensions().width < 380
   const hasStatuses = useStatusStore(({ apps }) => apps.length > 0)
+  const { mark, place: placeOf } = useBarMark()
   return (
-    <View
-      pointerEvents="box-none"
-      style={{
-        position: 'absolute',
-        left: 0,
-        right: 0,
-        bottom: EDGE,
-        alignItems: 'center',
-        paddingHorizontal: isNarrow ? EDGE : 16,
-      }}
-    >
-      <View pointerEvents="box-none" style={{ width: '100%', maxWidth: 520, gap: GAP }}>
-        <Lines place={place}>
-          <UndoBar />
-          {place === 'saved' && <ChoiceBar />}
-          {place === 'statuses' && <StatusSaveBar />}
-          <ListenLine isCard />
-        </Lines>
-        <View style={{ flexDirection: 'row', gap: GAP }}>
-          <View
-            accessibilityRole="tablist"
-            style={{
-              flex: 1,
-              flexDirection: 'row',
-              height: HEIGHT,
-              paddingHorizontal: 4,
-              borderWidth: 1,
-              borderRadius: RADIUS.sheet,
-              borderColor: colours.border,
-              backgroundColor: colours.card,
-            }}
-          >
-            <SavedTab isOn={marked === 'saved'} isOpen={place === 'saved'} />
-            {hasStatuses && (
-              <Tab
-                icon="statuses"
-                place="statuses"
-                label={STATUS_NAME}
-                isOn={marked === 'statuses'}
-                isOpen={place === 'statuses'}
-                onPress={showStatuses}
+    <>
+      <Fade />
+      <View
+        pointerEvents="box-none"
+        style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          bottom: EDGE,
+          alignItems: 'center',
+          paddingHorizontal: isNarrow ? EDGE : 16,
+        }}
+      >
+        <View pointerEvents="box-none" style={{ width: '100%', maxWidth: 520, gap: GAP }}>
+          <Lines place={place}>
+            <UndoBar />
+            {place === 'saved' && <ChoiceBar />}
+            {place === 'statuses' && <StatusSaveBar />}
+            <ListenLine isCard />
+          </Lines>
+          <View style={{ flexDirection: 'row', gap: GAP }}>
+            <View
+              accessibilityRole="tablist"
+              style={{
+                flex: 1,
+                flexDirection: 'row',
+                height: HEIGHT,
+                paddingHorizontal: isNarrow ? 4 : 8,
+                borderRadius: HEIGHT / 2,
+                backgroundColor: colours.ground,
+                ...ABOVE,
+              }}
+            >
+              {mark}
+              <SavedTab
+                isOn={marked === 'saved'}
+                isOpen={place === 'saved'}
+                {...placeOf('saved')}
               />
-            )}
-            <DownloadingTab isOn={marked === 'downloading'} isOpen={place === 'downloading'} />
+              {hasStatuses && (
+                <Tab
+                  icon="statuses"
+                  place="statuses"
+                  label={STATUS_NAME}
+                  isOn={marked === 'statuses'}
+                  isOpen={place === 'statuses'}
+                  onPress={showStatuses}
+                  {...placeOf('statuses')}
+                />
+              )}
+              <DownloadingTab
+                isOn={marked === 'downloading'}
+                isOpen={place === 'downloading'}
+                {...placeOf('downloading')}
+              />
+            </View>
+            <PasteButton isNarrow={isNarrow} />
           </View>
-          <PasteButton />
         </View>
       </View>
-    </View>
+    </>
+  )
+}
+
+/** The page ends in its own colour, so that no half line of it stands beside the bar. */
+function Fade() {
+  const { background } = useColours()
+  return (
+    <View
+      testID="fade"
+      pointerEvents="none"
+      style={{
+        ...{ position: 'absolute', left: 0, right: 0, bottom: 0, height: BAR_SPACE },
+        backgroundImage: `linear-gradient(${background}00, ${background} 40%)`,
+      }}
+    />
   )
 }
 
@@ -122,7 +153,7 @@ function Lines({ place, children }: { place: BarPlace; children: ReactNode }) {
   )
 }
 
-interface TabProps {
+interface TabProps extends Pick<ViewProps, 'onLayout'> {
   place: BarPlace
   icon: IconName
   /** What a screen reader says in place of the name. */
@@ -137,7 +168,8 @@ interface TabProps {
 }
 
 /** Pressed while it is open, it goes to the beginning of its page. */
-function Tab({ place, icon, label, isOn, isOpen, onPress, sign, children }: TabProps) {
+function Tab(props: TabProps) {
+  const { place, icon, label, isOn, isOpen, onPress, onLayout, sign, children } = props
   const name = BAR_WORDS[place]
   return (
     <Pressable
@@ -148,19 +180,20 @@ function Tab({ place, icon, label, isOn, isOpen, onPress, sign, children }: TabP
         onPress()
         if (isOpen) goToTop(place)
       }}
+      onLayout={onLayout}
       isDrawnInside
-      style={{ flexGrow: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center' }}
+      style={{ flexGrow: 1, minHeight: 48, paddingTop: MARK.top, alignItems: 'center' }}
     >
       <>
         <View
           style={{
-            height: 28,
-            minWidth: 48,
+            height: MARK.height,
+            minWidth: MARK.width,
             alignItems: 'center',
             justifyContent: 'center',
           }}
         >
-          <Answer radius={14} hasGround />
+          <Answer radius={MARK.height / 2} hasGround />
           {sign ?? (
             <Icon
               name={icon}
@@ -173,7 +206,7 @@ function Tab({ place, icon, label, isOn, isOpen, onPress, sign, children }: TabP
           isBold
           tone={isOn ? 'normal' : 'muted'}
           numberOfLines={1}
-          maxFontSizeMultiplier={LARGEST}
+          maxFontSizeMultiplier={useLargest()}
           size="label"
         >
           {name}
@@ -184,8 +217,10 @@ function Tab({ place, icon, label, isOn, isOpen, onPress, sign, children }: TabP
   )
 }
 
+type PartProps = Pick<TabProps, 'isOn' | 'isOpen' | 'onLayout'>
+
 /** A quiet point says that something was saved since Saved was open. */
-function SavedTab({ isOn, isOpen }: { isOn: boolean; isOpen: boolean }) {
+function SavedTab({ isOn, isOpen, onLayout }: PartProps) {
   const colours = useColours()
   const items = useHistoryStore((state) => state.items)
   const fresh = useNewSaved()
@@ -201,6 +236,7 @@ function SavedTab({ isOn, isOpen }: { isOn: boolean; isOpen: boolean }) {
       isOn={isOn}
       isOpen={isOpen}
       onPress={() => showPart('saved')}
+      onLayout={onLayout}
     >
       {count > 0 && (
         <View
@@ -210,7 +246,7 @@ function SavedTab({ isOn, isOpen }: { isOn: boolean; isOpen: boolean }) {
             // Beside the icon, which is in the middle.
             left: '50%',
             marginLeft: 13,
-            top: 10,
+            top: MARK.top + 3,
             width: 9,
             height: 9,
             borderRadius: 5,
@@ -222,13 +258,15 @@ function SavedTab({ isOn, isOpen }: { isOn: boolean; isOpen: boolean }) {
   )
 }
 
-/** Says on every part how far the download is, or how many videos wait. */
-function DownloadingTab({ isOn, isOpen }: Pick<TabProps, 'isOn' | 'isOpen'>) {
+/** Says on the other parts how far the download is, and on every part how many videos wait. */
+function DownloadingTab({ isOn, isOpen, onLayout }: PartProps) {
   const colours = useColours()
   const running = useRunningNow()
   const waiting = useWaitingCount()
   const open = () => showPart('downloading')
-  if (running) {
+  const largest = useLargest()
+  // Its own page says so in large letters.
+  if (running && !isOpen) {
     const { progress } = running
     const amount = percentOf(progress) === null ? '…' : amountText(progress)
     return (
@@ -239,11 +277,12 @@ function DownloadingTab({ isOn, isOpen }: Pick<TabProps, 'isOn' | 'isOpen'>) {
         isOn={isOn}
         isOpen={isOpen}
         onPress={open}
+        onLayout={onLayout}
         sign={
           <Text
             isBold
             numberOfLines={1}
-            maxFontSizeMultiplier={LARGEST}
+            maxFontSizeMultiplier={largest}
             size="large"
             style={{ fontVariant: ['tabular-nums'] }}
           >
@@ -251,7 +290,7 @@ function DownloadingTab({ isOn, isOpen }: Pick<TabProps, 'isOn' | 'isOpen'>) {
           </Text>
         }
       >
-        <View style={{ position: 'absolute', left: 8, right: 8, bottom: 0 }}>
+        <View style={{ position: 'absolute', width: 48, bottom: 3 }}>
           <ProgressBar percent={percentOf(progress) ?? 0} />
         </View>
       </Tab>
@@ -265,6 +304,7 @@ function DownloadingTab({ isOn, isOpen }: Pick<TabProps, 'isOn' | 'isOpen'>) {
       isOn={isOn}
       isOpen={isOpen}
       onPress={open}
+      onLayout={onLayout}
       sign={
         waiting > 0 ? (
           <>
@@ -276,12 +316,12 @@ function DownloadingTab({ isOn, isOpen }: Pick<TabProps, 'isOn' | 'isOpen'>) {
             <View
               style={{
                 position: 'absolute',
-                // Beside the arrow, which is in the middle of 48 dp.
-                left: 29,
-                top: 0,
-                minWidth: 18,
-                paddingHorizontal: 5,
-                borderRadius: 9,
+                // Beside the arrow, which is in the middle.
+                left: MARK.width / 2 + 3,
+                top: 2,
+                minWidth: 16,
+                paddingHorizontal: 4,
+                borderRadius: 8,
                 alignItems: 'center',
                 backgroundColor: colours.foreground,
               }}
@@ -297,7 +337,7 @@ function DownloadingTab({ isOn, isOpen }: Pick<TabProps, 'isOn' | 'isOpen'>) {
   )
 }
 
-function PasteButton() {
+function PasteButton({ isNarrow }: { isNarrow: boolean }) {
   const colours = useColours()
   return (
     <Pressable
@@ -305,25 +345,31 @@ function PasteButton() {
       accessibilityLabel={BAR_WORDS.paste}
       accessibilityHint="Reads the link that you copied. Without one, you can type or search."
       onPress={() => void paste()}
-      ground="signal"
-      radius={RADIUS.sheet}
-      hasGround
-      style={{
-        minWidth: 88,
-        minHeight: HEIGHT,
-        paddingHorizontal: 13,
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: 6,
-        borderRadius: RADIUS.sheet,
-        backgroundColor: colours.primary,
-      }}
+      isDrawnInside
+      style={{ minHeight: HEIGHT }}
     >
-      <Icon name="paste" size={20} colour="primary-foreground" />
-      <Text isBold tone="onSignal" numberOfLines={1} maxFontSizeMultiplier={LARGEST}>
-        {BAR_WORDS.paste}
-      </Text>
+      <Ground
+        ground="signal"
+        radius={RADIUS.large}
+        pressedRadius={RADIUS.medium}
+        style={{
+          flex: 1,
+          minWidth: 88,
+          // The words beside it need all the room of a small phone.
+          paddingHorizontal: isNarrow ? 10 : 14,
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: 6,
+          backgroundColor: colours.primary,
+          ...ABOVE,
+        }}
+      >
+        <Icon name="paste" colour="primary-foreground" />
+        <Text isBold tone="onSignal" numberOfLines={1} maxFontSizeMultiplier={useLargest()}>
+          {BAR_WORDS.paste}
+        </Text>
+      </Ground>
     </Pressable>
   )
 }
