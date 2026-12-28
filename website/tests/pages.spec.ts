@@ -2,6 +2,8 @@ import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { AxeBuilder } from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
+import { TEST_SERVER } from '../scripts/test-server'
+import visits from '../src/content/visits.json' with { type: 'json' }
 
 /** The finished pages in out/, opened with the headers of vercel.json. Nothing contacts YouTube. */
 const out = path.join(import.meta.dirname, '../out')
@@ -16,6 +18,8 @@ const { newest, android } = JSON.parse(
 
 /** From the version that understands the address on, see hasSites in src/lib/site.ts. */
 const hasField = files.includes('open-in-app.js')
+/** The question about counting visits, see visits.spec.ts. */
+const hasVisits = files.includes('visits.js')
 
 /** What the camera of a phone reads. Without it, the button of that page is hidden. */
 const CODE = `192.168.0.5,10.0.0.5/47653/${'0a'.repeat(32)}`
@@ -32,7 +36,7 @@ for (const address of pages) {
       if (browserName === 'chromium' || message.type() === 'error') problems.push(message.text())
     })
     page.on('request', (request) => {
-      if (!request.url().startsWith('http://localhost:4180/')) problems.push(request.url())
+      if (!request.url().startsWith(`${TEST_SERVER}/`)) problems.push(request.url())
     })
     page.on('response', (response) => {
       if (!response.ok()) problems.push(`${response.status()} ${response.url()}`)
@@ -54,8 +58,11 @@ for (const address of pages) {
     ).toHaveAttribute('href', 'https://github.com/sharjeelfaiq')
     const scripts = page.locator('script:not([type="application/ld+json"])')
     await expect(scripts).toHaveCount(
-      (address === '/' && hasField) || address === '/connect' ? 1 : 0,
+      address === '/connect' ? 1 : Number(address === '/' && hasField) + Number(hasVisits),
     )
+    if (hasVisits && address !== '/connect') {
+      await expect(page.getByRole('region', { name: 'Counting visits' })).toBeInViewport()
+    }
     const width = await page.evaluate(() => document.documentElement.scrollWidth)
     expect(width, 'fits the smallest phone').toBeLessThanOrEqual(320)
     // axe looks at the size of links and buttons below, but not at the size of the text.
@@ -160,11 +167,20 @@ test('every answer forbids scripts, frames and other servers', async ({ request 
     expect(policy).toContain("frame-ancestors 'none'")
     expect(policy).toContain("form-action 'none'")
     expect(policy).toContain("base-uri 'none'")
-    // Only two pages allow a script of their own. No part names another server or an exception.
+    // Only two pages allow a script of their own. No part names another server or an exception, except
+    // the ones of Google Analytics where visits may be counted.
+    const isCounted = (visits.id || process.env.VISITS_TEST_ID) && address !== '/connect'
+    const google = isCounted
+      ? ' https://www.googletagmanager.com https://*.google-analytics.com'
+      : ''
+    const script = isCounted ? ' https://www.googletagmanager.com/gtag/' : ''
     expect(policy.filter((part) => part.startsWith('script'))).toEqual(
-      ['/', '/connect'].includes(address) ? ["script-src 'self'"] : [],
+      isCounted || ['/', '/connect'].includes(address) ? [`script-src 'self'${script}`] : [],
     )
-    expect(policy.join(' ')).not.toMatch(/unsafe|https?:|\*/)
+    expect(policy).toContain(`img-src 'self'${google}`)
+    expect(policy).toContain(`connect-src ${address === '/connect' ? "'none'" : `'self'${google}`}`)
+    const rest = policy.filter((part) => !/^(script|img|connect)-src/.test(part))
+    expect(rest.join(' ')).not.toMatch(/unsafe|https?:|\*/)
     expect(sent).toMatchObject({
       'x-content-type-options': 'nosniff',
       'x-frame-options': 'DENY',
@@ -191,7 +207,7 @@ test('no link inside the website is dead, and the sitemap has every page', async
     for (const href of await page
       .locator('a')
       .evaluateAll((links) => links.map((link) => (link as HTMLAnchorElement).href))) {
-      if (href.startsWith('http://localhost:4180')) targets.add(href)
+      if (href.startsWith(TEST_SERVER)) targets.add(href)
       else expect(href).toMatch(/^https:\/\//)
     }
   }
@@ -382,7 +398,7 @@ test.describe('the field "Open in Grabmux"', () => {
         expect(await page.title()).toBe(title)
       }
       expect(sent.length, 'the link leaves the page only to the app').toBe(before)
-      expect(page.url()).toBe('http://localhost:4180/')
+      expect(page.url()).toBe(`${TEST_SERVER}/`)
       await context.close()
     })
   }

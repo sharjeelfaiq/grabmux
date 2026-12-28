@@ -88,6 +88,43 @@ and the camera of the phone opens it.
 - The code says where the PC is in the home network, and holds the fingerprint of its certificate.
   None of it is a secret. It stands behind `#`, and a browser never sends that part.
 
+## Counting visits
+
+The website can count visits with Google Analytics, but only those of people who allow it (GM-291). It is
+off until `website/src/content/visits.json` has a measurement ID. Without one, the pages, the headers and
+the privacy page are as if it did not exist.
+
+- `src/script/visits.ts` asks once, at the bottom of the window. The answer stays in the browser, and
+  "Cookie choice" in the footer changes it.
+- Before "Allow", after "No thanks" and with Global Privacy Control, nothing is loaded from Google, no
+  cookie is set and nothing is sent. Google calls this the
+  [basic consent mode](https://developers.google.com/tag-platform/security/concepts/consent-mode).
+- After "Allow", Google hears of the page, the name of the website before it, and presses on the two
+  downloads (`download_windows` and `download_android`). The page is the address that it names itself,
+  never the one in the address bar. Only a short `utm_source` is taken from there.
+- `vercel.json` allows the addresses of Analytics on every page but `/connect`. `google.com`, which
+  Google also lists, is left out, because only signals for advertising go there.
+- Test versions, builds on a PC and copies of the website at other addresses count nothing. Pages that do
+  not exist have no such script, because their address can hold anything.
+
+### Switch it on
+
+The owner approves the question and the privacy page first. To see them, build with
+`VISITS_TEST_ID=G-TEST000000` and open the pages with `node tests/serve.ts`.
+
+1. In Google Analytics, create a property with a web data stream for `https://grabmux.app`.
+2. In the data stream, switch **Enhanced measurement** off. Otherwise Google's script also counts links to
+   other websites, scrolling and forms, which the privacy page does not name.
+3. Under Admin, Data collection, leave **Google signals** and the collection of data that users provide off.
+   Under Data retention, choose **2 months** for events and for users.
+4. In `website/`, run `npm run count-visits -- G-XXXXXXXXXX` with the ID of the stream. It writes the ID,
+   the day for the privacy page and the headers. Bring this to `main` with a pull request.
+5. Open https://grabmux.app, choose "Allow", and look at Realtime in Google Analytics. The console of the
+   browser (F12) should name no address that was refused. If it does, the headers need another look.
+6. Under Admin, Product links, connect Search Console. It shows clicks from Google without cookies.
+
+`npm run count-visits -- off` takes all of it back.
+
 ## Work on it
 
 At the top of the repository, `npm run setup -- website` installs it, `npm run website` starts it and
@@ -96,12 +133,14 @@ At the top of the repository, `npm run setup -- website` installs it, `npm run w
 - `npm run build` writes the finished pages to `out/`. `scripts/static-only.ts` takes out the
   scripts that Next.js adds, so that `vercel.json` can forbid every script. Only two pages may
   run one: the home page `open-in-app.js`, and `/connect` its
-  `connect.js`. The same program makes both from `src/script/`.
+  `connect.js`. The same program makes both from `src/script/`. While visits are counted, all pages
+  but `/connect` also have `visits.js`.
 - `npm run test:pages` opens the pages from `out/` with the headers of `vercel.json`. It checks
   each page at a width of 320 px, in light and dark, for accessibility, dead links and requests
   to other servers. It also uses each page with the keyboard alone, measures how fast it appears on
   a phone with a slow connection, and reads the security headers. It needs
-  `npx playwright install chromium` once. GitHub repeats it with the engines of Firefox and Safari.
+  `npx playwright install chromium` once. With `VISITS_TEST_ID` for the build and the tests, it also
+  checks the question about counting visits. GitHub repeats it with the engines of Firefox and Safari.
   `tests/search.spec.ts` checks what search engines read, see [search.md](search.md).
 - To build without GitHub, set `SAVED_RELEASES` to `tests/saved-releases.json`. Never publish
   such a build.
@@ -189,7 +228,7 @@ Before the website went online on 2026-12-24, and again on 2026-12-25 (GM-086):
 | WCAG 2.2 AA as far as a program can tell, in light and dark, at 320 px                                            | `npm run test:pages`, every page, in the engines of Chrome, Firefox and Safari |
 | Every link reached with Tab, in order and with a visible outline                                                  | The same, without Safari's engine                                              |
 | Largest Contentful Paint within 2.5 seconds and layout shift at most 0.1, on a slow phone                         | The same, only in Chrome's engine                                              |
-| No scripts but those of the field and of `/connect`, nothing from other servers, strict headers                   | The same                                                                       |
+| No scripts but those above, nothing from other servers before a visitor allows it, strict headers                 | The same                                                                       |
 | All pages open on https://grabmux.app, with the version, size, checksum and installer that GitHub has             | By hand                                                                        |
 | The installer from the download button has the checksum on the page                                               | By hand                                                                        |
 | Every name in quotes is written as in the app                                                                     | `npm test`                                                                     |
