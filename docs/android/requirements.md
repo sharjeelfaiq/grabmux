@@ -170,7 +170,8 @@ Grabmux can do, Search, Planned, Unfinished downloads, Following, and a log or a
 - It calls the same `goBack` as the button on the page and the gesture of Android, so all three lead to the same place.
 - `page-stack.tsx` keeps the pages through which Back leads on top of each other, each as it was left. `SwipeAway.kt` moves
   the upper one with the finger and makes the others invisible, also for screen readers and keys. The parts of the bar and a
-  video that plays are left out, because a swipe means something else there.
+  video that plays are left out, because a swipe means something else there. The list stays below a video, so that its picture
+  can go back to its place (GM-307).
 - The page goes when the finger went a third of the width or was quick, from `PULL` in `mobile/src/ui/motion.ts`.
 - A swipe that starts on something that moves to the side itself, or on marked words, stays with that. The edges belong to
   Android. When it takes the finger for its own gesture, the page glides back, so nothing counts twice.

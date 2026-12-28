@@ -6,6 +6,9 @@ import { hasMotion, sideOf, timing } from './motion'
 /** From where the page came that is shown now. */
 export const WayContext = createContext<Way | undefined>(undefined)
 
+/** Its name in the stack of pages. */
+export const PageName = createContext('')
+
 /** For what is on a page that lies below another one. */
 export const IsCovered = createContext(false)
 

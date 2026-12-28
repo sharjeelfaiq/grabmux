@@ -6,8 +6,14 @@ import { savedFile } from '../../platform/saving'
 import { hasOptions } from '../statuses/open-status'
 import { FILL } from '../../ui/picture'
 
+interface SavedPhotoProps {
+  one: Shown
+  isShown: boolean
+  onSeen: () => void
+}
+
 /** Shows one photo whole. It stays until the user swipes. */
-export function SavedPhoto({ one, isShown }: { one: Shown; isShown: boolean }) {
+export function SavedPhoto({ one, isShown, onSeen }: SavedPhotoProps) {
   const { change, fail } = useWatchStore()
   const [isBroken, setIsBroken] = useState(false)
   useEffect(() => {
@@ -32,6 +38,7 @@ export function SavedPhoto({ one, isShown }: { one: Shown; isShown: boolean }) {
         resizeMode="contain"
         // Read in the size of the screen, because a photo can have many times as many pixels.
         resizeMethod="resize"
+        onLoad={() => isShown && onSeen()}
         onError={() => setIsBroken(true)}
         style={FILL}
       />

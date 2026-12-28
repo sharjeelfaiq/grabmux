@@ -49,6 +49,7 @@ export function SavedVideo({ one, ref, isShown, isHeld, onTime }: SavedVideoProp
     <video
       ref={video}
       data-way={isShown ? way : undefined}
+      data-shown={isShown || undefined}
       src={watchAddress(one.item.id, one.index)}
       preload="auto"
       muted={isMuted || !isShown}

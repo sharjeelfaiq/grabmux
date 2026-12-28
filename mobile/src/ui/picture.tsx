@@ -1,6 +1,6 @@
 import { showPicture } from '@shared/ui/common/picture'
 import { largePicture } from '@shared/ui/common/picture'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useState, type ComponentProps, type ReactNode } from 'react'
 import { View, type ViewStyle } from 'react-native'
 import { RADIUS, TAG, useColours } from './colours'
 import { SoftPicture } from './soft-picture'
@@ -47,14 +47,16 @@ interface FrameProps {
   hasPicture: boolean
   /** Too small for words. */
   isSmall?: boolean
-  style?: ViewStyle
+  ref?: ComponentProps<typeof View>['ref']
+  style?: ViewStyle | undefined
   children: ReactNode
 }
 
-export function Frame({ hasPicture, isSmall, style, children }: FrameProps) {
+export function Frame({ hasPicture, isSmall, ref, style, children }: FrameProps) {
   const colours = useColours()
   return (
     <View
+      ref={ref}
       style={[
         {
           width: '100%',
@@ -124,15 +126,18 @@ interface SavedPictureProps {
   /** For a file that is not there. */
   isPale?: boolean
   isSmall?: boolean
+  /** For whoever has to know where it is and what it shows. */
+  place?: { view: FrameProps['ref']; hear: (address: string | null) => void }
   style?: ViewStyle
   children?: ReactNode
 }
 
 export function SavedPicture(props: SavedPictureProps) {
-  const { videoId, isPale, isSmall, style, children } = props
+  const { videoId, isPale, isSmall, place, style, children } = props
   const address = useSavedPicture(videoId)
+  useLayoutEffect(() => place?.hear(address), [place, address])
   return (
-    <Frame hasPicture={address !== null} isSmall={isSmall} style={style}>
+    <Frame hasPicture={address !== null} isSmall={isSmall} ref={place?.view} style={style}>
       {address && (
         <SoftPicture
           source={{ uri: address }}

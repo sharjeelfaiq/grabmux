@@ -356,7 +356,7 @@ describe('with videos and photos', () => {
 describe('a tap on a status', () => {
   const OPENED = join(phone.root, 'opened')
   const SCREEN = { width: 400, height: 800 }
-  const pages = () => screen.container.queryAll((node) => 'pagingEnabled' in node.props).at(-1)!
+  const pages = () => screen.getByTestId('videos')
   /** From here on, a file that was saved before counts as another one. */
   let round = 0
   const file = (name: string) => `${round}-${name}`
@@ -379,13 +379,8 @@ describe('a tap on a status', () => {
   )
 
   async function layOut() {
-    const page = pages()
-    if (page) return
-    const [root] = screen.container.queryAll(
-      (node) =>
-        (node.props['style'] as { backgroundColor?: string })?.backgroundColor === '#000000',
-    )
-    await fireEvent(root!, 'layout', { nativeEvent: { layout: SCREEN } })
+    if (screen.queryByTestId('videos')) return
+    await fireEvent(screen.getByTestId('watch'), 'layout', { nativeEvent: { layout: SCREEN } })
   }
   /** The newest of this kind. */
   async function openOne(name: RegExp) {

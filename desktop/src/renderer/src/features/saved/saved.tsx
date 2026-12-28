@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useShownCount } from '@shared/ui/watch/last-watched'
 import { useCollectionStore } from '@shared/ui/saved/collection-store'
 import { useHistoryList } from '@shared/ui/saved/history-list'
 import { STILL_KNOWN } from '@shared/ui/saved/saved-before'
@@ -23,7 +24,8 @@ export function Saved() {
   const { problem, show } = useHistoryStore()
   const { entries, search, nothing, filter, filters, total, isEmpty, emptyCollection } =
     useHistoryList()
-  const [count, setCount] = useState(STEP)
+  const [wanted, setWanted] = useState(STEP)
+  const count = useShownCount(entries, wanted, STEP)
   const [isAsking, setIsAsking] = useState(false)
   const shown = entries.slice(0, count)
   const [first] = shown
@@ -79,7 +81,7 @@ export function Saved() {
           ),
         )}
       </Moving>
-      {entries.length > count && <Button onClick={() => setCount(count + STEP)}>Show more</Button>}
+      {entries.length > count && <Button onClick={() => setWanted(count + STEP)}>Show more</Button>}
       {!isEmpty && (
         <Button variant="plain" className="-ml-2" onClick={() => setIsAsking(true)}>
           Clear history

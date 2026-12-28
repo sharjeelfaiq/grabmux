@@ -28,10 +28,12 @@ interface SavedVideoProps {
   /** The next one is only made ready. */
   isShown: boolean
   onPlayer: (player: VideoPlayer) => void
+  /** Its first picture is on the screen. */
+  onSeen: () => void
 }
 
 /** Plays one file, and knows the touches on its picture. */
-export function SavedVideo({ one, screen, isShown, onPlayer }: SavedVideoProps) {
+export function SavedVideo({ one, screen, isShown, onPlayer, onSeen }: SavedVideoProps) {
   const player = useVideoPlayer(savedFile(one.file).address, prepare)
   const isHeld = useIsHeld()
   const { goTo, isPaused, isMuted, isFast, speed, after, change, tell, end, fail } = useWatchStore()
@@ -107,6 +109,7 @@ export function SavedVideo({ one, screen, isShown, onPlayer }: SavedVideoProps) 
         <VideoView
           player={player}
           nativeControls={false}
+          onFirstFrameRender={() => isShown && onSeen()}
           contentFit={size && fillsScreen(size, screen) ? 'cover' : 'contain'}
           style={FILL}
         />

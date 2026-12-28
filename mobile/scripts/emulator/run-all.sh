@@ -44,6 +44,7 @@ if has others; then
   node scripts/emulator/swipe-back-tests.mjs || failed=1
   node scripts/emulator/pull-tests.mjs || failed=1
   node scripts/emulator/touch-tests.mjs || failed=1
+  node scripts/emulator/grow-tests.mjs || failed=1
   node scripts/emulator/watch-tests.mjs || failed=1
   node scripts/emulator/listen-tests.mjs || failed=1
   node scripts/emulator/connection-tests.mjs || failed=1
