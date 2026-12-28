@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { downloadSettings } from '@shared/backend/video/download-settings'
-import { estimateDownload, listQualities, listVersions } from '@shared/backend/video/qualities'
+import { listQualities, listVersions } from '@shared/backend/video/qualities'
+import { estimateDownload } from '@shared/backend/video/estimate-size'
 import { versionName } from '../../../../shared/src/facts/video/picture'
 import type { QualityChoice } from '../../../../shared/src/facts/video/quality'
 import { sampleDetails } from '../samples'

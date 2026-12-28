@@ -13,7 +13,7 @@ import {
   type Reading,
   type Readings,
 } from '@shared/backend/video/readings'
-import { estimateDownload } from '@shared/backend/video/qualities'
+import { estimateDownload } from '@shared/backend/video/estimate-size'
 import type { VideoDetails } from '@shared/backend/video/parse-details'
 import type { QueueOutcome } from './queue-parts'
 import type { SavedQueueItem } from './queue-store'

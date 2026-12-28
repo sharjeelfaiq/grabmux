@@ -10,7 +10,7 @@ import type { BackendOptions } from '@shared/backend/options'
 import type { KnownVideo } from '@shared/backend/video/readings'
 import type { DownloadRun } from './download-video'
 import { afterLoss, endOfJob, type EndedJobs, type RunningJob } from './end-of-job'
-import { busy, refused, type DownloadChoice, type Job, type Launched } from './job'
+import { busy, notInQueue, refused, type DownloadChoice, type Job, type Launched } from './job'
 import { listPlaced, notePlaced } from './placed'
 import { coverOf, prepareJob, prepareMerge } from './prepare-job'
 import { noteRecording, readRecording } from '@shared/backend/live/recordings'
@@ -41,12 +41,6 @@ interface ActiveDownload extends RunningJob {
 
 /** Measured in docs/speed.md. */
 const PIECES = 4
-
-const NOT_IN_QUEUE = {
-  ok: false,
-  problem: 'cannot-record',
-  message: 'This is a live stream. Open its link on its own to record it.',
-} as const
 
 /** Runs one download at a time, with or without the queue. */
 export class Downloads {
@@ -103,7 +97,7 @@ export class Downloads {
   }
 
   start(video: KnownVideo, choice: DownloadChoice, isQueued = false): Promise<Launched> {
-    if (isQueued && video.details.isLive) return Promise.resolve(refused(NOT_IN_QUEUE))
+    if (isQueued && video.details.isLive) return Promise.resolve(notInQueue())
     if (isQueued && this.isTaken) return Promise.resolve(busy())
     return this.oneAtATime(async () => {
       const prepared = await prepareJob(this.options, video, choice)

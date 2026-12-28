@@ -6,7 +6,6 @@ import type { ConnectionGuard } from '@shared/backend/internet/connection'
 import type { Downloads } from '@shared/backend/downloads/downloads'
 import type { FailedVideo } from '@shared/backend/database/failed'
 import type { FailedVideos } from '@shared/backend/saved/failed-videos'
-import type { BackendOptions } from '@shared/backend/options'
 import { PlannedDownloads } from '@shared/backend/live/look-for-planned'
 import { videoForPage } from '@shared/backend/video/video-for-page'
 import type { Reading, Readings } from '@shared/backend/video/readings'
@@ -19,26 +18,12 @@ import { describeHold } from './describe-hold'
 import { DownloadQueue } from './download-queue'
 import { QueueAdditions } from './queue-additions'
 import { QueueGroups } from './queue-groups'
-import type { QueueRun } from './queue-parts'
+import type { QueueOptions, QueueRun } from './queue-parts'
 import type { SavedQueueItem } from './queue-store'
 import { QueuedDetails } from './queued-details'
 import { QueuedDownload } from './queued-download'
 import { Reminders } from './reminders'
 import { Schedule } from './schedule'
-
-type QueueOptions = Pick<
-  BackendOptions,
-  | 'queue'
-  | 'unfinished'
-  | 'howEnded'
-  | 'settings'
-  | 'pictures'
-  | 'kept'
-  | 'queuePauseMs'
-  | 'mayStartQueue'
-  | 'isWoken'
-  | 'remindsWhenClosed'
->
 
 /** Between two videos of one site. */
 const PAUSE_MS = 2000

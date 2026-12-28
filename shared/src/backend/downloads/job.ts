@@ -53,3 +53,10 @@ export const refused = (reply: Extract<StartReply, { ok: false }>): Launched => 
 
 export const busy = (): Launched =>
   refused({ ok: false, problem: 'busy', message: 'Another download is still running.' })
+
+export const notInQueue = (): Launched =>
+  refused({
+    ok: false,
+    problem: 'cannot-record',
+    message: 'This is a live stream. Open its link on its own to record it.',
+  })

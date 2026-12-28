@@ -2,7 +2,7 @@ import type { Preset } from '@shared/facts/video/preset'
 import { SAVED_LOW } from '@shared/ui/sign-in/held-back'
 import { videoForPage } from '@shared/backend/video/video-for-page'
 import type { KnownVideo } from '@shared/backend/video/readings'
-import { estimateDownload } from '@shared/backend/video/qualities'
+import { estimateDownload } from '@shared/backend/video/estimate-size'
 
 /** What a terminal and an AI app learn about a video before it is saved. */
 export function videoFacts({ details, usedSession = false }: KnownVideo) {

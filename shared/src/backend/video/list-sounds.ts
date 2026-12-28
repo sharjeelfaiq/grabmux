@@ -1,6 +1,6 @@
 import { languageName } from '@shared/facts/text/language-names'
 import { soundTrackSchema, type SoundTrack } from '@shared/facts/video/sound-languages'
-import type { VideoFormat } from './parse-details'
+import type { VideoFormat } from './details-schema'
 import { hasAudio, hasVideo } from './site-formats'
 
 /** What yt-dlp gives the sound that YouTube calls the original. */

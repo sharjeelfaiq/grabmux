@@ -1,4 +1,5 @@
 import type { AppUpdateStatus } from '@shared/api'
+import type { BackendOptions } from '@shared/backend/options'
 
 /** Finds, downloads and installs a new version. On Windows this is electron-updater. */
 export interface Updater {
@@ -91,4 +92,26 @@ export class AppUpdates {
     })
     return this.updater
   }
+}
+
+/** Installs the new version, unless something is on its way that a restart would stop. */
+export async function installWhenIdle(
+  { appUpdates, sending, systemEndsApp }: BackendOptions,
+  isDownloading: boolean,
+  stopEverything: () => Promise<void>,
+): Promise<AppUpdateStatus> {
+  if (isDownloading) {
+    const problem = 'A video is downloading. Install the new version when it has finished.'
+    return { ...appUpdates.status(), problem }
+  }
+  if (sending.isMoving) {
+    const problem = 'A video is being sent. Install the new version when it has arrived.'
+    return { ...appUpdates.status(), problem }
+  }
+  if (appUpdates.status().isReady) {
+    // Nothing can start any more, so the restart cannot stop a download.
+    if (!systemEndsApp) await stopEverything()
+    await appUpdates.install()
+  }
+  return appUpdates.status()
 }

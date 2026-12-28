@@ -1,7 +1,7 @@
 import { canRecord, isLivePage } from '@shared/facts/live/live'
 import { idOnSite, type Site } from '@shared/facts/sites/sites'
 import { checkVideoLink } from '@shared/facts/sites/video-link'
-import type { VideoFormat } from '@shared/backend/video/parse-details'
+import type { VideoFormat } from '@shared/backend/video/details-schema'
 
 interface LiveJson {
   is_live?: boolean | null

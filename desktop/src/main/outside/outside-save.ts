@@ -10,7 +10,7 @@ import type { SettingsStore } from '@shared/backend/database/settings'
 import { errorText } from '@shared/backend/common/error-text'
 import { hidePrivateText } from '@shared/backend/common/private-text'
 import type { KnownVideo } from '@shared/backend/video/readings'
-import { estimateSpaceNeeded } from '@shared/backend/video/qualities'
+import { estimateSpaceNeeded } from '@shared/backend/video/estimate-size'
 import { checkSaveFolder } from '../platform/saving'
 import { problemOf, readOutside, STOPPED, type Problem } from './read-outside'
 

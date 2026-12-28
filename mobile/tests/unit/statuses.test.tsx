@@ -28,11 +28,12 @@ let App: ComponentType
 const statusStore = () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   (require('@/store/status-store') as typeof import('@/store/status-store')).useStatusStore
-const shownKinds = () =>
+type WatchStore = typeof import('@shared/ui/watch/watch-store')
+const watchStore = () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
-  (
-    require('@shared/ui/watch/watch-store') as typeof import('@shared/ui/watch/watch-store')
-  ).useWatchStore
+  (require('@shared/ui/watch/watch-store') as WatchStore).useWatchStore
+const shownKinds = () =>
+  watchStore()
     .getState()
     .list?.map(({ kind }) => kind)
 let goBack: () => unknown

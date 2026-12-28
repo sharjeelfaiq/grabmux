@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { downloadSettings } from '@shared/backend/video/download-settings'
 import { parseDetails, type VideoDetails } from '@shared/backend/video/parse-details'
-import { estimateDownload, soundsOf, usableQuality } from '@shared/backend/video/qualities'
+import { soundsOf, usableQuality } from '@shared/backend/video/qualities'
+import { estimateDownload } from '@shared/backend/video/estimate-size'
 import type { QualityChoice } from '../../../../shared/src/facts/video/quality'
 
 const sound = (format_id: string, filesize: number, more: object) => ({

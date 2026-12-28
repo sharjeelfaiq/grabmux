@@ -15,14 +15,13 @@ import type { SponsorPlan } from '@shared/backend/parts/sponsor-parts'
 import { fileDetailsOf, songDetailsOf, titled } from '@shared/backend/files/file-details'
 import { folderExists, sizeOf } from '@shared/backend/files/folders'
 import {
-  estimateDownload,
-  estimateSpaceNeeded,
   listQualities,
   listVersions,
   smallestSound,
   soundOf,
   soundsOf,
 } from '@shared/backend/video/qualities'
+import { estimateDownload, estimateSpaceNeeded } from '@shared/backend/video/estimate-size'
 import { checkFileSize } from './space'
 import { isInside } from './work-folder'
 import type { DownloadChoice, Job } from './job'

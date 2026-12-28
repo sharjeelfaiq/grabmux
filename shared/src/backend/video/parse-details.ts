@@ -1,14 +1,11 @@
 import { z } from 'zod'
 import { withCaptionsApart } from '@shared/backend/sites/dailymotion'
-import {
-  listSubtitles,
-  listTranslations,
-  subtitlesSchema,
-} from '@shared/backend/text/list-subtitles'
-import { chaptersOf, chaptersSchema, type Chapter } from '@shared/backend/files/chapters'
+import { listSubtitles, listTranslations } from '@shared/backend/text/list-subtitles'
+import { chaptersOf, type Chapter } from '@shared/backend/files/chapters'
 import type { Failure, FailureKind } from '@shared/facts/problems/failures'
 import { isKnown, isMusic, partFor, videoIdFor, type Site } from '@shared/facts/sites/sites'
 import type { SubtitleTrack } from '@shared/facts/text/subtitles'
+import { detailsSchema, type VideoFormat } from './details-schema'
 import { usableFormats } from './site-formats'
 import { complete, recordable, withLiveNames } from '@shared/backend/live/live-streams'
 import { listBehind, problemOfTrack, withTrackFacts } from '@shared/backend/sites/music'
@@ -22,56 +19,6 @@ import { withStreamNames } from './streams'
 import { isPostSite, withPostLink } from '@shared/backend/sites/social-posts'
 import { knownBehind, withPageName } from '@shared/backend/sites/untested-page'
 import { withVimeoFacts } from '@shared/backend/sites/vimeo'
-
-const formatSchema = z.object({
-  format_id: z.string(),
-  ext: z.string(),
-  /** How it is downloaded. */
-  protocol: z.string().nullish(),
-  width: z.number().nullish(),
-  height: z.number().nullish(),
-  fps: z.number().nullish(),
-  vcodec: z.string().nullish(),
-  acodec: z.string().nullish(),
-  audio_channels: z.number().nullish(),
-  tbr: z.number().nullish(),
-  filesize: z.number().nullish(),
-  filesize_approx: z.number().nullish(),
-  dynamic_range: z.string().nullish(),
-  language: z.string().nullish(),
-  language_preference: z.number().nullish(),
-  format_note: z.string().nullish(),
-  /** True, or 'maybe' if yt-dlp is not sure. */
-  has_drm: z.union([z.boolean(), z.string()]).nullish(),
-})
-export type VideoFormat = z.infer<typeof formatSchema>
-
-const detailsSchema = z.object({
-  id: z.string().min(1),
-  title: z.string().min(1),
-  channel: z.string().nullish(),
-  uploader: z.string().nullish(),
-  duration: z.number().nullish(),
-  upload_date: z.string().nullish().catch(null),
-  thumbnail: z.string().nullish(),
-  thumbnails: z
-    .array(z.object({ url: z.string(), width: z.number().nullish(), height: z.number().nullish() }))
-    .nullish()
-    .catch(null),
-  live_status: z.string().nullish(),
-  age_limit: z.number().nullish().catch(null),
-  availability: z.string().nullish(),
-  formats: z.array(formatSchema).default([]),
-  /** yt-dlp has already left out streams that are certainly protected. */
-  _has_drm: z.boolean().nullish().catch(null),
-  chapters: chaptersSchema,
-  subtitles: subtitlesSchema,
-  automatic_captions: subtitlesSchema,
-  /** From engines/clips.ts. */
-  grabmux_clip: z.object({ id: z.string(), start: z.number(), end: z.number() }).nullish(),
-  /** From engines/say-public.ts. */
-  grabmux_photo: z.literal(true).nullish(),
-})
 
 export interface VideoDetails {
   /** With the site, see sites.ts. */

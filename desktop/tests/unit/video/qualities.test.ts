@@ -1,12 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { videoForPage } from '@shared/backend/video/video-for-page'
-import {
-  bestAudio,
-  estimateAudioBytes,
-  estimateSpaceNeeded,
-  listQualities,
-  usableQuality,
-} from '@shared/backend/video/qualities'
+import { bestAudio, listQualities, usableQuality } from '@shared/backend/video/qualities'
+import { estimateSpaceNeeded } from '@shared/backend/video/estimate-size'
+import { estimateAudioBytes } from '@shared/backend/video/qualities'
 import type { QualityChoice } from '../../../../shared/src/facts/video/quality'
 import { sampleDetails } from '../samples'
 

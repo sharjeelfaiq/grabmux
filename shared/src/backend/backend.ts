@@ -1,4 +1,4 @@
-import type { AppUpdateStatus, DownloadEvent, QueueState, StartReply } from '@shared/api'
+import type { DownloadEvent, QueueState, StartReply } from '@shared/api'
 import type { Handlers } from './answer-request'
 import { ConnectionGuard } from '@shared/backend/internet/connection'
 import { Downloads } from './downloads/downloads'
@@ -6,6 +6,7 @@ import type { Job } from './downloads/job'
 import { deleteUnfinished, listUnfinished } from './downloads/unfinished-files'
 import { Logs } from '@shared/backend/problems/logs'
 import { FailedVideos } from '@shared/backend/saved/failed-videos'
+import { installWhenIdle } from '@shared/backend/app/app-updates'
 import { downloadNotice, holdNotice, queueNotice } from '@shared/backend/app/notices'
 import type { BackendOptions } from './options'
 import type { QueueRun } from './queue/queue-parts'
@@ -168,23 +169,10 @@ export class Backend extends QueueRequests implements Handlers {
   'clipboard:take-link': Answer<'clipboard:take-link'> = () =>
     takeCopiedLink(this.options, this.readings.latestVideo)
 
-  'app-update:install': Answer<'app-update:install'> = async (): Promise<AppUpdateStatus> => {
-    const { appUpdates } = this.options
-    if (this.isDownloading || this.downloads.isBusy) {
-      const problem = 'A video is downloading. Install the new version when it has finished.'
-      return { ...appUpdates.status(), problem }
-    }
-    if (this.options.sending.isMoving) {
-      const problem = 'A video is being sent. Install the new version when it has arrived.'
-      return { ...appUpdates.status(), problem }
-    }
-    if (appUpdates.status().isReady) {
-      // Nothing can start any more, so the restart cannot stop a download.
-      if (!this.options.systemEndsApp) await this.stopEverything()
-      await appUpdates.install()
-    }
-    return appUpdates.status()
-  }
+  'app-update:install': Answer<'app-update:install'> = () =>
+    installWhenIdle(this.options, this.isDownloading || this.downloads.isBusy, () =>
+      this.stopEverything(),
+    )
 
   'log:show': Answer<'log:show'> = (input) => this.logs.show(input)
 

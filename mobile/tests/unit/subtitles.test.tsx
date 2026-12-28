@@ -88,8 +88,8 @@ it('chooses the languages from Settings, and names one that is missing', async (
   await press('Remove Tamil')
   expect(await grabmux.getSettings()).toMatchObject({ subtitleLanguages: ['en'] })
   await act(async () => void (await grabmux.setSettings({ subtitleLanguages: ['en', 'ta'] })))
-  /* eslint-disable-next-line @typescript-eslint/no-require-imports */
   const { useAppStore } =
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
     require('@shared/ui/app/app-store') as typeof import('@shared/ui/app/app-store')
   await act(() => useAppStore.getState().loadSettings())
   await act(async () => show({ ...video, id: 'kites_00002' }))
