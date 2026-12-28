@@ -1,6 +1,8 @@
 import { REPORT_FACTS } from '@app/reports'
 import { LegalPage } from '@/components/legal-page'
 import { Bullets, Row, TextLink } from '@/components/parts'
+import { VisitsRow } from '@/components/visits-row'
+import { visitsId } from '@/lib/visits'
 import {
   android,
   CONTACT,
@@ -15,8 +17,9 @@ import {
 const PAGE = {
   path: '/privacy',
   title: 'Privacy: what Grabmux sends, and to whom',
-  description:
-    'What this website and the Grabmux app do with data: no accounts, no cookies, no statistics and no telemetry, and which servers are contacted.',
+  description: visitsId
+    ? 'What this website and the Grabmux app do with data: no accounts, no telemetry, visits counted only if you allow it, and which servers are contacted.'
+    : 'What this website and the Grabmux app do with data: no accounts, no cookies, no statistics and no telemetry, and which servers are contacted.',
 }
 export const metadata = pageMetadata(PAGE)
 
@@ -53,12 +56,18 @@ export default function PrivacyPage() {
     <LegalPage
       page={PAGE}
       title="Privacy"
-      intro="Neither this website nor the app has accounts, advertising or statistics about you."
+      intro={
+        visitsId
+          ? 'Neither this website nor the app has accounts or advertising. The website counts your visits only if you allow it, and the app counts nothing.'
+          : 'Neither this website nor the app has accounts, advertising or statistics about you.'
+      }
     >
       <Row name="This website">
         <p>
-          The website sets no cookies{hasSites ? '' : ', has no forms'} and counts no visitors. Its
-          pages load everything from the website itself.
+          {visitsId ? 'Unless you allow it to count your visits, the' : 'The'} website sets no
+          cookies
+          {hasSites ? '' : ', has no forms'} and counts no visitors. Its pages load everything from
+          the website itself.
         </p>
         {hasSites && (
           <p>
@@ -74,6 +83,7 @@ export default function PrivacyPage() {
           <TextLink href="https://vercel.com/legal/privacy-notice">privacy notice</TextLink>.
         </p>
       </Row>
+      {visitsId && <VisitsRow />}
       <Row name="The download and links to GitHub">
         <p>
           The {android ? 'apps' : 'installer'}, the source code and{' '}

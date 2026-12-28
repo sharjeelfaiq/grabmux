@@ -372,6 +372,10 @@ failed download. This is read from the code and was not measured again.
 - yt-dlp chooses its own YouTube addresses, so a new version can use others.
   `desktop/tests/unit/source-safety.test.ts` checks only the addresses in Grabmux's own code.
 
+The website contacts other servers only when a visitor allows it to count visits, and never before
+(GM-291). [website.md](website.md#counting-visits) says which ones and what they are told. The apps have no
+part in that and count nothing.
+
 ## The Android app
 
 Checked on 2026-12-25 for GM-126, by reading the code and with `mobile/tests/unit/rules.test.ts` and

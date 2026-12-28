@@ -3,6 +3,7 @@ import type { Metadata } from 'next'
 import saved from '@/generated/releases.json'
 import { SITE_IDS, type KnownSite } from '@app/sites'
 import { isSinceMoreSites, isSinceSites, type Releases } from '@/lib/releases'
+import { visits, visitsId } from '@/lib/visits'
 
 export { APP_NAME, FEEDBACK_PAGE, REPORT_PAGE }
 
@@ -18,7 +19,10 @@ const releases = saved as unknown as Releases & { countedOn: string }
 export const { newest, android, versions, downloads, countedOn } = releases
 
 /** The day the privacy, terms and licence pages were last changed. */
-export const LEGAL_CHANGED = '2026-12-26'
+const TEXT_CHANGED = '2026-12-26'
+/** Counting visits changes the privacy page on the day it is switched on. */
+export const LEGAL_CHANGED =
+  visitsId && visits.since && visits.since > TEXT_CHANGED ? visits.since : TEXT_CHANGED
 
 /** Whether the newest version is one of those that SITES_SINCE in releases.ts explains. */
 export const hasSites = isSinceSites(newest.version)
