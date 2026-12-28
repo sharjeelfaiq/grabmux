@@ -1,4 +1,4 @@
-import { APP, shell, size, until } from './phone.mjs'
+import { adb, APP, results, shell, size, until } from './phone.mjs'
 
 /** Android's own list of what can be heard now. The screen itself changes all the time meanwhile. */
 export function isPlaying() {
@@ -24,4 +24,12 @@ export function swipe(way, share = 0.67, ms = 400) {
   const [low, high] = [Math.round(height * start), Math.round(height * end)]
   const [from, to] = way === 'up' ? [low, high] : [high, low]
   shell(`input swipe ${width >> 1} ${from} ${width >> 1} ${to} ${isSideways ? 3 * ms : ms}`)
+}
+
+/** What is on the screen while something moves. Only a person can judge these pictures. */
+export function filmed(name, input) {
+  const files = [1, 2, 3, 4].map((at) => `/sdcard/${name}-${at}.png`)
+  shell(`input ${input} & ${files.map((file) => `screencap -p ${file}`).join('; ')}; wait`)
+  for (const file of files) adb('pull', file, `${results}/pictures/`)
+  shell(`rm -f ${files.join(' ')}`)
 }

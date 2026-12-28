@@ -265,8 +265,9 @@ export async function goHome() {
     await sleep(1000)
   }
   await waitFor(MAIN_PAGE, 10)
-  // The versions before 1.2.0 have only one page.
-  if (find('Saved')) await touch('Saved')
+  // The versions before 1.2.0 have only one page. While something new is there, the bar says how much.
+  const saved = /^Saved(, \d+ new)?$/
+  if (find(saved)) await touch(saved)
   for (let i = 0; i < 4; i++) scroll('up')
   await sleep(1000)
 }

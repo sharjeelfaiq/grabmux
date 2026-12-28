@@ -142,7 +142,8 @@ const saved = (
 const history = is('first')
   ? []
   : [
-      saved(1, 'Riding the coast road at dawn', 3_600_000),
+      // With "news" it comes after the app was opened.
+      saved(1, 'Riding the coast road at dawn', is('news') ? -60_000 : 3_600_000),
       saved(2, 'The moon through a small telescope', day),
       saved(3, 'How to teach an old cat new tricks', day + 9_000_000, null),
       saved(4, 'What Hubble saw in one patch of sky', 2 * day),

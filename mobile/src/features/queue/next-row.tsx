@@ -13,6 +13,7 @@ import { Button } from '../../ui/button'
 import { RADIUS } from '../../ui/colours'
 import { MenuButton, MoreMenu } from '../../ui/more-menu'
 import { Text } from '../../ui/text'
+import { useTravelPlace } from '../downloads/travelling-picture'
 import { LogButtons } from '../problems/failure-message'
 import { SavedPicture } from '../../ui/picture'
 
@@ -21,13 +22,15 @@ type Item = QueueState['items'][number]
 /** A video in the list, with everything that can be done with it in its menu. */
 export function NextRow({ item, isFirst, isLast, isNext }: VideoRow) {
   const { videoId, title, quality, subtitles, state, missingSubtitles } = item
+  const { place, opacity } = useTravelPlace(videoId, 'row')
   return (
     <View style={{ flexDirection: 'row', gap: 14 }}>
       {/* A video from a list has its title and its picture only after it was read. */}
       <SavedPicture
         key={title}
         videoId={videoId}
-        style={{ width: 112, borderRadius: RADIUS.medium }}
+        place={place}
+        style={{ width: 112, borderRadius: RADIUS.medium, opacity }}
       />
       <View style={{ flex: 1, minHeight: 63, justifyContent: 'center' }}>
         <Text isBold numberOfLines={2} style={{ fontSize: 15, lineHeight: 20 }}>

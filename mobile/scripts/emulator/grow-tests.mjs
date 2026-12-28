@@ -1,7 +1,6 @@
 // The picture of a saved video grows into the page Watch and goes back to its place, with the animations of Android.
 // Where it begins and ends is in tests/unit/app/growing-picture.test.tsx. Here is what only a real Android shows.
 import {
-  adb,
   check,
   find,
   goHome,
@@ -9,7 +8,6 @@ import {
   picture,
   pressDownload,
   restart,
-  results,
   runTests,
   setMotion,
   shell,
@@ -19,7 +17,7 @@ import {
   waitFor,
   waitStill,
 } from './phone.mjs'
-import { isPlaying, isSilent, plays, swipe } from './playing.mjs'
+import { filmed, isPlaying, isSilent, plays, swipe } from './playing.mjs'
 
 const FIRST = 'Watch: Local: clip'
 const SECOND = 'Watch: Local: second clip'
@@ -27,13 +25,6 @@ const placeOf = async (wanted) => {
   await waitStill(wanted)
   const { left, top, right, bottom } = find(wanted).box
   return `${(left + right) >> 1} ${(top + bottom) >> 1}`
-}
-/** What is on the screen while something moves. Only a person can judge these pictures. */
-function filmed(name, input) {
-  const files = [1, 2, 3, 4].map((at) => `/sdcard/${name}-${at}.png`)
-  shell(`input ${input} & ${files.map((file) => `screencap -p ${file}`).join('; ')}; wait`)
-  for (const file of files) adb('pull', file, `${results}/pictures/`)
-  shell(`rm -f ${files.join(' ')}`)
 }
 
 test('saves two videos to open', async () => {

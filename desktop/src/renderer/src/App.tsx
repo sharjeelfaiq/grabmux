@@ -7,6 +7,7 @@ import { PresetPanel } from '@/features/settings/preset-settings'
 import { ChangePanel } from '@/features/queue/change-panel'
 import { ListenLine, ListenPanel } from '@/features/listen/listening'
 import { GrowingPicture } from '@/features/watch/growing-picture'
+import { TravellingPicture } from '@/features/downloads/travelling-picture'
 import { DropFile } from '@/features/sites/drop-file'
 import { openList } from '@/features/lists/other-lists'
 import { SendPanel } from '@/features/send/send-panel'
@@ -120,6 +121,7 @@ export function App() {
       <BackupDialog />
       <Tips />
       <GrowingPicture page={page} />
+      <TravellingPicture />
     </div>
   )
 }

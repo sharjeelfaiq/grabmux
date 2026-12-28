@@ -25,7 +25,7 @@ export function NextGroup({ row, queue }: NextGroupProps) {
   return (
     <li aria-label={name} className="space-y-2">
       <div className="flex items-center gap-3.5">
-        <SavedPicture videoId={list.picture} className="w-28 shrink-0 rounded-md" />
+        <SavedPicture isRow videoId={list.picture} className="w-28 shrink-0 rounded-md" />
         <div className="min-w-0 flex-1">
           <p className="line-clamp-2 leading-5 font-semibold wrap-anywhere">{name}</p>
           <p className="text-sm text-muted-foreground">{list.counts}</p>

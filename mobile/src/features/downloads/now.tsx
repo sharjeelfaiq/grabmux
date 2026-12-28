@@ -30,6 +30,7 @@ import { useGlide } from '../../ui/progress'
 import { Heading, Status, Text } from '../../ui/text'
 import { FILL, Frame, LargeImage, Tag, useLargePicture, useSavedPicture } from '../../ui/picture'
 import { DiscardDialog, StopDialog } from './stop-dialog'
+import { useTravelPlace } from './travelling-picture'
 
 /** The video that is being saved now, whether from the queue or not. */
 export function DownloadingNow() {
@@ -190,6 +191,7 @@ function SavingPicture({ videoId, small, seconds, progress }: RunningCard) {
   // From one edge of a usual phone to the other.
   const isWide = window.width > maxWidth || window.width > 640
   const percent = percentOf(progress)
+  const { view, opacity } = useTravelPlace(videoId, 'now', picture.url)
   // Of a stream, everything so far is there.
   const { cover, content } = useGlide(progress?.recorded ? 100 : (percent ?? 0), width)
   return (
@@ -197,7 +199,11 @@ function SavingPicture({ videoId, small, seconds, progress }: RunningCard) {
       style={{ maxWidth, marginLeft: isWide ? 20 : 0 }}
       onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}
     >
-      <Frame hasPicture={picture.url !== null} style={{ borderRadius: isWide ? RADIUS.large : 0 }}>
+      <Frame
+        ref={view}
+        hasPicture={picture.url !== null}
+        style={{ borderRadius: isWide ? RADIUS.large : 0, opacity }}
+      >
         {/* Android before version 12 has no grey pictures, so the shade alone has to do there. */}
         <View style={[FILL, { filter: [{ grayscale: 1 }] }]}>
           <LargeImage picture={picture} />

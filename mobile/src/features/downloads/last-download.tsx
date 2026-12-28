@@ -23,6 +23,7 @@ import { Alert, Status, Text } from '../../ui/text'
 import { FailureMessage } from '../problems/failure-message'
 import { Frame, LargeImage, useLargePicture } from '../../ui/picture'
 import { share } from '../saved/share'
+import { useTravelPlace } from './travelling-picture'
 
 /** How the download ended that the user started, until it is closed or the next one starts. */
 export function LastDownload() {
@@ -56,7 +57,7 @@ function Finished({ download }: { download: FinishedDownload }) {
   return (
     <Stack gap={4} accessibilityLabel="Last download">
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, marginRight: -12 }}>
-        <SmallPicture video={video} />
+        <SavedNow video={video} />
         <View style={{ flex: 1 }}>
           <Text isBold numberOfLines={2} style={{ fontSize: 15, lineHeight: 20 }}>
             {title}
@@ -160,6 +161,17 @@ function Failed({ download }: { download: FailedDownload }) {
         </Button>
       </Wrap>
     </Stack>
+  )
+}
+
+/** The large picture of the download lands here. A message about a problem stands still. */
+function SavedNow({ video }: { video: Video }) {
+  const picture = useLargePicture(video.id, video.thumbnailUrl)
+  const { view, opacity } = useTravelPlace(video.id, 'last', picture.url)
+  return (
+    <View ref={view} collapsable={false} style={{ opacity }}>
+      <SmallPicture video={video} />
+    </View>
   )
 }
 
