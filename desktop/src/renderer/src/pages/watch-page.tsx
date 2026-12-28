@@ -199,33 +199,33 @@ const isPhotoNow = () => {
 /** A short press pauses. Holding one of the edges plays fast until it is let go. */
 function useHold() {
   const { change } = useWatchStore()
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
-  const isDown = useRef(false)
-  const stop = () => {
-    clearTimeout(timer.current)
-    isDown.current = false
-  }
-  useEffect(() => () => clearTimeout(timer.current), [])
+  const end = useRef(() => undefined as void)
+  useEffect(() => () => end.current(), [])
   return {
     onPointerDown: ({ button, clientX, currentTarget }: React.PointerEvent<HTMLElement>) => {
       if (button !== 0) return
-      isDown.current = true
-      // A photo has nothing to pause or to play faster.
-      if (isPhotoNow()) return
+      end.current()
       const { left, width } = currentTarget.getBoundingClientRect()
-      if (!isEdge(clientX - left, width)) return
-      timer.current = setTimeout(() => change({ isFast: true, isPaused: false }), HOLD_MS)
-    },
-    onPointerUp: () => {
-      if (!isDown.current) return
-      stop()
-      if (isPhotoNow()) return
-      const { isFast, isPaused } = useWatchStore.getState()
-      change(isFast ? { isFast: false } : { isPaused: !isPaused })
-    },
-    onPointerLeave: () => {
-      stop()
-      change({ isFast: false })
+      // A photo has nothing to pause or to play faster.
+      const canHold = !isPhotoNow() && isEdge(clientX - left, width)
+      const hold = () => canHold && change({ isFast: true, isPaused: false })
+      const timer = setTimeout(hold, HOLD_MS)
+      const listening = new AbortController()
+      end.current = () => {
+        clearTimeout(timer)
+        listening.abort()
+      }
+      const letGo = ({ type, target }: Event) => {
+        end.current()
+        const { isFast, isPaused } = useWatchStore.getState()
+        if (isFast) return change({ isFast: false })
+        // Let go somewhere else, it was no press on the picture.
+        const isPress = type === 'pointerup' && currentTarget.contains(target as Node)
+        if (isPress && !isPhotoNow()) change({ isPaused: !isPaused })
+      }
+      // The mouse may slip onto a button or out of the window until then.
+      for (const name of ['pointerup', 'pointercancel', 'blur'])
+        window.addEventListener(name, letGo, { signal: listening.signal })
     },
   }
 }
