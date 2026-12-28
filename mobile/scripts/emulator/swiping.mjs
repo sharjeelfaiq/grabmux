@@ -14,8 +14,12 @@ export const isPart = (name, label = name) =>
     60,
   )
 
-/** Across the middle of the screen or at another height, away from the edges, which belong to Android. */
-export function swipeAside(way, { share = 0.6, ms = 400, y } = {}) {
+/**
+ * Across the middle of the screen or at another height, away from the edges, which belong to Android. A busy virtual
+ * phone may send nothing for more than 40 ms before the finger is lifted. For Android the finger then stood still, and
+ * only a way of more than half a page counts. So it goes much further than that.
+ */
+export function swipeAside(way, { share = 0.76, ms = 600, y } = {}) {
   const { width, height } = size()
   const [near, far] = [0.5 - share / 2, 0.5 + share / 2].map((at) => Math.round(width * at))
   const [from, to] = way === 'left' ? [far, near] : [near, far]
