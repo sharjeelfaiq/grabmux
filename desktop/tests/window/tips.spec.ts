@@ -29,9 +29,19 @@ async function restOn(name: string) {
   await page.mouse.move(x + width / 2 + 2, y + height / 2 + 2)
 }
 
+/**
+ * Windows can say that the mouse has left the window although nobody moved it, and that takes the name
+ * away. A hand would point at the button once more.
+ */
+const showsFor = (name: string, words: string) =>
+  expect(async () => {
+    await page.mouse.move(400, 500)
+    await restOn(name)
+    await expect(tip()).toHaveText(words, { timeout: 2000 })
+  }).toPass({ timeout: 15_000 })
+
 test('names a button without words for the mouse and for the keyboard', async () => {
-  await restOn('Settings')
-  await expect(tip()).toHaveText('Settings')
+  await showsFor('Settings', 'Settings')
   const [name, place] = [(await tip().boundingBox())!, await button(page, 'Settings').boundingBox()]
   expect(name.y).toBeGreaterThanOrEqual(place!.y + place!.height)
   expect(name.x + name.width).toBeLessThanOrEqual(await page.evaluate(() => innerWidth))
@@ -59,8 +69,7 @@ test('names a button without words for the mouse and for the keyboard', async ()
 
 test('says the keys of the page for watching, and lists them under Options', async () => {
   await button(page, 'Watch: Kites').click()
-  await restOn('Sound off')
-  await expect(tip()).toHaveText('Sound off (M)')
+  await showsFor('Sound off', 'Sound off (M)')
   // The key does its work and closes the name.
   await page.keyboard.press('m')
   await expect(tip()).toHaveCount(0)
