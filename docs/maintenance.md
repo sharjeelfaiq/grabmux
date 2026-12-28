@@ -663,7 +663,7 @@ back to an earlier version.
 ### Change a text
 
 1. Find the sentence in `website/src/app` or `website/src/content`. Titles and messages of the help
-   come from `src/shared/failures.ts`, and what is new comes from the release on GitHub.
+   come from `shared/src/failures.ts`, and what is new comes from the release on GitHub.
 2. Change it on a branch of its own, in plain English and true for the newest published version.
    After a change of the privacy, terms or licence page, also change `LEGAL_CHANGED` in
    `website/src/lib/site.ts`. The owner approves these three pages.
@@ -687,7 +687,7 @@ Then look at the website:
 - The new functions are there, and nothing that this version lacks. If a function came with another version
   than `website/src/lib/functions.ts` says, change the number there.
 - The pictures still look like the app. New ones go into `website/pictures`. README.md has two of its own
-  from `docs/design/pictures`.
+  from `docs/design/new`.
 
 ### The number of downloads
 

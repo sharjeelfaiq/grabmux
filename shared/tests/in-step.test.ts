@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, it } from 'vitest'
 
@@ -79,12 +79,20 @@ it('has every number of the requirements', () => {
 })
 
 it('has everything that the website names, and only what the website may name', () => {
-  const guides = ['website/src/app/help/page.tsx', 'website/src/content/new-guides.tsx']
-  const help = guides.flatMap((file) => all(read(file), /^ {2,4}id: '([\w-]+)'/gm))
-  const saves = read('website/src/app/page.tsx').split('What it saves')[1]!.split('</section>')[0]!
-  const first = all(saves, /level=\{3\} name="([^"]+)"/g)
+  const folder = 'website/src/content/guides'
+  const guides = readdirSync(join(import.meta.dirname, '../..', folder))
+    .filter((name) => name.endsWith('.tsx'))
+    .flatMap((name) => all(read(`${folder}/${name}`), /^ {4}id: '([\w-]*)'/gm))
+    // The first page of the docs has no name of its own.
+    .map((id) => id || 'docs')
+  const kinds = read('website/src/components/what-it-saves.tsx')
+    .split('const KINDS')[1]!
+    .split('\n]\n')[0]!
+  const first = all(kinds, /^ {4}name: '([^']+)'/gm)
+  expect(guides).toContain('subtitles')
+  expect(first).toContain('Subtitles')
   const named = (where: string) => website.flatMap((row) => (row[0] === where ? [row[1]] : []))
-  expect(named('Help').toSorted()).toEqual(help.toSorted())
+  expect(named('Docs').toSorted()).toEqual(guides.toSorted())
   expect(named('First page').toSorted()).toEqual(first.toSorted())
   for (const [, , name] of website) {
     expect(functions.find((row) => row[1] === name)?.[6], name).toBe('yes')

@@ -16,57 +16,57 @@ is not there yet.
 | ----------- | ---------------------------------------------------- | ------- | ------ | ---------------------- | ------------------------------ | ------- |
 | F1, F2      | Paste a link and see what it leads to                | yes     | yes    | yes                    | yes                            | yes     |
 | F22         | Open a link from another program                     | yes     | yes    | is given the link      | is given the link              | yes     |
-| F24         | Use a copied link                                    | yes     | yes    | no (a)                 | no (b)                         | no (d)  |
+| F24         | Use a copied link                                    | yes     | yes    | no (a)                 | no (b)                         | yes     |
 | F18, F41    | Several links, also from a text file                 | yes     | yes    | no (a)                 | no (b)                         | yes     |
-| F33         | Search YouTube                                       | yes     | yes    | no (a)                 | no (b)                         | no (d)  |
+| F33         | Search YouTube                                       | yes     | yes    | no (a)                 | no (b)                         | yes     |
 | F3, F4, F12 | Quality, plays anywhere, only the sound              | yes     | yes    | yes                    | a resolution or only the sound | yes     |
 | F27         | Say when YouTube offers only a low quality           | yes     | yes    | yes                    | yes                            | no (d)  |
 | F20, F28    | File types, also with conversion                     | yes     | yes    | yes                    | from Settings                  | yes     |
-| F36         | Language of the sound, kind of picture, largest size | yes     | yes    | from Settings          | from Settings                  | no (d)  |
-| F41         | Presets                                              | yes     | yes    | yes                    | yes                            | no (d)  |
+| F36         | Language of the sound, kind of picture, largest size | yes     | yes    | from Settings          | from Settings                  | yes     |
+| F41         | Presets                                              | yes     | yes    | yes                    | yes                            | yes     |
 | F5, F6      | Save, see the progress and check the file            | yes     | yes    | yes                    | yes                            | yes     |
 | F7          | Cancel, and keep or delete the unfinished files      | yes     | yes    | yes, deletes them      | yes, deletes them              | yes     |
 | F8          | The save folder                                      | yes     | yes    | yes                    | from Settings                  | yes     |
 | F23         | Save without waiting for the details                 | yes     | yes    | yes                    | yes                            | no (d)  |
 | F10, F19    | The queue: start, stop, order, try again             | yes     | yes    | takes its turn         | takes its turn                 | yes     |
-| F46         | Change what waits, and undo                          | yes     | yes    | no (a)                 | no (b)                         | no (d)  |
-| F41         | Start the queue at a chosen time                     | yes     | yes    | no (a)                 | no (b)                         | no (d)  |
+| F46         | Change what waits, and undo                          | yes     | yes    | no (a)                 | no (b)                         | yes     |
+| F41         | Start the queue at a chosen time                     | yes     | yes    | no (a)                 | no (b)                         | yes     |
 | F11         | Go on after an interruption                          | yes     | yes    | the same command again | the same video again           | yes     |
 | F13, F35    | Subtitles, also without the video                    | yes     | yes    | from Settings          | from Settings                  | yes     |
 | F32         | Playlists, channels, posts and profiles              | yes     | yes    | no (a)                 | no (b)                         | yes     |
 | F32         | Keep a list and look for new videos                  | yes     | yes    | no (a)                 | no (b)                         | yes     |
-| F53         | Save the new videos of a kept list by itself         | yes     | yes    | no (a)                 | no (b)                         | GM-266  |
+| F53         | Save the new videos of a kept list by itself         | yes     | yes    | no (a)                 | no (b)                         | yes     |
 | F38         | A part of a video, clips and chapters                | yes     | yes    | no (a)                 | no (b)                         | yes     |
-| F38         | Sponsor parts                                        | yes     | yes    | from Settings          | from Settings                  | no (d)  |
+| F38         | Sponsor parts                                        | yes     | yes    | from Settings          | from Settings                  | yes     |
 | F39         | Record a stream, also a planned one                  | yes     | yes    | no (a)                 | no (b)                         | yes     |
-| F29, F37    | Details, chapters, cover and description             | yes     | yes    | from Settings          | from Settings                  | no (d)  |
-| F34         | Names, folders and dates of files                    | yes     | yes    | from Settings          | from Settings                  | no (d)  |
-| F14, F42    | Saved videos: open, search, remove, delete           | yes     | yes    | shown in Saved         | shown in Saved                 | no (d)  |
+| F29, F37    | Details, chapters, cover and description             | yes     | yes    | from Settings          | from Settings                  | yes     |
+| F34         | Names, folders and dates of files                    | yes     | yes    | from Settings          | from Settings                  | yes     |
+| F14, F42    | Saved videos: open, search, remove, delete           | yes     | yes    | shown in Saved         | shown in Saved                 | yes     |
 | F45         | Say what was saved before                            | yes     | yes    | no (a)                 | no (b)                         | yes     |
 | F47         | Failed downloads with their reason and log           | yes     | yes    | yes, the reason        | yes, the reason                | yes     |
-| F50         | Watch saved videos, see photos                       | yes     | yes    | no (a)                 | no (b)                         | GM-266  |
-| F42         | Move to another device                               | yes     | yes    | no (a)                 | no (b)                         | no (d)  |
-| F54         | Send between phone and PC                            | yes     | yes    | no (a)                 | no (b)                         | GM-266  |
-| F55         | Read the text of a video                             | yes     | yes    | yes                    | yes                            | GM-266  |
-| F56         | Sort saved videos into collections                   | yes     | yes    | no (a)                 | no (b)                         | GM-266  |
-| F57         | Listen to saved sound, also with the screen off      | yes     | yes    | no (a)                 | no (b)                         | GM-266  |
-| F58         | A name of its own for a video                        | yes     | yes    | yes, before saving     | no (b)                         | no (d)  |
-| F25         | Only on Wi-Fi or without a data limit                | yes     | yes    | from Settings          | from Settings                  | no (d)  |
-| F40         | Speed limit, several pieces, proxy, IPv4             | yes     | yes    | from Settings          | from Settings                  | no (d)  |
-| F30         | Websites that nobody tested                          | yes     | yes    | yes                    | no (b)                         | no (d)  |
+| F50         | Watch saved videos, see photos                       | yes     | yes    | no (a)                 | no (b)                         | yes     |
+| F42         | Move to another device                               | yes     | yes    | no (a)                 | no (b)                         | yes     |
+| F54         | Send between phone and PC                            | yes     | yes    | no (a)                 | no (b)                         | yes     |
+| F55         | Read the text of a video                             | yes     | yes    | yes                    | yes                            | yes     |
+| F56         | Sort saved videos into collections                   | yes     | yes    | no (a)                 | no (b)                         | yes     |
+| F57         | Listen to saved sound, also with the screen off      | yes     | yes    | no (a)                 | no (b)                         | yes     |
+| F58         | A name of its own for a video                        | yes     | yes    | yes, before saving     | no (b)                         | yes     |
+| F25         | Only on Wi-Fi or without a data limit                | yes     | yes    | from Settings          | from Settings                  | yes     |
+| F40         | Speed limit, several pieces, proxy, IPv4             | yes     | yes    | from Settings          | from Settings                  | yes     |
+| F30         | Websites that nobody tested                          | yes     | yes    | yes                    | no (b)                         | yes     |
 | F31         | An optional sign-in for a site                       | yes     | yes    | from Settings          | from Settings                  | yes     |
 | F31         | After a bot check: ask again, or be reminded         | yes     | yes    | no (a)                 | no (b)                         | yes     |
 | F9, F26     | Updates of Grabmux and of the engine                 | yes     | yes    | no (a)                 | no (b)                         | yes     |
 | F15         | Light and dark theme                                 | yes     | yes    | no (e)                 | no (e)                         | no (d)  |
-| F17         | Notifications and sounds                             | yes     | yes    | no (f)                 | no (f)                         | GM-266  |
-| F16, F51    | Keep working in the background                       | yes     | yes    | ends by itself         | ends by itself                 | GM-266  |
+| F17         | Notifications and sounds                             | yes     | yes    | no (f)                 | no (f)                         | yes     |
+| F16, F51    | Keep working in the background                       | yes     | yes    | ends by itself         | ends by itself                 | yes     |
 | F44         | Which sites work, and a fault for everyone           | yes     | yes    | no (a)                 | no (b)                         | yes     |
 | F21         | Report a problem                                     | yes     | yes    | no (a)                 | no (b)                         | yes     |
 | -           | Help, About and licences                             | yes     | yes    | yes, the help          | no (b)                         | yes     |
 | F43         | WhatsApp statuses                                    | no (g)  | yes    | no (g)                 | no (g)                         | yes     |
-| F59         | Three pages from the icon of the app                 | no (h)  | yes    | no (h)                 | no (h)                         | no (d)  |
-| F48         | The command for the terminal                         | yes     | no (c) | yes                    | use the same program           | GM-266  |
-| F49         | AI apps                                              | yes     | no (c) | starts the server      | yes                            | GM-266  |
+| F59         | Three pages from the icon of the app                 | no (h)  | yes    | no (h)                 | no (h)                         | yes     |
+| F48         | The command for the terminal                         | yes     | no (c) | yes                    | use the same program           | yes     |
+| F49         | AI apps                                              | yes     | no (c) | starts the server      | yes                            | yes     |
 
 ## Why something is missing
 
@@ -145,29 +145,66 @@ A new action, setting, option or tool needs a place here.
 
 ## What the website names
 
-The words are those of the website: a guide on the page Help, or a line under "What it saves" on the first page.
+The words are those of the website: a guide in the docs (`website/src/content/guides`), or a line under "What it saves" on the first page.
+`website/src/lib/functions.ts` hides a guide until a published version has its function, so a guide can be here before its function.
 
-| Where      | Name                                  | Function                                  |
-| ---------- | ------------------------------------- | ----------------------------------------- |
-| Help       | first-video                           | Paste a link and see what it leads to     |
-| Help       | where                                 | The save folder                           |
-| Help       | which-videos                          | Save, see the progress and check the file |
-| Help       | quality                               | Quality, plays anywhere, only the sound   |
-| Help       | queue                                 | Several links, also from a text file      |
-| Help       | subtitles                             | Subtitles, also without the video         |
-| Help       | continue                              | Go on after an interruption               |
-| Help       | lists                                 | Playlists, channels, posts and profiles   |
-| Help       | part                                  | A part of a video, clips and chapters     |
-| Help       | streams                               | Record a stream, also a planned one       |
-| Help       | statuses                              | WhatsApp statuses                         |
-| Help       | phone                                 | Open a link from another program          |
-| Help       | website                               | Save, see the progress and check the file |
-| Help       | install                               | Updates of Grabmux and of the engine      |
-| First page | The best quality, or the one you pick | Quality, plays anywhere, only the sound   |
-| First page | Only the sound                        | Quality, plays anywhere, only the sound   |
-| First page | Subtitles                             | Subtitles, also without the video         |
-| First page | Playlists and channels                | Playlists, channels, posts and profiles   |
-| First page | A part of a video                     | A part of a video, clips and chapters     |
-| First page | Streams that are still running        | Record a stream, also a planned one       |
-| First page | Several videos in a row               | The queue: start, stop, order, try again  |
-| First page | Downloads that were interrupted       | Go on after an interruption               |
+| Where      | Name                      | Function                                             |
+| ---------- | ------------------------- | ---------------------------------------------------- |
+| Docs       | docs                      | Paste a link and see what it leads to                |
+| Docs       | install-on-windows        | Updates of Grabmux and of the engine                 |
+| Docs       | install-on-android        | Updates of Grabmux and of the engine                 |
+| Docs       | share-to-grabmux          | Open a link from another program                     |
+| Docs       | pc-and-phone              | Send between phone and PC                            |
+| Docs       | app-or-website            | Save, see the progress and check the file            |
+| Docs       | keep-it-up-to-date        | Updates of Grabmux and of the engine                 |
+| Docs       | what-grabmux-can-do       | Help, About and licences                             |
+| Docs       | quality-and-format        | Quality, plays anywhere, only the sound              |
+| Docs       | only-the-sound            | Quality, plays anywhere, only the sound              |
+| Docs       | playlists-and-channels    | Playlists, channels, posts and profiles              |
+| Docs       | follow-a-channel          | Save the new videos of a kept list by itself         |
+| Docs       | part-of-a-video           | A part of a video, clips and chapters                |
+| Docs       | one-file-per-chapter      | A part of a video, clips and chapters                |
+| Docs       | live-streams              | Record a stream, also a planned one                  |
+| Docs       | subtitles                 | Subtitles, also without the video                    |
+| Docs       | language-of-the-sound     | Language of the sound, kind of picture, largest size |
+| Docs       | whatsapp-statuses         | WhatsApp statuses                                    |
+| Docs       | instagram-stories         | Save, see the progress and check the file            |
+| Docs       | photos-of-posts           | Playlists, channels, posts and profiles              |
+| Docs       | search-youtube            | Search YouTube                                       |
+| Docs       | save-your-choices         | Presets                                              |
+| Docs       | sponsor-parts             | Sponsor parts                                        |
+| Docs       | keep-a-file-small         | Language of the sound, kind of picture, largest size |
+| Docs       | extra-files               | Details, chapters, cover and description             |
+| Docs       | names-and-folders         | Names, folders and dates of files                    |
+| Docs       | untested-sites            | Websites that nobody tested                          |
+| Docs       | sign-in-to-a-site         | An optional sign-in for a site                       |
+| Docs       | videos-you-may-save       | Save, see the progress and check the file            |
+| Docs       | save-several-videos       | The queue: start, stop, order, try again             |
+| Docs       | links-from-a-text-file    | Several links, also from a text file                 |
+| Docs       | start-later               | Start the queue at a chosen time                     |
+| Docs       | continue-a-download       | Go on after an interruption                          |
+| Docs       | keep-running              | Keep working in the background                       |
+| Docs       | data-and-speed            | Only on Wi-Fi or without a data limit                |
+| Docs       | use-a-proxy               | Speed limit, several pieces, proxy, IPv4             |
+| Docs       | find-your-files           | Saved videos: open, search, remove, delete           |
+| Docs       | watch                     | Watch saved videos, see photos                       |
+| Docs       | listen                    | Listen to saved sound, also with the screen off      |
+| Docs       | collections               | Sort saved videos into collections                   |
+| Docs       | read-the-text             | Read the text of a video                             |
+| Docs       | send-between-phone-and-pc | Send between phone and PC                            |
+| Docs       | send-in-whatsapp          | WhatsApp statuses                                    |
+| Docs       | move-to-a-new-device      | Move to another device                               |
+| Docs       | save-from-a-terminal      | The command for the terminal                         |
+| Docs       | all-options               | The command for the terminal                         |
+| Docs       | for-scripts               | The command for the terminal                         |
+| Docs       | set-up-claude             | AI apps                                              |
+| Docs       | other-ai-apps             | AI apps                                              |
+| Docs       | what-an-ai-app-can-do     | AI apps                                              |
+| First page | The whole video           | Quality, plays anywhere, only the sound              |
+| First page | Only the sound            | Quality, plays anywhere, only the sound              |
+| First page | A part of it              | A part of a video, clips and chapters                |
+| First page | A playlist or a channel   | Playlists, channels, posts and profiles              |
+| First page | A live stream             | Record a stream, also a planned one                  |
+| First page | Subtitles                 | Subtitles, also without the video                    |
+| First page | WhatsApp statuses         | WhatsApp statuses                                    |
+| First page | The photos of a post      | Playlists, channels, posts and profiles              |

@@ -2,6 +2,7 @@
 import { readFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import path from 'node:path'
+import { TEST_HOST, TEST_PORT, TEST_SERVER } from '../scripts/test-server.ts'
 
 const website = path.join(import.meta.dirname, '..')
 const out = path.join(website, 'out')
@@ -28,7 +29,7 @@ const TYPES: Record<string, string> = {
 }
 
 const server = createServer(async (request, response) => {
-  const { pathname } = new URL(request.url!, 'http://localhost')
+  const { pathname } = new URL(request.url!, TEST_SERVER)
   for (const { source, headers: list } of headers) {
     if (!new RegExp(`^${source}$`).test(pathname)) continue
     for (const { key, value } of list) {
@@ -55,4 +56,4 @@ const server = createServer(async (request, response) => {
 })
 // Node closes a quiet connection after five seconds, maybe just when a browser sends its next request on it.
 server.keepAliveTimeout = 10 * 60_000
-server.listen(Number(process.env.PORT ?? 4180), '127.0.0.1')
+server.listen(Number(process.env.PORT ?? TEST_PORT), TEST_HOST)

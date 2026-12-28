@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { AxeBuilder } from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
+import { TEST_SERVER } from '../scripts/test-server'
 
 /** The finished pages in out/, opened with the headers of vercel.json. Nothing contacts YouTube. */
 const out = path.join(import.meta.dirname, '../out')
@@ -38,7 +39,7 @@ for (const address of pages) {
       if (browserName === 'chromium' || message.type() === 'error') problems.push(message.text())
     })
     page.on('request', (request) => {
-      if (!request.url().startsWith('http://localhost:4180/')) problems.push(request.url())
+      if (!request.url().startsWith(`${TEST_SERVER}/`)) problems.push(request.url())
     })
     page.on('response', (response) => {
       if (!response.ok()) problems.push(`${response.status()} ${response.url()}`)
@@ -241,8 +242,8 @@ test('no link inside the website is dead, and the sitemap has every page', async
     const { links } = await read(address)
     expect(links.length, address).toBeGreaterThan(0)
     for (const link of links) {
-      const { href } = new URL(link, `http://localhost:4180${address}`)
-      if (href.startsWith('http://localhost:4180')) targets.add(href)
+      const { href } = new URL(link, `${TEST_SERVER}${address}`)
+      if (href.startsWith(TEST_SERVER)) targets.add(href)
       else expect(href).toMatch(/^https:\/\//)
     }
   }
@@ -543,7 +544,7 @@ test.describe('the field "Open in Grabmux"', () => {
         expect(await page.title()).toBe(title)
       }
       expect(sent.length, 'the link leaves the page only to the app').toBe(before)
-      expect(page.url()).toBe('http://localhost:4180/')
+      expect(page.url()).toBe(`${TEST_SERVER}/`)
       await context.close()
     })
   }
