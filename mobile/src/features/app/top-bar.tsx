@@ -29,10 +29,7 @@ export function PartTitle({ title }: { title: string }) {
         paddingRight: 8,
       }}
     >
-      <Heading
-        style={{ flex: 1, fontSize: 32, lineHeight: 40, letterSpacing: -0.5 }}
-        maxFontSizeMultiplier={1.5}
-      >
+      <Heading size="start" style={{ flex: 1 }} maxFontSizeMultiplier={1.5}>
         {title}
       </Heading>
       <PartButtons />
@@ -58,7 +55,9 @@ export const PageTitle = ({ title }: { title: string }) => (
 export const TitleLine = ({ title, onBack }: { title: string; onBack: () => void }) => (
   <View style={LINE}>
     <IconButton name="back" label="Back" onPress={onBack} />
-    <Heading style={{ flex: 1, fontSize: 24, lineHeight: 32 }}>{title}</Heading>
+    <Heading size="page" style={{ flex: 1 }}>
+      {title}
+    </Heading>
   </View>
 )
 

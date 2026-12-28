@@ -25,6 +25,20 @@ export const timing = (time: keyof typeof TIMES, curve?: keyof typeof CURVES) =>
   useNativeDriver: true,
 })
 
+/** Springs for place and shape, from docs/design. Only "press", for small parts, goes past its place. */
+export const SPRINGS = {
+  /** Pages, panels and questions. */
+  page: { damping: 0.9, stiffness: 700 },
+  /** A small part that is pressed or chosen. */
+  press: { damping: 0.6, stiffness: 800 },
+} as const
+
+/** For Animated.spring, which wants the friction in place of the part of it that stops all swinging. */
+export const springing = (name: keyof typeof SPRINGS) => {
+  const { damping, stiffness } = SPRINGS[name]
+  return { stiffness, damping: 2 * damping * Math.sqrt(stiffness), mass: 1, useNativeDriver: true }
+}
+
 /**
  * How far, how fast and how long a finger has to go, for every touch of the app. What Android itself moves, like the
  * parts beside each other and the videos below each other, goes on from the half of its size or with a flick.

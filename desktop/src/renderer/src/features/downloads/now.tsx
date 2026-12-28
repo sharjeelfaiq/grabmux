@@ -105,7 +105,7 @@ function Running(props: RunningCard) {
           </p>
         </div>
         {percentOf(progress) !== null && (
-          <p aria-hidden className="shrink-0 text-[40px] leading-11 font-bold tabular-nums">
+          <p aria-hidden className="shrink-0 text-4xl font-bold tabular-nums">
             {amountText(progress)}
           </p>
         )}
@@ -205,9 +205,7 @@ function SavingPicture({ videoId, small, seconds, progress }: RunningCard) {
         aria-valuetext={percent === null ? amountText(progress) : undefined}
       >
         {percent === null && (
-          <Tag className="top-3 left-3 rounded-md px-3 py-0.5 text-2xl leading-8.5">
-            {amountText(progress)}
-          </Tag>
+          <Tag className="top-3 left-3 rounded-md px-3 py-0.5 text-2xl">{amountText(progress)}</Tag>
         )}
       </span>
       {seconds !== null && <Tag className="right-3 bottom-3">{formatDuration(seconds)}</Tag>}

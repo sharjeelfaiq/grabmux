@@ -59,7 +59,7 @@ function Finished({ download }: { download: FinishedDownload }) {
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, marginRight: -12 }}>
         <SavedNow video={video} />
         <View style={{ flex: 1 }}>
-          <Text isBold numberOfLines={2} style={{ fontSize: 15, lineHeight: 20 }}>
+          <Text isBold numberOfLines={2} size="tile">
             {title}
           </Text>
           <Status size="small" tone="success">
@@ -126,7 +126,7 @@ function Failed({ download }: { download: FailedDownload }) {
     <Stack accessibilityLabel="Last download">
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
         <SmallPicture video={video} />
-        <Text isBold numberOfLines={2} style={{ flex: 1, fontSize: 15, lineHeight: 20 }}>
+        <Text isBold numberOfLines={2} size="tile" style={{ flex: 1 }}>
           {titleOf(download)}
         </Text>
       </View>

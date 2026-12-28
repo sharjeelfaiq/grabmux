@@ -32,14 +32,25 @@ function luminance(hex: string): number {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b
 }
 
+const GROUNDS = [
+  'background',
+  'card',
+  'muted',
+  'muted-hover',
+  'ground',
+  'row',
+  'row-hover',
+  'chosen',
+]
+
 describe.each(['light', 'dark'] as const)('the %s theme', (theme) => {
   it.each([
-    ['foreground', ['background', 'card', 'muted', 'muted-hover']],
-    ['muted-foreground', ['background', 'card', 'muted', 'muted-hover']],
+    ['foreground', GROUNDS],
+    ['muted-foreground', GROUNDS],
     // What is chosen has these two the other way round.
     ['background', ['foreground']],
-    ['destructive', ['background', 'card']],
-    ['success', ['background', 'card']],
+    ['destructive', ['background', 'card', 'ground', 'row']],
+    ['success', ['background', 'card', 'ground', 'row']],
     ['primary-foreground', ['primary', 'primary-hover']],
   ])('has readable text in %s', (text, backgrounds) => {
     for (const background of backgrounds) {
@@ -49,9 +60,9 @@ describe.each(['light', 'dark'] as const)('the %s theme', (theme) => {
   })
 
   it.each([
-    ['input', ['background', 'card', 'muted']],
-    ['ring', ['background', 'card', 'muted']],
-    ['mark', ['background', 'card', 'mark-foreground']],
+    ['input', ['background', 'card', 'muted', 'ground', 'row']],
+    ['ring', ['background', 'card', 'muted', 'ground', 'row', 'chosen']],
+    ['mark', ['background', 'card', 'ground', 'row', 'chosen', 'mark-foreground']],
   ])('has visible lines in %s', (line, backgrounds) => {
     for (const background of backgrounds) {
       const ratio = contrast(colour(line, theme), colour(background, theme))

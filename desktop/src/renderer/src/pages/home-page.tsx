@@ -36,10 +36,10 @@ function FirstStart() {
   return (
     <Moving as="main" isClear className="relative flex min-h-0 flex-1 overflow-auto">
       <div className="z-10 my-auto w-full max-w-160 space-y-4 px-6 pt-2 pb-16 md:px-16">
-        <h1 className="max-w-[10ch] text-[34px] leading-[1.08] font-bold tracking-[-.02em] md:text-[52px]">
+        <h1 className="max-w-[10ch] text-4xl leading-[1.08] font-bold tracking-[-.02em] md:text-5xl md:leading-[1.08]">
           Save a video to this PC
         </h1>
-        <p className="max-w-[46ch] text-muted-foreground md:text-[17px]">
+        <p className="max-w-[46ch] text-muted-foreground md:text-lg">
           Copy a link from {MAIN_SITES} and press Paste. Or type words to search YouTube.
         </p>
         <LinkField isLarge />

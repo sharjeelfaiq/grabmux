@@ -22,7 +22,7 @@ export function SettingsPage() {
   const Group = GROUPS[open]
   return (
     <main className="min-h-0 flex-1 overflow-auto px-4 pt-3 pb-8 md:px-7">
-      <h1 className="mb-4 text-[26px] leading-tight font-bold">Settings</h1>
+      <h1 className="mb-4 text-2xl font-bold">Settings</h1>
       <div className="flex gap-x-6 md:gap-x-20">
         <nav
           aria-label="Settings"

@@ -53,7 +53,7 @@ export function FailureReport(props: FailureReportProps & { children?: ReactNode
       )}
       {asksForFolder && (
         <div className="w-full min-w-0 pb-3">
-          <p className="text-[13px] text-muted-foreground">Save to</p>
+          <p className="text-xs text-muted-foreground">Save to</p>
           <SaveFolderPath />
         </div>
       )}

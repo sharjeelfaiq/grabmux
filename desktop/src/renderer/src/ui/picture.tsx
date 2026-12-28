@@ -52,7 +52,7 @@ export function Frame({ hasPicture, saved, travels, className, children }: Frame
       data-travels={travels?.videoId}
       data-stop={travels?.kind}
       className={cn(
-        'relative grid aspect-video place-items-center overflow-hidden rounded-lg bg-muted text-[13px] text-muted-foreground',
+        'relative grid aspect-video place-items-center overflow-hidden rounded-lg bg-muted text-xs text-muted-foreground',
         className,
       )}
     >
@@ -67,7 +67,7 @@ export function Tag({ className, children }: { className?: string; children: Rea
   return (
     <span
       className={cn(
-        'absolute rounded-sm bg-tag px-1.75 text-[13px] leading-6 font-semibold text-tag-foreground tabular-nums',
+        'absolute rounded-sm bg-tag px-1.75 text-xs leading-6 font-semibold text-tag-foreground tabular-nums',
         className,
       )}
     >

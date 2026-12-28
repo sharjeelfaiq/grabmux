@@ -96,7 +96,7 @@ function Running(props: RunningCard) {
       <View style={{ paddingHorizontal: 20, paddingTop: 14, gap: 4 }}>
         <View style={{ flexDirection: 'row', gap: 16 }}>
           <View style={{ flex: 1 }}>
-            <Text isBold style={{ fontSize: 19, lineHeight: 25 }} numberOfLines={2}>
+            <Text isBold size="large" numberOfLines={2}>
               {title}
             </Text>
             <Text tone="muted" style={{ fontVariant: ['tabular-nums'] }}>
@@ -106,7 +106,8 @@ function Running(props: RunningCard) {
           <Heading
             accessibilityRole="none"
             maxFontSizeMultiplier={1.3}
-            style={{ fontSize: 32, lineHeight: 38, fontVariant: ['tabular-nums'] }}
+            size="start"
+            style={{ fontVariant: ['tabular-nums'] }}
           >
             {percentOf(progress) === null ? '' : amountText(progress)}
           </Heading>

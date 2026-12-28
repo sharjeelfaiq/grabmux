@@ -12,7 +12,7 @@ export function PermissionNotice({ isSmall }: { isSmall?: boolean }) {
       aria-label="Before you start"
       className={cn(
         'flex flex-wrap items-center gap-x-6 gap-y-3',
-        isSmall ? 'border-b border-border pb-2.5 text-[13px]' : 'rounded-lg bg-muted px-4 py-3',
+        isSmall ? 'border-b border-border pb-2.5 text-xs' : 'rounded-lg bg-muted px-4 py-3',
       )}
     >
       <div className="min-w-0 flex-1 basis-60">

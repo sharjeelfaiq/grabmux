@@ -100,7 +100,7 @@ function Offer({ name }: { name: string }) {
       popover="manual"
       className="appears pointer-events-none fixed inset-0 size-full place-items-center border-4 border-mark bg-background/90 text-foreground open:grid"
     >
-      <p className="text-[22px] font-bold">{name}</p>
+      <p className="text-xl font-bold">{name}</p>
     </div>
   )
 }

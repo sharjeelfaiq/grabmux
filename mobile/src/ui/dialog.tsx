@@ -3,7 +3,7 @@ import { Animated, Modal, Pressable, ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { BACKDROP, RADIUS, useColours } from './colours'
 import { AboveKeyboard } from './keyboard'
-import { hasMotion, timing } from './motion'
+import { hasMotion, springing } from './motion'
 import { IsCovered } from './moving-page'
 import { Heading } from './text'
 
@@ -65,7 +65,7 @@ export function Dialog({ title, onClose, children }: DialogProps) {
   // It stands in the middle and belongs to no edge, so it only grows a little.
   const [scale] = useState(() => new Animated.Value(hasMotion() ? 0.96 : 1))
   useEffect(() => {
-    if (hasMotion()) Animated.timing(scale, { toValue: 1, ...timing('short', 'comes') }).start()
+    if (hasMotion()) Animated.spring(scale, { toValue: 1, ...springing('page') }).start()
   }, [scale])
   return (
     <AboveWindow onBack={onClose}>

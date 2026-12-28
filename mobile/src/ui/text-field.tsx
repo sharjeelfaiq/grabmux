@@ -1,5 +1,6 @@
 import { TextInput, type TextInputProps } from 'react-native'
 import { RADIUS, useColours } from './colours'
+import { SIZES } from './text'
 
 /** A small field for a few words or a number. */
 export function TextField({ style, ...props }: TextInputProps) {
@@ -17,7 +18,7 @@ export function TextField({ style, ...props }: TextInputProps) {
           borderColor: colours.input,
           color: colours.foreground,
           fontFamily: 'Figtree-Regular',
-          fontSize: 16,
+          fontSize: SIZES.normal.fontSize,
         },
         style,
       ]}

@@ -102,12 +102,9 @@ export const Tag = ({ isLarge, style, children }: TagProps) => (
   >
     <Text
       isBold
+      size={isLarge ? 'page' : 'label'}
       maxFontSizeMultiplier={1.3}
-      style={{
-        color: '#ffffff',
-        fontVariant: ['tabular-nums'],
-        ...(isLarge ? { fontSize: 24, lineHeight: 32 } : { fontSize: 13, lineHeight: 18 }),
-      }}
+      style={{ color: '#ffffff', fontVariant: ['tabular-nums'] }}
     >
       {children}
     </Text>

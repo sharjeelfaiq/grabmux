@@ -175,14 +175,14 @@ describe.each([
   })
 
   it('lets the knob of a switch slide', async () => {
-    const glide = jest.spyOn(Animated, 'timing')
+    const glide = jest.spyOn(Animated, 'spring')
     const put = jest.spyOn(Animated.Value.prototype, 'setValue')
     await render(<Switch label="Sound" isOn={false} onChange={() => undefined} />)
     const start = glide.mock.calls.length
     await screen.rerender(<Switch label="Sound" isOn onChange={() => undefined} />)
     expect(screen.getByRole('switch', { checked: true })).toBeTruthy()
     if (hasMotion) {
-      const wanted = expect.objectContaining({ toValue: 1, duration: TIMES.short }) as object
+      const wanted = expect.objectContaining({ toValue: 1, stiffness: 800 }) as object
       expect(glide).toHaveBeenLastCalledWith(expect.anything(), wanted)
     } else {
       expect(glide).toHaveBeenCalledTimes(start)

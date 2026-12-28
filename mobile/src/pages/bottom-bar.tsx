@@ -149,7 +149,7 @@ function Tab({ place, icon, label, isOn, isOpen, onPress, sign, children }: TabP
             tone={isOn ? 'normal' : 'muted'}
             numberOfLines={1}
             maxFontSizeMultiplier={LARGEST}
-            style={{ fontSize: 12, lineHeight: 17 }}
+            size="label"
           >
             {name}
           </Text>
@@ -220,7 +220,8 @@ function DownloadingTab({ isOn, isOpen }: Pick<TabProps, 'isOn' | 'isOpen'>) {
             isBold
             numberOfLines={1}
             maxFontSizeMultiplier={LARGEST}
-            style={{ fontSize: 19, lineHeight: 26, fontVariant: ['tabular-nums'] }}
+            size="large"
+            style={{ fontVariant: ['tabular-nums'] }}
           >
             {amount}
           </Text>
@@ -261,12 +262,7 @@ function DownloadingTab({ isOn, isOpen }: Pick<TabProps, 'isOn' | 'isOpen'>) {
                 backgroundColor: colours.foreground,
               }}
             >
-              <Text
-                isBold
-                tone="onChosen"
-                maxFontSizeMultiplier={1}
-                style={{ fontSize: 11, lineHeight: 17 }}
-              >
+              <Text isBold tone="onChosen" maxFontSizeMultiplier={1} size="label">
                 {waiting > 99 ? '99+' : waiting}
               </Text>
             </View>

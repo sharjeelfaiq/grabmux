@@ -22,7 +22,7 @@ export function TextPage({ title, above = 'settings', children }: TextPageProps)
             label={above === 'home' ? 'Back' : 'Back to Settings'}
             onClick={() => openPage(above)}
           />
-          <h1 className="text-[26px] leading-tight font-bold">{title}</h1>
+          <h1 className="text-2xl font-bold">{title}</h1>
         </div>
         {children}
       </div>

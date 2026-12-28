@@ -3,7 +3,8 @@ import { basename, join } from 'node:path'
 import { newestApp } from '@/backend/app-updater'
 import { linkIn } from '@/backend/opened-link'
 import { COLOURS } from '@/ui/colours'
-import { CURVES, TIMES } from '@/ui/motion'
+import { CURVES, SPRINGS, springing, TIMES } from '@/ui/motion'
+import { SIZES } from '@/ui/text'
 
 const root = join(__dirname, '../..')
 
@@ -19,8 +20,33 @@ describe('the colours', () => {
   })
 })
 
+const design = readFileSync(join(root, '../docs/design/README.md'), 'utf8')
+
+it('has the sizes of type of docs/design', () => {
+  for (const [name, { fontSize, lineHeight }] of Object.entries(SIZES)) {
+    expect(design).toMatch(
+      new RegExp(`^\\| ${name} +\\|[^|]+\\| +\`${fontSize}/${lineHeight}\``, 'mi'),
+    )
+  }
+})
+
+it('has the springs of docs/design', () => {
+  for (const [name, { damping, stiffness }] of Object.entries(SPRINGS)) {
+    expect(design).toMatch(
+      new RegExp(`^\\| ${name} +\\| \`${damping}\` +\\| \`${stiffness}\``, 'mi'),
+    )
+  }
+  // Only the small part that is pressed goes past its place, and by less than a tenth.
+  const past = ({ damping }: { damping: number }) =>
+    Math.exp((-Math.PI * damping) / Math.sqrt(1 - damping ** 2))
+  expect(past(SPRINGS.press)).toBeLessThan(0.1)
+  expect(past(SPRINGS.page)).toBeLessThan(0.002)
+  // The number that Google's own table for these two gives.
+  expect(springing('press').damping).toBeCloseTo(33.94, 2)
+  expect(springing('page').damping).toBeCloseTo(47.62, 2)
+})
+
 it('moves as docs/design says', () => {
-  const design = readFileSync(join(root, '../docs/design/README.md'), 'utf8')
   const values = { ...TIMES, ...CURVES }
   for (const [name, value] of Object.entries(values)) {
     const row = new RegExp(`^\\| ${name} +\\|[^|]+\\| `, 'mi').source
@@ -58,6 +84,10 @@ describe('the source code', () => {
       // Android is only asked which proxy it uses for such a site.
       'www.youtube.com',
     ])
+  })
+
+  it('takes every size of type from one table', () => {
+    expect(filesWith(/fontSize: ?[\d(]/)).toEqual(['text.tsx'])
   })
 
   it('opens web pages in one reviewed place', () => {

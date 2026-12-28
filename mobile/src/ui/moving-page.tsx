@@ -1,7 +1,7 @@
 import { wayFrom, type Way } from '@shared/ui/common/way'
 import { createContext, use, useLayoutEffect, useState, type ReactNode } from 'react'
 import { Animated } from 'react-native'
-import { hasMotion, sideOf, timing } from './motion'
+import { hasMotion, sideOf, springing } from './motion'
 
 /** From where the page came that is shown now. */
 export const WayContext = createContext<Way | undefined>(undefined)
@@ -31,7 +31,7 @@ export function MovingPage({ children }: { children: ReactNode }) {
   useLayoutEffect(() => {
     if (!way || !hasMotion()) return progress.setValue(1)
     progress.setValue(0)
-    const comes = Animated.timing(progress, { toValue: 1, ...timing('long', 'comes') })
+    const comes = Animated.spring(progress, { toValue: 1, ...springing('page') })
     comes.start()
     return () => comes.stop()
   }, [progress, way])

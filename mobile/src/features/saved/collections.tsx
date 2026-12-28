@@ -192,7 +192,7 @@ function One({ id }: { id: number }) {
               <SavedPicture videoId={item.videoId} />
             </View>
             <View style={{ flex: 1 }}>
-              <Text isBold numberOfLines={2} style={{ fontSize: 15, lineHeight: 20 }}>
+              <Text isBold numberOfLines={2} size="tile">
                 {item.title}
               </Text>
               <Text size="small" tone="muted">

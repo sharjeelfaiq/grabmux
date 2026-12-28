@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { TextInput, View } from 'react-native'
 import { RADIUS, useColours } from '../../ui/colours'
 import { IconButton } from '../../ui/icon'
+import { SIZES } from '../../ui/text'
 
 /** Typing adds one letter at a time. Anything much longer was pasted or suggested. */
 const PASTED = 8
@@ -67,7 +68,7 @@ export function LinkField() {
           paddingHorizontal: 12,
           color: colours.foreground,
           fontFamily: 'Figtree-Regular',
-          fontSize: 17,
+          fontSize: SIZES.normal.fontSize,
         }}
       />
       {link !== '' && (
