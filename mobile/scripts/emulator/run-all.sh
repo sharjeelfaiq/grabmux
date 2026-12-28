@@ -17,6 +17,7 @@ case "$part" in
 esac
 has() { [ "$part" = "$1" ] || [ "$part" = all ]; }
 
+bash scripts/emulator/more-memory.sh || exit 1
 bash scripts/emulator/open-app.sh || exit 1
 if [ "$part" = updates ]; then
   node scripts/emulator/update-tests.mjs || failed=1
