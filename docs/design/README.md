@@ -117,18 +117,19 @@ Microsoft's Fluent on Windows and Google's Material on Android.
 | Comes | `0, 0, 0, 1`       | `0.05, 0.7, 0.1, 1` | The curve of what comes or leaves: fast at first |
 | Moves | `0.55, 0.55, 0, 1` | `0.2, 0, 0, 1`      | The curve of what goes from one place to another |
 
-| What happens                    | Windows                                  | Android                                                             |
-| ------------------------------- | ---------------------------------------- | ------------------------------------------------------------------- |
-| A panel opens and closes        | From the right edge, where it lies       | From the bottom edge, and it fades away                             |
-| A step inside a panel, a page   | From the right, and from the left back   | The same                                                            |
-| A question                      | Appears in the middle                    | The same                                                            |
-| A row is added, moved, removed  | Appears, and the others glide            | The same                                                            |
-| News, more rows, more choices   | Unfold or appear, and the rest gives way | The same                                                            |
-| A download or a reading goes on | The line glides, or runs without an end  | The same                                                            |
-| Another video while watching    | Comes a short way from below or above    | The pages follow the finger                                         |
-| Another part of the app         | Changes at once                          | The pages follow the finger, and a press on the bar changes at once |
-| A switch, a loaded picture      | The knob slides, and the picture appears | The same                                                            |
-| A press                         | The colour changes softly                | The colour is there at once, and goes softly                        |
+| What happens                    | Windows                                  | Android                                                              |
+| ------------------------------- | ---------------------------------------- | -------------------------------------------------------------------- |
+| A panel opens and closes        | From the right edge, where it lies       | From the bottom edge, and it fades away                              |
+| A step inside a panel, a page   | From the right, and from the left back   | The same                                                             |
+| A question                      | Appears in the middle                    | The same                                                             |
+| A row is added, moved, removed  | Appears, and the others glide            | The same                                                             |
+| News, more rows, more choices   | Unfold or appear, and the rest gives way | The same                                                             |
+| A download or a reading goes on | The line glides, or runs without an end  | The same                                                             |
+| Another video while watching    | Comes a short way from below or above    | The pages follow the finger                                          |
+| Another part of the app         | Changes at once                          | The pages follow the finger, and a press on the bar changes at once  |
+| Back by a swipe                 | Has none                                 | The page follows the finger, and the one before lies still behind it |
+| A switch, a loaded picture      | The knob slides, and the picture appears | The same                                                             |
+| A press                         | The colour changes softly                | The colour is there at once, and goes softly                         |
 
 - The values are in `desktop/src/renderer/src/motion.css` and `mobile/src/ui/motion.ts`. Tests compare
   them with this table.

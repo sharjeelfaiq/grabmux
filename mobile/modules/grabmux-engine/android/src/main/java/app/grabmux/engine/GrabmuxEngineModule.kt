@@ -54,6 +54,15 @@ class GrabmuxEngineModule : Module() {
 
     View(SteadySwipe::class) {}
 
+    View(SwipeAway::class) {
+      Events("onAway")
+      Prop("isOn") { view: SwipeAway, isOn: Boolean -> view.isOn = isOn }
+      Prop("glideMs") { view: SwipeAway, ms: Int -> view.glideMs = ms }
+      Prop("curve") { view: SwipeAway, points: List<Float> -> view.setCurve(points) }
+      Prop("far") { view: SwipeAway, far: Float -> view.far = far }
+      Prop("fast") { view: SwipeAway, fast: Float -> view.fast = fast }
+    }
+
     OnCreate {
       Crashes.watch(context)
       WorkService.onCancel = { sendEvent("onCancelWork") }

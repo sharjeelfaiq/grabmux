@@ -16,6 +16,7 @@ module.exports = {
     '(.*)/modules/grabmux-engine/sending$': '<rootDir>/tests/native/sending.ts',
     '(.*)/modules/grabmux-engine/listening$': '<rootDir>/tests/native/listening.ts',
     '(.*)/modules/grabmux-engine/steady-swipe$': '<rootDir>/tests/native/steady-swipe.ts',
+    '(.*)/modules/grabmux-engine/swipe-away$': '<rootDir>/tests/native/swipe-away.ts',
     '(.*)/modules/grabmux-engine$': '<rootDir>/tests/native/engine.ts',
     '^expo-sqlite$': '<rootDir>/tests/native/sqlite.ts',
     '^expo-video$': '<rootDir>/tests/native/video.tsx',

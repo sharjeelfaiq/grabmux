@@ -91,8 +91,9 @@ is not there yet.
   way of a script, and a text for the user has no place in an answer to an AI app.
 - **(j)** It is about Grabmux and not about a video. Whoever uses the command or an AI app has the app too, where the line is.
 
-A swipe between Saved, Statuses and Downloading is on the phone only (GM-303). It is another way to something that every app
-has, so it has no line above. Windows has the parts in its title bar, and the keyboard for them.
+A swipe between Saved, Statuses and Downloading (GM-303) and a swipe back from the pages above them (GM-304) are on the
+phone only. They are another way to something that every app has, so they have no line above. Windows has the parts in its
+title bar on every page, and the keyboard for them.
 
 ## The same everywhere
 

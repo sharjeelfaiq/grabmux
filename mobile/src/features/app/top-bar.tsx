@@ -2,7 +2,7 @@ import { useAppStore } from '@shared/ui/app/app-store'
 import { percentOf, shortProgressText } from '@shared/ui/downloads/progress-text'
 import { useRunningNow } from '@shared/ui/downloads/running-now'
 import { Pressable, View } from 'react-native'
-import { leavePage, openExtra, showPart } from './place-store'
+import { leavePage, openSearch, showPart } from './place-store'
 import { useColours } from '../../ui/colours'
 import { IconButton } from '../../ui/icon'
 import { ProgressBar } from '../../ui/progress'
@@ -44,7 +44,7 @@ export function PartButtons() {
   const openPage = useAppStore((state) => state.openPage)
   return (
     <>
-      <IconButton name="search" label="Search" onPress={() => openExtra('search')} />
+      <IconButton name="search" label="Search" onPress={openSearch} />
       <IconButton name="settings" label="Settings" onPress={() => openPage('settings')} />
     </>
   )

@@ -79,6 +79,7 @@ video on YouTube.** That is GM-131, and only the owner can do it.
 | Cancel in the notification                       | Android | Android asks for this notification. On Windows the window is there                                    |
 | Three pages from the icon of the app             | Android | Usual on a phone. On Windows the icon beside the clock has a menu of its own (GM-344)                 |
 | A swipe between Saved, Statuses and Downloading  | Android | Usual on a phone. On Windows the parts stand in the title bar, and the keyboard reaches them (GM-303) |
+| A swipe back from the pages above them           | Android | The same reason. On Windows the title bar with all parts stays in view on every page (GM-304)         |
 | A newer Deno without a new version of Grabmux    | Windows | Android runs only programs that came with the app. There it is QuickJS                                |
 | The command for the terminal, and AI apps        | Windows | A phone has no terminal of that kind, and AI apps on it cannot start a program (GM-268, GM-269)       |
 

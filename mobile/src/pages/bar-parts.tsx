@@ -20,7 +20,6 @@ import {
   type BarPlace,
 } from '../features/app/place-store'
 import { useIsTyping } from '../ui/keyboard'
-import { MovingPage } from '../ui/moving-page'
 import { DownloadingPage } from './downloading-page'
 import { FirstPage } from './first-page'
 import { moveParts } from './moving-parts'
@@ -74,43 +73,41 @@ export function BarParts({ place }: { place: BarPlace }) {
     showBarPlace(nearest(event))
   }
   return (
-    <MovingPage>
-      <SteadySwipe
-        style={{ flex: 1, direction: 'ltr' }}
-        onLayout={({ nativeEvent }) => setMeasured(nativeEvent.layout.width)}
+    <SteadySwipe
+      style={{ flex: 1, direction: 'ltr' }}
+      onLayout={({ nativeEvent }) => setMeasured(nativeEvent.layout.width)}
+    >
+      <ScrollView
+        ref={row}
+        testID="parts"
+        horizontal
+        pagingEnabled
+        scrollEnabled={!isTyping}
+        showsHorizontalScrollIndicator={false}
+        // Nothing lies beyond the first and the last one, and nothing bounces.
+        overScrollMode="never"
+        keyboardShouldPersistTaps="handled"
+        contentOffset={{ x: at * width, y: 0 }}
+        scrollEventThrottle={16}
+        onScrollBeginDrag={() => setIsMoving(true)}
+        onScroll={move}
+        onMomentumScrollEnd={arrive}
+        style={{ flex: 1 }}
       >
-        <ScrollView
-          ref={row}
-          testID="parts"
-          horizontal
-          pagingEnabled
-          scrollEnabled={!isTyping}
-          showsHorizontalScrollIndicator={false}
-          // Nothing lies beyond the first and the last one, and nothing bounces.
-          overScrollMode="never"
-          keyboardShouldPersistTaps="handled"
-          contentOffset={{ x: at * width, y: 0 }}
-          scrollEventThrottle={16}
-          onScrollBeginDrag={() => setIsMoving(true)}
-          onScroll={move}
-          onMomentumScrollEnd={arrive}
-          style={{ flex: 1 }}
-        >
-          {places.map((name, index) => {
-            const isShown = name === place || (isMoving && Math.abs(index - near) <= 1)
-            return (
-              <View key={name} style={{ width, direction: I18nManager.isRTL ? 'rtl' : 'ltr' }}>
-                {(isShown || isReady) && (
-                  <Activity mode={isShown ? 'visible' : 'hidden'}>
-                    <Part name={name} />
-                  </Activity>
-                )}
-              </View>
-            )
-          })}
-        </ScrollView>
-      </SteadySwipe>
-    </MovingPage>
+        {places.map((name, index) => {
+          const isShown = name === place || (isMoving && Math.abs(index - near) <= 1)
+          return (
+            <View key={name} style={{ width, direction: I18nManager.isRTL ? 'rtl' : 'ltr' }}>
+              {(isShown || isReady) && (
+                <Activity mode={isShown ? 'visible' : 'hidden'}>
+                  <Part name={name} />
+                </Activity>
+              )}
+            </View>
+          )
+        })}
+      </ScrollView>
+    </SteadySwipe>
   )
 }
 
