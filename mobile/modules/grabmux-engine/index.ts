@@ -263,6 +263,8 @@ declare class GrabmuxEngine extends NativeModule<Events> {
   download(address: string, target: string, maxBytes: number): Promise<string>
   /** Colours Android's own Back, Home and Recent buttons for the page behind them. */
   setButtonsForDark(isDark: boolean): Promise<void>
+  /** One light tap: a held finger has begun something, or letting go counts from here on. */
+  feel(moment: 'hold' | 'pass'): void
   /** Android asks the user. */
   install(file: string): Promise<void>
 }

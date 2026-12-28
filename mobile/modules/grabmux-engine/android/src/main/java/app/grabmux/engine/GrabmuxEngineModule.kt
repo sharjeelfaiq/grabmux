@@ -253,6 +253,13 @@ class GrabmuxEngineModule : Module() {
     // Only then does Android let the app read what was copied.
     AsyncFunction("hasFocus") { appContext.currentActivity?.hasWindowFocus() == true }.runOnQueue(Queues.MAIN)
 
+    Function("feel") { moment: String ->
+      appContext.currentActivity?.run {
+        runOnUiThread { window.decorView.let { if (moment == "hold") Feeling.hold(it) else Feeling.pass(it) } }
+      }
+      Unit
+    }
+
     // Android's own Back, Home and Recent buttons. It does not colour them for the page behind them.
     AsyncFunction("setButtonsForDark") { isDark: Boolean ->
       appContext.currentActivity?.window?.let { window ->

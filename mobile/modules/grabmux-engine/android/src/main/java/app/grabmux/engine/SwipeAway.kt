@@ -55,6 +55,8 @@ class SwipeAway(context: Context, appContext: AppContext) : ExpoView(context, ap
   private var before = 0f
   private var isDecided = true
   private var isPulling = false
+  /** Whether letting go would count now. */
+  private var isPast = false
   /** What is not at its place, also while it glides, and until the app has taken it away. */
   private var pulled: View? = null
 
@@ -128,6 +130,9 @@ class SwipeAway(context: Context, appContext: AppContext) : ExpoView(context, ap
   }
 
   private fun pullTo(way: Float) {
+    val isFar = way > extent() * far
+    if (isFar && !isPast) Feeling.pass(this)
+    isPast = isFar
     if (isDown) pulled?.translationY = way else pulled?.translationX = way * side()
     fade()
   }
@@ -146,6 +151,7 @@ class SwipeAway(context: Context, appContext: AppContext) : ExpoView(context, ap
     isDecided = true
     if (ahead <= aside || (!isOnLine() && isHeld())) return
     isPulling = true
+    isPast = false
     before = ahead
     pulled = upper()
     cover()

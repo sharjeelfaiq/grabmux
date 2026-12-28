@@ -486,10 +486,12 @@ describe('a tap on a status', () => {
 
   it('chooses once one is chosen, and Back takes the ticks away first', async () => {
     await open()
+    phone.felt.length = 0
     await act(
       async () =>
         void (await fireEvent(screen.getByRole('button', { name: /^Video, / }), 'longPress')),
     )
+    expect(phone.felt).toEqual(['hold'])
     expect(screen.getByText('1 chosen')).toBeOnTheScreen()
     await act(
       async () =>

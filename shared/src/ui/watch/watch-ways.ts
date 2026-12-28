@@ -1,4 +1,4 @@
-/** What the page Watch does without a button. GM-306 lets people change some of it. */
+/** What the page Watch does without a button. docs/design/README.md has the touches of all pages. */
 interface Ways {
   /** The line under Options that opens the list. */
   name: string

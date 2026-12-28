@@ -79,7 +79,10 @@ function StatusTile({ status, isTicked, isSaved, onPress, onChoose }: StatusTile
         accessibilityLabel={name}
         accessibilityHint="Opens it on the whole screen"
         onPress={onPress}
-        onLongPress={onChoose}
+        onLongPress={() => {
+          engine.feel('hold')
+          onChoose()
+        }}
         style={{ minHeight: 48 }}
       >
         <Frame hasPicture={picture !== null} style={{ aspectRatio: 3 / 4, borderRadius: 0 }}>
