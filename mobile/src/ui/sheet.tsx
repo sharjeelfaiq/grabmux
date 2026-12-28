@@ -10,12 +10,13 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react'
-import { Animated, ScrollView, View } from 'react-native'
+import { Animated, ScrollView, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { SwipeAway } from '../../modules/grabmux-engine/swipe-away'
 import { RADIUS, useColours } from './colours'
 import { AboveWindow, Backdrop } from './dialog'
 import { IconButton } from './icon'
-import { hasMotion, sideOf, timing } from './motion'
+import { hasMotion, pulling, sideOf, timing } from './motion'
 import { Heading } from './text'
 
 /** A picture goes over it, from edge to edge. */
@@ -58,21 +59,43 @@ const RoomContext = createContext<Room | null>(null)
 export function SheetRoom({ children }: { children: ReactNode }) {
   const [room] = useState(() => new Room())
   const insets = useSafeAreaInsets()
+  const [round, setRound] = useState(0)
+  const pullAway = () => {
+    room.close()
+    // Something that is still open has to be seen again.
+    setRound(round + 1)
+  }
   return (
     <AboveWindow onBack={room.back}>
-      <View
-        style={{
-          flex: 1,
-          justifyContent: 'flex-end',
-          alignItems: 'center',
-          paddingTop: insets.top + 24,
-          paddingLeft: insets.left,
-          paddingRight: insets.right,
-        }}
+      <SwipeAway
+        testID="room"
+        style={{ flex: 1 }}
+        isOn
+        isDown
+        round={round}
+        {...pulling()}
+        onAway={pullAway}
       >
-        <Backdrop onPress={room.close} />
-        <RoomContext value={room}>{children}</RoomContext>
-      </View>
+        <View collapsable={false} style={StyleSheet.absoluteFill}>
+          <Backdrop onPress={room.close} />
+        </View>
+        <View
+          collapsable={false}
+          pointerEvents="box-none"
+          style={[
+            StyleSheet.absoluteFill,
+            {
+              justifyContent: 'flex-end',
+              alignItems: 'center',
+              paddingTop: insets.top + 24,
+              paddingLeft: insets.left,
+              paddingRight: insets.right,
+            },
+          ]}
+        >
+          <RoomContext value={room}>{children}</RoomContext>
+        </View>
+      </SwipeAway>
     </AboveWindow>
   )
 }
@@ -180,6 +203,7 @@ function SheetInRoom(props: SheetProps) {
           backgroundColor: colours.card,
         }}
       >
+        <PullLine />
         <Animated.View style={[{ flexShrink: 1 }, content]}>
           {/* A menu or a question that opens from this sheet has a window of its own. */}
           <RoomContext value={null}>
@@ -222,6 +246,27 @@ function SheetInRoom(props: SheetProps) {
         </Animated.View>
       </View>
     </Animated.View>
+  )
+}
+
+/** Shows that the sheet can be pulled down. Its button does the same for a screen reader. */
+function PullLine() {
+  const colours = useColours()
+  return (
+    <View
+      testID="pull"
+      importantForAccessibility="no"
+      style={{
+        position: 'absolute',
+        zIndex: 1,
+        top: 6,
+        alignSelf: 'center',
+        width: 32,
+        height: 4,
+        borderRadius: 2,
+        backgroundColor: colours.input,
+      }}
+    />
   )
 }
 

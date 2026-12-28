@@ -12,9 +12,6 @@ export const TIMES = {
   long: 300,
 } as const
 
-/** When a page that was pulled goes away: after this part of its width, or with so many dp in a second. */
-export const PULL = { far: 0.35, fast: 500 } as const
-
 type Curve = [x1: number, y1: number, x2: number, y2: number]
 export const CURVES: Record<'comes' | 'moves', Curve> = {
   comes: [0.05, 0.7, 0.1, 1],
@@ -26,6 +23,15 @@ export const timing = (time: keyof typeof TIMES, curve?: keyof typeof CURVES) =>
   duration: TIMES[time],
   easing: curve ? Easing.bezier(...CURVES[curve]) : Easing.linear,
   useNativeDriver: true,
+})
+
+/** When something that a finger pulls goes away: after this part of its size, or with so many dp in a second. */
+export const PULL = { far: 0.35, fast: 500 } as const
+/** For SwipeAway. What follows the finger has no time of its own, and glides only once it was let go. */
+export const pulling = () => ({
+  ...PULL,
+  glideMs: hasMotion() ? TIMES.short : 0,
+  curve: CURVES.comes,
 })
 
 /** So far sideways a page or a step comes from, in dp. */
