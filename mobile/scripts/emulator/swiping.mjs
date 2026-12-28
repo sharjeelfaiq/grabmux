@@ -10,11 +10,11 @@ export const isPart = (name, label = name) =>
     30,
   )
 
-/** Across the middle of the screen, away from the edges, which belong to Android. */
-export function swipeAside(way, { share = 0.6, ms = 400 } = {}) {
+/** Across the middle of the screen or at another height, away from the edges, which belong to Android. */
+export function swipeAside(way, { share = 0.6, ms = 400, y } = {}) {
   const { width, height } = size()
   const [near, far] = [0.5 - share / 2, 0.5 + share / 2].map((at) => Math.round(width * at))
   const [from, to] = way === 'left' ? [far, near] : [near, far]
-  const y = Math.round(height * 0.45)
-  shell(`input swipe ${from} ${y} ${to} ${y} ${ms}`)
+  const at = y ?? Math.round(height * 0.45)
+  shell(`input swipe ${from} ${at} ${to} ${at} ${ms}`)
 }
