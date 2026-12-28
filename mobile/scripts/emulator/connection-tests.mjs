@@ -47,6 +47,9 @@ test('waits for the internet and goes on when it is back', async () => {
   await control('')
   // If it was away for long enough, the video goes on in the queue.
   await until(() => saved().length === before + 1, 'the saved video', 180)
+  // Ended before it has noted that file, the app would have complete files left. The next test needs a
+  // download that takes long.
+  await until(() => !isWorking(), 'the end of the work', 30)
 })
 
 test('goes on with one press after the phone has stopped Grabmux', async () => {
