@@ -26,6 +26,21 @@
   ::-webkit-scrollbar {
     display: none;
   }
+  /* The panel changes its height without being stretched. */
+  [aria-label='Save a video'] {
+    view-transition-name: panel;
+  }
+  ::view-transition-group(*) {
+    animation-duration: 300ms;
+    animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  }
+  ::view-transition-old(panel),
+  ::view-transition-new(panel) {
+    height: 100%;
+    object-fit: none;
+    object-position: top;
+    overflow: clip;
+  }
 </style>
 <div id="root"></div>
 <script type="module" src="./main.tsx"></script>

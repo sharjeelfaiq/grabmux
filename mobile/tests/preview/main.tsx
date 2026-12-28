@@ -16,9 +16,7 @@ import type {
 import { rewordFailures } from '@shared/facts/problems/failures'
 import { USUAL_NAMING } from '@shared/facts/files/naming'
 import { USUAL_SPONSORS } from '@shared/facts/parts/sponsors'
-import { useEffect } from 'react'
-import { AppRegistry, Image, Text, View, type DimensionValue } from 'react-native'
-import { SafeAreaProvider } from 'react-native-safe-area-context'
+import { AppRegistry } from 'react-native'
 
 // The hash names the scene, for example #queue. Everything below is sample data. The query may name
 // a folder with photos, 1.jpg and so on, which stand in for the pictures of the videos.
@@ -493,7 +491,7 @@ answers.findSponsors = {
 rewordFailures({})
 
 const { App } = await import('../../src/app')
-const { SavingPanel, SharePanel } = await import('../../src/features/share/share-panel')
+const { OtherApp } = await import('./other-app')
 const { useAppStore } = await import('@shared/ui/app/app-store')
 const { useVideoStore } = await import('@shared/ui/video/video-store')
 const { useDownloadStore } = await import('@shared/ui/downloads/download-store')
@@ -862,41 +860,9 @@ if (is('statuses')) {
 }
 if (is('text')) showText({ title: 'Log', text: 'Grabmux 1.0.0\nyt-dlp 2026.12.12\n\nReady.' })
 
-/** Stands for the app that somebody shares from. */
-function OtherApp() {
-  useEffect(() => void useAppStore.getState().loadSettings(), [])
-  const grey = (width: DimensionValue, height = 14) => (
-    <View style={{ width, height, borderRadius: 4, backgroundColor: '#d9dbd8' }} />
-  )
-  return (
-    <SafeAreaProvider>
-      <View style={{ flex: 1, backgroundColor: '#f6f6f6' }}>
-        <Image source={{ uri: photo('2') ?? '' }} style={{ width: '100%', aspectRatio: 16 / 9 }} />
-        <View style={{ padding: 16, gap: 12 }}>
-          <Text style={{ fontSize: 20 }}>Another app</Text>
-          {grey('90%')}
-          {grey('60%')}
-          {grey('100%', 120)}
-          {grey('80%')}
-          {grey('100%', 120)}
-        </View>
-      </View>
-      {is('saving') ? (
-        <SavingPanel
-          title={video.title}
-          folder="Download/Grabmux"
-          percent={18}
-          onCancel={() => undefined}
-          onClose={() => undefined}
-        />
-      ) : (
-        <SharePanel onClose={() => undefined} onOpenApp={() => undefined} />
-      )}
-    </SafeAreaProvider>
-  )
-}
-
-AppRegistry.registerComponent('app', () => (is('share') ? OtherApp : App))
+AppRegistry.registerComponent('app', () =>
+  is('share') ? () => <OtherApp video={video} picture={photo('2')} /> : App,
+)
 AppRegistry.runApplication('app', {
   rootTag: document.getElementById('root'),
   initialProps: {},
