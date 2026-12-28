@@ -8,7 +8,6 @@ import {
   useCollectionStore,
 } from '@shared/ui/saved/collection-store'
 import { shortFacts } from '@shared/ui/saved/history-list'
-import type { SavedVideo } from '@shared/ui/saved/history-view'
 import { useState } from 'react'
 import { View } from 'react-native'
 import { Button } from '../../ui/button'
@@ -51,14 +50,14 @@ export function CollectionLine() {
 /** The collections of one video, all collections, or one of them. */
 export function CollectionPanel() {
   const shown = useCollectionStore((state) => state.shown)
-  if (shown?.step === 'video') return <OfVideo item={shown.item} />
+  if (shown?.step === 'videos') return <OfVideos />
   if (shown?.step === 'one') return <One key={shown.id} id={shown.id} />
   return shown && <All />
 }
 
-function OfVideo({ item }: { item: SavedVideo }) {
+function OfVideos() {
   const close = useCollectionStore((state) => state.closeCollections)
-  const { rows } = useCollectionList()
+  const { rows, subject } = useCollectionList()
   return (
     <Sheet
       label={COLLECTIONS}
@@ -71,7 +70,7 @@ function OfVideo({ item }: { item: SavedVideo }) {
     >
       <SheetTitle title={COLLECTIONS} onClose={close} />
       <Text isBold numberOfLines={2}>
-        {item.title}
+        {subject}
       </Text>
       {rows.length > 0 && (
         <View accessibilityLabel={COLLECTIONS}>

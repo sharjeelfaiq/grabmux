@@ -1,6 +1,6 @@
 import { Button } from '@/ui/button'
 import { Dialog } from '@/ui/dialog'
-import { deleteTexts } from '@shared/ui/saved/history-list'
+import { deleteTexts } from '@shared/ui/saved/delete-texts'
 import { useHistoryStore } from '@shared/ui/saved/history-store'
 
 /** Asks before the file of a saved video is deleted. */

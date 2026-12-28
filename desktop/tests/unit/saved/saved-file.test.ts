@@ -44,7 +44,10 @@ const savedWith = (answer: (file: string) => DeleteAnswer) => {
   const deleteFile = vi.fn<BackendOptions['deleteFile']>((file) => Promise.resolve(answer(file)))
   type Options = ConstructorParameters<typeof SavedVideos>
   const options = { history, deleteFile } as unknown as Options[0]
-  return { saved: new SavedVideos(options, {} as Options[1]), deleteFile }
+  return {
+    saved: new SavedVideos(options, { restore: () => [] } as unknown as Options[1]),
+    deleteFile,
+  }
 }
 const add = (id: string, file: string, files?: { title: string; file: string }[]) =>
   history.add({ id, title: id, durationSeconds: 1 }, { kind: 'best' }, file, files)
@@ -53,12 +56,13 @@ it('takes a deleted video out of the list, and still knows that it was saved', a
   add('kites_00001', 'C:\\a.mp4')
   const { saved, deleteFile } = savedWith(() => 'deleted')
   const [item] = await saved.list()
-  expect(await saved.deleteFiles(item!.id)).toBeNull()
+  expect(await saved.deleteFiles([item!.id])).toEqual([])
   expect(deleteFile).toHaveBeenCalledExactlyOnceWith('C:\\a.mp4', item!.finishedAt)
   expect(history.list()).toEqual([])
   expect(history.remembered()).toMatchObject([{ videoId: 'kites_00001' }])
   // Nothing of the user can be reached with a number that is not in the list.
-  expect(await saved.deleteFiles(99)).toBe('The file was moved, renamed or deleted.')
+  const problem = 'The file was moved, renamed or deleted.'
+  expect(await saved.deleteFiles([99])).toEqual([{ id: 99, problem }])
   expect(deleteFile).toHaveBeenCalledOnce()
 })
 
@@ -69,7 +73,10 @@ it.each([
 ] as const)('explains a file that is %s, and keeps it in the list', async (answer, message) => {
   add('kites_00001', 'C:\\a.mp4')
   const { saved } = savedWith(() => answer)
-  expect(await saved.deleteFiles(history.list()[0]!.id)).toMatch(message)
+  const { id } = history.list()[0]!
+  expect(await saved.deleteFiles([id])).toEqual([
+    { id, problem: expect.stringMatching(message) as string },
+  ])
   expect(history.list()).toHaveLength(1)
 })
 
@@ -77,9 +84,19 @@ it('deletes every file of a video that was split, also when one is gone already'
   const files = ['1', '2', '3'].map((title) => ({ title, file: `C:\\${title}.mp4` }))
   add('kites_00001', files[0]!.file, files)
   const { saved, deleteFile } = savedWith((file) => (file.includes('2') ? 'missing' : 'deleted'))
-  expect(await saved.deleteFiles(history.list()[0]!.id)).toBeNull()
+  expect(await saved.deleteFiles([history.list()[0]!.id])).toEqual([])
   expect(deleteFile.mock.calls.map(([file]) => file)).toEqual(files.map(({ file }) => file))
   expect(history.list()).toEqual([])
+})
+
+it('removes 2,000 at once and brings them back, without a wait that anybody feels', async () => {
+  for (let id = 0; id < 2000; id++) add(`many_${id}`, `C:\\${id}.mp4`)
+  const { saved } = savedWith(() => 'deleted')
+  const ids = history.list().map(({ id }) => id)
+  const start = performance.now()
+  expect(await saved.remove(ids)).toEqual([])
+  expect(performance.now() - start).toBeLessThan(1000)
+  expect(await saved.restore()).toHaveLength(2000)
 })
 
 it('knows the size of each file, and stays quick with 5,000 videos', async () => {

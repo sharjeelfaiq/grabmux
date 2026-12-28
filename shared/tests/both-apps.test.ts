@@ -30,6 +30,8 @@ const ONLY_ONE: Record<string, string> = {
   SETTINGS_GROUPS: 'Windows: Settings shows one group at a time',
   STATUS_FILTERS: 'Android: WhatsApp on a PC keeps its statuses locked (GM-326)',
   openOthers: 'Android: the same, for a status that is not saved (GM-327)',
+  openSeveral: 'Windows: a phone has the Share menu of Android for several files (GM-308)',
+  savedAmong: 'Windows: dragging several files into another program (GM-308)',
   hearEnd: 'Android: it ends a player some time after a pause. A window keeps its own',
 }
 

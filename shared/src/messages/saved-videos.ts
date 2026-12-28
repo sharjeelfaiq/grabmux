@@ -6,6 +6,8 @@ import { saidLineSchema, savedTrackSchema } from '@shared/facts/text/said-lines'
 import { videoIdSchema } from './video-id'
 
 const historyId = z.number().int().positive()
+/** One or several, as many as a history can have. */
+const historyIds = z.array(historyId).min(1).max(100_000)
 /** One of the files of a saved video, by its number. */
 const savedFile = { id: historyId, index: z.number().int().min(0).max(100_000) }
 /** Where the user stopped watching a long video or listening to it. */
@@ -109,12 +111,17 @@ export const savedVideoRequests = {
   'remembered:clear': { input: z.undefined(), output: rememberedList },
   /** Downloads that failed for good, newest first. A video that is saved later is not in it. */
   'failed:get': { input: z.undefined(), output: failedList },
-  'failed:remove': { input: z.strictObject({ id: historyId }), output: failedList },
+  'failed:remove': { input: z.strictObject({ ids: historyIds }), output: failedList },
   /** Saves it with the same choices through the queue. False if it is not in the list any more. */
   'failed:retry': { input: z.strictObject({ id: historyId }), output: z.boolean() },
-  /** Deletes the files of a video, and takes it out of the list. Answers with a problem or null. */
+  /** Deletes the files of videos, and takes these out of the list. Answers with those that stay, and why. */
   'history:delete-files': {
-    input: z.strictObject({ id: historyId }),
+    input: z.strictObject({ ids: historyIds }),
+    output: z.array(z.object({ id: historyId, problem: z.string() })),
+  },
+  /** Shows the files of several in their folders, or drags them all. Answers with a problem or null. */
+  'history:open-several': {
+    input: z.strictObject({ ids: historyIds, action: z.enum(['show', 'drag']) }),
     output: z.string().nullable(),
   },
   /**
@@ -126,7 +133,7 @@ export const savedVideoRequests = {
     output: z.string().nullable(),
   },
   /** These two change only the list. No video is deleted. Clearing also takes out the failed ones. */
-  'history:remove': { input: z.strictObject({ id: historyId }), output: historyList },
+  'history:remove': { input: z.strictObject({ ids: historyIds }), output: historyList },
   'history:clear': { input: z.undefined(), output: historyList },
   /** Brings back what these two took out, until 'removed:forget'. */
   'history:restore': { input: z.undefined(), output: historyList },

@@ -9,7 +9,6 @@ import {
   useCollectionStore,
 } from '@shared/ui/saved/collection-store'
 import { shortFacts } from '@shared/ui/saved/history-list'
-import type { SavedVideo } from '@shared/ui/saved/history-view'
 import { SavedPicture } from '@/ui/picture'
 import { Button } from '@/ui/button'
 import { LineButton } from '@/ui/line-button'
@@ -47,14 +46,14 @@ export function CollectionLine() {
 /** The collections of one video, all collections, or one of them. */
 export function CollectionPanel() {
   const shown = useCollectionStore((state) => state.shown)
-  if (shown?.step === 'video') return <OfVideo item={shown.item} />
+  if (shown?.step === 'videos') return <OfVideos />
   if (shown?.step === 'one') return <One key={shown.id} id={shown.id} />
   return shown && <All />
 }
 
-function OfVideo({ item }: { item: SavedVideo }) {
+function OfVideos() {
   const close = useCollectionStore((state) => state.closeCollections)
-  const { rows } = useCollectionList()
+  const { rows, subject } = useCollectionList()
   return (
     <Panel
       label={COLLECTIONS}
@@ -66,7 +65,7 @@ function OfVideo({ item }: { item: SavedVideo }) {
       }
     >
       <PanelTitle title={COLLECTIONS} onClose={close} />
-      <p className="line-clamp-2 font-semibold wrap-anywhere">{item.title}</p>
+      <p className="line-clamp-2 font-semibold wrap-anywhere">{subject}</p>
       {rows.length > 0 && (
         <ul aria-label={COLLECTIONS}>
           {rows.map(({ id, name, count, isChosen, toggle }) => (

@@ -1,4 +1,5 @@
 import { depthOf, pageAbove, useAppStore, type HomePart, type Page } from '@shared/ui/app/app-store'
+import { useChoiceStore } from '@shared/ui/saved/choice-store'
 import { useGuideStore } from '@shared/ui/guide/guide-store'
 import { useVideoStore } from '@shared/ui/video/video-store'
 import { useWatchStore } from '@shared/ui/watch/watch-store'
@@ -90,6 +91,7 @@ export const BAR_WORDS = {
 export function showHome(): void {
   showText(null)
   useStatusStore.getState().close()
+  useChoiceStore.getState().end()
   openExtra(null)
 }
 
@@ -166,6 +168,11 @@ export function goBack(): boolean {
   const statuses = useStatusStore.getState()
   if (statuses.isOpen && statuses.ticked.length > 0) {
     statuses.clearTicks()
+    return true
+  }
+  const { chosen, end } = useChoiceStore.getState()
+  if (chosen.size > 0) {
+    end()
     return true
   }
   if (part === 'saved' && !statuses.isOpen) return false

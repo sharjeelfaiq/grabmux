@@ -22,7 +22,8 @@ import {
   waitFor,
 } from './phone.mjs'
 import { isSilent, plays, swipe } from './playing.mjs'
-import { isPart, swipeAside } from './swiping.mjs'
+import { dragOver } from './fingers.mjs'
+import { isPart, placeOf, swipeAside } from './swiping.mjs'
 
 // These tests delete the folder of WhatsApp and saved statuses, which could be real on a phone.
 if (!adb('get-serialno').startsWith('emulator-')) throw new Error('Only for an emulator')
@@ -160,6 +161,14 @@ test('leaves the choosing with Back before it leaves the page', async () => {
   shell('input keyevent KEYCODE_BACK')
   await until(() => !find('1 chosen'), 'the end of choosing', 20)
   check(tiles().length === 3, tiles().join())
+})
+
+test('chooses all on the way of a finger that held one', async () => {
+  const all = tiles()
+  dragOver(placeOf(all[0]), placeOf(all[2]))
+  await waitFor('3 chosen')
+  shell('input keyevent KEYCODE_BACK')
+  await until(() => !find('3 chosen'), 'the end of choosing', 20)
 })
 
 test('saves two of them unchanged and marks them', async () => {

@@ -1,17 +1,22 @@
+import { dirname } from 'node:path'
 import type { HistoryList, OpenAction, RememberedList, RequestInput } from '@shared/api'
+import type { NotDeleted } from '@shared/saved-api'
 import { savedBytes, savedSizes } from '@platform/saving'
 import { SYSTEM } from '@platform/system'
 import { withShownTitle } from '@shared/facts/files/video-name'
 import { toBase64 } from '@shared/backend/common/base64'
 import type { HistoryStore } from '@shared/backend/database/history'
-import type { RemovedRow } from '@shared/backend/database/removed-rows'
+import type { RemovedRow, Which } from '@shared/backend/database/removed-rows'
 import type { FailedVideos } from './failed-videos'
 import type { BackendOptions, DeleteAnswer } from '@shared/backend/options'
 
 type SavedOptions = Pick<
   BackendOptions,
-  'history' | 'pictures' | 'openFile' | 'showInFolder' | 'dragFile' | 'deleteFile'
+  'history' | 'pictures' | 'openFile' | 'showInFolder' | 'dragFiles' | 'deleteFile'
 >
+
+/** More windows at once would only be in the way. */
+const MOST_FOLDERS = 5
 
 export const NOT_THERE = 'The file was moved, renamed or deleted.'
 const NOT_FROM_HERE =
@@ -91,7 +96,7 @@ export class SavedVideos {
       return null
     }
     if (action === 'drag') {
-      await this.options.dragFile?.(file)
+      await this.options.dragFiles?.([file])
       return null
     }
     const problem = await this.options.openFile(file)
@@ -99,15 +104,44 @@ export class SavedVideos {
   }
 
   /** Without a number, the whole history with the failed ones. */
-  async remove(id?: number): Promise<HistoryList> {
-    if (id === undefined) await this.failed.remove()
-    this.removed.push(...this.options.history.remove(id))
+  async remove(which?: Which): Promise<HistoryList> {
+    if (which === undefined) await this.failed.remove()
+    this.removed.push(...this.options.history.remove(which))
     return this.list()
   }
 
-  /** Answers with a problem or null. The page only names the video, never a file. */
-  async deleteFiles(id: number): Promise<string | null> {
-    const item = this.options.history.list().find((item) => item.id === id)
+  /** Every file that is still there. Folders open once each, with the first file in them marked. */
+  async openSeveral(input: RequestInput<'history:open-several'>): Promise<string | null> {
+    const wanted = new Set(input.ids)
+    const items = this.options.history.list().filter(({ id }) => wanted.has(id))
+    const present = (await withBytes(items.flatMap(filesOf))).flatMap(({ file, bytes }) =>
+      bytes === null ? [] : file,
+    )
+    if (present.length === 0) return NOT_THERE
+    if (input.action === 'drag') {
+      await this.options.dragFiles?.(present)
+      return null
+    }
+    const folders = new Map([...present].reverse().map((file) => [dirname(file), file]))
+    const firsts = [...folders.values()].reverse()
+    for (const file of firsts.slice(0, MOST_FOLDERS)) this.options.showInFolder(file)
+    return firsts.length > MOST_FOLDERS
+      ? `The files are in ${firsts.length} folders. Grabmux opened the first ${MOST_FOLDERS}.`
+      : null
+  }
+
+  /** Answers with those that stay, and why. The page only names the videos, never a file. */
+  async deleteFiles(ids: readonly number[]): Promise<NotDeleted[]> {
+    const items = new Map(this.options.history.list().map((item) => [item.id, item]))
+    const stay: NotDeleted[] = []
+    for (const id of ids) {
+      const problem = await this.deleteOne(items.get(id))
+      if (problem !== null) stay.push({ id, problem })
+    }
+    return stay
+  }
+
+  private async deleteOne(item: Saved | undefined): Promise<string | null> {
     if (!item) return NOT_THERE
     if (item.isCopied) return NOT_FROM_HERE
     const answers = new Set<DeleteAnswer>()
@@ -118,7 +152,7 @@ export class SavedVideos {
       if (answers.has(reason)) return WHY_NOT[reason]
     }
     if (!answers.has('deleted')) return WHY_NOT.missing
-    this.options.history.remove(id)
+    this.options.history.remove(item.id)
     return null
   }
 

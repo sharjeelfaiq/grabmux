@@ -1,3 +1,4 @@
+import { useChoiceStore, useIsChoosing } from '@shared/ui/saved/choice-store'
 import { useCollectionStore } from '@shared/ui/saved/collection-store'
 import { useHistoryList } from '@shared/ui/saved/history-list'
 import { useHistoryStore } from '@shared/ui/saved/history-store'
@@ -14,6 +15,7 @@ import { Alert, Text } from '../../ui/text'
 import { WordTabs } from '../../ui/word-tabs'
 import { CollectionLine } from './collections'
 import { DeleteDialog } from './delete-dialog'
+import { Spot, useDragChoice } from './drag-choice'
 import { OrderButton } from './history-order'
 import { RenameDialog } from './rename-dialog'
 import { FailedTile, SavedTile } from './saved-tile'
@@ -43,6 +45,12 @@ export function Saved() {
   const [first] = shown
   const lead = !isWide && first?.kind === 'saved' ? first : undefined
   const tiles = lead ? shown.slice(1) : shown
+  const isChoosing = useIsChoosing()
+  const { list, spots, hold, touches } = useDragChoice({
+    keys: shown.map(({ key }) => key),
+    chosen: () => useChoiceStore.getState().chosen,
+    choose: useChoiceStore.getState().choose,
+  })
 
   return (
     <View style={{ gap: 12 }}>
@@ -56,7 +64,7 @@ export function Saved() {
           end={search && <OrderButton search={search} />}
         />
       )}
-      {problem && <Alert style={{ paddingHorizontal: 20 }}>{problem}</Alert>}
+      {problem && !isChoosing && <Alert style={{ paddingHorizontal: 20 }}>{problem}</Alert>}
       {entries.length === 0 && (
         <Text tone="muted" style={{ paddingHorizontal: 20 }}>
           {isEmpty ? 'Your videos will be here once they are saved.' : nothing}
@@ -70,8 +78,18 @@ export function Saved() {
           Add videos
         </Button>
       )}
-      <View accessibilityLabel="Saved videos" style={{ gap: 22 }}>
-        {lead && <SavedTile key={lead.key} item={lead.item} isLarge />}
+      <View
+        ref={list}
+        collapsable={false}
+        {...touches}
+        accessibilityLabel="Saved videos"
+        style={{ gap: 22 }}
+      >
+        {lead && (
+          <Spot key={lead.key} id={lead.key} spots={spots}>
+            <SavedTile item={lead.item} isLarge onHold={hold} />
+          </Spot>
+        )}
         <View
           style={{
             flexDirection: 'row',
@@ -81,16 +99,18 @@ export function Saved() {
           }}
         >
           {tiles.map((entry) => (
-            <View
+            <Spot
               key={entry.key}
+              id={entry.key}
+              spots={spots}
               style={{ width: `${100 / columns}%`, paddingHorizontal: GAP / 2 }}
             >
               {entry.kind === 'saved' ? (
-                <SavedTile item={entry.item} />
+                <SavedTile item={entry.item} onHold={hold} />
               ) : (
-                <FailedTile item={entry.item} />
+                <FailedTile item={entry.item} onHold={hold} />
               )}
-            </View>
+            </Spot>
           ))}
         </View>
       </View>
