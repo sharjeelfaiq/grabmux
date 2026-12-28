@@ -206,6 +206,48 @@ test('only one job gets the key of the Android app, after the yes of the owner',
   assert.doesNotMatch(job, /npm |node |setup-/)
 })
 
+const workflows = readdirSync(join(root, '.github/workflows')).map((name) => ({
+  name,
+  text: readFileSync(join(root, '.github/workflows', name), 'utf8'),
+}))
+
+test('every action is fixed to one commit, with its version beside it', () => {
+  for (const { name, text } of workflows) {
+    for (const [line, used] of text.matchAll(/^.*\buses: (.*)$/gm)) {
+      if (used.startsWith('./')) continue
+      assert.match(line, /@[0-9a-f]{40} # v\d+\.\d+\.\d+$/, `${name}: ${line.trim()}`)
+    }
+  }
+  // Without this, nobody would renew them.
+  assert.match(readFileSync(join(root, '.github/dependabot.yml'), 'utf8'), /github-actions/)
+})
+
+test('texts from outside are never a part of a command', () => {
+  // Lists of this repository, and what a step of ours has worked out.
+  const own = /^(matrix\.(abi|file|part)|needs\.\w+\.result|hashFiles\(.*)$/
+  for (const { name, text } of workflows) {
+    const lines = text.split('\n')
+    lines.forEach((line, at) => {
+      const start = /^(\s*(?:- )?)(run|script): ?(.*)$/.exec(line)
+      if (!start) return
+      const deep = start[1].length
+      const end = lines.findIndex((next, i) => i > at && next.trim() && next.search(/\S/) <= deep)
+      const command = [start[3], ...lines.slice(at + 1, end < 0 ? undefined : end)].join('\n')
+      for (const [, value] of command.matchAll(/\$\{\{\s*(.*?)\s*\}\}/g)) {
+        assert.match(value, own, `${name}: ${value}`)
+      }
+    })
+  }
+})
+
+test('nobody switched off that Dependabot waits some days with a new version', () => {
+  const text = readFileSync(join(root, '.github/dependabot.yml'), 'utf8')
+  assert.doesNotMatch(
+    text,
+    /(?:default|semver-\w+)-days: *[0-2]\b|cooldown: *(?:false|null|\{ *\})/,
+  )
+})
+
 test('both releases look whether their commit is on main', () => {
   for (const name of ['release.yml', 'android-release.yml']) {
     const text = readFileSync(join(root, '.github/workflows', name), 'utf8')

@@ -40,7 +40,7 @@ jobs:
       winget: ${{ steps.parts.outputs.winget == 'true' && steps.winget.outputs.cache-hit != 'true' }}
       winget-key: ${{ steps.parts.outputs.winget-key }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           filter: blob:none
@@ -60,35 +60,35 @@ jobs:
       # The last job leaves a mark for each part that passed. With exactly the same files its tests
       # would only say the same again.
       - run: mkdir -p passed
-      - uses: actions/cache/restore@v6
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: repository
         if: github.event_name != 'workflow_dispatch'
         with:
           path: passed
           key: passed-repository-${{ steps.parts.outputs.repository-key }}
           lookup-only: true
-      - uses: actions/cache/restore@v6
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: shared
         if: github.event_name != 'workflow_dispatch'
         with:
           path: passed
           key: passed-shared-${{ steps.parts.outputs.shared-key }}
           lookup-only: true
-      - uses: actions/cache/restore@v6
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: desktop
         if: github.event_name != 'workflow_dispatch'
         with:
           path: passed
           key: passed-desktop-${{ steps.parts.outputs.desktop-key }}
           lookup-only: true
-      - uses: actions/cache/restore@v6
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: installer
         if: github.event_name != 'workflow_dispatch'
         with:
           path: passed
           key: passed-installer-${{ steps.parts.outputs.installer-key }}
           lookup-only: true
-      - uses: actions/cache/restore@v6
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: mobile
         # These words in the message of a commit ask for more than the usual tests.
         if: ${{ !contains(github.event.head_commit.message, '[speed]') && !contains(github.event.head_commit.message, '[real video]') && github.event_name != 'workflow_dispatch' }}
@@ -96,14 +96,14 @@ jobs:
           path: passed
           key: passed-mobile-${{ steps.parts.outputs.mobile-key }}
           lookup-only: true
-      - uses: actions/cache/restore@v6
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: website
         if: github.event_name != 'workflow_dispatch'
         with:
           path: passed
           key: passed-website-${{ steps.parts.outputs.website-key }}
           lookup-only: true
-      - uses: actions/cache/restore@v6
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: winget
         if: github.event_name != 'workflow_dispatch'
         with:
@@ -155,44 +155,44 @@ jobs:
     env:
       IS_NEEDED: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - if: env.IS_NEEDED == 'true'
         run: node .github/scripts/all-passed.mjs
         env:
           NEEDS: ${{ toJSON(needs) }}
       - if: always()
         run: mkdir -p passed && date > passed/when.txt
-      - uses: actions/cache/save@v6
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: always() && needs.repository.result == 'success'
         with:
           path: passed
           key: passed-repository-${{ needs.changed.outputs.repository-key }}
-      - uses: actions/cache/save@v6
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: always() && needs.shared.result == 'success'
         with:
           path: passed
           key: passed-shared-${{ needs.changed.outputs.shared-key }}
-      - uses: actions/cache/save@v6
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: always() && needs.desktop.result == 'success'
         with:
           path: passed
           key: passed-desktop-${{ needs.changed.outputs.desktop-key }}
-      - uses: actions/cache/save@v6
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: always() && needs.installer.result == 'success'
         with:
           path: passed
           key: passed-installer-${{ needs.changed.outputs.installer-key }}
-      - uses: actions/cache/save@v6
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: always() && needs.mobile.result == 'success'
         with:
           path: passed
           key: passed-mobile-${{ needs.changed.outputs.mobile-key }}
-      - uses: actions/cache/save@v6
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: always() && needs.website.result == 'success'
         with:
           path: passed
           key: passed-website-${{ needs.changed.outputs.website-key }}
-      - uses: actions/cache/save@v6
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: always() && needs.winget.result == 'success'
         with:
           path: passed
@@ -211,7 +211,7 @@ jobs:
       GH_REPO: ${{ github.repository }}
       TAG: android-0.0.0
     steps:
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: files
       - run: |

@@ -155,6 +155,10 @@ do is in [docs/requirements.md](docs/requirements.md). How to update it and make
 in [docs/maintenance.md](docs/maintenance.md). The website is explained in
 [docs/website.md](docs/website.md), and which file does what is in [docs/code.md](docs/code.md).
 
+## Security
+
+[SECURITY.md](SECURITY.md) says how to report a security problem privately.
+
 ## Licence
 
 Copyright (C) 2026 Sharjeel Faiq

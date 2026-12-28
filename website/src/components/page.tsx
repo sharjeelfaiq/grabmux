@@ -4,7 +4,15 @@ import { KnownProblem } from '@/components/known-problem'
 import { Logo } from '@/components/logo'
 import { outage } from '@/lib/outage'
 import { factsOfPage } from '@/lib/schema'
-import { APP_NAME, FEEDBACK_PAGE, MAKER, PROJECT, REPORT_PAGE, type PageFacts } from '@/lib/site'
+import {
+  APP_NAME,
+  FEEDBACK_PAGE,
+  MAKER,
+  PROJECT,
+  REPORT_PAGE,
+  SECURITY_PAGE,
+  type PageFacts,
+} from '@/lib/site'
 
 const PAGES = [
   { path: '/download', name: 'Download' },
@@ -112,6 +120,11 @@ export function Page({ path, title, description, heading, changed, children }: P
             <li>
               <a href={FEEDBACK_PAGE} className="inline-block py-1 text-link">
                 {reportWords.github}
+              </a>
+            </li>
+            <li>
+              <a href={SECURITY_PAGE} className="inline-block py-1 text-link">
+                Report a security problem
               </a>
             </li>
           </ul>
