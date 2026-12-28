@@ -19,12 +19,12 @@ import {
   test,
   touch,
   touchBelow,
-  touchField,
   until,
   waitFor,
   waitStill,
 } from './phone.mjs'
 import { isPlaying, isSilent, plays, swipe } from './playing.mjs'
+import { typeInto } from './typing.mjs'
 
 /** Touches the picture at a part of its width, or holds it there. */
 function touchPicture(share = 0.5, ms = 60) {
@@ -77,8 +77,7 @@ test('sorts a saved video into a collection, and shows only that one', async () 
   await touch('More: Local: second clip')
   await touch('Collections: Local: second clip')
   await waitStill('Name of a new collection')
-  await touchField('Name of a new collection')
-  shell('input text Study')
+  await typeInto('Name of a new collection', 'Study')
   shell('input keyevent KEYCODE_ENTER')
   await waitFor('1 video')
   await touch('Done')
