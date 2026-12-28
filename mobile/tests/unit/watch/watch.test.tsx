@@ -234,6 +234,38 @@ it('leaves out what it cannot play, with a short message', async () => {
   expect(screen.getByText('Kites 3')).toBeOnTheScreen()
 })
 
+it('gives one light tap when holding begins something, and when letting go would count', async () => {
+  await open()
+  phone.felt.length = 0
+  await fireEvent.press(button('Pause'))
+  await fireEvent.press(button('Play'))
+  expect(phone.felt).toEqual([])
+  await hold(10)
+  await hold(SCREEN.width / 2)
+  expect(phone.felt).toEqual(['hold', 'hold'])
+  await press('Close')
+
+  const at = (part: number) => ({
+    nativeEvent: {
+      contentOffset: { x: 0, y: part * SCREEN.height },
+      contentSize: { width: SCREEN.width, height: items.length * SCREEN.height },
+      layoutMeasurement: SCREEN,
+    },
+  })
+  const scrollTo = (part: number) => fireEvent.scroll(pages(), at(part))
+  await fireEvent(pages(), 'scrollBeginDrag', at(1))
+  await scrollTo(1.4)
+  expect(phone.felt).toHaveLength(2)
+  await scrollTo(1.6)
+  await scrollTo(1.8)
+  expect(phone.felt).toEqual(['hold', 'hold', 'pass'])
+  // Back to where the finger began, so nothing will change.
+  await scrollTo(1.2)
+  await fireEvent(pages(), 'scrollEndDrag', at(1.2))
+  await scrollTo(1.9)
+  expect(phone.felt).toHaveLength(3)
+})
+
 it('shows a saved photo between two videos, with only what a photo needs', async () => {
   await open(0, (items) =>
     items.map((one) => (one.id === 2 ? { ...one, file: 'content://2#2.jpg' } : one)),

@@ -25,8 +25,18 @@ export const timing = (time: keyof typeof TIMES, curve?: keyof typeof CURVES) =>
   useNativeDriver: true,
 })
 
-/** When something that a finger pulls goes away: after this part of its size, or with so many dp in a second. */
-export const PULL = { far: 0.35, fast: 500 } as const
+/**
+ * How far, how fast and how long a finger has to go, for every touch of the app. What Android itself moves, like the
+ * parts beside each other and the videos below each other, goes on from the half of its size or with a flick.
+ */
+export const PULL = {
+  /** Something that is pulled goes away after this part of its size. */
+  far: 0.35,
+  /** Or with so many dp in a second. */
+  fast: 500,
+} as const
+/** After so many milliseconds a press counts as holding, while a video plays. */
+export const HOLD_MS = 300
 /** For SwipeAway. What follows the finger has no time of its own, and glides only once it was let go. */
 export const pulling = () => ({
   ...PULL,

@@ -25,6 +25,8 @@ export const phone = {
   notices: [] as { title: string; body: string; page: string; sound: string | null }[],
   /** Those without a notification, because the app was in front. */
   sounds: [] as string[],
+  /** The light taps that a hand would feel. */
+  felt: [] as string[],
   isInNoticeSettings: false,
   alarmSound: null as string | null,
   /** Whether the connection costs data. Told only while the app watches it. */
@@ -365,6 +367,7 @@ const engine = {
     return createHash('sha256').update(file).digest('hex')
   },
   setButtonsForDark: async () => undefined,
+  feel: (moment: string) => void phone.felt.push(moment),
   install: async (file: string) => void phone.installed.push(file),
 }
 

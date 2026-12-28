@@ -1,6 +1,7 @@
 import { useWatchStore, type Shown } from '@shared/ui/watch/watch-store'
 import { useEffect, useState } from 'react'
 import { Image, Pressable } from 'react-native'
+import engine from '../../../modules/grabmux-engine'
 import { savedFile } from '../../platform/saving'
 import { hasOptions } from '../statuses/open-status'
 import { FILL } from '../../ui/picture'
@@ -12,6 +13,10 @@ export function SavedPhoto({ one, isShown }: { one: Shown; isShown: boolean }) {
   useEffect(() => {
     if (isShown && isBroken) void fail()
   }, [isShown, isBroken, fail])
+  const hold = () => {
+    if (hasOptions(one)) engine.feel('hold')
+    change({ isBare: false, areOptionsOpen: hasOptions(one), note: null })
+  }
   return (
     <Pressable
       accessibilityRole="image"
@@ -19,7 +24,7 @@ export function SavedPhoto({ one, isShown }: { one: Shown; isShown: boolean }) {
       accessibilityElementsHidden={!isShown}
       importantForAccessibility={isShown ? 'yes' : 'no-hide-descendants'}
       focusable={isShown}
-      onLongPress={() => change({ isBare: false, areOptionsOpen: hasOptions(one), note: null })}
+      onLongPress={hold}
       style={{ flex: 1 }}
     >
       <Image

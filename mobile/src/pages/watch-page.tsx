@@ -59,6 +59,8 @@ function Pages({ list, screen, isHeld, onPlayer }: PagesProps) {
   /** Where the user or this page has scrolled to. */
   const shown = useRef({ at, height: screen.height })
   const { height } = screen
+  /** The page that lies under the finger the most, while there is one. */
+  const under = useRef<number | null>(null)
   useEffect(() => {
     const before = shown.current
     shown.current = { at, height }
@@ -84,6 +86,16 @@ function Pages({ list, screen, isHeld, onPlayer }: PagesProps) {
       initialNumToRender={1}
       maxToRenderPerBatch={2}
       windowSize={3}
+      scrollEventThrottle={32}
+      onScrollBeginDrag={() => void (under.current = at)}
+      onScroll={({ nativeEvent }) => {
+        const next = Math.round(nativeEvent.contentOffset.y / height)
+        if (under.current === null || under.current === next) return
+        // Letting go counts from here on.
+        if (next !== at) engine.feel('pass')
+        under.current = next
+      }}
+      onScrollEndDrag={() => void (under.current = null)}
       onMomentumScrollEnd={({ nativeEvent }) => {
         const wanted = Math.round(nativeEvent.contentOffset.y / height)
         shown.current = { at: wanted, height }
