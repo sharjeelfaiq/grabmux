@@ -384,6 +384,7 @@ it('shows the position and moves it', async () => {
   await fireEvent(line, 'responderGrant', { nativeEvent: { locationX: 50, pageX: 70 } })
   await fireEvent(line, 'responderMove', { nativeEvent: { pageX: 120 } })
   expect(screen.getByText('0:30 / 1:00')).toBeOnTheScreen()
+  expect(screen.getByTestId('value')).toHaveTextContent('0:30')
   await fireEvent(line, 'responderRelease', { nativeEvent: { pageX: 170 } })
   expect(player().currentTime).toBe(45)
   await fireEvent(line, 'accessibilityAction', { nativeEvent: { actionName: 'increment' } })

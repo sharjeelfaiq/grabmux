@@ -712,6 +712,28 @@ if (is('held')) {
     for (let i = 1; i < 9; i++) setTimeout(() => touch('touchmove', i * -8), 1200 + i * 16)
   }, 300)
 }
+// A finger has dragged one end of a part, or the line of a video or a sound, by so much of its width: "drag-end-0.4".
+const drag = scene
+  .find((name) => /^drag-(start|end|line)--?[\d.]+$/.test(name))
+  ?.split(/-(.*?)-(.*)/)
+if (drag) {
+  setTimeout(() => {
+    const ends = document.querySelectorAll('[data-testid="end"]')
+    const line = document.querySelector('[aria-label="Position"]')
+    const view = drag[1] === 'line' ? line! : ends[drag[1] === 'start' ? 0 : 1]!
+    const { width } = (drag[1] === 'line' ? view : view.parentElement!).getBoundingClientRect()
+    const { left, top } = view.getBoundingClientRect()
+    const touch = (type: string, x: number) => {
+      const at = { clientX: x, clientY: top + 24, pageX: x, pageY: top + 24 }
+      const touches = [new Touch({ identifier: 1, target: view, ...at })]
+      const how = { bubbles: true, cancelable: true, touches, changedTouches: touches }
+      view.dispatchEvent(new TouchEvent(type, how))
+    }
+    touch('touchstart', left + 24)
+    touch('touchmove', left + 24 + (Number(drag[2]) * width) / 2)
+    touch('touchmove', left + 24 + Number(drag[2]) * width)
+  }, 1500)
+}
 if (is('watched')) {
   const { useWatchStore } = await import('@shared/ui/watch/watch-store')
   const { useHistoryStore } = await import('@shared/ui/saved/history-store')
