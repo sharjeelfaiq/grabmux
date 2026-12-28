@@ -16,6 +16,7 @@ import android.widget.TextView
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.children
+import com.facebook.react.R
 import com.facebook.react.uimanager.events.NativeGestureUtil
 import expo.modules.kotlin.AppContext
 import expo.modules.kotlin.viewevent.EventDispatcher
@@ -25,6 +26,8 @@ import kotlin.math.max
 
 /** So many dp at the top of a panel are there for pulling it. */
 private const val LINE_DP = 24
+/** The nativeID of a view that goes along with a finger to both sides, like the line of the player. */
+private const val OWN_SWIPES = "own-swipes"
 
 /**
  * Two or more views on top of each other. A finger pulls the upper one away and shows the one below it.
@@ -49,7 +52,10 @@ class SwipeAway(context: Context, appContext: AppContext) : ExpoView(context, ap
   /** So many dp in a second count too, however short the way was. */
   var fast = Float.MAX_VALUE
   private var curve: Interpolator = LinearInterpolator()
+  /** Something else in the app moves along while the upper view is pulled. */
+  var tellsPull = false
   private val onAway by EventDispatcher()
+  private val onPull by EventDispatcher()
 
   private val slop = ViewConfiguration.get(context).scaledTouchSlop
   private val density = resources.displayMetrics.density
@@ -158,7 +164,9 @@ class SwipeAway(context: Context, appContext: AppContext) : ExpoView(context, ap
   private fun extent() = max(if (isDown) (height - (panel()?.top ?: 0)).toFloat() else width.toFloat(), 1f)
 
   private fun fade() {
-    if (isDown) getChildAt(0)?.alpha = 1 - way() / extent()
+    val gone = way() / extent()
+    if (isDown) getChildAt(0)?.alpha = 1 - gone
+    if (tellsPull) onPull(mapOf("gone" to gone))
   }
 
   private fun decide(event: MotionEvent, ahead: Float, aside: Float) {
@@ -251,6 +259,7 @@ class SwipeAway(context: Context, appContext: AppContext) : ExpoView(context, ap
       val isThere = view.visibility == VISIBLE && view.getGlobalVisibleRect(area)
       if (!isThere || !area.contains(left + startX.toInt(), top + startY.toInt())) return false
       if (view is TextView && view.hasSelection()) return true
+      if (!isDown && view.getTag(R.id.view_tag_native_id) == OWN_SWIPES) return true
       // A plain text can be a little wider than its place, and does not move for it.
       val canMove = view !is TextView || view is EditText
       val moves =

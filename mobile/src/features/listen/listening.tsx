@@ -1,86 +1,59 @@
 import { SLEEPS, STEP_SECONDS, TURNS, useListenStore } from '@shared/ui/listen/listen-store'
 import { useListening } from '@shared/ui/listen/listen-view'
 import { SPEEDS } from '@shared/ui/watch/watch-store'
-import type { ReactNode } from 'react'
-import { Pressable, View } from 'react-native'
+import { useState, type ReactNode } from 'react'
+import { Animated, Pressable, View } from 'react-native'
 import { Button } from '../../ui/button'
-import { RADIUS, useColours } from '../../ui/colours'
+import { useColours } from '../../ui/colours'
 import { Icon, IconButton } from '../../ui/icon'
 import { Sheet, SHEET_PADDING, SheetTitle } from '../../ui/sheet'
 import { Status, Text } from '../../ui/text'
 import { WordTabs } from '../../ui/word-tabs'
 import { FavouriteButton } from '../saved/favourite'
 import { SavedPicture } from '../../ui/picture'
+import type { Box } from '../saved/picture-places'
 import { PositionLine } from '../watch/position-line'
-
-export const LISTEN_LINE_HEIGHT = 60
-
-/** What is being heard. It stands above the bar, and at the end of the other pages. */
-export function ListenLine({ isCard }: { isCard?: boolean }) {
-  const colours = useColours()
-  const heard = useListening()
-  const { isPaused, turn, close, showLarge } = useListenStore()
-  if (!heard || heard.isWatchPage) return null
-  const { now } = heard
-  return (
-    <View
-      accessibilityLabel="Listening"
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        minHeight: LISTEN_LINE_HEIGHT,
-        paddingLeft: isCard ? 8 : 16,
-        borderTopWidth: 1,
-        borderColor: colours.border,
-        backgroundColor: isCard ? colours.card : undefined,
-        ...(isCard && { borderWidth: 1, borderRadius: RADIUS.sheet }),
-      }}
-    >
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`Show player: ${now.title}`}
-        onPress={() => showLarge(true)}
-        style={{ flex: 1, minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10 }}
-      >
-        <View style={{ width: 64 }}>
-          <SavedPicture
-            videoId={now.item.videoId}
-            isSmall
-            style={{ borderRadius: RADIUS.medium }}
-          />
-        </View>
-        <Text isBold numberOfLines={1} style={{ flex: 1 }}>
-          {now.title}
-        </Text>
-      </Pressable>
-      <IconButton
-        name={isPaused ? 'play' : 'pause'}
-        label={isPaused ? 'Play' : 'Pause'}
-        onPress={turn}
-      />
-      <IconButton name="close" label="Stop listening" onPress={close} />
-    </View>
-  )
-}
+import { hearHeight, pullDown, usePlayerWay, way } from './player-way'
 
 /** The large view of it, with everything that can be chosen. */
 export function ListenPanel() {
-  const isLarge = useListenStore((state) => state.isLarge)
-  return isLarge && <Large />
+  const isShown = usePlayerWay(({ state }) => state !== 'closed')
+  return isShown && <Large />
 }
 
 function Large() {
   const colours = useColours()
   const heard = useListening()
+  const { state, isPulled, from } = usePlayerWay()
+  /** Where the sheet and its picture are once they have arrived. */
+  const [rest, setRest] = useState<Box | null>(null)
+  const [own, setOwn] = useState<Box | null>(null)
   const store = useListenStore()
   const { at, isPaused, seconds, all, speed, sleep, show, step } = store
   if (!heard) return null
   const { now, note, turns, place, hasBefore, hasNext } = heard
+  const isFlying = from !== null && own !== null && rest !== null && (state !== 'open' || isPulled)
   const close = () => store.showLarge(false)
   return (
-    <Sheet label="Listening" onClose={close}>
+    <Sheet
+      label="Listening"
+      onClose={close}
+      rise={{
+        ...{ way, isMoving: state === 'moving', onPull: pullDown },
+        onRest: (box) => {
+          setRest(box)
+          hearHeight(box.height)
+        },
+        cover: isFlying && <Flying videoId={now.item.videoId} from={from} to={own} sheet={rest} />,
+      }}
+    >
       <SheetTitle title={now.title} onClose={close} />
-      <SavedPicture videoId={now.item.videoId} style={{ borderRadius: RADIUS.large }} />
+      <View
+        onLayout={({ nativeEvent }) => setOwn(nativeEvent.layout)}
+        style={{ opacity: isFlying ? 0 : 1 }}
+      >
+        <SavedPicture videoId={now.item.videoId} />
+      </View>
       <View
         style={{ flexDirection: 'row', alignItems: 'center', marginLeft: -12, marginRight: -4 }}
       >
@@ -169,6 +142,39 @@ function Large() {
         </Named>
       </View>
     </Sheet>
+  )
+}
+
+interface FlyingProps {
+  videoId: string
+  /** The picture of the line in the window. */
+  from: Box
+  /** The large one in its sheet. */
+  to: Box
+  sheet: Box
+}
+/** The picture between the line and its place in the sheet. It moves with the sheet, so it only adds what is missing. */
+function Flying({ videoId, from, to, sheet }: FlyingProps) {
+  const between = (start: number, end: number) =>
+    way.interpolate({ inputRange: [0, 1], outputRange: [start, end] })
+  const middle = ({ x, y, width, height }: Box) => ({ x: x + width / 2, y: y + height / 2 })
+  const [small, large] = [middle(from), middle(to)]
+  return (
+    <Animated.View
+      testID="flying"
+      pointerEvents="none"
+      importantForAccessibility="no-hide-descendants"
+      style={{
+        ...{ position: 'absolute', left: to.x, top: to.y, width: to.width, height: to.height },
+        transform: [
+          { translateX: between(small.x - sheet.x - large.x, 0) },
+          { translateY: between(small.y - sheet.y - sheet.height - large.y, 0) },
+          { scale: between(from.width / to.width, 1) },
+        ],
+      }}
+    >
+      <SavedPicture videoId={videoId} isSmall />
+    </Animated.View>
   )
 }
 
