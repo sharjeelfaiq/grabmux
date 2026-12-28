@@ -94,6 +94,7 @@ test('follows a finger while a video downloads', async () => {
         await sleep(2000)
       }
       await goHome()
+      await isPart('Saved')
       shell(`dumpsys gfxinfo ${APP} reset`)
       await move()
       console.log(
@@ -101,6 +102,7 @@ test('follows a finger while a video downloads', async () => {
       )
       if (isBusy) {
         await control('')
+        await goHome()
         await touch(/^Downloading(,|$)/)
         await waitFor('Saved and checked', 120)
       }

@@ -22,7 +22,8 @@ import {
   waitFor,
 } from './phone.mjs'
 import { isSilent, plays, swipe } from './playing.mjs'
-import { dragOver, isPart, placeOf, swipeAside } from './swiping.mjs'
+import { dragOver } from './fingers.mjs'
+import { isPart, placeOf, swipeAside } from './swiping.mjs'
 
 // These tests delete the folder of WhatsApp and saved statuses, which could be real on a phone.
 if (!adb('get-serialno').startsWith('emulator-')) throw new Error('Only for an emulator')

@@ -27,9 +27,9 @@ export function swipe(way, share = 0.67, ms = 400) {
 }
 
 /** What is on the screen while something moves. Only a person can judge these pictures. */
-export function filmed(name, input) {
+export function filmed(name, command) {
   const files = [1, 2, 3, 4].map((at) => `/sdcard/${name}-${at}.png`)
-  shell(`input ${input} & ${files.map((file) => `screencap -p ${file}`).join('; ')}; wait`)
+  shell(`${command} & ${files.map((file) => `screencap -p ${file}`).join('; ')}; wait`)
   for (const file of files) adb('pull', file, `${results}/pictures/`)
   shell(`rm -f ${files.join(' ')}`)
 }
