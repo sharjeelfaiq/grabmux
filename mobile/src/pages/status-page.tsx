@@ -91,7 +91,11 @@ function Folder({ name }: { name: string }) {
   }
   if (found.state === 'found') {
     if (found.items.length > 0) return null
-    return <Text>There is nothing here yet. Watch a status in {name}, then come back.</Text>
+    return (
+      <Notice action={<Button onPress={() => void read()}>Look again</Button>}>
+        <Text>There is nothing here yet. Watch a status in {name}, then come back.</Text>
+      </Notice>
+    )
   }
   if (found.state === 'missing' || found.state === 'failed') {
     const isMissing = found.state === 'missing'

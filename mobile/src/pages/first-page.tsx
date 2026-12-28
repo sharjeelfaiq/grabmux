@@ -10,6 +10,7 @@ import { Heading, Text } from '../ui/text'
 export function FirstPage() {
   const barSpace = useBarSpace()
   const { height, width } = useWindowDimensions()
+  const isWide = width > 560
   const hasRoom = height > 560 && height > width
   return (
     <View style={{ flex: 1 }}>
@@ -22,7 +23,7 @@ export function FirstPage() {
               flex: 1,
               width: '100%',
               maxWidth: 600,
-              minHeight: 170,
+              minHeight: 90,
               overflow: 'hidden',
               left: 20,
             }}
@@ -35,12 +36,17 @@ export function FirstPage() {
             width: '100%',
             maxWidth: 640,
             padding: 20,
-            paddingTop: hasRoom ? 28 : 64,
+            // The buttons at the right of a wide screen leave the words their line.
+            paddingTop: hasRoom ? 28 : isWide ? 16 : 64,
             paddingBottom: barSpace,
             gap: 12,
           }}
         >
-          <Heading size="start" style={{ maxWidth: 300 }} maxFontSizeMultiplier={1.5}>
+          <Heading
+            size="start"
+            style={{ maxWidth: isWide ? undefined : 300 }}
+            maxFontSizeMultiplier={1.5}
+          >
             Save a video to this phone
           </Heading>
           <Text tone="muted" style={{ marginBottom: 8 }}>

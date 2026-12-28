@@ -14,9 +14,10 @@ import { reportWords } from '@shared/facts/problems/reports'
 import { useState, type ReactNode } from 'react'
 import { View } from 'react-native'
 import { Button } from '../../ui/button'
-import { Stack, Wrap } from '../../ui/layout'
+import { Notice, Stack, Wrap } from '../../ui/layout'
 import { MenuButton } from '../../ui/above/more-menu'
-import { RowBox, Rows } from '../../ui/rows/group'
+import { RowBox, RowButton, Rows, RowWords } from '../../ui/rows/group'
+import { LineButton } from '../../ui/rows/line-button'
 import { Alert, Heading, Status, Text } from '../../ui/text'
 import { useUnfolded } from '../../ui/unfolded'
 import { BotCheckHelp } from '../sign-in/bot-check'
@@ -50,21 +51,25 @@ export function FailureReport(props: FailureReportProps & { children?: ReactNode
   const signIn = offer && <Button onPress={() => setIsSigningIn(true)}>{offer.label}</Button>
   return (
     <Stack>
-      <Heading accessibilityLiveRegion="assertive">{title}</Heading>
-      {message.split('\n').map((line) => (
-        <Text key={line}>{line}</Text>
-      ))}
-      <OutageNote kind={failure.kind} />
-      {note && <Text>{note}</Text>}
-      {asksForFolder && (
-        <View>
-          <Text size="small" tone="muted">
-            Goes to
-          </Text>
-          <SaveFolderPath />
-        </View>
-      )}
-      <Wrap style={{ marginTop: 6 }}>
+      <Notice>
+        <Heading size="large" accessibilityLiveRegion="assertive">
+          {title}
+        </Heading>
+        {message.split('\n').map((line) => (
+          <Text key={line}>{line}</Text>
+        ))}
+        <OutageNote kind={failure.kind} />
+        {note && <Text>{note}</Text>}
+        {asksForFolder && (
+          <View>
+            <Text size="small" tone="muted">
+              Goes to
+            </Text>
+            <SaveFolderPath />
+          </View>
+        )}
+      </Notice>
+      <Wrap>
         {step && (
           <Button variant="default" onPress={step.run}>
             {step.label}
@@ -79,8 +84,10 @@ export function FailureReport(props: FailureReportProps & { children?: ReactNode
           {signIn}
         </BotCheckHelp>
       )}
-      <WhatItMeans kind={failure.kind} />
-      {failure.log && <LogButtons key={failure.log} log={failure.log} />}
+      <Rows>
+        <WhatItMeans kind={failure.kind} />
+        {failure.log && <LogButtons key={failure.log} log={failure.log} />}
+      </Rows>
       {isSigningIn && offer && (
         <SignInDialog
           site={offer.site}
@@ -101,15 +108,12 @@ function WhatItMeans({ kind }: Pick<Failure, 'kind'>) {
   const explain = async () => setProblem(await grabmux.openWebsite({ page: 'help', problem: kind }))
   return (
     <>
-      <Button
-        variant="plain"
-        style={{ alignSelf: 'flex-start', marginLeft: -8 }}
-        accessibilityLabel={WHAT_IT_MEANS_LABEL}
-        onPress={() => void explain()}
-      >
-        {WHAT_IT_MEANS}
-      </Button>
-      {problem && <Alert>{problem}</Alert>}
+      <LineButton name={WHAT_IT_MEANS} label={WHAT_IT_MEANS_LABEL} onPress={() => void explain()} />
+      {problem && (
+        <RowBox>
+          <Alert>{problem}</Alert>
+        </RowBox>
+      )}
     </>
   )
 }
@@ -139,27 +143,27 @@ export function LogEntries({ log, title }: LogButtonsProps) {
   )
 }
 
+/** One row, and what it opens as the next ones. */
 export function LogButtons({ log }: Pick<LogButtonsProps, 'log'>) {
   const [isOpen, setIsOpen] = useUnfolded()
   return (
     <>
-      <Button
-        variant="plain"
-        style={{ alignSelf: 'flex-start', marginLeft: -8 }}
+      <RowButton
+        accessibilityRole="button"
         accessibilityState={{ expanded: isOpen }}
         onPress={() => setIsOpen(!isOpen)}
       >
-        {LOG_AND_REPORT}
-      </Button>
+        <RowWords name={LOG_AND_REPORT} />
+      </RowButton>
       {isOpen && (
         <>
-          <Rows>
-            <LogEntries log={log} />
-            <FeedbackButton variant="row" />
-          </Rows>
-          <Text size="small" tone="muted">
-            {reportWords.besideLog}
-          </Text>
+          <LogEntries log={log} />
+          <FeedbackButton variant="row" />
+          <RowBox>
+            <Text size="small" tone="muted">
+              {reportWords.besideLog}
+            </Text>
+          </RowBox>
         </>
       )}
     </>

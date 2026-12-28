@@ -517,6 +517,18 @@ Since GM-466. The words come from `shared/src/ui/queue/queue-view.ts`.
 - With large text, the button beside a field goes below it.
 - `mobile/src/ui/text-field.tsx` draws them.
 
+### First start, empty pages and problems on the phone
+
+- There is one yellow button at a time. Until the user has read what they agree to, that is "I understand", in the whole
+  width and near the thumb, and Paste is grey. On a low phone the lines of the logo get shorter, so that this button is seen.
+- An empty page has one group at its top: a sentence that says what will be here, and grey buttons that lead on. The first of
+  them is always "Paste a link". There is no drawing, no made-up example and no tour.
+- A problem has its message in a group. Below it are one yellow step, the other steps as grey buttons, and "What this means"
+  and "Log and report" as rows of one group. What the second row opens are the next rows.
+- The pages that stand in for the whole app, after a crash, with a damaged file or when it could not start, have one column of
+  at most 640 in the middle (`AlonePage` in `mobile/src/ui/layout.tsx`).
+- A log or a licence is a page like all others, with the arrow at the left and "Copy all" at the right.
+
 ### Hints
 
 A hint names one function at the moment when it would have helped (GM-338). Most people never ask for one, so it stays quiet:

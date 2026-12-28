@@ -36,7 +36,7 @@ const saved = (id: number, more: Partial<HistoryList[number]> = {}): HistoryList
 async function show(all: HistoryList) {
   items = all
   useHistoryStore.setState({ items: all, view: WHOLE_HISTORY })
-  await render(<Saved />)
+  await render(<Saved onPaste={() => undefined} />)
 }
 const titles = () => screen.queryAllByLabelText(/^Watch: /).length
 async function choose(option: string) {

@@ -4,6 +4,7 @@ import { Notices } from '../features/app/notices'
 import { GuideLine } from '../features/guide/hint-line'
 import { DragPage } from '../features/saved/list-page'
 import { Saved } from '../features/saved/saved'
+import { paste } from '../features/app/place-store'
 import { PartTitle } from '../features/app/top-bar'
 import { useScrollPlace } from './scroll-place'
 
@@ -30,7 +31,7 @@ export function SavedPage() {
             {/* For the same distance below the last piece of news, if there is one. */}
             <View />
           </View>
-          <Saved />
+          <Saved onPaste={() => void paste()} />
         </ScrollView>
       )}
     </DragPage>

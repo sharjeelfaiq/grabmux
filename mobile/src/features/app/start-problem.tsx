@@ -1,8 +1,6 @@
 import { APP_NAME } from '@shared/app-info'
-import { ScrollView } from 'react-native'
-import { useColours } from '../../ui/colours'
-import { Stack } from '../../ui/layout'
-import { Heading, Text } from '../../ui/text'
+import { AlonePage, Notice } from '../../ui/layout'
+import { Text } from '../../ui/text'
 
 interface Props {
   reason: string
@@ -12,14 +10,9 @@ interface Props {
 
 /** Without its settings and lists nothing else works, so this replaces the whole app. */
 export function StartProblem({ reason, isExplained = false }: Props) {
-  const colours = useColours()
   return (
-    <ScrollView
-      style={{ backgroundColor: colours.background }}
-      contentContainerStyle={{ padding: 24, paddingTop: 72 }}
-    >
-      <Stack>
-        <Heading>{APP_NAME} could not start</Heading>
+    <AlonePage title={`${APP_NAME} could not start`}>
+      <Notice>
         {isExplained ? (
           <Text selectable>{reason}</Text>
         ) : (
@@ -29,12 +22,12 @@ export function StartProblem({ reason, isExplained = false }: Props) {
           </Text>
         )}
         <Text>Your saved videos are not affected.</Text>
-        {!isExplained && (
-          <Text size="small" tone="muted" selectable>
-            {reason}
-          </Text>
-        )}
-      </Stack>
-    </ScrollView>
+      </Notice>
+      {!isExplained && (
+        <Text size="small" tone="muted" selectable>
+          {reason}
+        </Text>
+      )}
+    </AlonePage>
   )
 }

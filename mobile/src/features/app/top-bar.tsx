@@ -1,6 +1,7 @@
 import { useAppStore } from '@shared/ui/app/app-store'
 import { percentOf, shortProgressText } from '@shared/ui/downloads/progress-text'
 import { useRunningNow } from '@shared/ui/downloads/running-now'
+import type { ReactNode } from 'react'
 import { View } from 'react-native'
 import { leavePage, openSearch, showPart } from './place-store'
 import { RowButton } from '../../ui/rows/group'
@@ -52,12 +53,19 @@ export const PageTitle = ({ title }: { title: string }) => (
   <TitleLine title={title} onBack={leavePage} />
 )
 
-export const TitleLine = ({ title, onBack }: { title: string; onBack: () => void }) => (
+interface TitleLineProps {
+  title: string
+  onBack: () => void
+  /** At the right. */
+  children?: ReactNode
+}
+export const TitleLine = ({ title, onBack, children }: TitleLineProps) => (
   <View style={LINE}>
     <IconButton name="back" label="Back" onPress={onBack} />
     <Heading size="page" style={{ flex: 1 }}>
       {title}
     </Heading>
+    {children}
   </View>
 )
 

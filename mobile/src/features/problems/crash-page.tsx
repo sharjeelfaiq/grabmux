@@ -1,10 +1,8 @@
 import { CRASH, noteCrash } from '@shared/ui/problems/crash'
 import { Component, useState, type ReactNode } from 'react'
-import { ScrollView } from 'react-native'
-import { useColours } from '../../ui/colours'
 import { Button } from '../../ui/button'
-import { Stack, Wrap } from '../../ui/layout'
-import { Heading, Status, Text } from '../../ui/text'
+import { AlonePage, Notice, Wrap } from '../../ui/layout'
+import { Status, Text } from '../../ui/text'
 import { FeedbackButton } from './feedback-button'
 
 /** Shows a calm page in place of one with an error, which would close the whole app. */
@@ -46,26 +44,21 @@ function watchErrors(onFatal: () => void): () => void {
 }
 
 function CrashPage({ onAgain }: { onAgain: () => void }) {
-  const colours = useColours()
   const [isCopied, setIsCopied] = useState(false)
   const copy = () => void grabmux.copyCrashes().then(() => setIsCopied(true))
   return (
-    <ScrollView
-      style={{ backgroundColor: colours.background }}
-      contentContainerStyle={{ padding: 24, paddingTop: 72 }}
-    >
-      <Stack>
-        <Heading>{CRASH.title}</Heading>
+    <AlonePage title={CRASH.title}>
+      <Notice>
         <Text>{CRASH.message}</Text>
-        <Wrap>
-          <Button variant="default" onPress={onAgain}>
-            {CRASH.again}
-          </Button>
-          <Button onPress={copy}>{CRASH.copy}</Button>
-          <FeedbackButton variant="plain" />
-        </Wrap>
-        {isCopied && <Status>{CRASH.copied}</Status>}
-      </Stack>
-    </ScrollView>
+      </Notice>
+      <Wrap>
+        <Button variant="default" onPress={onAgain}>
+          {CRASH.again}
+        </Button>
+        <Button onPress={copy}>{CRASH.copy}</Button>
+        <FeedbackButton variant="plain" />
+      </Wrap>
+      {isCopied && <Status>{CRASH.copied}</Status>}
+    </AlonePage>
   )
 }

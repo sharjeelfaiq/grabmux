@@ -8,6 +8,10 @@ export const PermissionsAndroid = {
   request: () => Promise.resolve('denied'),
 }
 export const ToastAndroid = { LONG: 1, show: () => undefined }
+// Only a phone has a place for errors that nobody caught.
+Object.assign(globalThis, {
+  ErrorUtils: { getGlobalHandler: () => undefined, setGlobalHandler: () => undefined },
+})
 export const TurboModuleRegistry = { get: () => null, getEnforcing: () => null }
 
 // What react-native-web misses, and the screens use.

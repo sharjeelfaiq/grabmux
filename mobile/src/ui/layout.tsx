@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
-import { View, type ViewProps } from 'react-native'
+import { ScrollView, View, type ViewProps } from 'react-native'
 import { Beneath, RADIUS, useColours, useRaised } from './colours'
-import { Text } from './text'
+import { Heading, Text } from './text'
 
 /** Things below each other with the same distance. */
 export const Stack = ({ gap = 12, style, ...props }: ViewProps & { gap?: number }) => (
@@ -60,4 +60,19 @@ export const Notice = ({ children, action }: { children: ReactNode; action?: Rea
       {action && <Wrap>{action}</Wrap>}
     </Beneath>
   </View>
+)
+
+/** A page that stands in for the whole app, because something is wrong with it. */
+export const AlonePage = ({ title, children }: { title: string; children: ReactNode }) => (
+  <ScrollView
+    style={{ backgroundColor: useColours().ground }}
+    contentContainerStyle={{ alignItems: 'center', padding: 20, paddingTop: 72 }}
+  >
+    <Beneath value="toned">
+      <Stack style={{ width: '100%', maxWidth: 640 }}>
+        <Heading size="page">{title}</Heading>
+        {children}
+      </Stack>
+    </Beneath>
+  </ScrollView>
 )

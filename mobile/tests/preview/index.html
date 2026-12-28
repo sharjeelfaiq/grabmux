@@ -32,6 +32,10 @@
   [aria-label='Paste'] > div {
     box-shadow: 0 2px 6px rgb(0 0 0 / 22%);
   }
+  /* A browser puts a box of its own around each part. On a phone they are as high as the room for them. */
+  [data-testid='parts'] > div > div > div {
+    height: 100%;
+  }
   /* A phone draws none while nothing moves. */
   ::-webkit-scrollbar {
     display: none;

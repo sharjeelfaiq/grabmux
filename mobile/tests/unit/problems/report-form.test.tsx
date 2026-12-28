@@ -1,7 +1,9 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { FEEDBACK_PAGE, HELP_PAGE, REPORT_PAGE, WEBSITE } from '@shared/app-info'
 import { reportWords } from '@shared/facts/problems/reports'
-import { Linking } from 'react-native'
+import { WHAT_IT_MEANS_LABEL } from '@shared/ui/problems/failure-step'
+import { Linking, StyleSheet, type ViewStyle } from 'react-native'
+import { COLOURS } from '@/ui/colours'
 import { startBackend } from '@/backend/start-backend'
 
 // The screens listen to the backend from their first line, so each test loads them after it.
@@ -30,6 +32,41 @@ it('offers the form without an account first, and opens it with nothing added', 
   await press('Use GitHub instead')
   expect(open).toHaveBeenLastCalledWith(FEEDBACK_PAGE)
   expect(names).toHaveLength(5)
+})
+
+it('has one yellow step below a problem, and the rest of it as rows of one group', async () => {
+  const { client } = startBackend({ version: '1.0.0', isRelease: false, databaseName: 'rows.db' })
+  globalThis.grabmux = client
+  const { FailureMessage } = jest.requireActual<
+    typeof import('@/features/problems/failure-message')
+  >('@/features/problems/failure-message')
+  const nothing = () => undefined
+  const again = jest.fn()
+  await render(
+    <FailureMessage
+      failure={{ kind: 'server', site: 'youtube', log: 'a.log' }}
+      onTryAgain={again}
+      onReadAgain={again}
+      onAnotherLink={nothing}
+    />,
+  )
+  const buttons = screen.getAllByRole('button')
+  const yellow = buttons.filter((button) =>
+    button
+      .queryAll(() => true)
+      .some(
+        ({ props }) =>
+          StyleSheet.flatten(props['style'] as ViewStyle)?.backgroundColor === COLOURS.primary[0],
+      ),
+  )
+  expect(yellow).toHaveLength(1)
+  await fireEvent.press(yellow[0]!)
+  expect(again).toHaveBeenCalledTimes(1)
+  // Both rows lie in the same group, and what the second one opens comes after it.
+  const group = screen.getByRole('button', { name: 'Log and report' }).parent
+  expect(screen.getByRole('button', { name: WHAT_IT_MEANS_LABEL }).parent).toBe(group)
+  await press('Log and report')
+  expect(screen.getByText(reportWords.besideLog)).toBeOnTheScreen()
 })
 
 it('opens the help and the website with nothing added', async () => {

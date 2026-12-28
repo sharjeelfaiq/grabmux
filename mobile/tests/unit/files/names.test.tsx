@@ -72,7 +72,7 @@ const saved = (title: string, siteTitle?: string): HistoryList[number] => ({
 it('gives a saved video another name, and says why it cannot', async () => {
   items = [saved('Red kites')]
   useHistoryStore.setState({ items, view: WHOLE_HISTORY })
-  await render(<Saved />)
+  await render(<Saved onPaste={() => undefined} />)
   const ask = async (title: string) => {
     await fireEvent.press(screen.getByRole('button', { name: `More: ${title}` }))
     await fireEvent.press(screen.getByRole('button', { name: `Change name: ${title}` }))
