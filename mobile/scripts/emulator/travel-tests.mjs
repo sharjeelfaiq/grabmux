@@ -32,7 +32,7 @@ function placeOfDownload() {
 test('goes from the panel to Downloading, and a point says that something is new', async () => {
   await restart()
   await showClip()
-  filmed('travel-start', `tap ${placeOfDownload()}`)
+  filmed('travel-start', `input tap ${placeOfDownload()}`)
   await waitFor('Saved and checked', 90)
   // The copy has gone, and the page is whole.
   await sleep(1000)
