@@ -1,20 +1,19 @@
-import { SLEEPS, STEP_SECONDS, TURNS, useListenStore } from '@shared/ui/listen/listen-store'
+import { SLEEPS, TURNS, useListenStore } from '@shared/ui/listen/listen-store'
 import { useListening } from '@shared/ui/listen/listen-view'
 import { SPEEDS } from '@shared/ui/watch/watch-store'
 import { useState } from 'react'
-import { Animated, View } from 'react-native'
-import { Button } from '../../ui/button'
-import { useColours } from '../../ui/colours'
-import { Icon, IconButton } from '../../ui/icon'
-import { Named, Stack } from '../../ui/layout'
+import { Animated, useWindowDimensions, View } from 'react-native'
+import { Named } from '../../ui/layout'
 import { Sheet, SheetTitle } from '../../ui/above/sheet'
 import { Status } from '../../ui/text'
 import { Connected } from '../../ui/connected'
 import { FavouriteButton } from '../saved/favourite'
 import { SavedPicture } from '../../ui/picture'
-import { Pressable } from '../../ui/pressable'
+import { Rows } from '../../ui/rows/group'
+import { SelectRow } from '../../ui/select'
 import type { Box } from '../saved/picture-places'
 import { PositionLine } from '../watch/position-line'
+import { PlayButtons } from './play-buttons'
 import { hearHeight, pullDown, usePlayerWay, way } from './player-way'
 
 /** The large view of it, with everything that can be chosen. */
@@ -23,17 +22,20 @@ export function ListenPanel() {
   return isShown && <Large />
 }
 
+/** The picture takes no more of the height of the window. */
+const PICTURE = 0.3
+
 function Large() {
-  const colours = useColours()
+  const { height } = useWindowDimensions()
   const heard = useListening()
   const { state, isPulled, from } = usePlayerWay()
   /** Where the sheet and its picture are once they have arrived. */
   const [rest, setRest] = useState<Box | null>(null)
   const [own, setOwn] = useState<Box | null>(null)
   const store = useListenStore()
-  const { at, isPaused, seconds, all, speed, sleep, show, step } = store
+  const { seconds, all, speed, sleep } = store
   if (!heard) return null
-  const { now, note, turns, place, hasBefore, hasNext } = heard
+  const { now, note, turns, place } = heard
   const isFlying = from !== null && own !== null && rest !== null && (state !== 'open' || isPulled)
   const close = () => store.showLarge(false)
   return (
@@ -52,7 +54,11 @@ function Large() {
       <SheetTitle title={now.title} onClose={close} />
       <View
         onLayout={({ nativeEvent }) => setOwn(nativeEvent.layout)}
-        style={{ opacity: isFlying ? 0 : 1 }}
+        style={{
+          ...{ opacity: isFlying ? 0 : 1, alignSelf: 'center' },
+          // On a phone on its side, the buttons come before a large picture.
+          ...{ width: '100%', maxWidth: (height * PICTURE * 16) / 9 },
+        }}
       >
         <SavedPicture videoId={now.item.videoId} />
       </View>
@@ -62,90 +68,33 @@ function Large() {
         <View style={{ flex: 1 }}>
           <PositionLine now={seconds} all={all} onSeek={store.seek} />
         </View>
-        <FavouriteButton id={now.item.id} onProblem={(note) => useListenStore.setState({ note })} />
-      </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <IconButton
-          name="before"
-          label="The one before"
-          disabled={!hasBefore}
-          onPress={() => show(at - 1)}
-        />
-        <Button
-          variant="plain"
-          accessibilityLabel={`Back ${STEP_SECONDS} seconds`}
-          onPress={() => step(-STEP_SECONDS)}
-        >
-          {`−${STEP_SECONDS} s`}
-        </Button>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={isPaused ? 'Play' : 'Pause'}
-          onPress={store.turn}
-          ground="signal"
-          radius={32}
-          hasGround
-          style={{
-            width: 64,
-            height: 64,
-            borderRadius: 32,
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: colours.primary,
-          }}
-        >
-          <Icon name={isPaused ? 'play' : 'pause'} size={30} colour="primary-foreground" />
-        </Pressable>
-        <Button
-          variant="plain"
-          accessibilityLabel={`Forward ${STEP_SECONDS} seconds`}
-          onPress={() => step(STEP_SECONDS)}
-        >
-          {`+${STEP_SECONDS} s`}
-        </Button>
-        <IconButton
-          name="after"
-          label="The next one"
-          disabled={!hasNext}
-          onPress={() => show(at + 1)}
+        <FavouriteButton
+          isOnPage
+          id={now.item.id}
+          onProblem={(note) => useListenStore.setState({ note })}
         />
       </View>
+      <PlayButtons heard={heard} />
       {note && (
         <Status size="small" tone="muted">
           {note}
         </Status>
       )}
-      <Stack>
-        <Named isRead name="Speed">
-          <Connected
-            label="Speed"
-
-            choices={SPEEDS}
-            chosen={speed}
-            onChange={store.setSpeed}
-          />
-        </Named>
+      <Named isRead name="Speed">
+        <Connected label="Speed" choices={SPEEDS} chosen={speed} onChange={store.setSpeed} />
+      </Named>
+      <Rows>
         {turns && (
-          <Named isRead name={`Order, ${place}`}>
-            <Connected
-              label="Order"
-
-              choices={TURNS}
-              chosen={turns.chosen}
-              onChange={store.mix}
-            />
-          </Named>
-        )}
-        <Named isRead name="Stop playing">
-          <Connected
-            label="Stop playing"
-
-            choices={SLEEPS}
-            chosen={sleep}
-            onChange={store.setSleep}
+          <SelectRow
+            label="Order"
+            about={place}
+            options={TURNS}
+            value={turns.chosen}
+            onChange={store.mix}
           />
-        </Named>
-      </Stack>
+        )}
+        <SelectRow label="Stop playing" options={SLEEPS} value={sleep} onChange={store.setSleep} />
+      </Rows>
     </Sheet>
   )
 }

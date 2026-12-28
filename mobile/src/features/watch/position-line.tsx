@@ -1,6 +1,6 @@
 import { formatDuration } from '@shared/common/format-duration'
 import { useState } from 'react'
-import { Animated, View } from 'react-native'
+import { Animated, useWindowDimensions, View } from 'react-native'
 import { ON_PICTURE, useColours } from '../../ui/colours'
 import { useSprung } from '../../ui/motion'
 import { useDragged, Value } from '../../ui/slider'
@@ -8,6 +8,8 @@ import { Text } from '../../ui/text'
 
 /** How far one step of a screen reader goes, in seconds. */
 const STEP = 5
+/** With less room for each letter, the times stand below the line. */
+const NARROW = 260
 
 interface PositionLineProps {
   /** In seconds, like the length of the video. */
@@ -23,6 +25,8 @@ interface PositionLineProps {
 /** How far the video is. A finger can move it, and meanwhile the line and its knob are larger. */
 export function PositionLine({ now, all, onSeek, onDrag, isOnPicture }: PositionLineProps) {
   const colours = useColours()
+  const window = useWindowDimensions()
+  const isTight = window.width / window.fontScale < NARROW
   /** Where the finger is, until it is lifted. */
   const [wanted, setWanted] = useState<number | null>(null)
   const [width, setWidth] = useState(0)
@@ -46,7 +50,12 @@ export function PositionLine({ now, all, onSeek, onDrag, isOnPicture }: Position
   const thick = useSprung(isHeld ? 2 : 1)
   const knob = useSprung(isHeld ? 1.5 : 1)
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 12 }}>
+    <View
+      style={{
+        ...{ paddingHorizontal: 12 },
+        ...(!isTight && { flexDirection: 'row', alignItems: 'center', gap: 16 }),
+      }}
+    >
       <View
         {...touches}
         accessible
@@ -58,7 +67,7 @@ export function PositionLine({ now, all, onSeek, onDrag, isOnPicture }: Position
           onSeek(Math.min(Math.max(now + (actionName === 'increment' ? STEP : -STEP), 0), all))
         }
         onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}
-        style={{ flex: 1, minHeight: 48, justifyContent: 'center' }}
+        style={{ minHeight: 48, justifyContent: 'center', ...(!isTight && { flex: 1 }) }}
       >
         <View pointerEvents="none">
           <Animated.View

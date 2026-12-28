@@ -1,5 +1,11 @@
-import { createContext, use, type ReactNode } from 'react'
-import { View, type PressableProps, type ViewProps, type ViewStyle } from 'react-native'
+import { createContext, use, type ReactNode, type Ref } from 'react'
+import {
+  View,
+  type HostInstance,
+  type PressableProps,
+  type ViewProps,
+  type ViewStyle,
+} from 'react-native'
 import { Beneath, RADIUS, useColours, useRaised } from '../colours'
 import { Ground, Pressable } from '../pressable'
 import { Text } from '../text'
@@ -65,6 +71,7 @@ export const RowBox = ({ children, style }: { children: ReactNode; style?: ViewS
 )
 
 interface RowButtonProps extends Omit<PressableProps, 'children' | 'style'> {
+  ref?: Ref<HostInstance>
   children: ReactNode
   /** Another part of the same row stands beside it and has the ground for both. */
   isPart?: boolean

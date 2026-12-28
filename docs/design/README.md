@@ -464,6 +464,18 @@ Since GM-468, as [Google's sliders](https://m3.material.io/components/sliders/sp
 - The hand feels once where it goes no further: where the ends meet, and at the beginning and the end.
 - The fields for the times and a screen reader do the same.
 
+### The player for sound on the phone
+
+Since GM-471. Play and pause differ in their shape, as in the media player of Android itself
+([source](https://9to5google.com/2025/09/03/android-16-qpr1-pixel/)).
+
+- The button to play is 72 and round. While it plays, the same button is for pause and has corners of 20. So its shape says which one it
+  is, and it changes with the spring Press.
+- 15 seconds back and on are second buttons beside it, 56 high. With large text or on a narrow phone they stand below.
+- The speed is a row of buttons that touch each other. Order and Stop playing are rows of a group with what is chosen below the name.
+- The small line above the bar has corners of 16. At its lower edge, a line of 3 shows the place in the sound.
+- The picture in the large view takes no more than 30% of the height, so that the buttons are in view on a phone on its side.
+
 ### Panels, questions and notices on the phone
 
 - A panel and a question stand on the toned ground, with corners of 28, and the page behind them is 40% darker

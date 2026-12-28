@@ -772,7 +772,11 @@ if (is('heard')) {
   setTimeout(() => {
     useListenStore.getState().open(saved(1, 'Riding the coast road at dawn', 3_600_000))
     const { list, showLarge } = useListenStore.getState()
-    hearNews({ key: list![0]!.key, seconds: 62, all: 151, isPaused: false })
+    const [one] = list!
+    if (is('several')) {
+      useListenStore.setState({ list: [one!, { ...one!, key: 'b' }, { ...one!, key: 'c' }] })
+    }
+    hearNews({ key: one!.key, seconds: 62, all: 151, isPaused: is('silent') })
     if (is('large')) showLarge(true)
   }, 300)
   if (is('pulled')) {
