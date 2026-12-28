@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# The emulator of today tells Android how much memory an app may have under a name that Android 10 does not know.
-# Android then gives each app, and also itself, only 16 MB. An update that Google sends to the phone needs more, and
-# the whole system ended in the middle of a test. So Android 10 gets here what the emulator meant to say.
+# The emulator tells Android how much memory an app may have. Android 10 sometimes hears it only after it has begun, and
+# then gives each app, and also itself, 16 MB. An update that Google sends to the phone needs more, and the whole system
+# ended in the middle of a test. The setting looks right by then, so Android 10 always starts once more here.
 set -e
-[ -n "$(adb shell getprop dalvik.vm.heapsize | tr -d '\r')" ] && exit 0
+[ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -gt 29 ] && exit 0
 
 adb root
 adb wait-for-device
