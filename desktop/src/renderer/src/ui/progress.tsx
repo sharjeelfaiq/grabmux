@@ -19,7 +19,7 @@ export function useGlide(percent: number): { cover: CSSProperties; content: CSSP
 export const WaitingLine = () => (
   <div
     aria-hidden
-    className="h-1 shrink-0 overflow-hidden rounded-sm bg-muted motion-reduce:hidden"
+    className="h-1 shrink-0 overflow-hidden rounded-sm bg-track motion-reduce:hidden"
   >
     <div className="runs h-full w-1/3 rounded-sm bg-primary" />
   </div>

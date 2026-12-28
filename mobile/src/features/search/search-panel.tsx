@@ -7,6 +7,7 @@ import { Mark } from '../../ui/choice'
 import { RADIUS, useRaised } from '../../ui/colours'
 import { Wrap } from '../../ui/layout'
 import { Pressable } from '../../ui/pressable'
+import { Waiting } from '../../ui/progress/waiting'
 import { SoftPicture } from '../../ui/soft-picture'
 import { Status, Text } from '../../ui/text'
 import { FailureMessage } from '../problems/failure-message'
@@ -21,7 +22,6 @@ export function SearchPanel() {
   return (
     <Simple
       title={`Results for ${words}`}
-      isWaiting={status !== null}
       footer={
         links.length > 0 && (
           <Footer note={<UsualQuality />}>
@@ -48,7 +48,13 @@ export function SearchPanel() {
           onAnotherLink={closePanel}
         />
       )}
-      {(status ?? end) && <Status tone="muted">{status ?? end}</Status>}
+      {status ? (
+        <Waiting>
+          <Status tone="muted">{status}</Status>
+        </Waiting>
+      ) : (
+        end && <Status tone="muted">{end}</Status>
+      )}
       {canAskMore && (
         <Wrap>
           <Button onPress={again}>Show more results</Button>

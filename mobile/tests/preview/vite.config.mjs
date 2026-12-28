@@ -30,6 +30,10 @@ export default {
         replacement: at('tests/native/steady-swipe.ts'),
       },
       {
+        find: /^.*\/modules\/grabmux-engine\/changing-shape$/,
+        replacement: at('tests/native/changing-shape.tsx'),
+      },
+      {
         find: /^.*\/modules\/grabmux-engine\/swipe-away$/,
         replacement: at('tests/native/swipe-away.ts'),
       },

@@ -1,6 +1,7 @@
 // The app with the animations of Android switched on. All other tests run without them, as set in
 // android-checks.yml. What they show is not repeated here, only what a motion could disturb.
 import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import {
   APP,
   LINK,
@@ -30,73 +31,62 @@ const placeOf = async (wanted) => {
   const { left, top, right, bottom } = (await waitFor(wanted)).box
   return `${(left + right) >> 1} ${(top + bottom) >> 1}`
 }
+/** So many points of the screen are one dp. */
+const dp = Number(/(\d+)\s*$/.exec(shell('wm density').trim())[1]) / 160
 /** Does the second thing while the first one still moves. Each "input" needs the same time to start. */
 const soonAfter = (first, second) => shell(`input ${first} & sleep 0.15; input ${second}; wait`)
 
-/** Where the thin yellow line begins from the left, or null when there is none. */
-function lineStart() {
+/** What the sign for waiting looks like now, or null when it is not there: a dark shape on a yellow circle. */
+function signNow() {
   const shot = execFileSync('adb', ['exec-out', 'screencap'], { maxBuffer: 64e6 })
   const [width, height] = [shot.readUInt32LE(0), shot.readUInt32LE(4)]
   const pixels = shot.subarray(shot.length - width * height * 4)
-  const isYellow = (at) => pixels[at] === 255 && pixels[at + 1] === 198 && pixels[at + 2] === 41
-  // It runs on a grey one, on which it never covers both ends. A button that a panel has half covered has none.
-  const isGrey = (at) => pixels[at] === 223 && pixels[at + 1] === 227 && pixels[at + 2] === 220
-  const isOnGrey = (from, y) => {
-    let end = from
-    while (end < width && isYellow((y * width + end) * 4)) end++
-    return [from - 4, end + 4].some((x) => x >= 0 && x < width && isGrey((y * width + x) * 4))
+  let [left, right, top, bottom] = [width, -1, height, -1]
+  // Nothing else is yellow in the upper half. The buttons are below.
+  for (let at = 0; at < pixels.length / 2; at += 4) {
+    if (pixels[at] !== 255 || pixels[at + 1] !== 198 || pixels[at + 2] !== 41) continue
+    const [x, y] = [(at / 4) % width, Math.floor(at / 4 / width)]
+    left = Math.min(left, x)
+    right = Math.max(right, x)
+    top = Math.min(top, y)
+    bottom = Math.max(bottom, y)
   }
-  let rows = 0
-  let start = null
-  let hasGrey = false
-  for (let y = 0; y < height; y++) {
-    let x = 0
-    while (x < width && !isYellow((y * width + x) * 4)) x++
-    // The line below "All" on the page Saved is as thin, but only as long as this word.
-    const isLong = x < width && isYellow((y * width + x + (width >> 3)) * 4)
-    if (isLong) {
-      rows++
-      start = Math.min(start ?? width, x)
-      hasGrey ||= isOnGrey(x, y)
-    } else {
-      // A button is higher.
-      if (rows >= 6 && rows <= 16 && hasGrey) return start
-      rows = 0
-      start = null
-      hasGrey = false
-    }
+  const size = 48 * dp
+  if ([right - left, bottom - top].some((long) => Math.abs(long + 1 - size) > 4)) return null
+  const rows = []
+  for (let y = top; y <= bottom; y++) {
+    rows.push(pixels.subarray((y * width + left) * 4, (y * width + right + 1) * 4))
   }
-  return null
+  return createHash('sha256').update(Buffer.concat(rows)).digest('hex')
 }
-/** What the line does while the details of the clip are read. */
-async function linesWhileReading() {
+/** The looks of the sign while the details of the clip are read. */
+async function signsWhileReading() {
   await goHome()
-  // Its yellow button can look like the line, before the panel lies above it.
   if (find('Not now')) await touch('Not now')
   // Its own command waits until the panel is there, and a slow virtual phone has read the details by then.
   shell(
     `am start -n ${APP}/.MainActivity -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT '${LINK}' > /dev/null 2>&1 &`,
   )
-  const starts = []
-  for (let i = 0; i < 10; i++) starts.push(lineStart())
-  picture(`reading-${starts.some((start) => start !== null) ? 'with' : 'without'}-motion`)
+  const looks = []
+  for (let i = 0; i < 10; i++) looks.push(signNow())
+  picture(`reading-${looks.some((look) => look !== null) ? 'with' : 'without'}-sign`)
   await waitFor('Audio only', 60)
-  return starts.filter((start) => start !== null)
+  return looks.filter((look) => look !== null)
 }
 
 test('moves only when Android allows it, also when that changes', async () => {
   // A fast virtual phone would have read the details before the first look.
   await restart('/unhurried')
   setMotion(false)
-  check((await linesWhileReading()).length === 0, 'A line runs although animations are off')
+  const still = new Set(await signsWhileReading())
+  check(still.size <= 1, `The sign had ${still.size} looks although animations are off`)
   setMotion(true)
-  // A slow virtual phone may take only one picture of it each time. A line that stands still would be in
-  // the same place in all of them.
-  const places = new Set()
-  for (let i = 0; i < 6 && places.size < 2; i++) {
-    for (const start of await linesWhileReading()) places.add(start)
+  // A slow virtual phone may take only one picture of it each time.
+  const looks = new Set()
+  for (let i = 0; i < 6 && looks.size < 2; i++) {
+    for (const look of await signsWhileReading()) looks.add(look)
   }
-  check(places.size > 1, `The line was seen in ${places.size} places`)
+  check(looks.size > 1, `The sign was seen with ${looks.size} looks`)
 })
 
 test('goes through the steps of a panel, and is ready while the panel still goes', async () => {

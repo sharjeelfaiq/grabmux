@@ -62,6 +62,8 @@ describe.each(['light', 'dark'] as const)('the %s theme', (theme) => {
   it.each([
     ['input', ['background', 'card', 'muted', 'ground', 'row']],
     ['ring', ['background', 'card', 'muted', 'ground', 'row', 'chosen']],
+    // Where the yellow of a progress line ends.
+    ['track', ['primary']],
     ['mark', ['background', 'card', 'ground', 'row', 'chosen', 'mark-foreground']],
   ])('has visible lines in %s', (line, backgrounds) => {
     for (const background of backgrounds) {

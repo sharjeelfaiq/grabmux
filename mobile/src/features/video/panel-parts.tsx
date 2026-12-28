@@ -5,7 +5,6 @@ import type { ReactNode } from 'react'
 import { useWindowDimensions, View } from 'react-native'
 import { Button } from '../../ui/button'
 import { Wrap } from '../../ui/layout'
-import { WaitingLine } from '../../ui/progress'
 import { Sheet, SheetTitle } from '../../ui/above/sheet'
 import { Alert } from '../../ui/text'
 import { PermissionNotice } from '../app/permission-notice'
@@ -27,16 +26,13 @@ export function BackToResults() {
 
 interface SimpleProps {
   title: string
-  /** Grabmux is still reading what belongs here. */
-  isWaiting?: boolean
   children: ReactNode
   footer?: ReactNode
 }
 
-export const Simple = ({ title, isWaiting, children, footer }: SimpleProps) => (
+export const Simple = ({ title, children, footer }: SimpleProps) => (
   <Sheet label={title} onClose={closePanel} footer={footer}>
     <SheetTitle title={title} onClose={closePanel} />
-    {isWaiting && <WaitingLine />}
     <BackToResults />
     {children}
   </Sheet>

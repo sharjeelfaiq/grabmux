@@ -12,7 +12,8 @@ import {
 import { Dialog } from '@/ui/above/dialog'
 import { TIMES, watchMotion } from '@/ui/motion'
 import { MovingPage, useWay, WayContext } from '@/ui/moving-page'
-import { ProgressBar, WaitingLine } from '@/ui/progress'
+import { ProgressBar } from '@/ui/progress/line'
+import { Waiting } from '@/ui/progress/waiting'
 import { Sheet } from '@/ui/above/sheet'
 import { SheetRoom } from '@/ui/above/sheet-room'
 import { SoftPicture } from '@/ui/soft-picture'
@@ -152,8 +153,8 @@ describe.each([
   it('lets the bar of a download glide to each report', async () => {
     const glide = jest.spyOn(Animated, 'timing')
     const place = () => {
-      const bar = screen.root!.children[0] as typeof screen.root
-      const { transform } = StyleSheet.flatten<ViewStyle>(bar!.props['style'] as ViewStyle)!
+      const { style } = screen.getByTestId('done').props as { style: ViewStyle }
+      const { transform } = StyleSheet.flatten<ViewStyle>(style)!
       return Math.round((transform as { translateX: number }[])[0]!.translateX)
     }
     await render(<ProgressBar percent={10} />)
@@ -200,8 +201,14 @@ describe.each([
     expect(screen.root!.props['fadeDuration']).toBe(hasMotion ? TIMES.short : 0)
   })
 
-  it('runs a line while it waits only with motion', async () => {
-    await render(<WaitingLine />)
-    expect(screen.toJSON() !== null).toBe(hasMotion)
+  it('shows the sign for waiting a moment later, and moves it only with motion', async () => {
+    const come = jest.spyOn(Animated, 'timing')
+    await render(<Waiting />)
+    expect(come).toHaveBeenLastCalledWith(
+      expect.anything(),
+      expect.objectContaining({ toValue: 1, delay: 200 }),
+    )
+    const shape = hasMotion ? 'moves' : 'still'
+    expect(screen.getByTestId(shape, { includeHiddenElements: true })).toBeTruthy()
   })
 })

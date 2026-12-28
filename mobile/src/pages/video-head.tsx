@@ -14,7 +14,7 @@ import { TopPicture } from '../ui/above/pull-line'
 import { SHEET_WIDTH } from '../ui/above/sheet-room'
 import { CloseOnPicture, IconButton } from '../ui/icon'
 import { Frame, LargeImage, Tag, useLargePicture } from '../ui/picture'
-import { WaitingLine } from '../ui/progress'
+import { WaitingInside } from '../ui/progress/waiting'
 import { Heading, Status, Text } from '../ui/text'
 
 /** A phone on its side has room for the choices only beside a small picture. */
@@ -55,11 +55,7 @@ function Head({ videoId, thumbnailUrl, title, children, tag, isWaiting = false }
     >
       <LargeImage picture={picture} />
       {tag && <Tag style={{ right: 12, bottom: 10 }}>{tag}</Tag>}
-      {isWaiting && (
-        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
-          <WaitingLine />
-        </View>
-      )}
+      {isWaiting && <WaitingInside />}
       {!isLow && <CloseOnPicture onPress={closePanel} />}
     </Frame>
   )

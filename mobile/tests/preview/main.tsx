@@ -251,6 +251,10 @@ const progress = {
   bytesPerSecond: 6.2e6,
   secondsLeft: 47,
   ...(is('limited') && { speedLimit: 2 }),
+  ...(is('unknown') && { percent: null, secondsLeft: null }),
+  ...(is('lost') && { retry: { attempt: 2, of: 5 } }),
+  ...(is('begun') && { percent: 3 }),
+  ...(is('ends') && { percent: 97 }),
 }
 
 const marks = [0, 2, 4].map((id) => ({
@@ -874,7 +878,9 @@ if (is('downloading') || is('settings') || is('behind')) {
             percent: null,
             recorded: { seconds: 3725, bytes: 1.5e9, waits: false },
           }
-        : progress,
+        : is('starting')
+          ? null
+          : progress,
       warnings: [],
       isStopping: false,
     } as never,

@@ -20,13 +20,16 @@ import {
   useRunningNow,
   type RunningCard,
 } from '@shared/ui/downloads/running-now'
-import { useState } from 'react'
+import { use, useState } from 'react'
 import { Animated, useWindowDimensions, View } from 'react-native'
 import { Button } from '../../ui/button'
-import { RADIUS, useColours } from '../../ui/colours'
+import { RADIUS, TAG, useColours } from '../../ui/colours'
 import { Wrap } from '../../ui/layout'
-import { moveNext } from '../../ui/motion'
-import { useGlide } from '../../ui/progress'
+import { useIsBelowWindow } from '../../ui/above/dialog'
+import { moveNext, useMotionStore } from '../../ui/motion'
+import { IsCovered } from '../../ui/moving-page'
+import { ProgressBar, useGlide } from '../../ui/progress/line'
+import { Sign } from '../../ui/progress/waiting'
 import { Heading, Status, Text } from '../../ui/text'
 import { FILL, Frame, LargeImage, Tag, useLargePicture, useSavedPicture } from '../../ui/picture'
 import { DiscardDialog, StopDialog } from './stop-dialog'
@@ -103,15 +106,9 @@ function Running(props: RunningCard) {
               {isStopping ? 'Stopping' : (step ?? timeText(progress))}
             </Text>
           </View>
-          <Heading
-            accessibilityRole="none"
-            maxFontSizeMultiplier={1.3}
-            size="start"
-            style={{ fontVariant: ['tabular-nums'] }}
-          >
-            {percentOf(progress) === null ? '' : amountText(progress)}
-          </Heading>
+          <Amount progress={progress} />
         </View>
+        <Line {...props} />
         <Wrap style={{ marginLeft: -8 }}>
           {canFinish(props) && (
             <Button variant="default" onPress={onFinish} style={{ marginLeft: 8 }}>
@@ -181,6 +178,45 @@ function Running(props: RunningCard) {
   )
 }
 
+/** How much is done, in large letters. Until somebody knows it, the sign for waiting stands in its place. */
+function Amount({ progress }: Pick<RunningCard, 'progress'>) {
+  if (!progress || (progress.percent === null && !progress.recorded)) {
+    // No higher than the two lines beside it, so that nothing moves when the number comes.
+    return (
+      <View style={{ marginVertical: -4 }}>
+        <Sign />
+      </View>
+    )
+  }
+  if (progress.percent === null) return null
+  return (
+    <Heading
+      accessibilityRole="none"
+      maxFontSizeMultiplier={1.3}
+      size="start"
+      style={{ fontVariant: ['tabular-nums'] }}
+    >
+      {amountText(progress)}
+    </Heading>
+  )
+}
+
+/** The same as a line. A soft wave says that it goes on, and it is flat while the download waits. */
+function Line({ progress, isStopping }: RunningCard) {
+  const isCovered = use(IsCovered)
+  const isBelow = useIsBelowWindow()
+  const hasMotion = useMotionStore((state) => state.hasMotion === true)
+  const isWaiting = !progress || progress.retry !== undefined || progress.recorded?.waits === true
+  const isStill = isCovered || isBelow || isStopping || isWaiting || !hasMotion
+  // Of a stream nobody knows the end.
+  const percent = progress?.recorded ? null : (percentOf(progress) ?? 0)
+  return (
+    <View aria-hidden importantForAccessibility="no-hide-descendants" style={{ marginVertical: 6 }}>
+      <ProgressBar isLarge percent={percent} isAlive={!isStill} />
+    </View>
+  )
+}
+
 /** The picture gets its colours back from left to right while the video is saved. */
 function SavingPicture({ videoId, small, seconds, progress }: RunningCard) {
   const colours = useColours()
@@ -223,7 +259,9 @@ function SavingPicture({ videoId, small, seconds, progress }: RunningCard) {
                 top: 0,
                 bottom: 0,
                 right: -2,
-                width: 4,
+                width: 6,
+                borderLeftWidth: 2,
+                borderColor: TAG,
                 backgroundColor: colours.primary,
               }}
             />

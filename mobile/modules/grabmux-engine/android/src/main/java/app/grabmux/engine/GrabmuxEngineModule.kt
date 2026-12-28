@@ -54,6 +54,12 @@ class GrabmuxEngineModule : Module() {
 
     View(SteadySwipe::class) {}
 
+    View(ChangingShape::class) {
+      Prop("shapes") { view: ChangingShape, shapes: List<List<Float>> -> view.shapes = shapes }
+      Prop("colour") { view: ChangingShape, colour: String -> view.setColour(colour) }
+      Prop("isStill") { view: ChangingShape, isStill: Boolean -> view.isStill = isStill }
+    }
+
     View(SwipeAway::class) {
       Events("onAway", "onPull")
       Prop("tellsPull") { view: SwipeAway, tells: Boolean -> view.tellsPull = tells }

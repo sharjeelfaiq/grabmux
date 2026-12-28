@@ -10,7 +10,7 @@ import { useOpenSaved } from '@shared/ui/listen/listen-view'
 import type { ReactNode } from 'react'
 import { useWindowDimensions, View } from 'react-native'
 import { Button } from '../../ui/button'
-import { RADIUS, useColours } from '../../ui/colours'
+import { RADIUS, TAG, useColours } from '../../ui/colours'
 import { MenuButton, MenuGroup, MoreMenu } from '../../ui/above/more-menu'
 import { Status, Text } from '../../ui/text'
 import { LogEntries } from '../problems/failure-message'
@@ -93,17 +93,25 @@ export function SavedTile({ item, isLarge, isRow, onHold }: SavedTileProps) {
   )
 }
 
-/** How far a long video was watched. */
+/** How far a long video was watched. What is missing is dark, so the yellow is seen on every picture. */
 function WatchedLine({ share }: { share: number }) {
   const colours = useColours()
   return (
     <View
-      testID="watched"
       style={{
-        ...{ position: 'absolute', left: 0, bottom: 0, height: 4, width: `${share * 100}%` },
-        backgroundColor: colours.primary,
+        position: 'absolute',
+        left: 0,
+        right: 0,
+        bottom: 0,
+        height: 4,
+        backgroundColor: TAG,
       }}
-    />
+    >
+      <View
+        testID="watched"
+        style={{ width: `${share * 100}%`, height: '100%', backgroundColor: colours.primary }}
+      />
+    </View>
   )
 }
 

@@ -22,6 +22,8 @@
   --color-row-hover: light-dark(#e6e9e4, #343935);
   --color-chosen: light-dark(#ffe7a3, #4d3d0a);
   --color-border: light-dark(#dfe3dc, #2f3431);
+  /* The part of a progress line that is still missing. */
+  --color-track: light-dark(#6b736c, #565e58);
   --color-input: light-dark(#7a827b, #737c76);
   --color-primary: #ffc629;
   --color-primary-hover: #ffd65c;

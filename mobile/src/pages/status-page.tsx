@@ -10,6 +10,7 @@ import { statusPlace, useStatusStore } from '../features/statuses/status-store'
 import { Button } from '../ui/button'
 import { Notice, Stack } from '../ui/layout'
 import { hasMotion } from '../ui/motion'
+import { Waiting } from '../ui/progress/waiting'
 import { Alert, Status, Text } from '../ui/text'
 import { Connected } from '../ui/connected'
 import { useScrollPlace } from './scroll-place'
@@ -81,7 +82,13 @@ export function StatusPage() {
 /** Asks for the folder, or says why nothing is shown. */
 function Folder({ name }: { name: string }) {
   const { found, chooseFolder, read } = useStatusStore()
-  if (!found) return <Status tone="muted">Looking for statuses...</Status>
+  if (!found) {
+    return (
+      <Waiting>
+        <Status tone="muted">Looking for statuses</Status>
+      </Waiting>
+    )
+  }
   if (found.state === 'found') {
     if (found.items.length > 0) return null
     return <Text>There is nothing here yet. Watch a status in {name}, then come back.</Text>

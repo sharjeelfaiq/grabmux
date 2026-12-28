@@ -1,6 +1,7 @@
 import { use, useEffect, useState, type ReactNode } from 'react'
 import { Animated, Modal, ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { create } from 'zustand'
 import { BACKDROP, RADIUS, useColours } from '../colours'
 import { Apart } from '../rows/group'
 import { AboveKeyboard } from '../keyboard'
@@ -39,11 +40,23 @@ interface WindowProps {
  * Lies above the page. Android fades it in, and out again after it is gone from the app, so the page
  * below can be used at once.
  */
-export function AboveWindow({ onBack, children }: WindowProps) {
+export function AboveWindow(props: WindowProps) {
+  // It would lie above the page that covers its own.
+  return use(IsCovered) ? null : <Window {...props} />
+}
+
+/** How many windows lie above the page. What moves by itself there stands still meanwhile. */
+const useWindows = create(() => ({ count: 0 }))
+export const useIsBelowWindow = () => useWindows(({ count }) => count > 0)
+const addWindows = (more: 1 | -1) => useWindows.setState(({ count }) => ({ count: count + more }))
+
+function Window({ onBack, children }: WindowProps) {
   // Android would make a new window for another kind of motion.
   const [animationType] = useState<'fade' | 'none'>(() => (hasMotion() ? 'fade' : 'none'))
-  // It would lie above the page that covers its own.
-  if (use(IsCovered)) return null
+  useEffect(() => {
+    addWindows(1)
+    return () => addWindows(-1)
+  }, [])
   return (
     <Modal
       transparent
