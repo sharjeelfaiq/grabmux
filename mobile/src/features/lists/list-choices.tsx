@@ -33,22 +33,22 @@ export function ListChoices({ open }: { open: (step: ListStep) => void }) {
     <>
       <LineButton name="Quality" value={generalText(list)} onPress={() => open('quality')} />
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', marginRight: -12 }}>
-        <Wrap style={{ flex: 1, gap: 0, marginLeft: -8 }}>
-          <Button variant="plain" onPress={() => tickAll(true)}>
+        <Wrap style={{ flex: 1, rowGap: 0 }}>
+          <Button isSmall onPress={() => tickAll(true)}>
             All
           </Button>
-          <Button variant="plain" onPress={() => tickAll(false)}>
+          <Button isSmall onPress={() => tickAll(false)}>
             None
           </Button>
           {savedBefore && (
-            <Button variant="plain" onPress={tickNew}>
+            <Button isSmall onPress={tickNew}>
               New ones
             </Button>
           )}
           {isByDate(of) &&
             !kept &&
             [10, 50].map((count) => (
-              <Button key={count} variant="plain" onPress={() => tickFirst(count)}>
+              <Button key={count} isSmall onPress={() => tickFirst(count)}>
                 Newest {count}
               </Button>
             ))}

@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { AppState, ScrollView } from 'react-native'
+import { AppState, ScrollView, View } from 'react-native'
 import type { StatusApp } from '../../modules/grabmux-engine'
 import { DragPage } from '../features/saved/list-page'
 import { StatusFilters } from '../features/statuses/status-filters'
@@ -11,7 +11,7 @@ import { Button } from '../ui/button'
 import { Notice, Stack } from '../ui/layout'
 import { hasMotion } from '../ui/motion'
 import { Alert, Status, Text } from '../ui/text'
-import { WordTabs } from '../ui/word-tabs'
+import { Connected } from '../ui/connected'
 import { useScrollPlace } from './scroll-place'
 
 const NAMES: Record<StatusApp, string> = {
@@ -40,13 +40,14 @@ export function StatusPage() {
         >
           <PartTitle title="Statuses" />
           {apps.length > 1 && (
-            <WordTabs
-              role="radio"
-              label="App"
-              choices={apps.map((value) => ({ value, label: NAMES[value] }))}
-              chosen={app}
-              onChange={(value) => void show(value)}
-            />
+            <View style={{ paddingHorizontal: 20 }}>
+              <Connected
+                label="App"
+                choices={apps.map((value) => ({ value, label: NAMES[value] }))}
+                chosen={app}
+                onChange={(value) => void show(value)}
+              />
+            </View>
           )}
           <StatusFilters
             onChosen={() => scroll.ref.current?.scrollTo({ y: 0, animated: hasMotion() })}

@@ -9,8 +9,10 @@ import {
   type ViewStyle,
 } from 'react-native'
 import { Button } from '@/ui/button'
-import { Choice, RadioChoices } from '@/ui/choice'
+import { Chips } from '@/ui/chips'
+import { Choice } from '@/ui/choice'
 import { COLOURS, ON_PICTURE, PRESSED_PICTURE } from '@/ui/colours'
+import { Connected } from '@/ui/connected'
 import { DarkButton } from '@/ui/dark-line'
 import { Backdrop } from '@/ui/dialog'
 import { CloseOnPicture, IconButton } from '@/ui/icon'
@@ -19,7 +21,6 @@ import { Pressable } from '@/ui/pressable'
 import { Select } from '@/ui/select'
 import { Switch } from '@/ui/switch'
 import { Text } from '@/ui/text'
-import { WordTabs } from '@/ui/word-tabs'
 
 jest.mock('react-native/Libraries/Utilities/useColorScheme', () => ({
   __esModule: true,
@@ -75,12 +76,12 @@ const controls: typeof parts = [
   ],
   [
     'the chosen one of a few',
-    <RadioChoices label="Go" choices={choices.slice(0, 1)} chosen={1} onChange={nothing} />,
+    <Connected label="Go" choices={choices.slice(0, 1)} chosen={1} onChange={nothing} />,
     COLOURS.background[0],
   ],
   [
     'a word of a few',
-    <WordTabs label="Go" choices={choices.slice(0, 1)} chosen={1} onChange={nothing} />,
+    <Chips label="Go" choices={choices.slice(0, 1)} chosen={1} onChange={nothing} />,
     COLOURS.foreground[0],
   ],
 ]

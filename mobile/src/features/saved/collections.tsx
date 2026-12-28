@@ -17,7 +17,7 @@ import { LineButton } from '../../ui/rows/line-button'
 import { Sheet, SheetTitle } from '../../ui/sheet'
 import { Alert, Status, Text } from '../../ui/text'
 import { TextField } from '../../ui/text-field'
-import { WordTabs } from '../../ui/word-tabs'
+import { Chips } from '../../ui/chips'
 import { SavedPicture } from '../../ui/picture'
 import { Rows } from '../../ui/rows/group'
 
@@ -29,22 +29,24 @@ export function CollectionLine() {
   const line = useCollectionLine()
   if (!line) return null
   return (
-    <WordTabs
-      label={COLLECTIONS}
-      choices={line.choices}
-      chosen={line.chosen}
-      onChange={line.choose}
-      end={
-        <Button
-          variant="plain"
-          accessibilityLabel="Edit collections"
-          style={{ marginRight: 12 }}
-          onPress={line.edit}
-        >
-          Edit
-        </Button>
-      }
-    />
+    <View style={{ flexDirection: 'row', gap: 8, paddingLeft: 20, paddingRight: 12 }}>
+      <View style={{ flex: 1 }}>
+        <Chips
+          label={COLLECTIONS}
+          choices={line.choices}
+          chosen={line.chosen}
+          onChange={line.choose}
+        />
+      </View>
+      <Button
+        variant="plain"
+        accessibilityLabel="Edit collections"
+        style={{ alignSelf: 'flex-start' }}
+        onPress={line.edit}
+      >
+        Edit
+      </Button>
+    </View>
   )
 }
 

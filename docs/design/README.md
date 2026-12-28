@@ -393,6 +393,19 @@ follow with GM-483.
 - A button that has only its words begins where the text around it begins.
 - An icon button that has something chosen behind it, like the order of Saved, has a round ground in Chosen.
 
+### One of a few, and filters, on the phone
+
+- Two to five short choices are buttons that touch each other, as in Google's apps
+  ([source](https://m3.material.io/components/button-groups/specs)): 40 high in a target of 48, with 2 between them. The group is round
+  at both ends, and its inner corners are 8, or 4 while pressed. The chosen one is round at both ends and has the opposite colour of the
+  page. Its shape changes with the spring Press, and the others stay where they are.
+- They never go into a second line. Where the words do not fit, also with large text, each choice is a row with a radio mark, and more
+  than five always are. `mobile/src/ui/connected.tsx` measures this.
+- Collections, the filters of Statuses and presets are chips ([source](https://m3.material.io/components/chips/specs)): 32 high in a target of 48, with a line around them and corners of 12. The chosen one is round, has the colour Chosen and a tick.
+- Chips go into a second line. What needs a third one is behind a chip that says how many more there are, and the chosen one is always in
+  view.
+- What only does something, like All and None in a list, is a small button and no chip.
+
 ### Hints
 
 A hint names one function at the moment when it would have helped (GM-338). Most people never ask for one, so it stays quiet:

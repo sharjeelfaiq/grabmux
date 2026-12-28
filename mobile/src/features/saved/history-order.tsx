@@ -17,14 +17,12 @@ export function OrderButton({ search }: { search: HistorySearch }) {
   const isUsual = isWhole(view)
   return (
     <>
-      <View style={{ marginRight: 8 }}>
-        <IconButton
-          name="order"
-          label={isUsual ? 'Order and site' : 'Order and site, changed'}
-          isOn={!isUsual}
-          onPress={() => setIsOpen(true)}
-        />
-      </View>
+      <IconButton
+        name="order"
+        label={isUsual ? 'Order and site' : 'Order and site, changed'}
+        isOn={!isUsual}
+        onPress={() => setIsOpen(true)}
+      />
       {isOpen && (
         <Sheet
           label="Order and site"

@@ -11,7 +11,7 @@ import { Button } from '../../ui/button'
 import { Dialog } from '../../ui/dialog'
 import { MenuButton, MoreMenu } from '../../ui/more-menu'
 import { Alert, Text } from '../../ui/text'
-import { WordTabs } from '../../ui/word-tabs'
+import { Connected } from '../../ui/connected'
 import { CollectionLine } from './collections'
 import { DeleteDialog } from './delete-dialog'
 import { OrderButton } from './history-order'
@@ -43,13 +43,9 @@ export function Saved() {
     <View style={{ gap: 12 }}>
       <CollectionLine />
       {!isEmpty && (
-        <WordTabs
-          label="Show"
-          choices={filters}
-          chosen={filter}
-          onChange={show}
-          end={search && <OrderButton search={search} />}
-        />
+        <View style={{ paddingHorizontal: 20 }}>
+          <Connected label="Show" choices={filters} chosen={filter} onChange={show} />
+        </View>
       )}
       {!isEmpty && (
         <View
@@ -58,6 +54,7 @@ export function Saved() {
           <Text size="small" tone="muted" style={{ flex: 1 }}>
             {total}
           </Text>
+          {search && <OrderButton search={search} />}
           <MoreMenu title="All saved videos">
             <MenuButton onPress={() => useSendStore.getState().show()}>{sendName()}</MenuButton>
             <MenuButton onPress={() => setIsAsking(true)}>Clear history</MenuButton>

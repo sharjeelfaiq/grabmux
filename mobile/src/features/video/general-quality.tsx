@@ -1,7 +1,7 @@
 import { qualityName } from '@shared/facts/video/quality'
 import { generalQuality, type GeneralQualityProps } from '@shared/ui/video/general-quality'
 import { CONTAINER_CHOICES, qualityValue } from '@shared/ui/settings/settings-choices'
-import { RadioChoices } from '../../ui/choice'
+import { Connected } from '../../ui/connected'
 import { Named } from '../../ui/layout'
 import { Select } from '../../ui/select'
 import { Text } from '../../ui/text'
@@ -36,7 +36,7 @@ export function GeneralQuality(choices: GeneralQualityProps) {
       )}
       {hasContainer && (
         <Named name="File type">
-          <RadioChoices
+          <Connected
             label="File type"
             choices={CONTAINER_CHOICES}
             chosen={container}

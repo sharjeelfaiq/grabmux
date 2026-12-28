@@ -7,14 +7,13 @@ import {
   useKeptChange,
 } from '@shared/ui/lists/kept-lists'
 import { words } from '@shared/ui/common/words'
-import { View } from 'react-native'
 import { Button } from '../../ui/button'
 import { Stack } from '../../ui/layout'
 import { Select } from '../../ui/select'
-import { Sheet, SHEET_PADDING, SheetTitle } from '../../ui/sheet'
+import { Sheet, SheetTitle } from '../../ui/sheet'
 import { Alert, Text } from '../../ui/text'
 import { TextField } from '../../ui/text-field'
-import { WordTabs } from '../../ui/word-tabs'
+import { Connected } from '../../ui/connected'
 import { AllowExactStart } from '../app/exact-start'
 import { askForNotifications } from '../app/notification-permission'
 import { Time } from '../queue/time'
@@ -68,9 +67,7 @@ export function FollowTimes() {
       <Text isBold accessibilityRole="header">
         {name}
       </Text>
-      <View style={{ marginHorizontal: -SHEET_PADDING }}>
-        <WordTabs label={name} role="radio" choices={choices} chosen={chosen} onChange={choose} />
-      </View>
+      <Connected label={name} choices={choices} chosen={chosen} onChange={choose} />
       {time && <Time name={time.name} time={time.at} onChange={time.choose} />}
       <Text size="small" tone="muted">
         {note}

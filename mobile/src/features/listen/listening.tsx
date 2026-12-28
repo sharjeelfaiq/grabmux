@@ -1,14 +1,15 @@
 import { SLEEPS, STEP_SECONDS, TURNS, useListenStore } from '@shared/ui/listen/listen-store'
 import { useListening } from '@shared/ui/listen/listen-view'
 import { SPEEDS } from '@shared/ui/watch/watch-store'
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { Animated, View } from 'react-native'
 import { Button } from '../../ui/button'
 import { useColours } from '../../ui/colours'
 import { Icon, IconButton } from '../../ui/icon'
-import { Sheet, SHEET_PADDING, SheetTitle } from '../../ui/sheet'
-import { Status, Text } from '../../ui/text'
-import { WordTabs } from '../../ui/word-tabs'
+import { Named, Stack } from '../../ui/layout'
+import { Sheet, SheetTitle } from '../../ui/sheet'
+import { Status } from '../../ui/text'
+import { Connected } from '../../ui/connected'
 import { FavouriteButton } from '../saved/favourite'
 import { SavedPicture } from '../../ui/picture'
 import { Pressable } from '../../ui/pressable'
@@ -114,37 +115,37 @@ function Large() {
           {note}
         </Status>
       )}
-      <View style={{ marginHorizontal: -SHEET_PADDING, gap: 8 }}>
-        <Named name="Speed">
-          <WordTabs
+      <Stack>
+        <Named isRead name="Speed">
+          <Connected
             label="Speed"
-            role="radio"
+
             choices={SPEEDS}
             chosen={speed}
             onChange={store.setSpeed}
           />
         </Named>
         {turns && (
-          <Named name={`Order, ${place}`}>
-            <WordTabs
+          <Named isRead name={`Order, ${place}`}>
+            <Connected
               label="Order"
-              role="radio"
+
               choices={TURNS}
               chosen={turns.chosen}
               onChange={store.mix}
             />
           </Named>
         )}
-        <Named name="Stop playing">
-          <WordTabs
+        <Named isRead name="Stop playing">
+          <Connected
             label="Stop playing"
-            role="radio"
+
             choices={SLEEPS}
             chosen={sleep}
             onChange={store.setSleep}
           />
         </Named>
-      </View>
+      </Stack>
     </Sheet>
   )
 }
@@ -181,12 +182,3 @@ function Flying({ videoId, from, to, sheet }: FlyingProps) {
     </Animated.View>
   )
 }
-
-const Named = ({ name, children }: { name: string; children: ReactNode }) => (
-  <View>
-    <Text size="small" tone="muted" style={{ paddingHorizontal: SHEET_PADDING }}>
-      {name}
-    </Text>
-    {children}
-  </View>
-)

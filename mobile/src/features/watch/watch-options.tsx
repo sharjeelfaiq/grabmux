@@ -18,15 +18,16 @@ import {
 import { FILL_SCREEN, SKIPS, skipTo } from '@shared/ui/watch/skip'
 import { TOUCHES } from '@shared/ui/watch/watch-ways'
 import type { VideoPlayer } from 'expo-video'
-import { useState, type ComponentProps } from 'react'
+import { useState } from 'react'
 import { useWindowDimensions, View } from 'react-native'
 import { Button } from '../../ui/button'
 import { useFills, useShownSize } from './fills'
 import { WaysList } from './ways-list'
-import { Sheet, SHEET_PADDING, SheetTitle } from '../../ui/sheet'
+import { Named, Stack } from '../../ui/layout'
+import { Sheet, SheetTitle } from '../../ui/sheet'
 import { Switch } from '../../ui/switch'
 import { Text } from '../../ui/text'
-import { WordTabs } from '../../ui/word-tabs'
+import { Connected } from '../../ui/connected'
 
 /** Everything that is seldom needed while watching. Holding the middle of the picture opens it too. */
 export function WatchOptions({ now, player }: { now: Shown; player: VideoPlayer | null }) {
@@ -52,37 +53,45 @@ export function WatchOptions({ now, player }: { now: Shown; player: VideoPlayer 
     <Sheet label="Options" onClose={close}>
       <SheetTitle title="Options" onClose={close} />
       {isVideo && (
-        <View style={{ marginHorizontal: -SHEET_PADDING }}>
-          <Choice
-            label="Speed"
-            choices={SPEEDS}
-            chosen={speed}
-            onChange={(speed) => change({ speed })}
-          />
-          <Choice
-            label="After the video"
-            choices={AFTER}
-            chosen={after}
-            onChange={(after) => change({ after })}
-          />
+        <Stack>
+          <Named isRead name="Speed">
+            <Connected
+              label="Speed"
+              choices={SPEEDS}
+              chosen={speed}
+              onChange={(speed) => change({ speed })}
+            />
+          </Named>
+          <Named isRead name="After the video">
+            <Connected
+              label="After the video"
+              choices={AFTER}
+              chosen={after}
+              onChange={(after) => change({ after })}
+            />
+          </Named>
           {subtitles && (
             <>
-              <Choice
-                label={SUBTITLES}
-                choices={subtitles.choices}
-                chosen={subtitles.shown}
-                onChange={subtitles.choose}
-              />
-              <Choice
-                label={SUBTITLE_SIZE}
-                choices={SIZES}
-                chosen={subtitles.size}
-                onChange={subtitles.setSize}
-              />
+              <Named isRead name={SUBTITLES}>
+                <Connected
+                  label={SUBTITLES}
+                  choices={subtitles.choices}
+                  chosen={subtitles.shown}
+                  onChange={subtitles.choose}
+                />
+              </Named>
+              <Named isRead name={SUBTITLE_SIZE}>
+                <Connected
+                  label={SUBTITLE_SIZE}
+                  choices={SIZES}
+                  chosen={subtitles.size}
+                  onChange={subtitles.setSize}
+                />
+              </Named>
             </>
           )}
           <Fill />
-        </View>
+        </Stack>
       )}
       <View style={{ marginHorizontal: -8 }}>
         {isVideo &&
@@ -132,7 +141,6 @@ function Fill() {
         alignItems: 'center',
         gap: 16,
         minHeight: 56,
-        paddingHorizontal: SHEET_PADDING,
       }}
     >
       <Text isBold style={{ flex: 1 }}>
@@ -140,17 +148,6 @@ function Fill() {
       </Text>
       <Switch label={FILL_SCREEN} isOn={isOn} onChange={(fills) => change({ fills })} />
     </View>
-  )
-}
-
-function Choice<T>(props: Omit<ComponentProps<typeof WordTabs<T>>, 'role'>) {
-  return (
-    <>
-      <Text size="small" tone="muted" style={{ paddingHorizontal: SHEET_PADDING, paddingTop: 8 }}>
-        {props.label}
-      </Text>
-      <WordTabs role="radio" {...props} />
-    </>
   )
 }
 

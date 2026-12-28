@@ -2,7 +2,8 @@ import type { Video } from '@shared/api'
 import type { Choices } from '@shared/ui/video/choices'
 import { CODEC_NOTE, moreChoices, VERSIONS_NOTE } from '@shared/ui/video/picture-choices'
 import { Button } from '../../ui/button'
-import { Choice, RadioChoices } from '../../ui/choice'
+import { Choice } from '../../ui/choice'
+import { Connected } from '../../ui/connected'
 import { Select } from '../../ui/select'
 import { Status, Text } from '../../ui/text'
 import { useUnfolded } from '../../ui/unfolded'
@@ -22,7 +23,7 @@ export function TypePicker({ video, choices }: TypePickerProps) {
     <>
       {more.containers && (
         <>
-          <RadioChoices
+          <Connected
             label="File type"
             choices={more.containers}
             chosen={choices.container}

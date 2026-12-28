@@ -4,7 +4,6 @@ import Svg, { Path } from 'react-native-svg'
 import { RADIUS, useColours } from './colours'
 import { Pressable } from './pressable'
 import { RowButton, useInRows } from './rows/group'
-import { Text } from './text'
 
 /** Only a drawing. The row around it is the control. */
 export function Mark({ isChosen, isRound }: { isChosen: boolean; isRound: boolean }) {
@@ -115,59 +114,5 @@ export function Choice({ isChosen, onChoose, label, isMany, children, style }: C
       <Mark isChosen={isChosen} isRound={!isMany} />
       {children}
     </Pressable>
-  )
-}
-
-interface RadioChoicesProps<T> {
-  /** Names the group for screen readers. */
-  label: string
-  choices: readonly { value: T; label: string }[]
-  chosen: T
-  onChange: (value: T) => void
-}
-
-/** A few choices on one line, all in view. */
-export function RadioChoices<T>({ label, choices, chosen, onChange }: RadioChoicesProps<T>) {
-  const colours = useColours()
-  return (
-    <View
-      accessibilityRole="radiogroup"
-      accessibilityLabel={label}
-      style={{
-        flexDirection: 'row',
-        flexWrap: 'wrap',
-        gap: 4,
-        padding: 4,
-        borderRadius: RADIUS.large,
-        backgroundColor: colours.muted,
-      }}
-    >
-      {choices.map((choice) => {
-        const isChosen = choice.value === chosen
-        return (
-          <Pressable
-            key={choice.label}
-            accessibilityRole="radio"
-            accessibilityState={{ checked: isChosen }}
-            onPress={() => onChange(choice.value)}
-            ground={isChosen ? 'dark' : 'page'}
-            radius={RADIUS.medium}
-            style={{
-              flexGrow: 1,
-              minHeight: 48,
-              alignItems: 'center',
-              justifyContent: 'center',
-              paddingHorizontal: 12,
-              borderRadius: RADIUS.medium,
-              backgroundColor: isChosen ? colours.foreground : undefined,
-            }}
-          >
-            <Text isBold tone={isChosen ? 'onChosen' : 'normal'}>
-              {choice.label}
-            </Text>
-          </Pressable>
-        )
-      })}
-    </View>
   )
 }

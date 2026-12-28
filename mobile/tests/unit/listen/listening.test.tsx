@@ -83,7 +83,7 @@ it('plays saved sound in the order of the page, with a line and a large view', a
   expect(player.seconds).toBe(100)
   await choose('1.5x')
   expect(player.speed).toBe(1.5)
-  await choose('30 minutes')
+  await choose('30 min')
   expect(player.sleep).toBe(30)
   await tell({ isPlaying: false }, { isAsleep: true })
   expect(screen.getByRole('radio', { name: 'Off' })).toBeChecked()

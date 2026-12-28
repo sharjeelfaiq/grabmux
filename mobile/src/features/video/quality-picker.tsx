@@ -15,12 +15,11 @@ import { MP3_LEVELS, soundChoices, withMp3Level } from '@shared/ui/settings/sett
 import { useVideoStore } from '@shared/ui/video/video-store'
 import { View } from 'react-native'
 import { Button } from '../../ui/button'
-import { Choice, RadioChoices } from '../../ui/choice'
+import { Choice } from '../../ui/choice'
+import { Connected } from '../../ui/connected'
 import { Stack } from '../../ui/layout'
-import { SHEET_PADDING } from '../../ui/sheet'
 import { Status, Text } from '../../ui/text'
 import { useUnfolded } from '../../ui/unfolded'
-import { WordTabs } from '../../ui/word-tabs'
 
 interface QualityPickerProps {
   video: Video
@@ -45,17 +44,14 @@ export function QualityPicker({ video, choice, onChange, hasWishes }: QualityPic
   return (
     <Stack>
       {hasPicture && audio && (
-        <View style={{ marginHorizontal: -SHEET_PADDING }}>
-          <WordTabs
-            role="radio"
-            label="What to save"
-            choices={KINDS}
-            chosen={isSound}
-            onChange={(wantsSound) =>
-              onChange(wantsSound ? { kind: 'audio' } : pictureAgain(settings))
-            }
-          />
-        </View>
+        <Connected
+          label="What to save"
+          choices={KINDS}
+          chosen={isSound}
+          onChange={(wantsSound) =>
+            onChange(wantsSound ? { kind: 'audio' } : pictureAgain(settings))
+          }
+        />
       )}
       <Qualities
         label={isSound ? 'Sound format' : 'Resolution'}
@@ -63,7 +59,7 @@ export function QualityPicker({ video, choice, onChange, hasWishes }: QualityPic
         onChange={onChange}
       />
       {isSound && sound.level && (
-        <RadioChoices
+        <Connected
           label="MP3 quality"
           choices={MP3_LEVELS}
           chosen={sound.level}
