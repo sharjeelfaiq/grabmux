@@ -1,7 +1,7 @@
 import { useAppStore } from '@shared/ui/app/app-store'
 import { defaultChoices } from '@shared/ui/video/preset-choices'
 import { CONTAINER_CHOICES } from '@shared/ui/settings/settings-choices'
-import { RadioChoices } from '../../ui/choice'
+import { Connected } from '../../ui/connected'
 import { Stack, Wrap } from '../../ui/layout'
 import { Select } from '../../ui/select'
 import { Text } from '../../ui/text'
@@ -44,7 +44,7 @@ export function SavingSettings() {
         </Stack>
         <Stack gap={8}>
           <Text isBold>File type</Text>
-          <RadioChoices
+          <Connected
             label="File type"
             choices={CONTAINER_CHOICES}
             chosen={settings.defaultContainer}

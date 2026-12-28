@@ -1,8 +1,9 @@
-import { createContext, use, useEffect, useRef, useState, type ReactNode } from 'react'
+import { createContext, use, useEffect, useRef, useState, type ReactNode, type Ref } from 'react'
 import {
   Animated,
   Pressable as Native,
   View,
+  type HostInstance,
   type PressableProps,
   type ViewProps,
   type ViewStyle,
@@ -29,6 +30,7 @@ interface AnswerProps {
 }
 
 interface Props extends PressableProps, AnswerProps {
+  ref?: Ref<HostInstance>
   /** A part inside has the <Answer>, because it looks smaller than it can be touched. */
   isDrawnInside?: boolean
   /** Something else answers at once, like the film that stops. */
@@ -87,7 +89,8 @@ function useShape(radius: number, pressedRadius: number): Animated.Value {
   useEffect(() => {
     if (last.current === wanted) return
     last.current = wanted
-    Animated.spring(shape, { ...springing('press'), toValue: wanted }).start()
+    if (hasMotion()) Animated.spring(shape, { ...springing('press'), toValue: wanted }).start()
+    else shape.setValue(wanted)
   }, [shape, wanted])
   return shape
 }
@@ -105,7 +108,35 @@ export function Ground({ radius, pressedRadius, style, children, ...answer }: Gr
   return (
     <Animated.View style={[style, { borderRadius: shape }]}>
       {children}
-      <Drawn hasGround {...answer} {...{ radius, pressedRadius, shape }} />
+      <Drawn hasGround {...answer} {...{ radius, pressedRadius }} shape={{ borderRadius: shape }} />
+    </Animated.View>
+  )
+}
+
+/** The corners at the start and at the end of a button that has another one beside it. */
+interface Ends {
+  start: number
+  end: number
+}
+const corners = <T,>(start: T, end: T) => ({
+  ...{ borderTopStartRadius: start, borderBottomStartRadius: start },
+  ...{ borderTopEndRadius: end, borderBottomEndRadius: end },
+})
+
+interface EndsGroundProps extends Pick<GroundProps, 'ground' | 'style' | 'children'> {
+  ends: Ends
+  pressedEnds: Ends
+}
+
+/** The same for a button that has another one beside it. The outline for a keyboard stays inside. */
+export function EndsGround({ ends, pressedEnds, style, children, ground }: EndsGroundProps) {
+  const start = useShape(ends.start, pressedEnds.start)
+  const end = useShape(ends.end, pressedEnds.end)
+  const shape = corners(start, end)
+  return (
+    <Animated.View style={[style, shape]}>
+      {children}
+      <Drawn {...{ ground, shape }} radius={0} outline={corners(ends.start, ends.end)} />
     </Animated.View>
   )
 }
@@ -113,10 +144,19 @@ export function Ground({ radius, pressedRadius, style, children, ...answer }: Gr
 /** Lies over what is pressed, and around what a keyboard has reached. */
 export function Answer(props: AnswerProps) {
   const { radius = RADIUS.small, pressedRadius = radius } = props
-  return <Drawn {...props} radius={radius} shape={useShape(radius, pressedRadius)} />
+  const shape = { borderRadius: useShape(radius, pressedRadius) }
+  return <Drawn {...props} {...{ radius, shape }} />
 }
 
-function Drawn(props: AnswerProps & { radius: number; shape: Animated.Value }) {
+interface DrawnProps extends AnswerProps {
+  radius: number
+  /** Its corners, which move. */
+  shape: object
+  /** The corners of the outline, where they are not all the same. */
+  outline?: ViewStyle
+}
+
+function Drawn(props: DrawnProps) {
   const { radius, pressedRadius = radius, shape, ground = 'page' } = props
   const { inset = 0, hasGround = false } = props
   const { isPressed, isFocused, isQuiet } = use(PressState)
@@ -131,7 +171,7 @@ function Drawn(props: AnswerProps & { radius: number; shape: Animated.Value }) {
   const isOnPicture = ground === 'picture'
   const gap = hasGround ? RING * 2 : 0
   // A row has small corners, and its group may cut them rounder.
-  const outline = hasGround ? radius && radius + gap : Math.max(radius, pressedRadius)
+  const around = hasGround ? radius && radius + gap : Math.max(radius, pressedRadius)
   return (
     <>
       {!isQuiet && (
@@ -139,7 +179,7 @@ function Drawn(props: AnswerProps & { radius: number; shape: Animated.Value }) {
           isPressed={isPressed}
           style={{
             ...{ position: 'absolute', left: x, right: x, top: y, bottom: y },
-            ...{ borderRadius: shape, backgroundColor: layer },
+            ...{ ...shape, backgroundColor: layer },
           }}
           opacity={isOnPicture ? 1 : SHARE}
         />
@@ -157,7 +197,8 @@ function Drawn(props: AnswerProps & { radius: number; shape: Animated.Value }) {
               bottom: y - gap,
             },
             borderWidth: RING,
-            borderRadius: outline,
+            borderRadius: around,
+            ...props.outline,
             borderColor: isOnPicture
               ? ON_PICTURE
               : ground === 'dark'
@@ -171,7 +212,7 @@ function Drawn(props: AnswerProps & { radius: number; shape: Animated.Value }) {
               style={{
                 flex: 1,
                 borderWidth: RING,
-                borderRadius: Math.max(0, outline - RING),
+                borderRadius: Math.max(0, around - RING),
                 borderColor: TAG,
               }}
             />

@@ -16,7 +16,7 @@ import { Stack, Wrap } from '../../ui/layout'
 import { Sheet, SHEET_PADDING, SheetTitle } from '../../ui/sheet'
 import { SoftPicture } from '../../ui/soft-picture'
 import { Alert, Status, Text } from '../../ui/text'
-import { WordTabs } from '../../ui/word-tabs'
+import { Connected } from '../../ui/connected'
 import { FailureMessage } from '../problems/failure-message'
 import { FollowStep } from './follow-form'
 import { KeepList } from './kept-lists'
@@ -141,15 +141,12 @@ function ChannelParts() {
   }
   if (tabs.length < 2) return null
   return (
-    <View style={{ marginHorizontal: -SHEET_PADDING }}>
-      <WordTabs
-        role="radio"
-        label="Parts of the channel"
-        choices={tabs}
-        chosen={tab}
-        onChange={(tab) => void (tab && choose(tab))}
-      />
-    </View>
+    <Connected
+      label="Parts of the channel"
+      choices={tabs}
+      chosen={tab}
+      onChange={(tab) => void (tab && choose(tab))}
+    />
   )
 }
 

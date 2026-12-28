@@ -33,10 +33,10 @@ export interface SoundNews {
 
 export const SLEEPS: { value: Sleep | null; label: string }[] = [
   { value: null, label: 'Off' },
-  { value: 15, label: '15 minutes' },
-  { value: 30, label: '30 minutes' },
-  { value: 60, label: '1 hour' },
-  { value: 'end', label: 'When this one ends' },
+  { value: 15, label: '15 min' },
+  { value: 30, label: '30 min' },
+  { value: 60, label: '1 h' },
+  { value: 'end', label: 'After this one' },
 ]
 export const TURNS = [
   { value: false, label: 'In order' },

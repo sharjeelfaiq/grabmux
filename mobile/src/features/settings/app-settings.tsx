@@ -10,7 +10,6 @@ import { useEffect, useState } from 'react'
 import { AppState, Linking } from 'react-native'
 import { askForNotifications, canNotify } from '../app/notification-permission'
 import { Button } from '../../ui/button'
-import { Choice } from '../../ui/choice'
 import { Wrap } from '../../ui/layout'
 import { LineButton } from '../../ui/rows/line-button'
 import { Alert, Text } from '../../ui/text'
@@ -26,7 +25,7 @@ import { SettingLine, SwitchLine } from '../../ui/rows/line'
 import { LinkFileLine } from './link-file'
 import { SignInSettings } from './sign-in-settings'
 import { SoundSettings } from './sound-settings'
-import { Rows } from '../../ui/rows/group'
+import { Connected } from '../../ui/connected'
 
 const THEMES = themeChoices('Same as the phone')
 
@@ -37,17 +36,12 @@ export function AppSettings() {
   return (
     <Group title="App">
       <SettingLine name="Theme" value={THEMES.find(({ value }) => value === settings.theme)?.label}>
-        <Rows accessibilityRole="radiogroup" accessibilityLabel="Theme">
-          {THEMES.map(({ value, label }) => (
-            <Choice
-              key={value}
-              isChosen={value === settings.theme}
-              onChoose={() => void setTheme(value)}
-            >
-              <Text>{label}</Text>
-            </Choice>
-          ))}
-        </Rows>
+        <Connected
+          label="Theme"
+          choices={THEMES}
+          chosen={settings.theme}
+          onChange={(theme) => void setTheme(theme)}
+        />
       </SettingLine>
       <SwitchLine
         name="Use copied links"

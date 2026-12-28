@@ -213,7 +213,7 @@ it('saves those with a tick unchanged, marks them, and keeps no link and no pers
   expect(await grabmux.getPicture({ videoId: 'status:photo.jpg' })).toMatch(/^data:image\/jpeg/)
 
   await act(async () => void goBack())
-  await press('Photos')
+  await press('Photos', 'radio')
   await act(
     async () =>
       void (await fireEvent.press(screen.getByRole('button', { name: /^More: WhatsApp Status/ }))),

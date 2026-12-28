@@ -153,7 +153,7 @@ test('has steps, speed, another order and a time to stop', async () => {
   expect(await state()).toBe('playing')
   await choice('In order').check()
 
-  await choice('When this one ends').check()
+  await choice('After this one').check()
   await goTo(1499)
   await expect.poll(state).toBe('paused')
   expect(await now()).toBe('Long talk')
@@ -166,7 +166,7 @@ test('stops after the chosen minutes', async () => {
   await page.clock.install()
   await play('Long talk')
   await showLarge()
-  await large().getByRole('radio', { name: '15 minutes' }).check()
+  await large().getByRole('radio', { name: '15 min' }).check()
   await page.clock.fastForward('14:00')
   expect(await state()).toBe('playing')
   await page.clock.fastForward('01:01')

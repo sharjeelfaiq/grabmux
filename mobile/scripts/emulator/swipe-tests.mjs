@@ -5,7 +5,6 @@ import {
   check,
   find,
   goHome,
-  look,
   openDownloads,
   picture,
   restart,
@@ -78,7 +77,7 @@ test('leaves the edges to the back gesture of Android, and goes back as before',
   await isPart('Saved')
 })
 
-test('moves the filters under the finger when they do not fit, with large letters', async () => {
+test('shows every filter with large letters, and swipes the page on them too', async () => {
   setFont('2.0')
   try {
     await restart()
@@ -87,15 +86,10 @@ test('moves the filters under the finger when they do not fit, with large letter
     const [all, , sound] = words()
     check(all && sound, 'The filters are missing')
     picture('swipe-large-letters')
+    // Beside each other, or below each other where they do not fit. One that is cut would end at the edge.
     const { width } = size()
+    check(all.left > 0 && sound.right < width, `The filters end at ${sound.right} of ${width}`)
     swipeAside('left', { y: (all.top + all.bottom) >> 1 })
-    await sleep(1500)
-    const isOnSaved = look().some(({ words, isOn }) => isOn && words.includes('Saved'))
-    // Words that fit do not move, and then the swipe is one for the whole page.
-    const didFit = sound.right < width * 0.9
-    check(isOnSaved !== didFit, `Saved: ${isOnSaved}, the words did fit: ${didFit}`)
-    await goHome()
-    swipeAside('left')
     await isPart('Downloading')
   } finally {
     setFont('1.0')

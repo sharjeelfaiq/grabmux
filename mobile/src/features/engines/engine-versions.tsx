@@ -11,7 +11,7 @@ import { useAppStore } from '@shared/ui/app/app-store'
 import { useEffect, useState } from 'react'
 import { View } from 'react-native'
 import { Button } from '../../ui/button'
-import { RadioChoices } from '../../ui/choice'
+import { Connected } from '../../ui/connected'
 import { Status, Text } from '../../ui/text'
 import { Row } from '../../ui/rows/row'
 import { SwitchRow } from '../../ui/rows/line'
@@ -76,7 +76,7 @@ export function EngineVersions() {
         )}
         {status && (
           <>
-            <RadioChoices
+            <Connected
               label="yt-dlp versions"
               choices={CHANNELS}
               chosen={status.channel}

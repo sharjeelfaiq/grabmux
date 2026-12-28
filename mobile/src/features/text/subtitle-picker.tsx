@@ -12,7 +12,8 @@ import {
 } from '@shared/ui/text/subtitle-choices'
 import { useState } from 'react'
 import { Button } from '../../ui/button'
-import { Choice, RadioChoices } from '../../ui/choice'
+import { Choice } from '../../ui/choice'
+import { Connected } from '../../ui/connected'
 import { Text } from '../../ui/text'
 import { TextField } from '../../ui/text-field'
 import { useUnfolded } from '../../ui/unfolded'
@@ -65,7 +66,7 @@ function Place({ choices }: Pick<SubtitlePickerProps, 'choices'>) {
   return (
     <>
       {isAsked && (
-        <RadioChoices
+        <Connected
           label="Where to save the subtitles"
           choices={SUBTITLE_PLACES}
           chosen={embedSubtitles}
@@ -74,7 +75,7 @@ function Place({ choices }: Pick<SubtitlePickerProps, 'choices'>) {
       )}
       {areFiles(choices) && (
         <>
-          <RadioChoices
+          <Connected
             label="Type of the files"
             choices={SUBTITLE_FORMATS}
             chosen={subtitleFormat}

@@ -18,13 +18,15 @@ export const Wrap = ({ gap = 8, style, ...props }: ViewProps & { gap?: number })
 
 interface NamedProps {
   name: string
+  /** For a control that does not say its name itself, like a few buttons beside each other. */
+  isRead?: boolean
   children: ReactNode
 }
 
-/** A control, and above it what is chosen with it. The control has a label itself. */
-export const Named = ({ name, children }: NamedProps) => (
+/** A control, and above it what is chosen with it. */
+export const Named = ({ name, isRead, children }: NamedProps) => (
   <Stack gap={6}>
-    <Text isBold size="small" aria-hidden>
+    <Text isBold size="small" aria-hidden={!isRead}>
       {name}
     </Text>
     {children}

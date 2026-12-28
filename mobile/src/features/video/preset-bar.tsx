@@ -2,6 +2,7 @@ import { PRESET_NAME_LENGTH } from '@shared/facts/video/preset'
 import type { Choices } from '@shared/ui/video/choices'
 import { usePresets, type ChoicesFor, type NameForm } from '@shared/ui/video/preset-choices'
 import { Button } from '../../ui/button'
+import { Chips } from '../../ui/chips'
 import { Choice } from '../../ui/choice'
 import { Stack, Wrap } from '../../ui/layout'
 import { Alert, Status, Text } from '../../ui/text'
@@ -17,12 +18,15 @@ export function PresetBar({ choices, ...about }: ChoicesFor & { choices: Choices
       <Text size="small" tone="muted" accessibilityRole="header">
         Presets
       </Text>
+      {rows.length > 0 && (
+        <Chips
+          label="Presets"
+          choices={rows.map((row) => ({ value: row, label: row.name }))}
+          chosen={rows.find(({ isChosen }) => isChosen) ?? null}
+          onChange={(row) => row.choose()}
+        />
+      )}
       <Wrap>
-        {rows.map(({ id, name, isChosen, choose }) => (
-          <Button key={id} isSmall isOn={isChosen} onPress={choose}>
-            {name}
-          </Button>
-        ))}
         {canSave && (
           <Button isSmall variant="link" onPress={beginNaming}>
             Save as preset

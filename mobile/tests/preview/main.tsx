@@ -289,10 +289,26 @@ const answers: Partial<Record<keyof GrabmuxApi, unknown>> = {
         { id: 1, name: 'Astronomy' },
         { id: 2, name: 'For the weekend' },
         { id: 3, name: 'Recipes' },
+        ...(is('many')
+          ? ['Music for the car', 'Talks', 'Cats', 'Repairs', 'Language course', 'Old films']
+          : []
+        ).map((name, index) => ({ id: 4 + index, name })),
       ]
     : [],
   getRemembered: is('marks') ? marks : [],
-  getFailed: [],
+  getFailed: is('unsaved')
+    ? [
+        {
+          id: 1,
+          videoId: 'F0000000001',
+          title: 'A walk through the old harbour',
+          quality: { kind: 'best' },
+          failure: 'unavailable',
+          log: null,
+          failedAt: Date.now() - day,
+        },
+      ]
+    : [],
   getProxy: {
     proxy: { address: 'http://proxy.example.com:8080', user: 'eva', hasPassword: true },
     problem: null,
