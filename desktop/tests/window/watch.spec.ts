@@ -209,7 +209,11 @@ test('shows a saved photo between two videos', async () => {
   await button(page, 'Favourite').click()
   await expect(button(page, 'Favourite')).toHaveAttribute('aria-pressed', 'true')
   await button(page, 'Options').click()
-  await expect(options().getByRole('button')).toHaveText(['Open in another app', 'Delete file'])
+  await expect(options().getByRole('button')).toHaveText([
+    /Whole screen/,
+    'Open in another app',
+    'Delete file',
+  ])
   await expect(options().getByRole('radio')).toHaveCount(0)
   await page.keyboard.press('Escape')
   await button(page, 'Next video').click()
