@@ -5,8 +5,12 @@
 set -e
 [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -gt 29 ] && exit 0
 
-# A phone that has only just started sometimes closes the first connection.
-adb root || { sleep 5; adb wait-for-device; adb root; }
+# The first try can come before the emulator listens, although Android has started.
+for try in 1 2 3 4 5; do
+  adb wait-for-device && adb root && break
+  [ "$try" = 5 ] && exit 1
+  sleep 3
+done
 adb wait-for-device
 adb shell stop
 adb shell 'setprop sys.boot_completed 0; setprop dalvik.vm.heapsize 512m; setprop dalvik.vm.heapgrowthlimit 256m'
