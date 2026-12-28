@@ -20,6 +20,8 @@ import { AppRegistry } from 'react-native'
 
 // The hash names the scene, for example #queue. Everything below is sample data. The query may name
 // a folder with photos, 1.jpg and so on, which stand in for the pictures of the videos.
+// The queue has queue+going, queue+wifi+going and queue+halted, and queue alone, where the others are paused. One in it has
+// failed. A list is group or group+paused, and downloading+saved is what comes at the end.
 const photos = new URLSearchParams(location.search).get('photos')
 const photo = (id: string) => (photos ? `${photos}/${id}.jpg` : null)
 const scene = location.hash.slice(1).split('+')
@@ -183,7 +185,7 @@ const queued = (id: number, title: string, state: QueueState['items'][number]['s
     log: null,
     jobId: state === 'running' ? 'job' : null,
     missingSubtitles: [],
-    isStarted: false,
+    isStarted: state === 'waiting' && is('going'),
     isHeldBack: false,
     notes: [],
     groupId: null,
@@ -205,7 +207,7 @@ const queue: QueueState = {
     : is('queue') || is('settings')
       ? [
           queued(1, 'Riding the coast road at dawn', 'done'),
-          queued(9, 'Building the Webb telescope', 'running'),
+          ...(is('halted') ? [] : [queued(9, 'Building the Webb telescope', 'running')]),
           queued(6, 'Coffee without a machine, three ways', 'waiting'),
           queued(7, 'Launch day, filmed from the beach', 'waiting'),
           queued(8, 'An unlisted test', 'failed'),
@@ -213,9 +215,16 @@ const queue: QueueState = {
       : [],
   isRunning: is('queue') || is('settings') || (is('group') && !is('paused')),
   groups: is('group') ? [{ id: 1, name: 'Space, the good parts', saved: 12 }] : [],
-  hold: null,
+  hold: is('wifi')
+    ? { message: 'This Wi-Fi costs data.', id: 6, bytes: 2.9e8, canAllow: true }
+    : null,
   blocked: [],
-  stop: null,
+  stop: is('halted')
+    ? {
+        failure: { kind: 'disk-full', log: null },
+        message: 'The queue has stopped before its end.',
+      }
+    : null,
   ...(is('streams') && {
     planned: [
       {
@@ -232,6 +241,7 @@ const queue: QueueState = {
       },
     ],
   }),
+  ...((is('halted') || is('wifi')) && { isRunning: is('wifi') }),
   ...(is('cut-off') && {
     ...{ isRunning: false },
     cutOff: { at: new Date().setHours(4, 5), by: 'system' as const },
@@ -806,7 +816,9 @@ presses
       () => {
         const label =
           NAMES[name]?.replaceAll('_', ' ') ?? name.charAt(0).toUpperCase() + name.slice(1)
-        document.querySelector<HTMLElement>(`[role="button"][aria-label^="${label}"]`)?.click()
+        ;[...document.querySelectorAll<HTMLElement>('[role="button"]')]
+          .find((one) => (one.ariaLabel ?? one.textContent).startsWith(label))
+          ?.click()
       },
       500 + index * 300,
     )
@@ -887,13 +899,14 @@ if (is('downloading') || is('settings') || is('behind')) {
   })
 }
 if (is('saved')) {
+  if (is('downloading')) showPart('downloading')
   useDownloadStore.setState({
     download: {
       status: 'finished',
       jobId: 'job',
       video,
       choice,
-      file: saved(9, video.title, 0).file,
+      file: is('missing') ? '' : saved(1, 'Riding the coast road at dawn', 0).file,
       bytes: 2.9e8,
     } as never,
   })

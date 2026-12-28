@@ -79,8 +79,9 @@ test('opens and shares the saved video, and opens its folder and the feedback fo
     shell(`am start -n ${APP}/.MainActivity`)
     await sleep(1000)
   }
-  await press('Open file', /act=android\.intent\.action\.VIEW .*typ=(audio|video)\//)
   await press('Share', /act=android\.intent\.action\.CHOOSER/)
+  await touch('More: Local: clip')
+  await press('Open in another app', /act=android\.intent\.action\.VIEW .*typ=(audio|video)\//)
   await touch('More: Local: clip')
   await press(
     'Show in folder',
@@ -240,7 +241,7 @@ test('saves the queue one after the other, also when one video fails', async () 
   const before = saved().length
   await touchBelow('Start all')
   // The clip has another number than the first link. YouTube answers so when a video is for sale.
-  await waitFor('This video has to be paid for', 90)
+  await waitFor('Failed: This video has to be paid for', 90)
   await until(() => saved().length === before + 1, 'the second video', 90)
   picture('queue-after')
   check(saved().length === before + 1, 'The second video was not saved')
@@ -256,13 +257,13 @@ test('adds a video to the queue, changes the order and removes one', async () =>
     await addToQueue()
     await waitFor(/^Added to the queue: /)
   }
-  await waitFor(/^Audio only.*next$/)
+  await waitFor(/^Paused, Audio only.*next$/)
   // This message goes away by itself after some seconds, and then everything below it moves up.
   await until(() => find('Next') && !find(/^Added to the queue: /), 'the end of the message', 20)
   await touchInMenu('Local: clip', /^Move down: /)
   // The menu stays open, for more than one step.
   await touch('Close')
-  await waitFor(/^Plays anywhere.*next$/)
+  await waitFor(/^Paused, Plays anywhere.*next$/)
   await emptyQueue()
 })
 

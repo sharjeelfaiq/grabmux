@@ -32,8 +32,31 @@ export function listedVideos({ items, isRunning }: QueueState, isPlaceTaken: boo
   }
 }
 
+/** Whether a video waits, and for what. A row begins with it, so nobody has to know what a colour means. */
+export type StateWord =
+  | 'Next'
+  | 'Waiting'
+  | 'Paused'
+  | 'Planned'
+  | 'Waits for Wi-Fi'
+  | 'Waits for a connection'
+  | 'Being saved'
+  | 'Failed'
+  | 'Saved'
+
+function wordFor(item: Item, isNext: boolean, { hold, schedule }: QueueState): StateWord {
+  if (item.state === 'failed') return 'Failed'
+  if (item.state === 'done') return 'Saved'
+  if (item.state === 'running') return 'Being saved'
+  // Somebody has to start it, or the time that was chosen for the queue.
+  if (!item.isStarted) return schedule?.phase === 'waiting' ? 'Planned' : 'Paused'
+  if (hold) return hold.canAllow ? 'Waits for Wi-Fi' : 'Waits for a connection'
+  return isNext ? 'Next' : 'Waiting'
+}
+
 export interface VideoRow {
   item: Item
+  word: StateWord
   /** Among those that wait beside it. */
   isFirst: boolean
   isLast: boolean
@@ -42,6 +65,8 @@ export interface VideoRow {
 export interface GroupRow {
   group: QueueState['groups'][number]
   videos: VideoRow[]
+  /** What the ones that wait have in common. */
+  word: StateWord | null
   isFirst: boolean
   isLast: boolean
 }
@@ -70,27 +95,31 @@ function blocksOf(rows: Item[]): Block[] {
 }
 const isWaiting = ({ state }: Item) => state === 'waiting'
 
-function rowsOf(groups: QueueState['groups'], { rows, next }: ReturnType<typeof listedVideos>) {
+function rowsOf(queue: QueueState, { rows, next }: ReturnType<typeof listedVideos>) {
   const blocks = blocksOf(rows)
   const movable = blocks.filter(({ items }) => items.some(isWaiting))
   return blocks.map((block): VideoRow | GroupRow => {
     const { items, groupId } = block
     const place = { isFirst: block === movable[0], isLast: block === movable.at(-1) }
-    const group = groups.find(({ id }) => id === groupId)
-    if (!group) return { item: items[0]!, isNext: items[0] === next, ...place }
+    const about = (item: Item) => {
+      const isNext = item === next
+      return { item, isNext, word: wordFor(item, isNext, queue) }
+    }
+    const group = queue.groups.find(({ id }) => id === groupId)
+    if (!group) return { ...about(items[0]!), ...place }
     const waiting = items.filter(isWaiting)
     const videos = items.map((item) => ({
-      item,
+      ...about(item),
       isFirst: item === waiting[0],
       isLast: item === waiting.at(-1),
-      isNext: item === next,
     }))
-    return { group, videos, ...place }
+    const word = videos.find(({ item }) => isWaiting(item))?.word ?? null
+    return { group, videos, word, ...place }
   })
 }
 
 /** Everything under Next while nothing else is being saved. */
-export const rowsIn = (queue: QueueState) => rowsOf(queue.groups, listedVideos(queue, false))
+export const rowsIn = (queue: QueueState) => rowsOf(queue, listedVideos(queue, false))
 
 /** What the list says and offers, besides the button that the user pressed to change it. */
 export function useNextList(queue: QueueState, shown: number) {
@@ -98,11 +127,13 @@ export function useNextList(queue: QueueState, shown: number) {
   const listed = listedVideos(queue, isPlaceTaken)
   const { waiting, needsStart } = listed
   const { isRunning, stop, schedule } = queue
-  const rows = rowsOf(queue.groups, listed)
+  const rows = rowsOf(queue, listed)
   // After a stop, the button is beside the explanation.
   const hasStart = needsStart && !(stop && !isRunning)
   return {
     rows,
+    /** Single videos that were not saved. Those of a list stay with it. */
+    failed: rows.filter((row): row is VideoRow => 'item' in row && row.word === 'Failed'),
     isMore: rows.length > shown,
     canChangeAll: waiting.length > 1,
     hasStart,

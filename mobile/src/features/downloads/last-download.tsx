@@ -12,6 +12,9 @@ import {
 import { keepVideo } from '@shared/ui/sign-in/bot-check'
 import { SAVED_NOTES } from '@shared/ui/downloads/progress-text'
 import { useVideoStore } from '@shared/ui/video/video-store'
+import { useOpenSaved } from '@shared/ui/listen/listen-view'
+import { useHistoryStore } from '@shared/ui/saved/history-store'
+import type { SavedVideo } from '@shared/ui/saved/history-view'
 import { useState } from 'react'
 import { View } from 'react-native'
 import { savedFile } from '../../platform/saving'
@@ -46,6 +49,16 @@ export function LastDownload() {
 }
 
 const CANNOT_OPEN = 'No app on this phone could open this file. Try Show in folder.'
+
+/** It is among the saved videos by now, unless the list could not take it. Then the file itself can be opened. */
+function OpenIt({ file, openFile }: { file: string; openFile: () => void }) {
+  const item = useHistoryStore(({ items }) => items?.find((item) => item.file === file))
+  return item?.bytes ? <OpenSaved item={item} /> : <Button onPress={openFile}>Open file</Button>
+}
+function OpenSaved({ item }: { item: SavedVideo }) {
+  const { name, run } = useOpenSaved(item)
+  return <Button onPress={run}>{name}</Button>
+}
 
 function Finished({ download }: { download: FinishedDownload }) {
   const close = useDownloadStore((state) => state.close)
@@ -82,6 +95,7 @@ function Finished({ download }: { download: FinishedDownload }) {
           }
         >
           <MenuGroup name="Open and share">
+            <MenuButton onPress={() => void open('open')}>Open in another app</MenuButton>
             <MenuButton onPress={() => void open('show')}>Show in folder</MenuButton>
           </MenuGroup>
         </MoreMenu>
@@ -92,15 +106,9 @@ function Finished({ download }: { download: FinishedDownload }) {
         </Text>
       ))}
       {subtitles && <Subtitles result={subtitles} />}
-      <Wrap style={{ marginLeft: -8 }}>
-        <Button variant="plain" onPress={() => void open('open')}>
-          Open file
-        </Button>
-        {!files && (
-          <Button variant="plain" onPress={() => void share(file).then(setProblem)}>
-            Share
-          </Button>
-        )}
+      <Wrap style={{ paddingTop: 4 }}>
+        <OpenIt file={file} openFile={() => void open('open')} />
+        {!files && <Button onPress={() => void share(file).then(setProblem)}>Share</Button>}
         <Button variant="plain" accessibilityLabel="Close" onPress={close}>
           Hide
         </Button>
