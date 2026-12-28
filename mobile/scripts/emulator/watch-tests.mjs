@@ -1,4 +1,5 @@
 // The page Watch on a real Android: its player, its touches, and what stops it.
+import { pinch } from './fingers.mjs'
 import {
   adb,
   api,
@@ -6,6 +7,7 @@ import {
   closeOptions,
   find,
   goHome,
+  look,
   open,
   openOption,
   picture,
@@ -23,7 +25,7 @@ import {
   waitFor,
   waitStill,
 } from './phone.mjs'
-import { isPlaying, isSilent, plays, swipe } from './playing.mjs'
+import { filmed, isPlaying, isSilent, plays, swipe } from './playing.mjs'
 import { typeInto } from './typing.mjs'
 
 /** Touches the picture at a part of its width, or holds it there. */
@@ -168,6 +170,69 @@ test('opens the options with a hold, and plays fast at an edge', async () => {
   touchPicture(0.12, 1500)
   await plays()
   await pausedOn('Local: second clip')
+})
+
+/** Where the video is and how long it is, in seconds. Both are shorter than ten here. */
+async function position() {
+  const { words } = await waitFor(/^0:0\d \/ 0:0\d$/)
+  const [, now, all] = /0:0(\d) \/ 0:0(\d)/.exec(words.join(' '))
+  return { now: Number(now), all: Number(all) }
+}
+/** Two quick taps. When the virtual phone is too slow for that, they pause and play, and are made again. */
+async function tapTwice(share, isThere) {
+  const { width, height } = size()
+  const tap = `input tap ${Math.round(width * share)} ${Math.round(height * 0.4)}`
+  for (let i = 0; i < 6; i++) {
+    shell(`${tap} & ${tap} & wait`)
+    await sleep(1500)
+    if (isPlaying()) await pausedOn('Local: second clip')
+    if (isThere(await position())) return
+  }
+  check(false, 'The double tap did not count')
+}
+
+test('goes to the end and to the beginning with a double tap, and to no other video', async () => {
+  // The video is shorter than ten seconds.
+  await tapTwice(0.88, ({ now, all }) => now >= all - 1)
+  picture('watch-skipped')
+  await waitFor('Local: second clip')
+  await tapTwice(0.12, ({ now }) => now === 0)
+  await waitFor('Local: second clip')
+})
+
+test('shows the picture while the line is dragged', async () => {
+  const { left, right, top, bottom } = (await waitFor(/^Position(,|$)/)).box
+  const y = (top + bottom) >> 1
+  const at = (part) => Math.round(left + (right - left) * part)
+  filmed('watch-drag', `input swipe ${at(0.1)} ${y} ${at(0.6)} ${y} 6000`)
+  await sleep(1500)
+  check(!isPlaying(), 'It plays, although it was paused')
+  const { now, all } = await position()
+  check(Math.abs(now - all * 0.6) <= 2, `It is at ${now} of ${all}`)
+})
+
+test('fills the screen with two fingers, and shows the picture whole again', async () => {
+  const isFilled = async () => {
+    await touch('Options')
+    await waitStill('Only the video')
+    const { isOn } = look().find(
+      ({ words, type }) => words.includes('Fill the screen') && !type.endsWith('TextView'),
+    )
+    await touch('Close')
+    return isOn
+  }
+  const before = await isFilled()
+  picture('watch-pinch-before')
+  pinch(before ? 0.7 : 0.2, before ? 0.2 : 0.7)
+  await sleep(1500)
+  picture('watch-pinch-one')
+  check((await isFilled()) !== before, 'The fingers changed nothing')
+  pinch(before ? 0.2 : 0.7, before ? 0.7 : 0.2)
+  await sleep(1500)
+  picture('watch-pinch-other')
+  check((await isFilled()) === before, 'The fingers did not bring it back')
+  await waitFor('Local: second clip')
+  check(!isPlaying(), 'The fingers have pressed something')
 })
 
 test('goes on with the keys of a keyboard and the button on headphones', async () => {

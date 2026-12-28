@@ -3,15 +3,18 @@ import { FAST, isEdge, useWatchStore, type Shown } from '@shared/ui/watch/watch-
 import { useEventListener } from 'expo'
 import { useVideoPlayer, VideoView, type VideoPlayer } from 'expo-video'
 import { useEffect, useState } from 'react'
-import { Pressable, View } from 'react-native'
+import { Animated, Pressable, View } from 'react-native'
 import engine from '../../../modules/grabmux-engine'
 import { savedFile } from '../../platform/saving'
 import { ON_PICTURE, TAG } from '../../ui/colours'
 import { Icon } from '../../ui/icon'
 import { HOLD_MS } from '../../ui/motion'
-import { FILL } from '../../ui/picture'
-import { isOwnDoing, noteOwnDoing } from './own-doing'
-import { fillsScreen, type Size } from './size'
+import { FILL, Tag } from '../../ui/picture'
+import { useShownSize } from './fills'
+import { isDragged, isOwnDoing, noteOwnDoing } from './own-doing'
+import { PinchRoom, usePinch } from './pinch'
+import type { Size } from './size'
+import { useTaps } from './taps'
 
 /** The file is on this phone, so a little ahead is enough, and memory stays low. */
 const BUFFER = { preferredForwardBufferDuration: 10, maxBufferBytes: 32_000_000 }
@@ -40,6 +43,8 @@ export function SavedVideo({ one, screen, isShown, onPlayer, onSeen }: SavedVide
   const [size, setSize] = useState<Size | null>(null)
   const [isBroken, setIsBroken] = useState(false)
   const plays = isShown && !isPaused && !isHeld
+  const { scale, touches } = usePinch(size, screen, isShown)
+  const { tap, rest, skipped } = useTaps(player, screen.width, isShown)
   useSetting(player, 'loop', after === 'repeat')
   useSetting(player, 'muted', isMuted)
   useSetting(player, 'playbackRate', isFast && isShown ? FAST : speed)
@@ -54,6 +59,9 @@ export function SavedVideo({ one, screen, isShown, onPlayer, onSeen }: SavedVide
   useEffect(() => {
     if (isShown) onPlayer(player)
   }, [player, isShown, onPlayer])
+  useEffect(() => {
+    if (isShown) useShownSize.setState({ size })
+  }, [isShown, size])
   useEffect(() => {
     if (isShown && isBroken) void fail()
   }, [isShown, isBroken, fail])
@@ -70,7 +78,7 @@ export function SavedVideo({ one, screen, isShown, onPlayer, onSeen }: SavedVide
     if (isShown) tell(currentTime, player.duration)
   })
   useEventListener(player, 'playToEnd', () => {
-    if (isShown) end()
+    if (isShown && !isDragged(player)) end()
   })
   useEventListener(player, 'playingChange', ({ isPlaying }) => {
     if (isPlaying && !plays) {
@@ -84,6 +92,7 @@ export function SavedVideo({ one, screen, isShown, onPlayer, onSeen }: SavedVide
   })
 
   const hold = (x: number) => {
+    rest()
     engine.feel('hold')
     change(
       isEdge(x, screen.width)
@@ -92,50 +101,73 @@ export function SavedVideo({ one, screen, isShown, onPlayer, onSeen }: SavedVide
     )
   }
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={isPaused ? 'Play' : 'Pause'}
-      accessibilityElementsHidden={!isShown}
-      importantForAccessibility={isShown ? 'yes' : 'no-hide-descendants'}
-      focusable={isShown}
-      delayLongPress={HOLD_MS}
-      onPress={() => change({ isPaused: !isPaused })}
-      onLongPress={({ nativeEvent }) => hold(nativeEvent.locationX)}
-      onPressOut={() => change({ isFast: false })}
-      style={{ flex: 1 }}
-    >
-      {/* The view of Expo tells of each touch a second time, and only one around it can stop that. */}
-      <View pointerEvents="none" style={FILL}>
-        <VideoView
-          player={player}
-          nativeControls={false}
-          onFirstFrameRender={() => isShown && onSeen()}
-          contentFit={size && fillsScreen(size, screen) ? 'cover' : 'contain'}
-          style={FILL}
-        />
-      </View>
-      {isShown && isPaused && (
-        <View
+    <PinchRoom touches={touches}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={isPaused ? 'Play' : 'Pause'}
+        accessibilityElementsHidden={!isShown}
+        importantForAccessibility={isShown ? 'yes' : 'no-hide-descendants'}
+        focusable={isShown}
+        delayLongPress={HOLD_MS}
+        onPress={({ nativeEvent }) => tap(nativeEvent.locationX, nativeEvent.locationY)}
+        onLongPress={({ nativeEvent }) => hold(nativeEvent.locationX)}
+        onPressOut={() => change({ isFast: false })}
+        style={{ flex: 1 }}
+      >
+        {/* The view of Expo tells of each touch a second time, and only one around it can stop that. */}
+        <Animated.View
+          testID="scaled"
           pointerEvents="none"
-          style={[FILL, { alignItems: 'center', justifyContent: 'center' }]}
+          style={[FILL, { transform: [{ scale }] }]}
         >
+          <VideoView
+            player={player}
+            nativeControls={false}
+            onFirstFrameRender={() => isShown && onSeen()}
+            contentFit="contain"
+            style={FILL}
+          />
+        </Animated.View>
+        {isShown && isPaused && (
           <View
-            style={{
-              width: 72,
-              height: 72,
-              borderRadius: 36,
-              alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: TAG,
-            }}
+            pointerEvents="none"
+            style={[FILL, { alignItems: 'center', justifyContent: 'center' }]}
           >
-            <Icon name="play" size={36} colour={ON_PICTURE} />
+            <View
+              style={{
+                width: 72,
+                height: 72,
+                borderRadius: 36,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: TAG,
+              }}
+            >
+              <Icon name="play" size={36} colour={ON_PICTURE} />
+            </View>
           </View>
-        </View>
-      )}
-    </Pressable>
+        )}
+        {isShown && skipped && <SkipNote {...skipped} width={screen.width} />}
+      </Pressable>
+    </PinchRoom>
   )
 }
+
+/** Stands above the finger, on its side. */
+const SkipNote = ({ seconds, y, width }: { seconds: number; y: number; width: number }) => (
+  <View
+    pointerEvents="none"
+    accessibilityLiveRegion="polite"
+    style={[
+      FILL,
+      { top: Math.max(y - 96, 96), width: width / 2, left: seconds < 0 ? 0 : width / 2 },
+    ]}
+  >
+    <Tag isLarge style={{ alignSelf: 'center' }}>
+      {`${Math.abs(seconds)} seconds ${seconds < 0 ? 'back' : 'on'}`}
+    </Tag>
+  </View>
+)
 
 function useSetting<K extends 'loop' | 'muted' | 'playbackRate'>(
   player: VideoPlayer,

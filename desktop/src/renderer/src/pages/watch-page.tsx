@@ -56,7 +56,7 @@ export function WatchPage() {
         )}
       </div>
       <FromPlace />
-      <SideButtons now={now} seconds={time.now} />
+      <SideButtons now={now} time={time} />
       <div className="absolute top-1/2 right-4 grid -translate-y-1/2 gap-2 md:right-7">
         <IconButton
           name="up"

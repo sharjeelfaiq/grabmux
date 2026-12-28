@@ -58,3 +58,14 @@ export function dragging(from, to) {
   return touching([[from], 1, ...way, 0.7])
 }
 export const dragOver = (from, to) => shell(dragging(from, to))
+
+/** Moves two fingers apart or together around the middle of the screen, in parts of its width. */
+export function pinch(from, to) {
+  const { width, height } = size()
+  const steps = 12
+  const both = Array.from({ length: steps + 1 }, (_, at) => {
+    const half = ((from + ((to - from) * at) / steps) * width) / 2
+    return [-half, half].map((aside) => ({ x: width / 2 + aside, y: height * 0.4 }))
+  })
+  shell(touching(both.flatMap((places) => [places, 0.03])))
+}

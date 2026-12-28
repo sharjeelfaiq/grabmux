@@ -58,6 +58,8 @@ interface WatchStore {
   isFast: boolean
   /** Only the picture is in view. */
   isBare: boolean
+  /** The picture fills the screen. Null while the app decides. */
+  fills: boolean | null
   areOptionsOpen: boolean
   /** The user has opened the list of the keys or the touches. */
   hasSeenWays: boolean
@@ -98,6 +100,7 @@ type Changeable =
   | 'speed'
   | 'isFast'
   | 'isBare'
+  | 'fills'
   | 'areOptionsOpen'
   | 'hasSeenWays'
   | 'after'
@@ -113,6 +116,7 @@ const START = {
   speed: 1,
   isFast: false,
   isBare: false,
+  fills: null,
   areOptionsOpen: false,
   hasSeenWays: false,
   after: 'repeat',

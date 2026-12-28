@@ -21,6 +21,8 @@ export class FakePlayer {
   status = 'loading'
   timeUpdateEventInterval = 0
   bufferOptions = {}
+  seekTolerance = {}
+  scrubbingModeOptions = {}
   private readonly events = new EventEmitter()
   constructor(readonly source: string) {}
 

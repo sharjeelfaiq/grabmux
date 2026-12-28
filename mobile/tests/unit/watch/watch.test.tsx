@@ -2,7 +2,13 @@ import { FAVOURITES, type HistoryList } from '@shared/api'
 import { useAppStore } from '@shared/ui/app/app-store'
 import { WHOLE_HISTORY } from '@shared/ui/saved/history-view'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
-import { AccessibilityInfo, AppState, DeviceEventEmitter, Dimensions } from 'react-native'
+import {
+  AccessibilityInfo,
+  AppState,
+  DeviceEventEmitter,
+  Dimensions,
+  StyleSheet,
+} from 'react-native'
 import { fillsScreen } from '@/features/watch/size'
 import { phone } from '../../native/engine'
 import { players } from '../../native/video'
@@ -49,6 +55,8 @@ const saved = (id: number): HistoryList[number] => ({
 const watch = () => useWatchStore.getState()
 const button = (name: string) => screen.getByRole('button', { name })
 const press = (name: string) => fireEvent.press(button(name))
+const tapMiddle = (name: string) =>
+  fireEvent.press(button(name), { nativeEvent: { locationX: 200, locationY: 300 } })
 const heart = () => screen.getByRole('togglebutton', { name: 'Favourite' })
 const isFavourite = () => heart().props['accessibilityState'] as object
 /** The one in view, and the next one. */
@@ -117,17 +125,21 @@ const HIDDEN_TOO = { includeHiddenElements: true }
 
 it('fills an upright screen with an upright video, and shows any other whole', async () => {
   await open()
-  expect(screen.getAllByTestId('picture-cover', HIDDEN_TOO)).toHaveLength(2)
+  const sizes = () =>
+    screen.getAllByTestId('scaled', HIDDEN_TOO).map((one) => StyleSheet.flatten(one.props['style']))
+  // The screen is 400 x 800, and 9 x 16 is a little wider than that.
+  const larger = { transform: [{ scale: expect.closeTo(1.125, 3) as number }] }
+  expect(sizes()).toEqual([expect.objectContaining(larger), expect.objectContaining(larger)])
   await act(() => player().load({ isSupported: true, size: { width: 1920, height: 1080 } }))
-  expect(screen.getAllByTestId('picture-contain')).toHaveLength(1)
+  expect(sizes()[0]).toMatchObject({ transform: [{ scale: 1 }] })
 })
 
 it('pauses with a touch, and plays fast while an edge is held', async () => {
   await open()
   const now = player()
-  await press('Pause')
+  await tapMiddle('Pause')
   expect(now.playing).toBe(false)
-  await press('Play')
+  await tapMiddle('Play')
   expect(now.playing).toBe(true)
   await hold(20)
   expect(now.playbackRate).toBe(2)
@@ -237,8 +249,8 @@ it('leaves out what it cannot play, with a short message', async () => {
 it('gives one light tap when holding begins something, and when letting go would count', async () => {
   await open()
   phone.felt.length = 0
-  await fireEvent.press(button('Pause'))
-  await fireEvent.press(button('Play'))
+  await tapMiddle('Pause')
+  await tapMiddle('Play')
   expect(phone.felt).toEqual([])
   await hold(10)
   await hold(SCREEN.width / 2)
@@ -359,7 +371,7 @@ it('follows the button on headphones, which reaches only the player', async () =
 
 it('keeps every touch from the view of Expo, which would tell of it twice', async () => {
   await open()
-  const [picture] = screen.getAllByTestId('picture-cover')
+  const [picture] = screen.getAllByTestId('picture-contain')
   expect(picture!.parent!.props['pointerEvents']).toBe('none')
 })
 
