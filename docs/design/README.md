@@ -349,6 +349,23 @@ without a border. It follows the light or dark setting of the visitor.
   finger never leaves one ([source](https://www.w3.org/WAI/WCAG22/Understanding/focus-appearance.html)).
 - `mobile/src/ui/pressable.tsx` draws both for the whole phone app, and a test finds what goes around it.
 
+### Buttons on the phone
+
+Their ends are round, as in Google's apps ([source](https://m3.material.io/components/buttons/specs)). On Windows they
+follow with GM-483.
+
+| Size  | Height | At its sides | Pressed corners | Used for                                       |
+| ----- | ------ | ------------ | --------------- | ---------------------------------------------- |
+| Large | 56     | 24           | 16              | The main button of a panel                     |
+| Usual | 48     | 20           | 12              | All others                                     |
+| Small | 40     | 16           | 12              | Beside a heading or in a row. Its target is 48 |
+
+- A pressed button gets smaller corners with the spring Press, and springs back when it is let go. With less motion only its
+  colour answers.
+- A button that cannot be pressed now has a ground of 10% and words of 38% of the text colour, so nobody takes it for another one.
+- A button that has only its words begins where the text around it begins.
+- An icon button that has something chosen behind it, like the order of Saved, has a round ground in Chosen.
+
 ### Hints
 
 A hint names one function at the moment when it would have helped (GM-338). Most people never ask for one, so it stays quiet:

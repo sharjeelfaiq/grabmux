@@ -29,6 +29,9 @@ const pick = (index: 0 | 1) =>
 const LIGHT = pick(0)
 const DARK = pick(1)
 
+/** So much of a colour, for what cannot be pressed now: the numbers of Google's buttons. */
+export const FADED = { ground: '1a', words: '61' } as const
+
 /** Follows the phone, or the choice in Settings, which the backend applies. */
 export const useColours = (): Colours => (useColorScheme() === 'dark' ? DARK : LIGHT)
 

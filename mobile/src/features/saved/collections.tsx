@@ -63,7 +63,7 @@ function OfVideos() {
       label={COLLECTIONS}
       onClose={close}
       footer={
-        <Button variant="default" onPress={close}>
+        <Button variant="default" isLarge onPress={close}>
           Done
         </Button>
       }
@@ -158,7 +158,7 @@ function One({ id }: { id: number }) {
           <Text size="small" tone="muted">
             {one.size}
           </Text>
-          <Button variant="default" disabled={!one.canSave} onPress={one.save}>
+          <Button variant="default" isLarge disabled={!one.canSave} onPress={one.save}>
             Save choice
           </Button>
         </>

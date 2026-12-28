@@ -1,6 +1,13 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import type { ReactElement } from 'react'
-import { AccessibilityInfo, StyleSheet, type ViewStyle } from 'react-native'
+import {
+  AccessibilityInfo,
+  Animated,
+  StyleSheet,
+  useColorScheme,
+  type TextStyle,
+  type ViewStyle,
+} from 'react-native'
 import { Button } from '@/ui/button'
 import { Choice, RadioChoices } from '@/ui/choice'
 import { COLOURS, ON_PICTURE, PRESSED_PICTURE } from '@/ui/colours'
@@ -9,12 +16,17 @@ import { Backdrop } from '@/ui/dialog'
 import { CloseOnPicture, IconButton } from '@/ui/icon'
 import { SwitchLine } from '@/ui/line'
 import { LineButton } from '@/ui/line-button'
-import { watchMotion } from '@/ui/motion'
+import { useMotionStore, watchMotion } from '@/ui/motion'
 import { Pressable } from '@/ui/pressable'
 import { Select } from '@/ui/select'
 import { Switch } from '@/ui/switch'
 import { Text } from '@/ui/text'
 import { WordTabs } from '@/ui/word-tabs'
+
+jest.mock('react-native/Libraries/Utilities/useColorScheme', () => ({
+  __esModule: true,
+  default: jest.fn(() => 'light'),
+}))
 
 const nothing = () => undefined
 const choices = [
@@ -165,4 +177,62 @@ it('stays calm where something else answers, and where a finger may only want to
   // A keyboard uses Back in place of the page behind a question.
   await screen.rerender(<Backdrop onPress={nothing} />)
   expect(screen.root!.props['focusable']).toBe(false)
+})
+
+/** The corners of what a button lies on, while nothing moves. */
+const corners = () => {
+  const all = screen.root!.queryAll(({ props }) => {
+    const style = StyleSheet.flatten(props['style'] as ViewStyle) ?? {}
+    return typeof style.borderRadius === 'number' && style.backgroundColor !== undefined
+  })
+  return (StyleSheet.flatten(all[0]!.props['style'] as ViewStyle) ?? {}).borderRadius
+}
+
+describe.each([true, false])('the shape, with animations: %s', (hasMotion) => {
+  beforeEach(() => useMotionStore.setState({ hasMotion }))
+  afterEach(() => useMotionStore.setState({ hasMotion: null }))
+
+  it.each([
+    ['a main button of a panel', <Button variant="default" isLarge children="Go" />, 28, 16],
+    ['a button', <Button children="Go" />, 24, 12],
+    ['a small one', <Button isSmall children="Go" />, 20, 12],
+    ['an icon that is on', <IconButton isOn name="order" label="Go" />, 20, 12],
+  ])('has round ends and answers with smaller corners: %s', async (_name, part, round, pressed) => {
+    const spring = jest.spyOn(Animated, 'spring')
+    await render(part)
+    expect(corners()).toBe(round)
+    const button = screen.getByRole('button')
+    await putDown(button)
+    await letGo(button)
+    const ways = spring.mock.calls.map(([, { toValue }]) => toValue)
+    // With less motion the colour alone answers.
+    expect(ways).toEqual(hasMotion ? [pressed, round] : [])
+    expect(spring.mock.calls.every(([, { useNativeDriver }]) => useNativeDriver)).toBe(true)
+    spring.mockRestore()
+  })
+})
+
+it.each([
+  ['light', 0],
+  ['dark', 1],
+] as const)('never looks usable when it is not, in the %s theme', async (theme, index) => {
+  jest.mocked(useColorScheme).mockReturnValue(theme)
+  const looks = async (part: ReactElement) => {
+    await render(part)
+    const words = StyleSheet.flatten(screen.getByText('Go').props['style'] as TextStyle)
+    const ground = StyleSheet.flatten(screen.getByText('Go').parent!.props['style'] as ViewStyle)
+    return [ground?.backgroundColor, words?.color]
+  }
+  const text = COLOURS.foreground[index]
+  expect(await looks(<Button disabled variant="default" children="Go" />)).toEqual([
+    `${text}1a`,
+    `${text}61`,
+  ])
+  expect(await looks(<Button disabled children="Go" />)).toEqual([`${text}1a`, `${text}61`])
+  expect(await looks(<Button disabled variant="plain" children="Go" />)).toEqual([
+    undefined,
+    `${text}61`,
+  ])
+  expect(await looks(<Button children="Go" />)).toEqual([COLOURS.muted[index], text])
+  jest.mocked(useColorScheme).mockReturnValue('light')
 })

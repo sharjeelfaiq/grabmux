@@ -33,7 +33,7 @@ function Choose() {
               {size}
             </Text>
           )}
-          <Button variant="default" onPress={start}>
+          <Button variant="default" isLarge onPress={start}>
             {action}
           </Button>
         </>
@@ -105,13 +105,13 @@ function Step({ state }: { state: SendState }) {
       footer={
         <>
           {yes && (
-            <Button variant="default" onPress={() => answer(true)}>
+            <Button variant="default" isLarge onPress={() => answer(true)}>
               {yes}
             </Button>
           )}
           {no && <Button onPress={() => answer(false)}>{no}</Button>}
           {hasEnded && (
-            <Button variant="default" onPress={close}>
+            <Button variant="default" isLarge onPress={close}>
               Close
             </Button>
           )}

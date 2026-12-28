@@ -1,7 +1,14 @@
-import { createContext, use, useEffect, useState, type ReactNode } from 'react'
-import { Animated, Pressable as Native, View, type PressableProps } from 'react-native'
+import { createContext, use, useEffect, useRef, useState, type ReactNode } from 'react'
+import {
+  Animated,
+  Pressable as Native,
+  View,
+  type PressableProps,
+  type ViewProps,
+  type ViewStyle,
+} from 'react-native'
 import { ON_PICTURE, PRESSED_PICTURE, RADIUS, TAG, useColours } from './colours'
-import { hasMotion, timing } from './motion'
+import { hasMotion, springing, timing } from './motion'
 
 /** As much of the colour of the words lies over what is pressed. */
 const SHARE = 0.1
@@ -11,6 +18,8 @@ const RING = 2
 
 interface AnswerProps {
   radius?: number
+  /** Its corners while it is pressed, for a button. */
+  pressedRadius?: number
   /** What it lies on: the yellow, the opposite colour of the page, a picture, or anything else. */
   ground?: 'page' | 'signal' | 'dark' | 'picture'
   /** So much smaller than what a finger can touch, or larger with a minus. */
@@ -34,6 +43,7 @@ const PressState = createContext({ isPressed: false, isFocused: false, isQuiet: 
 export function Pressable(props: Props) {
   const {
     radius,
+    pressedRadius,
     ground,
     inset,
     hasGround,
@@ -61,16 +71,53 @@ export function Pressable(props: Props) {
       {(state) => (
         <PressState value={{ isPressed: state.pressed, isFocused, isQuiet }}>
           {typeof children === 'function' ? children(state) : children}
-          {!isDrawnInside && <Answer {...{ radius, ground, inset, hasGround }} />}
+          {!isDrawnInside && <Answer {...{ radius, pressedRadius, ground, inset, hasGround }} />}
         </PressState>
       )}
     </Native>
   )
 }
 
+/** The corners get smaller at once under a finger, and spring back when it goes. */
+function useShape(radius: number, pressedRadius: number): Animated.Value {
+  const { isPressed } = use(PressState)
+  const wanted = isPressed && hasMotion() ? pressedRadius : radius
+  const last = useRef(wanted)
+  const [shape] = useState(() => new Animated.Value(wanted))
+  useEffect(() => {
+    if (last.current === wanted) return
+    last.current = wanted
+    Animated.spring(shape, { ...springing('press'), toValue: wanted }).start()
+  }, [shape, wanted])
+  return shape
+}
+
+interface GroundProps extends Omit<AnswerProps, 'inset'> {
+  radius: number
+  pressedRadius: number
+  style: ViewStyle
+  children: ViewProps['children']
+}
+
+/** What a button lies on. It has the same corners as the layer over it, also while they move. */
+export function Ground({ radius, pressedRadius, style, children, ...answer }: GroundProps) {
+  const shape = useShape(radius, pressedRadius)
+  return (
+    <Animated.View style={[style, { borderRadius: shape }]}>
+      {children}
+      <Drawn hasGround {...answer} radius={radius} shape={shape} />
+    </Animated.View>
+  )
+}
+
 /** Lies over what is pressed, and around what a keyboard has reached. */
 export function Answer(props: AnswerProps) {
-  const { radius = RADIUS.small, ground = 'page', inset = 0, hasGround = false } = props
+  const { radius = RADIUS.small, pressedRadius = radius } = props
+  return <Drawn {...props} radius={radius} shape={useShape(radius, pressedRadius)} />
+}
+
+function Drawn(props: AnswerProps & { radius: number; shape: Animated.Value }) {
+  const { radius, shape, ground = 'page', inset = 0, hasGround = false } = props
   const { isPressed, isFocused, isQuiet } = use(PressState)
   const colours = useColours()
   const { x = 0, y = 0 } = typeof inset === 'number' ? { x: inset, y: inset } : inset
@@ -89,7 +136,7 @@ export function Answer(props: AnswerProps) {
           isPressed={isPressed}
           style={{
             ...{ position: 'absolute', left: x, right: x, top: y, bottom: y },
-            ...{ borderRadius: radius, backgroundColor: layer },
+            ...{ borderRadius: shape, backgroundColor: layer },
           }}
           opacity={isOnPicture ? 1 : SHARE}
         />
@@ -146,7 +193,8 @@ function Layer({ isPressed, opacity, style }: LayerProps) {
     setWasPressed(isPressed)
     if (!isPressed && hasMotion()) setReleases(releases + 1)
   }
-  if (isPressed) return <View testID="pressed" pointerEvents="none" style={[style, { opacity }]} />
+  if (isPressed)
+    return <Animated.View testID="pressed" pointerEvents="none" style={[style, { opacity }]} />
   return releases > 0 && <Fading key={releases} opacity={opacity} style={style} />
 }
 
