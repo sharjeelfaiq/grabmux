@@ -10,7 +10,19 @@ import { appendFileSync } from 'node:fs'
  * all-checks.yml. shared/ is in the desktop app, the Android app and the website.
  */
 export const PARTS = {
-  repository: [':(glob)*.md', 'docs', '.github', 'package.json', 'scripts', '.prettierrc.json'],
+  repository: [
+    ':(glob)*.md',
+    'docs',
+    '.github',
+    'package.json',
+    'scripts',
+    '.prettierrc.json',
+    // The documents name files of all these, and a test finds a name that leads nowhere.
+    'desktop',
+    'mobile',
+    'shared',
+    'website',
+  ],
   shared: [
     'shared',
     'notice.json',

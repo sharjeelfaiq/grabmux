@@ -13,8 +13,8 @@ the top right. The video pictures are from NASA.
 | Settings    | [light](new/pc-light-settings.webp)    | [dark](new/pc-dark-settings.webp)    | [light](new/phone-light-settings.webp)    | [dark](new/phone-dark-settings.webp)    |
 | Problem     | [light](new/pc-light-problem.webp)     | [dark](new/pc-dark-problem.webp)     | [light](new/phone-light-problem.webp)     | [dark](new/phone-dark-problem.webp)     |
 
-The pictures in `pictures/` show the design before this one, up to Windows 1.5.0. Only the tests of the
-website and docs/launch/texts.md still use them.
+The six pictures in `pictures/` show the design before this one, up to Windows 1.5.0. Only the tests of the
+website use them, because they also build it with old releases.
 
 ## The idea
 

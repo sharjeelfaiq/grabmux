@@ -13,15 +13,15 @@ out which parts changed, runs the tests of these parts, and ends with one check 
 - A part that did not change is skipped, and that does not block.
 - A test that failed or was stopped makes it fail.
 
-| Part         | When it is tested                                              | Workflow             |
-| ------------ | -------------------------------------------------------------- | -------------------- |
-| `shared`     | A change in `shared/`                                          | `shared.yml`         |
-| `desktop`    | A change in `desktop/` or `shared/`                            | `checks.yml`         |
-| `installer`  | A change to packaging, updates, the database or the sign-in    | `installer.yml`      |
-| `mobile`     | A change in `mobile/` or `shared/`                             | `android-checks.yml` |
-| `website`    | A change in `website/`, or in the files of the apps it shows   | `website.yml`        |
-| `winget`     | A change to the files for winget                               | `winget.yml`         |
-| `repository` | A change to documents, or to the workflows and their own tests | `repository.yml`     |
+| Part         | When it is tested                                             | Workflow             |
+| ------------ | ------------------------------------------------------------- | -------------------- |
+| `shared`     | A change in `shared/`                                         | `shared.yml`         |
+| `desktop`    | A change in `desktop/` or `shared/`                           | `checks.yml`         |
+| `installer`  | A change to packaging, updates, the database or the sign-in   | `installer.yml`      |
+| `mobile`     | A change in `mobile/` or `shared/`                            | `android-checks.yml` |
+| `website`    | A change in `website/`, or in the files of the apps it shows  | `website.yml`        |
+| `winget`     | A change to the files for winget                              | `winget.yml`         |
+| `repository` | Every change, because the documents name files of all folders | `repository.yml`     |
 
 So a change in `shared/` always runs the tests of both apps. `.github/scripts/parts.mjs` has the exact
 list, and `npm run check` at the top of the repository uses the same one. "Changed" means changed since the branch left `main`, so a fault cannot hide behind a later push.
