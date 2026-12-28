@@ -22,6 +22,10 @@
   #root {
     display: flex;
   }
+  /* The app draws its own outline, and Android has no other. */
+  :focus {
+    outline: none;
+  }
   /* A phone draws none while nothing moves. */
   ::-webkit-scrollbar {
     display: none;

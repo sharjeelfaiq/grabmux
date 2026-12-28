@@ -6,16 +6,13 @@ export const COLOURS = {
   foreground: ['#121512', '#f4f6f2'],
   card: ['#ffffff', '#181b19'],
   muted: ['#eff1ed', '#262a27'],
-  'muted-hover': ['#e2e5df', '#343935'],
   'muted-foreground': ['#565e58', '#a9b1ab'],
   ground: ['#eff1ed', '#181b19'],
   row: ['#ffffff', '#262a27'],
-  'row-hover': ['#e6e9e4', '#343935'],
   chosen: ['#ffe7a3', '#4d3d0a'],
   border: ['#dfe3dc', '#2f3431'],
   input: ['#7a827b', '#737c76'],
   primary: ['#ffc629', '#ffc629'],
-  'primary-hover': ['#ffd65c', '#ffd65c'],
   'primary-foreground': ['#121512', '#121512'],
   ring: ['#0a5bd3', '#8bbcff'],
   mark: ['#121512', '#ffc629'],
@@ -42,4 +39,6 @@ export const RADIUS = { inner: 4, small: 8, medium: 12, large: 16, sheet: 28 } a
 export const TAG = 'rgba(10, 12, 11, 0.86)'
 /** What is drawn on a video, in both designs. */
 export const ON_PICTURE = '#ffffff'
+/** A grey over a pressed picture: a bright one gets darker, and a dark one brighter. */
+export const PRESSED_PICTURE = 'rgba(128, 128, 128, 0.4)'
 export const BACKDROP = 'rgba(0, 0, 0, 0.58)'

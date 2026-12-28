@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
-import { Pressable, View, type ViewStyle } from 'react-native'
+import { View, type ViewStyle } from 'react-native'
 import Svg, { Path } from 'react-native-svg'
 import { RADIUS, useColours } from './colours'
-import { Released } from './released'
+import { Pressable } from './pressable'
 import { Text } from './text'
 
 /** Only a drawing. The row around it is the control. */
@@ -93,6 +93,8 @@ export function Choice({ isChosen, onChoose, label, isMany, children, style }: C
       accessibilityState={{ checked: isChosen }}
       accessibilityLabel={label}
       onPress={onChoose}
+      radius={RADIUS.medium}
+      inset={{ x: -8 }}
       style={[
         { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, paddingVertical: 8 },
         style,
@@ -136,34 +138,21 @@ export function RadioChoices<T>({ label, choices, chosen, onChange }: RadioChoic
             accessibilityRole="radio"
             accessibilityState={{ checked: isChosen }}
             onPress={() => onChange(choice.value)}
-            style={({ pressed }) => ({
+            ground={isChosen ? 'dark' : 'page'}
+            radius={RADIUS.medium}
+            style={{
               flexGrow: 1,
               minHeight: 48,
               alignItems: 'center',
               justifyContent: 'center',
               paddingHorizontal: 12,
               borderRadius: RADIUS.medium,
-              backgroundColor: isChosen
-                ? colours.foreground
-                : pressed
-                  ? colours['muted-hover']
-                  : undefined,
-            })}
+              backgroundColor: isChosen ? colours.foreground : undefined,
+            }}
           >
-            {({ pressed }) => (
-              <>
-                {!isChosen && (
-                  <Released
-                    isPressed={pressed}
-                    colour={colours['muted-hover']}
-                    radius={RADIUS.medium}
-                  />
-                )}
-                <Text isBold tone={isChosen ? 'onChosen' : 'normal'}>
-                  {choice.label}
-                </Text>
-              </>
-            )}
+            <Text isBold tone={isChosen ? 'onChosen' : 'normal'}>
+              {choice.label}
+            </Text>
           </Pressable>
         )
       })}

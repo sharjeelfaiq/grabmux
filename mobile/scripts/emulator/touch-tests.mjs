@@ -6,6 +6,7 @@ import {
   check,
   control,
   goHome,
+  look,
   picture,
   pressDownload,
   restart,
@@ -48,6 +49,27 @@ test('gives a light tap, and none when the phone is set to that', async () => {
   if (!/hasVibrator[^\n]*true|Vibrator(Id)?s?[^\n]*\[\d/.test(shell('dumpsys vibrator_manager')))
     return
   check(given[1] > 0, 'There was no tap')
+})
+
+test('shows a keyboard where it is, and only on the page that is open', async () => {
+  await restart()
+  await touch('Settings')
+  await waitFor(/^Save to/)
+  const reached = []
+  for (let i = 0; i < 4; i++) {
+    shell('input keyevent KEYCODE_TAB')
+    await sleep(700)
+    const words = look().find(({ hasFocus }) => hasFocus)?.words[0]
+    if (words) reached.push(words)
+  }
+  picture('keyboard-outline')
+  console.log(`     Reached one after the other: ${reached.join(', ')}`)
+  check(new Set(reached).size >= 3, 'The keyboard does not go on')
+  check(
+    !reached.some((words) => /^(Paste|Saved|Statuses|Downloading)$/.test(words)),
+    'It went behind the page',
+  )
+  await goHome()
 })
 
 /** What Android counted for the app since the last time. */

@@ -1,6 +1,6 @@
 import { useHistoryStore } from '@shared/ui/saved/history-store'
 import { useEffect, useState } from 'react'
-import { Pressable, useWindowDimensions, View } from 'react-native'
+import { useWindowDimensions, View } from 'react-native'
 import engine, { type StatusFile } from '../../../modules/grabmux-engine'
 import { LongList } from '../saved/long-list'
 import { openStatus, statusName } from './open-status'
@@ -9,6 +9,7 @@ import { PictureMark } from '../../ui/choice'
 import { useColours } from '../../ui/colours'
 import { SoftPicture } from '../../ui/soft-picture'
 import { FILL, Frame, Tag } from '../../ui/picture'
+import { Pressable } from '../../ui/pressable'
 
 /** Only a thin line stands between the pictures. */
 const GAP = 3
@@ -69,6 +70,9 @@ function StatusTile(props: StatusTileProps) {
         accessibilityHint="Opens it on the whole screen"
         onPress={onPress}
         onLongPress={onHold}
+        ground="picture"
+        radius={0}
+        isInList
         style={{ minHeight: 48 }}
       >
         <Frame hasPicture={picture !== null} style={{ aspectRatio: 3 / 4, borderRadius: 0 }}>
@@ -84,6 +88,10 @@ function StatusTile(props: StatusTileProps) {
         accessibilityState={{ checked: isTicked }}
         accessibilityLabel={`Choose: ${name}`}
         onPress={onChoose}
+        ground="picture"
+        radius={20}
+        inset={{ x: 1, y: 1 }}
+        isInList
         style={{ position: 'absolute', top: 0, left: 0, width: 48, height: 48, padding: 8 }}
       >
         <PictureMark isChosen={isTicked} />

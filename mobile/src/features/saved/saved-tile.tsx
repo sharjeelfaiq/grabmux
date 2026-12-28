@@ -78,6 +78,7 @@ export function SavedTile({ item, isLarge, isRow, onHold }: SavedTileProps) {
           label={`${press.name}: ${title}${isFavourite ? ', favourite' : ''}${watched ? `, ${watched.text}` : ''}`}
           open={isMissing ? null : press.run}
           onHold={onHold}
+          radius={CORNERS[shape].borderRadius}
         >
           <SavedPicture
             videoId={videoId}
@@ -231,7 +232,14 @@ export function FailedTile({ item, isRow, onHold }: FailedTileProps) {
         </MoreMenu>
       }
       picture={
-        <Choosable id={key} title={title} label={null} open={null} onHold={onHold}>
+        <Choosable
+          id={key}
+          title={title}
+          label={null}
+          open={null}
+          onHold={onHold}
+          radius={CORNERS[shape].borderRadius}
+        >
           <SavedPicture videoId={item.videoId} isPale style={CORNERS[shape]}>
             {onHold && <ChosenMark id={key} />}
           </SavedPicture>

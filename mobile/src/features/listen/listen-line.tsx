@@ -2,13 +2,14 @@ import { useListenStore } from '@shared/ui/listen/listen-store'
 import { useListening } from '@shared/ui/listen/listen-view'
 import type { Watched } from '@shared/ui/watch/watch-store'
 import { use, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Animated, Pressable, View, type GestureResponderEvent } from 'react-native'
+import { Animated, View, type GestureResponderEvent } from 'react-native'
 import engine from '../../../modules/grabmux-engine'
 import { RADIUS, useColours } from '../../ui/colours'
 import { IconButton } from '../../ui/icon'
 import { hasMotion, PULL, timing } from '../../ui/motion'
 import { IsCovered } from '../../ui/moving-page'
 import { FILL, SavedPicture } from '../../ui/picture'
+import { Pressable } from '../../ui/pressable'
 import { Text } from '../../ui/text'
 import type { ShownView } from '../saved/picture-places'
 import { letGo, pullUp, seePicture, usePlayerWay } from './player-way'
@@ -53,6 +54,7 @@ function Line({ isCard, now }: { isCard: boolean | undefined; now: Watched }) {
       }}
     >
       <Pressable
+        radius={RADIUS.medium}
         accessibilityRole="button"
         accessibilityLabel={`Show player: ${now.title}`}
         onPress={() => showLarge(true)}

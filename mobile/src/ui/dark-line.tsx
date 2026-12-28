@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
-import { Pressable, View, type PressableProps } from 'react-native'
+import { View, type PressableProps } from 'react-native'
 import { RADIUS, useColours } from './colours'
+import { Pressable } from './pressable'
 import { Text } from './text'
 
 /** One line of news above the bar, in the opposite colours of the page. */
@@ -37,12 +38,13 @@ export const DarkButton = ({ children, disabled, ...props }: DarkButtonProps) =>
     accessibilityState={{ disabled: disabled === true }}
     disabled={disabled}
     style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 12 }}
+    ground="dark"
+    radius={RADIUS.medium}
+    inset={{ y: 4 }}
     {...props}
   >
-    {({ pressed }) => (
-      <Text isBold tone="onChosen" style={{ opacity: pressed || disabled ? 0.7 : 1 }}>
-        {children}
-      </Text>
-    )}
+    <Text isBold tone="onChosen" style={{ opacity: disabled ? 0.7 : 1 }}>
+      {children}
+    </Text>
   </Pressable>
 )

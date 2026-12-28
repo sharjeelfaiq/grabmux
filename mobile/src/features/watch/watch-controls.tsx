@@ -3,13 +3,14 @@ import { isFromHistory, useWatched, useWatchStore, type Shown } from '@shared/ui
 import { useEventListener } from 'expo'
 import type { VideoPlayer } from 'expo-video'
 import { useEffect, useState } from 'react'
-import { AccessibilityInfo, Pressable, useWindowDimensions, View } from 'react-native'
+import { AccessibilityInfo, useWindowDimensions, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { goBack } from '../app/place-store'
 import { ON_PICTURE, RADIUS, TAG } from '../../ui/colours'
 import { IconButton } from '../../ui/icon'
 import { Status, Text } from '../../ui/text'
 import { Tag } from '../../ui/picture'
+import { Pressable } from '../../ui/pressable'
 import { drag, forgetDrag } from './own-doing'
 import { PositionLine } from './position-line'
 import { isLowFor, SideButtons } from './side-buttons'
@@ -152,6 +153,8 @@ function FromPlace({ left }: { left: number }) {
       <Pressable
         accessibilityRole="button"
         onPress={startOver}
+        ground="picture"
+        inset={{ x: -8, y: 4 }}
         style={{ minHeight: 48, justifyContent: 'center' }}
       >
         <Text isBold style={{ color: ON_PICTURE, textDecorationLine: 'underline' }}>

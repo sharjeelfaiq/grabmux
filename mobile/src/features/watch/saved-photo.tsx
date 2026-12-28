@@ -1,10 +1,11 @@
 import { useWatchStore, type Shown } from '@shared/ui/watch/watch-store'
 import { useEffect, useState } from 'react'
-import { Image, Pressable } from 'react-native'
+import { Image } from 'react-native'
 import engine from '../../../modules/grabmux-engine'
 import { savedFile } from '../../platform/saving'
 import { hasOptions } from '../statuses/open-status'
 import { FILL } from '../../ui/picture'
+import { Pressable } from '../../ui/pressable'
 
 interface SavedPhotoProps {
   one: Shown
@@ -31,6 +32,9 @@ export function SavedPhoto({ one, isShown, onSeen }: SavedPhotoProps) {
       importantForAccessibility={isShown ? 'yes' : 'no-hide-descendants'}
       focusable={isShown}
       onLongPress={hold}
+      ground="picture"
+      radius={0}
+      isQuiet
       style={{ flex: 1 }}
     >
       <Image

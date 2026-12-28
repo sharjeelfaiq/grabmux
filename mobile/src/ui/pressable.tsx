@@ -1,0 +1,159 @@
+import { createContext, use, useEffect, useState, type ReactNode } from 'react'
+import { Animated, Pressable as Native, View, type PressableProps } from 'react-native'
+import { ON_PICTURE, PRESSED_PICTURE, RADIUS, TAG, useColours } from './colours'
+import { hasMotion, timing } from './motion'
+
+/** As much of the colour of the words lies over what is pressed. */
+const SHARE = 0.1
+/** Android waits this long too where a finger may only want to scroll, so that nothing flickers. */
+const LIST_DELAY_MS = 90
+const RING = 2
+
+interface AnswerProps {
+  radius?: number
+  /** What it lies on: the yellow, the opposite colour of the page, a picture, or anything else. */
+  ground?: 'page' | 'signal' | 'dark' | 'picture'
+  /** So much smaller than what a finger can touch, or larger with a minus. */
+  inset?: number | { x?: number; y?: number }
+  /** The outline for a keyboard goes around it, for what has a ground of its own. */
+  hasGround?: boolean
+}
+
+interface Props extends PressableProps, AnswerProps {
+  /** A part inside has the <Answer>, because it looks smaller than it can be touched. */
+  isDrawnInside?: boolean
+  /** Something else answers at once, like the film that stops. */
+  isQuiet?: boolean
+  /** In a long list. */
+  isInList?: boolean
+}
+
+const PressState = createContext({ isPressed: false, isFocused: false, isQuiet: false })
+
+/** Everything that can be pressed. It answers a finger at once, and shows a keyboard where it is. */
+export function Pressable(props: Props) {
+  const {
+    radius,
+    ground,
+    inset,
+    hasGround,
+    isDrawnInside,
+    isQuiet = false,
+    isInList,
+    ...rest
+  } = props
+  const { children, onFocus, onBlur, ...others } = rest
+  // Android gives it to a keyboard only, never to a finger.
+  const [isFocused, setIsFocused] = useState(false)
+  return (
+    <Native
+      unstable_pressDelay={isInList ? LIST_DELAY_MS : undefined}
+      onFocus={(event) => {
+        setIsFocused(true)
+        onFocus?.(event)
+      }}
+      onBlur={(event) => {
+        setIsFocused(false)
+        onBlur?.(event)
+      }}
+      {...others}
+    >
+      {(state) => (
+        <PressState value={{ isPressed: state.pressed, isFocused, isQuiet }}>
+          {typeof children === 'function' ? children(state) : children}
+          {!isDrawnInside && <Answer {...{ radius, ground, inset, hasGround }} />}
+        </PressState>
+      )}
+    </Native>
+  )
+}
+
+/** Lies over what is pressed, and around what a keyboard has reached. */
+export function Answer(props: AnswerProps) {
+  const { radius = RADIUS.small, ground = 'page', inset = 0, hasGround = false } = props
+  const { isPressed, isFocused, isQuiet } = use(PressState)
+  const colours = useColours()
+  const { x = 0, y = 0 } = typeof inset === 'number' ? { x: inset, y: inset } : inset
+  const layer = {
+    page: colours.foreground,
+    signal: colours['primary-foreground'],
+    dark: colours.background,
+    picture: PRESSED_PICTURE,
+  }[ground]
+  const isOnPicture = ground === 'picture'
+  const gap = hasGround ? RING * 2 : 0
+  return (
+    <>
+      {!isQuiet && (
+        <Layer
+          isPressed={isPressed}
+          style={{
+            ...{ position: 'absolute', left: x, right: x, top: y, bottom: y },
+            ...{ borderRadius: radius, backgroundColor: layer },
+          }}
+          opacity={isOnPicture ? 1 : SHARE}
+        />
+      )}
+      {isFocused && (
+        <View
+          testID="focus-ring"
+          pointerEvents="none"
+          style={{
+            ...{
+              position: 'absolute',
+              left: x - gap,
+              right: x - gap,
+              top: y - gap,
+              bottom: y - gap,
+            },
+            borderWidth: RING,
+            borderRadius: radius && radius + gap,
+            borderColor: isOnPicture
+              ? ON_PICTURE
+              : ground === 'dark'
+                ? colours.background
+                : colours.ring,
+          }}
+        >
+          {/* White alone would be lost on a bright picture. */}
+          {isOnPicture && (
+            <View
+              style={{
+                flex: 1,
+                borderWidth: RING,
+                borderRadius: Math.max(0, radius - RING),
+                borderColor: TAG,
+              }}
+            />
+          )}
+        </View>
+      )}
+    </>
+  )
+}
+
+interface LayerProps {
+  isPressed: boolean
+  opacity: number
+  style: object
+}
+
+/** It is there at once, and goes softly when the finger goes. */
+function Layer({ isPressed, opacity, style }: LayerProps) {
+  const [wasPressed, setWasPressed] = useState(isPressed)
+  const [releases, setReleases] = useState(0)
+  if (wasPressed !== isPressed) {
+    setWasPressed(isPressed)
+    if (!isPressed && hasMotion()) setReleases(releases + 1)
+  }
+  if (isPressed) return <View testID="pressed" pointerEvents="none" style={[style, { opacity }]} />
+  return releases > 0 && <Fading key={releases} opacity={opacity} style={style} />
+}
+
+function Fading({ opacity, style }: { opacity: number; style: object }): ReactNode {
+  const [value] = useState(() => new Animated.Value(opacity))
+  useEffect(() => Animated.timing(value, { ...timing('fade'), toValue: 0 }).start(), [value])
+  return (
+    <Animated.View testID="released" pointerEvents="none" style={[style, { opacity: value }]} />
+  )
+}

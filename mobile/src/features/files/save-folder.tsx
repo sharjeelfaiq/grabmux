@@ -2,8 +2,9 @@ import { useAppStore } from '@shared/ui/app/app-store'
 import { useEffect, useState } from 'react'
 import { folderName } from '../../platform/saving'
 import { Button } from '../../ui/button'
+import { Pressable } from '../../ui/pressable'
 import { Alert, Text } from '../../ui/text'
-import { Pressable, View } from 'react-native'
+import { View } from 'react-native'
 
 function useFolderName(folder: string | undefined): string {
   const [name, setName] = useState('')
@@ -52,6 +53,7 @@ export function SaveFolderLine() {
   return (
     <View>
       <Pressable
+        inset={{ x: -8 }}
         accessibilityRole="button"
         accessibilityLabel={`Goes to ${name}. Change folder`}
         onPress={() => void chooseSaveFolder()}

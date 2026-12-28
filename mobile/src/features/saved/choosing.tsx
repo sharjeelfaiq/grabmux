@@ -10,12 +10,13 @@ import { useHistoryStore } from '@shared/ui/saved/history-store'
 import { useSendStore } from '@shared/ui/send/send-store'
 import { sendName } from '@shared/ui/send/send-view'
 import type { ReactNode } from 'react'
-import { Pressable, View } from 'react-native'
+import { View } from 'react-native'
 import { PictureMark } from '../../ui/choice'
 import { useColours } from '../../ui/colours'
 import { DarkButton, DarkLine } from '../../ui/dark-line'
 import { MenuButton, MoreMenu } from '../../ui/more-menu'
 import { FILL } from '../../ui/picture'
+import { Pressable } from '../../ui/pressable'
 import { Alert, Text } from '../../ui/text'
 import { share } from './share'
 
@@ -29,11 +30,14 @@ interface ChoosableProps {
   open: (() => void) | null
   /** Where several can be chosen. */
   onHold?: ((id: string) => void) | undefined
+  /** The corners of its picture. */
+  radius: number
   children: ReactNode
 }
 
 /** The picture of a saved video. While several are chosen, it is a tick. */
-export function Choosable({ id, title, label, open, onHold, children }: ChoosableProps) {
+export function Choosable(props: ChoosableProps) {
+  const { id, title, label, open, onHold, radius, children } = props
   const isChoosing = useIsChoosing() && onHold !== undefined
   const isChosen = useIsChosen(id)
   const toggle = () => useChoiceStore.getState().toggle(id)
@@ -46,6 +50,9 @@ export function Choosable({ id, title, label, open, onHold, children }: Choosabl
       disabled={!open && !onHold}
       onPress={isChoosing ? toggle : (open ?? undefined)}
       onLongPress={onHold && (() => onHold(id))}
+      ground="picture"
+      radius={radius}
+      isInList
       style={{ minHeight: 48 }}
     >
       {children}

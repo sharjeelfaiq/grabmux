@@ -1,8 +1,9 @@
 import { useVideoText, useVideoTextStore } from '@shared/ui/text/video-text-store'
 import type { ReactNode } from 'react'
-import { FlatList, Pressable, useWindowDimensions, View } from 'react-native'
+import { FlatList, useWindowDimensions, View } from 'react-native'
 import { Button } from '../../ui/button'
 import { Stack, Wrap } from '../../ui/layout'
+import { Pressable } from '../../ui/pressable'
 import { WaitingLine } from '../../ui/progress'
 import { Select } from '../../ui/select'
 import { Sheet, SHEET_PADDING, SheetTitle } from '../../ui/sheet'
@@ -133,6 +134,8 @@ function Paragraph({ time, onTime, children }: ParagraphProps) {
           accessibilityRole="button"
           accessibilityLabel={`Watch from ${time}`}
           onPress={onTime}
+          inset={{ x: -8, y: 4 }}
+          isInList
           style={{ ...style, minHeight: 48 }}
         >
           {times}

@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { Pressable, View } from 'react-native'
+import { View } from 'react-native'
 import Svg, { Path } from 'react-native-svg'
 import { Choice } from './choice'
 import { RADIUS, useColours } from './colours'
 import { Dialog } from './dialog'
-import { Released } from './released'
+import { Pressable } from './pressable'
 import { Text } from './text'
 
 interface SelectProps<T> {
@@ -27,7 +27,9 @@ export function Select<T extends string | number>(props: SelectProps<T>) {
         accessibilityLabel={`${label}: ${chosen}`}
         accessibilityState={{ expanded: isOpen }}
         onPress={() => setIsOpen(true)}
-        style={({ pressed }) => ({
+        radius={RADIUS.medium}
+        hasGround
+        style={{
           flexDirection: 'row',
           alignItems: 'center',
           gap: 8,
@@ -36,20 +38,15 @@ export function Select<T extends string | number>(props: SelectProps<T>) {
           borderWidth: 1,
           borderRadius: RADIUS.medium,
           borderColor: colours.input,
-          backgroundColor: pressed ? colours['muted-hover'] : colours.muted,
-        })}
+          backgroundColor: colours.muted,
+        }}
       >
-        {({ pressed }) => (
-          <>
-            <Released isPressed={pressed} colour={colours['muted-hover']} radius={RADIUS.medium} />
-            <Text isBold style={{ flexShrink: 1, flexGrow: 1 }}>
-              {chosen}
-            </Text>
-            <Svg width={12} height={8} viewBox="0 0 12 8">
-              <Path d="M1 1.5l5 5 5-5" fill="none" stroke={colours.foreground} strokeWidth={1.5} />
-            </Svg>
-          </>
-        )}
+        <Text isBold style={{ flexShrink: 1, flexGrow: 1 }}>
+          {chosen}
+        </Text>
+        <Svg width={12} height={8} viewBox="0 0 12 8">
+          <Path d="M1 1.5l5 5 5-5" fill="none" stroke={colours.foreground} strokeWidth={1.5} />
+        </Svg>
       </Pressable>
       {isOpen && (
         <Dialog title={label} onClose={() => setIsOpen(false)}>
