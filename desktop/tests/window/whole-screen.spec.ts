@@ -32,7 +32,9 @@ const window = () =>
     const [window] = BrowserWindow.getAllWindows()
     const bounds = window!.getBounds()
     const { bounds: whole } = screen.getDisplayMatching(bounds)
-    return { bounds, isWhole: bounds.width === whole.width && bounds.height === whole.height }
+    // Chromium takes one line of points away while another window has the keyboard, as another test beside this one.
+    const isAsHigh = bounds.height >= whole.height - 1
+    return { bounds, isWhole: bounds.width === whole.width && isAsHigh }
   })
 /** The page Watch fills the window, and nothing lies above it. */
 const isAlone = () =>
