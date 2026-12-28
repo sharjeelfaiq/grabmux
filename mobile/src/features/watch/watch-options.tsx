@@ -15,13 +15,16 @@ import {
   useWatchStore,
   type Shown,
 } from '@shared/ui/watch/watch-store'
+import { FILL_SCREEN, SKIPS, skipTo } from '@shared/ui/watch/skip'
 import { TOUCHES } from '@shared/ui/watch/watch-ways'
 import type { VideoPlayer } from 'expo-video'
 import { useState, type ComponentProps } from 'react'
-import { View } from 'react-native'
+import { useWindowDimensions, View } from 'react-native'
 import { Button } from '../../ui/button'
+import { useFills, useShownSize } from './fills'
 import { WaysList } from './ways-list'
 import { Sheet, SHEET_PADDING, SheetTitle } from '../../ui/sheet'
+import { Switch } from '../../ui/switch'
 import { Text } from '../../ui/text'
 import { WordTabs } from '../../ui/word-tabs'
 
@@ -78,9 +81,21 @@ export function WatchOptions({ now, player }: { now: Shown; player: VideoPlayer 
               />
             </>
           )}
+          <Fill />
         </View>
       )}
       <View style={{ marginHorizontal: -8 }}>
+        {isVideo &&
+          player &&
+          SKIPS.map(({ by, name }) => (
+            <Button
+              key={name}
+              variant="row"
+              onPress={() => skipTo(player.currentTime + by, player.duration)}
+            >
+              {name}
+            </Button>
+          ))}
         {saved &&
           isVideo &&
           entry(LISTEN_ONLY, () => listen(saved.item, player?.currentTime ?? 0, saved.index))}
@@ -100,6 +115,31 @@ export function WatchOptions({ now, player }: { now: Shown; player: VideoPlayer 
         {isVideo && <Ways />}
       </View>
     </Sheet>
+  )
+}
+
+/** What two fingers do on the picture. */
+function Fill() {
+  const isOn = useFills(
+    useShownSize((state) => state.size),
+    useWindowDimensions(),
+  )
+  const change = useWatchStore((state) => state.change)
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 16,
+        minHeight: 56,
+        paddingHorizontal: SHEET_PADDING,
+      }}
+    >
+      <Text isBold style={{ flex: 1 }}>
+        {FILL_SCREEN}
+      </Text>
+      <Switch label={FILL_SCREEN} isOn={isOn} onChange={(fills) => change({ fills })} />
+    </View>
   )
 }
 

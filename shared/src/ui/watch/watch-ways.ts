@@ -26,6 +26,8 @@ export const TOUCHES: Ways = {
   name: 'Touches',
   ways: [
     { how: 'Tap', does: 'Pause and play' },
+    { how: 'Tap the left or right side twice', does: '10 seconds back or on' },
+    { how: 'Two fingers apart or together', does: 'Fill the screen, or the whole picture' },
     { how: 'Hold the left or right side', does: 'Twice as fast' },
     { how: 'Hold the middle', does: 'Options' },
     { how: 'Swipe up or down', does: NEXT },

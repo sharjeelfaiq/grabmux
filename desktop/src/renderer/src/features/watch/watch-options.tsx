@@ -10,15 +10,17 @@ import {
   useSubtitleChoices,
 } from '@shared/ui/watch/subtitle-store'
 import { AFTER, SPEEDS, useWatchStore, type Watched } from '@shared/ui/watch/watch-store'
+import { FILL_SCREEN, SKIPS, skipTo } from '@shared/ui/watch/skip'
 import { KEYS_AND_MOUSE } from '@shared/ui/watch/watch-ways'
 import { Button } from '@/ui/button'
 import { IconButton } from '@/ui/icon'
 import { WaysList } from './ways-list'
 import { RadioChoices } from '@/ui/radio-choices'
+import { Switch } from '@/ui/switch'
 
 interface WatchOptionsProps {
   now: Watched
-  seconds: number
+  time: { now: number; all: number }
   className: string
 }
 
@@ -26,10 +28,10 @@ const ENTRY =
   'block w-full px-2 text-left font-semibold no-underline hover:bg-muted hover:text-foreground'
 
 /** Everything that is seldom needed while watching. A right click opens it too. */
-export function WatchOptions({ now, seconds, className }: WatchOptionsProps) {
+export function WatchOptions({ now, time, className }: WatchOptionsProps) {
   const id = useId()
   const menu = useRef<HTMLDivElement>(null)
-  const { speed, after, areOptionsOpen, change, openElsewhere } = useWatchStore()
+  const { speed, after, fills, areOptionsOpen, change, openElsewhere } = useWatchStore()
   const isVideo = now.kind === 'video'
   const subtitles = useSubtitleChoices()
   const askToDelete = useHistoryStore((state) => state.askToDelete)
@@ -92,10 +94,31 @@ export function WatchOptions({ now, seconds, className }: WatchOptionsProps) {
                 />
               </>
             )}
+            <div className="flex items-center justify-between gap-4">
+              <p aria-hidden className="text-sm text-muted-foreground">
+                {FILL_SCREEN}
+              </p>
+              <Switch
+                label={FILL_SCREEN}
+                isOn={fills === true}
+                onChange={(fills) => change({ fills })}
+              />
+            </div>
           </>
         )}
         <div className="-mx-1.5">
-          {isVideo && entry(LISTEN_ONLY, () => listen(now.item, seconds, now.index))}
+          {isVideo &&
+            SKIPS.map(({ by, name }) => (
+              <Button
+                key={name}
+                variant="link"
+                onClick={() => skipTo(time.now + by, time.all)}
+                className={ENTRY}
+              >
+                {name}
+              </Button>
+            ))}
+          {isVideo && entry(LISTEN_ONLY, () => listen(now.item, time.now, now.index))}
           {isVideo && !isStatus(now.item.videoId) && entry(READ_TEXT, () => showTextOf(now.item))}
           {isVideo &&
             entry('Only the video', () =>

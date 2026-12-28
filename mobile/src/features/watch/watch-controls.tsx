@@ -10,6 +10,7 @@ import { ON_PICTURE, RADIUS, TAG } from '../../ui/colours'
 import { IconButton } from '../../ui/icon'
 import { Status, Text } from '../../ui/text'
 import { Tag } from '../../ui/picture'
+import { drag, forgetDrag } from './own-doing'
 import { PositionLine } from './position-line'
 import { isLowFor, SideButtons } from './side-buttons'
 import { Subtitles } from './subtitles'
@@ -175,6 +176,14 @@ function Position({ player }: { player: VideoPlayer | null }) {
 function PositionOf({ player }: { player: VideoPlayer }) {
   const [time, setTime] = useState(() => player.currentTime)
   const [all, setAll] = useState(() => player.duration)
+  // A player that is paused does not say that it went somewhere.
+  const goTo = useWatchStore((state) => state.goTo)
+  const [lastAim, setLastAim] = useState(goTo)
+  if (goTo !== lastAim) {
+    setLastAim(goTo)
+    if (goTo) setTime(goTo.seconds)
+  }
+  useEffect(() => forgetDrag, [])
   useEventListener(player, 'timeUpdate', ({ currentTime }) => setTime(currentTime))
   useEventListener(player, 'sourceLoad', ({ duration }) => setAll(duration))
   const seek = (wanted: number) => {
@@ -183,7 +192,9 @@ function PositionOf({ player }: { player: VideoPlayer }) {
     // The player says it only when it has arrived, and the user may leave before.
     useWatchStore.getState().tell(wanted, all)
   }
-  return <PositionLine now={time} all={all} onSeek={seek} isOnPicture />
+  const follow = (wanted: number | null) =>
+    drag(player, wanted === null ? null : Math.min(wanted, all - 0.1))
+  return <PositionLine now={time} all={all} onSeek={seek} onDrag={follow} isOnPicture />
 }
 
 function useScreenReader(): boolean {

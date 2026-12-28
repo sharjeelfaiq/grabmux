@@ -17,6 +17,7 @@ interface SavedVideoProps {
 export function SavedVideo({ one, ref, isShown, isHeld, onTime }: SavedVideoProps) {
   const video = useRef<HTMLVideoElement>(null)
   useImperativeHandle(ref, () => video.current!, [])
+  const fills = useWatchStore((state) => state.fills)
   const { way, goTo, isPaused, isMuted, isFast, speed, after, end, fail } = useWatchStore()
   const plays = isShown && !isPaused && !isHeld
   const rate = isFast ? FAST : speed
@@ -67,7 +68,11 @@ export function SavedVideo({ one, ref, isShown, isHeld, onTime }: SavedVideoProp
       }
       onEnded={end}
       onError={() => isShown && void fail()}
-      className={cn('absolute inset-0 size-full object-contain', isShown ? 'watched' : 'invisible')}
+      className={cn(
+        'absolute inset-0 size-full',
+        fills ? 'object-cover' : 'object-contain',
+        isShown ? 'watched' : 'invisible',
+      )}
     />
   )
 }

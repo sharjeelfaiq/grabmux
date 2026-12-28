@@ -11,7 +11,13 @@ const ROUND = 'size-12 rounded-full bg-tag'
  * What is often done with a video, on the lower right. In a low window they stand beside each other, so
  * that they leave the buttons above them free.
  */
-export function SideButtons({ now, seconds }: { now: Watched; seconds: number }) {
+interface SideButtonsProps {
+  now: Watched
+  /** Where the video is, and how long it is. */
+  time: { now: number; all: number }
+}
+
+export function SideButtons({ now, time }: SideButtonsProps) {
   const { change, openElsewhere } = useWatchStore()
   return (
     <div className="absolute right-4 bottom-20 flex flex-col gap-2 md:right-7 [@media(max-height:720px)]:flex-row">
@@ -28,7 +34,7 @@ export function SideButtons({ now, seconds }: { now: Watched; seconds: number })
         onClick={() => useCollectionStore.getState().showFor([now.item])}
         className={ROUND}
       />
-      <WatchOptions now={now} seconds={seconds} className={ROUND} />
+      <WatchOptions now={now} time={time} className={ROUND} />
     </div>
   )
 }

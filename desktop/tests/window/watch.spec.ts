@@ -157,6 +157,30 @@ test('has the options behind a button and a right click', async () => {
   await expect(title()).toHaveText('Second video')
 })
 
+test('goes back and on by 10 seconds and fills the window, from Options', async () => {
+  await opened('Third video')
+  await button(page, 'Pause').click()
+  await button(page, 'Options').click()
+  // The file is shorter than that, so it stops at both ends and no other one begins.
+  await button(page, 'Forward 10 seconds').click()
+  expect(await read((video) => video.duration - video.currentTime)).toBeLessThan(0.2)
+  await expect(title()).toHaveText('Third video')
+  await button(page, 'Back 10 seconds').click()
+  expect(await read((video) => video.currentTime)).toBe(0)
+  const fill = page.getByRole('switch', { name: 'Fill the screen' })
+  await expect(player()).toHaveCSS('object-fit', 'contain')
+  await fill.click()
+  await expect(player()).toHaveCSS('object-fit', 'cover')
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('ArrowDown')
+  await expect(title()).toHaveText('Second video')
+  await expect(player()).toHaveCSS('object-fit', 'cover')
+  // It is forgotten with the page.
+  await page.keyboard.press('Escape')
+  await opened('Second video')
+  await expect(player()).toHaveCSS('object-fit', 'contain')
+})
+
 test('shows a saved photo between two videos', async () => {
   await app.close()
   const photo = join(folder, 'photo.jpg')

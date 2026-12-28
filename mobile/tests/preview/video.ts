@@ -25,13 +25,19 @@ export function VideoView({ player, contentFit, style }: ViewProps) {
   const uri = photos && id ? `${photos}/${id}.jpg` : player.source
   return createElement(Image, { source: { uri }, resizeMode: contentFit, style })
 }
-/** Only says once where the video stands. */
+const WIDE = [{ isSupported: true, size: { width: 1600, height: 900 } }]
+/** Only says once where the video stands, and how large it is. */
 export function useEventListener(
   { duration }: { duration: number },
   name: string,
-  listener: (news: { currentTime: number; duration: number }) => void,
+  listener: (news: {
+    currentTime: number
+    duration: number
+    availableVideoTracks: typeof WIDE
+  }) => void,
 ): void {
   useEffect(() => {
-    if (name === 'timeUpdate' && at) listener({ currentTime: at, duration })
+    const news = { currentTime: at, duration, availableVideoTracks: WIDE }
+    if (name === 'sourceLoad' || (name === 'timeUpdate' && at)) listener(news)
   }, [name])
 }
