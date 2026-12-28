@@ -77,7 +77,8 @@ createServer((request, response) => {
   const body = file.subarray(start)
   const most = Number(control.get('stalls')) > 1 ? Number(control.get('stalls')) : 4096
   if (control.has('stalls')) return response.write(body.subarray(0, most))
-  if (drops > 0) {
+  // The preview picture can come at any time, and would use up a drop that a test counts.
+  if (drops > 0 && !pathname.endsWith('.webp')) {
     drops--
     return response.write(body.subarray(0, 2048), () => setTimeout(() => response.destroy(), 50))
   }
