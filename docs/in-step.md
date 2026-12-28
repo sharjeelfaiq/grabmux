@@ -30,6 +30,7 @@ is not there yet.
 | F23         | Save without waiting for the details              | yes     | yes    | yes                    | yes                            | no (d)  |
 | F10, F19    | The queue: start, stop, order, try again          | yes     | yes    | takes its turn         | takes its turn                 | yes     |
 | F46         | Change what waits, and undo                       | yes     | yes    | no (a)                 | no (b)                         | no (d)  |
+| F67         | Drag waiting videos into another order            | yes     | yes    | no (a)                 | no (b)                         | no (d)  |
 | F41         | Start the queue at a chosen time                  | yes     | yes    | no (a)                 | no (b)                         | no (d)  |
 | F11         | Go on after an interruption                       | yes     | yes    | the same command again | the same video again           | yes     |
 | F13, F35    | Subtitles, also without the video                 | yes     | yes    | from Settings          | from Settings                  | yes     |

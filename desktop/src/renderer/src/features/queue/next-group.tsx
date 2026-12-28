@@ -1,29 +1,31 @@
 import { useState } from 'react'
 import type { QueueState } from '@shared/api'
-import { useQueueStore } from '@shared/ui/queue/queue-store'
+import { keyOf } from '@shared/ui/queue/order'
 import { SHOWN_VIDEOS, useGroupRow, type GroupRow } from '@shared/ui/queue/queue-view'
 import { NextRow } from './next-row'
 import { SavedPicture } from '@/ui/picture'
 import { Button } from '@/ui/button'
-import { MenuButton, MenuNote, MoreMenu, StayingButton } from '@/ui/more-menu'
+import { MenuButton, MenuNote, MoreMenu } from '@/ui/more-menu'
 import { Moving } from '@/ui/moving'
+import { cn } from '@/lib/utils'
+import { MOVABLE, MoveButtons, useReorder, type RowPlace } from './reorder'
 
 interface NextGroupProps {
   row: GroupRow
   queue: QueueState
+  place: RowPlace
 }
 
 /** Videos of a playlist, which went to the queue together. */
-export function NextGroup({ row, queue }: NextGroupProps) {
+export function NextGroup({ row, queue, place }: NextGroupProps) {
   const list = useGroupRow(row, queue)
   const { name, change } = list
-  const move = useQueueStore((state) => state.changeGroup)
   const [shown, setShown] = useState(0)
   const isOpen = shown > 0
-  const videos = row.videos.slice(0, shown)
+  const { rows: videos, list: inside, place: spot } = useReorder(row.videos, shown)
   const main = list.isStarted ? 'Pause' : 'Start'
   return (
-    <li aria-label={name} className="space-y-2">
+    <li aria-label={name} className={cn('space-y-2', MOVABLE)} {...place}>
       <div className="flex items-center gap-3.5">
         <SavedPicture isRow videoId={list.picture} className="w-28 shrink-0 rounded-md" />
         <div className="min-w-0 flex-1">
@@ -31,26 +33,11 @@ export function NextGroup({ row, queue }: NextGroupProps) {
           <p className="text-sm text-muted-foreground">{list.counts}</p>
         </div>
         <MoreMenu title={name} className="-mr-2">
+          <MoveButtons row={row} title={name} />
           {list.hasWaiting && (
-            <>
-              <StayingButton
-                aria-label={`Move up: ${name}`}
-                disabled={row.isFirst}
-                run={() => move({ groupId: row.group.id, action: 'up' })}
-              >
-                Move up
-              </StayingButton>
-              <StayingButton
-                aria-label={`Move down: ${name}`}
-                disabled={row.isLast}
-                run={() => move({ groupId: row.group.id, action: 'down' })}
-              >
-                Move down
-              </StayingButton>
-              <MenuButton aria-label={`Change quality: ${name}`} onClick={list.changeQuality}>
-                Change quality
-              </MenuButton>
-            </>
+            <MenuButton aria-label={`Change quality: ${name}`} onClick={list.changeQuality}>
+              Change quality
+            </MenuButton>
           )}
           <MenuButton aria-label={`Remove all: ${name}`} onClick={() => change('remove')}>
             Remove all
@@ -84,12 +71,12 @@ export function NextGroup({ row, queue }: NextGroupProps) {
       {isOpen && (
         <Moving
           as="ol"
-          order={videos.map(({ item }) => item.id).join()}
+          {...inside}
           aria-label={`Videos of ${name}`}
-          className="unfolds space-y-4 border-l border-border pl-3.5"
+          className="relative unfolds space-y-4 border-l border-border pl-3.5"
         >
           {videos.map((video) => (
-            <NextRow key={video.item.id} {...video} />
+            <NextRow key={keyOf(video)} row={video} place={spot(video)} />
           ))}
         </Moving>
       )}

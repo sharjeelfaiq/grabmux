@@ -582,6 +582,30 @@ if (is('sorted')) {
     if (is('one')) showOne(1)
   }, 300)
 }
+if (is('held')) {
+  // A finger holds the last waiting video and moves up.
+  setTimeout(() => {
+    const row = [...document.querySelectorAll('[dir]')].find(
+      ({ textContent }) => textContent === 'Launch day, filmed from the beach',
+    )!
+    const { left, top } = row.getBoundingClientRect()
+    const style = document.createElement('style')
+    style.textContent = '[style*=outline-width] { outline-style: solid }'
+    const touch = (type: string, by: number) => {
+      const at = { clientX: left + 40, clientY: top + by, pageX: left + 40, pageY: top + by }
+      const touches = [new Touch({ identifier: 1, target: row, ...at })]
+      // A phone tells the place and draws the line without being asked.
+      const event = new TouchEvent(type, {
+        ...{ bubbles: true, cancelable: true },
+        ...{ touches, changedTouches: touches },
+      })
+      row.dispatchEvent(Object.assign(event, { pageY: at.pageY }))
+      document.head.append(style)
+    }
+    touch('touchstart', 0)
+    for (let i = 1; i < 9; i++) setTimeout(() => touch('touchmove', i * -8), 1200 + i * 16)
+  }, 300)
+}
 if (is('watched')) {
   const { useWatchStore } = await import('@shared/ui/watch/watch-store')
   const { useHistoryStore } = await import('@shared/ui/saved/history-store')

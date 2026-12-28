@@ -117,22 +117,23 @@ Microsoft's Fluent on Windows and Google's Material on Android.
 | Comes | `0, 0, 0, 1`       | `0.05, 0.7, 0.1, 1` | The curve of what comes or leaves: fast at first |
 | Moves | `0.55, 0.55, 0, 1` | `0.2, 0, 0, 1`      | The curve of what goes from one place to another |
 
-| What happens                    | Windows                                  | Android                                                              |
-| ------------------------------- | ---------------------------------------- | -------------------------------------------------------------------- |
-| A panel opens and closes        | From the right edge, where it lies       | From the bottom edge, and it fades away                              |
-| A step inside a panel, a page   | From the right, and from the left back   | The same                                                             |
-| A question                      | Appears in the middle                    | The same                                                             |
-| A row is added, moved, removed  | Appears, and the others glide            | The same                                                             |
-| News, more rows, more choices   | Unfold or appear, and the rest gives way | The same                                                             |
-| A download or a reading goes on | The line glides, or runs without an end  | The same                                                             |
-| Another video while watching    | Comes a short way from below or above    | The pages follow the finger                                          |
-| A saved video opens and closes  | Its picture grows, and goes back         | The same                                                             |
-| A video is started or saved     | Its picture goes to its next place       | The same                                                             |
-| Another part of the app         | Changes at once                          | The pages follow the finger, and a press on the bar changes at once  |
-| Back by a swipe                 | Has none                                 | The page follows the finger, and the one before lies still behind it |
-| A panel closes by a pull        | Has none                                 | It follows the finger, and the page around it becomes lighter        |
-| A switch, a loaded picture      | The knob slides, and the picture appears | The same                                                             |
-| A press                         | The colour changes softly                | The colour is there at once, and goes softly                         |
+| What happens                    | Windows                                                | Android                                                              |
+| ------------------------------- | ------------------------------------------------------ | -------------------------------------------------------------------- |
+| A panel opens and closes        | From the right edge, where it lies                     | From the bottom edge, and it fades away                              |
+| A step inside a panel, a page   | From the right, and from the left back                 | The same                                                             |
+| A question                      | Appears in the middle                                  | The same                                                             |
+| A row is added, moved, removed  | Appears, and the others glide                          | The same                                                             |
+| News, more rows, more choices   | Unfold or appear, and the rest gives way               | The same                                                             |
+| A waiting video is dragged      | It follows the mouse, and the others glide away for it | It follows the finger, and the others glide away for it              |
+| A download or a reading goes on | The line glides, or runs without an end                | The same                                                             |
+| Another video while watching    | Comes a short way from below or above                  | The pages follow the finger                                          |
+| A saved video opens and closes  | Its picture grows, and goes back                       | The same                                                             |
+| A video is started or saved     | Its picture goes to its next place                     | The same                                                             |
+| Another part of the app         | Changes at once                                        | The pages follow the finger, and a press on the bar changes at once  |
+| Back by a swipe                 | Has none                                               | The page follows the finger, and the one before lies still behind it |
+| A panel closes by a pull        | Has none                                               | It follows the finger, and the page around it becomes lighter        |
+| A switch, a loaded picture      | The knob slides, and the picture appears               | The same                                                             |
+| A press                         | The colour changes softly                              | The colour is there at once, and goes softly                         |
 
 - The values are in `desktop/src/renderer/src/motion.css` and `mobile/src/ui/motion.ts`. Tests compare
   them with this table.
@@ -168,6 +169,8 @@ and there is always a second way with a button or a key, for people who cannot d
 | Several pictures or statuses   | Hold, then drag               | -                                    | Chooses all on the way, or takes them out          | A press on each one, and All in the dark line                 | `mobile/src/features/saved/drag-choice.tsx`               |
 | A picture under Saved          | -                             | Drag into another program            | Gives the file to that program, or all chosen ones | Show in folder, and on Android Share                          | `desktop/src/renderer/src/features/saved/saved-tile.tsx`  |
 | One file of a video with parts | -                             | Drag into another program            | Gives the file to that program                     | Show in folder, and on Android Share                          | `desktop/src/renderer/src/features/saved/saved-files.tsx` |
+| A waiting video or a list      | Hold, then drag               | -                                    | Puts it to another place in the queue              | Four entries in the three dots                                | `mobile/src/features/queue/reorder.tsx`                   |
+| The same row                   | -                             | Drag                                 | As in the line above                               | As in the line above                                          | `desktop/src/renderer/src/features/queue/reorder.tsx`     |
 | The window                     | -                             | Drop a text file                     | Shows the links in it                              | Open a file with links                                        | `desktop/src/renderer/src/features/sites/drop-file.tsx`   |
 | A status                       | Hold                          | -                                    | Chooses it, or takes it out                        | The tick on its picture                                       | `mobile/src/features/statuses/status-tiles.tsx`           |
 | A video while watching         | Tap                           | Click                                | Pauses and plays                                   | The space bar, and the button of a headset or a screen reader | `mobile/src/features/watch/saved-video.tsx`               |

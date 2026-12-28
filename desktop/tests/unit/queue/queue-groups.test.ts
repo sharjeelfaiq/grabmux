@@ -106,23 +106,58 @@ it('pauses a list at once while the others go on', async () => {
   expect(started).toEqual(['k1', 'b1', 'b2', 'k1'])
 })
 
-it('moves a list as one, and its videos inside it', async () => {
-  const { queue, add, addGroup, change, order } = setUp()
+it('moves a list as one, and its videos inside it', () => {
+  const { queue, add, addGroup, order } = setUp()
   add('one')
   const kites = addGroup('Kites', 'k1', 'k2', 'k3')
   const last = add('two')
-  await change(kites, 'up')
+  queue.move({ what: { groupId: kites }, to: 'up' })
   expect(order()).toEqual(['k1', 'k2', 'k3', 'one', 'two'])
-  await change(kites, 'up')
-  queue.move({ id: last }, 'up')
-  queue.move({ id: last }, 'up')
+  queue.move({ what: { groupId: kites }, to: 'up' })
+  queue.move({ what: { id: last }, to: 'up' })
+  queue.move({ what: { id: last }, to: 'up' })
   expect(order()).toEqual(['two', 'k1', 'k2', 'k3', 'one'])
   const k3 = queue.state().items.find(({ videoId }) => videoId === 'k3')!.id
-  queue.move({ id: k3 }, 'down')
-  queue.move({ id: k3 }, 'up')
+  queue.move({ what: { id: k3 }, to: 'down' })
+  queue.move({ what: { id: k3 }, to: 'up' })
   expect(order()).toEqual(['two', 'k1', 'k3', 'k2', 'one'])
-  await change(kites, 'down')
+  queue.move({ what: { groupId: kites }, to: 'down' })
   expect(order()).toEqual(['two', 'one', 'k1', 'k3', 'k2'])
+})
+
+it('puts a video or a list to an end, or before another one, also after a restart', async () => {
+  const { queue, add, addGroup, finish, order, database } = setUp()
+  const [one, two] = [add('one'), add('two')]
+  const kites = addGroup('Kites', 'k1', 'k2')
+  const three = add('three')
+  const inKites = (name: string) => queue.state().items.find(({ videoId }) => videoId === name)!.id
+  queue.move({ what: { id: three }, to: 'top' })
+  expect(order()).toEqual(['three', 'one', 'two', 'k1', 'k2'])
+  queue.move({ what: { groupId: kites }, to: { before: { id: one } } })
+  expect(order()).toEqual(['three', 'k1', 'k2', 'one', 'two'])
+  queue.move({ what: { id: two }, to: { before: { groupId: kites } } })
+  queue.move({ what: { id: three }, to: 'end' })
+  expect(order()).toEqual(['two', 'k1', 'k2', 'one', 'three'])
+  queue.move({ what: { id: inKites('k2') }, to: 'top' })
+  expect(order()).toEqual(['two', 'k2', 'k1', 'one', 'three'])
+  // A video of a list stays in it, and what is not there is no place.
+  queue.move({ what: { id: inKites('k2') }, to: { before: { id: one } } })
+  queue.move({ what: { id: one }, to: { before: { id: 999 } } })
+  expect(order()).toEqual(['two', 'k2', 'k1', 'one', 'three'])
+  expect(setUp(database).order()).toEqual(['two', 'k2', 'k1', 'one', 'three'])
+
+  // The one that is being saved keeps its place, and nothing is put before it.
+  queue.start()
+  await finish({ result: 'saved' })
+  queue.move({ what: { id: three }, to: 'top' })
+  queue.move({ what: { groupId: kites }, to: 'end' })
+  expect(queue.state().items.map(({ videoId }) => videoId)).toEqual([
+    'two',
+    'k2',
+    'three',
+    'one',
+    'k1',
+  ])
 })
 
 it('takes a list out, also while one of its videos is saved, and brings it back', async () => {

@@ -268,14 +268,14 @@ describe('changes', () => {
     await finish()
     add('b', 'c', 'd')
     const id = (video: string) => queue.state().items.find(({ videoId }) => videoId === video)!.id
-    queue.move({ id: id('d') }, 'up')
-    queue.move({ id: id('b') }, 'down')
+    queue.move({ what: { id: id('d') }, to: 'up' })
+    queue.move({ what: { id: id('b') }, to: 'down' })
     expect(states()).toEqual(['a failed', 'd waiting', 'b waiting', 'c waiting'])
     // Already first or last, not waiting, or unknown.
-    queue.move({ id: id('d') }, 'up')
-    queue.move({ id: id('c') }, 'down')
-    queue.move({ id: id('a') }, 'down')
-    queue.move({ id: 999 }, 'up')
+    queue.move({ what: { id: id('d') }, to: 'up' })
+    queue.move({ what: { id: id('c') }, to: 'down' })
+    queue.move({ what: { id: id('a') }, to: 'down' })
+    queue.move({ what: { id: 999 }, to: 'up' })
     expect(states()).toEqual(['a failed', 'd waiting', 'b waiting', 'c waiting'])
     await finish()
     expect(started).toEqual(['a', 'd', 'b', 'c'])
@@ -309,7 +309,7 @@ describe('having it back', () => {
     queue.restore()
     expect(states()).toEqual(['a waiting', 'b waiting', 'c waiting', 'd waiting'])
     // The places still differ, so that they can be changed.
-    queue.move({ id: idOf(queue, 'd') }, 'up')
+    queue.move({ what: { id: idOf(queue, 'd') }, to: 'up' })
     expect(states()).toEqual(['a waiting', 'b waiting', 'd waiting', 'c waiting'])
   })
 
