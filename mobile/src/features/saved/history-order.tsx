@@ -4,7 +4,6 @@ import { useState } from 'react'
 import { View } from 'react-native'
 import { Button } from '../../ui/button'
 import { Choice } from '../../ui/choice'
-import { useColours } from '../../ui/colours'
 import { IconButton } from '../../ui/icon'
 import { Sheet, SheetTitle } from '../../ui/sheet'
 import { Text } from '../../ui/text'
@@ -12,7 +11,6 @@ import { Text } from '../../ui/text'
 /** Which of many saved videos are shown, and in which order. */
 export function OrderButton({ search }: { search: HistorySearch }) {
   const { view, places, orders, change } = search
-  const colours = useColours()
   const [isOpen, setIsOpen] = useState(false)
   const close = () => setIsOpen(false)
   const isUsual = isWhole(view)
@@ -22,29 +20,16 @@ export function OrderButton({ search }: { search: HistorySearch }) {
         <IconButton
           name="order"
           label={isUsual ? 'Order and site' : 'Order and site, changed'}
+          isOn={!isUsual}
           onPress={() => setIsOpen(true)}
         />
-        {!isUsual && (
-          <View
-            pointerEvents="none"
-            style={{
-              position: 'absolute',
-              top: 9,
-              right: 9,
-              width: 9,
-              height: 9,
-              borderRadius: 5,
-              backgroundColor: colours.primary,
-            }}
-          />
-        )}
       </View>
       {isOpen && (
         <Sheet
           label="Order and site"
           onClose={close}
           footer={
-            <Button variant="default" onPress={close}>
+            <Button variant="default" isLarge onPress={close}>
               Done
             </Button>
           }

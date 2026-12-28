@@ -51,7 +51,12 @@ export function PresetPanel() {
       footer={
         <>
           {problem && <Alert>{problem}</Alert>}
-          <Button variant="default" disabled={name.trim() === ''} onPress={() => void save()}>
+          <Button
+            variant="default"
+            isLarge
+            disabled={name.trim() === ''}
+            onPress={() => void save()}
+          >
             Save preset
           </Button>
         </>
