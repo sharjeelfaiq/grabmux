@@ -14,6 +14,7 @@ import {
   pressDownload,
   restart,
   runTests,
+  setMotion,
   shell,
   showClip,
   sleep,
@@ -25,11 +26,6 @@ import {
   waitFor,
 } from './phone.mjs'
 
-function setMotion(isOn) {
-  for (const kind of ['window_animation', 'transition_animation', 'animator_duration']) {
-    shell(`settings put global ${kind}_scale ${isOn ? 1 : 0}`)
-  }
-}
 const placeOf = async (wanted) => {
   const { left, top, right, bottom } = (await waitFor(wanted)).box
   return `${(left + right) >> 1} ${(top + bottom) >> 1}`

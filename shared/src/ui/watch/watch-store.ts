@@ -47,6 +47,8 @@ interface WatchStore {
   /** What can be opened, in the order of the page it is from. Null when the page is not open. */
   list: Shown[] | null
   at: number
+  /** The number of the saved video that is watched, or was watched last, so that its place can be found again. */
+  last: number | null
   /** From where the present one came: from below, from above, or it is the first. */
   way: 'next' | 'before' | null
   isPaused: boolean
@@ -172,8 +174,11 @@ export const useWatchStore = create<WatchStore>((set, get) => {
   }
 
   // Every way that leads away from the page ends it.
-  useAppStore.subscribe(({ page }) => {
-    if (page === 'watch' || !get().list) return
+  useAppStore.subscribe(({ page, part }, before) => {
+    if (page === 'watch') return
+    const isAway = before.page !== page || before.part !== part
+    if (isAway && before.page !== 'watch' && get().last !== null) set({ last: null })
+    if (!get().list) return
     leave()
     set(START)
   })
@@ -186,6 +191,7 @@ export const useWatchStore = create<WatchStore>((set, get) => {
 
   return {
     ...START,
+    last: null,
     open: (item, seconds) => {
       const { items, view, filter } = useHistoryStore.getState()
       const listOf = (filter: HistoryFilter) =>
@@ -211,7 +217,7 @@ export const useWatchStore = create<WatchStore>((set, get) => {
       const at = list.findIndex((one) => one.key === key)
       if (at === -1) return
       whyNot = why
-      set({ ...START, list, at })
+      set({ ...START, list, at, last: null })
       useAppStore.getState().openPage('watch')
     },
     forget: (isGone, note) => {
@@ -280,6 +286,11 @@ export const useWatchStore = create<WatchStore>((set, get) => {
       if (get().list) set({ note })
     },
   }
+})
+
+useWatchStore.subscribe(({ list, at, last }) => {
+  const now = savedOne(list?.[at])?.item.id
+  if (now !== undefined && now !== last) useWatchStore.setState({ last: now })
 })
 
 /** What is being watched now. */

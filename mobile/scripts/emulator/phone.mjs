@@ -19,6 +19,13 @@ export const shell = (command) => adb('shell', command)
 export const sleep = (ms) => new Promise((done) => setTimeout(done, ms))
 export const api = Number(shell('getprop ro.build.version.sdk'))
 
+/** The animations of Android. The emulator starts without them. */
+export function setMotion(isOn) {
+  for (const kind of ['window_animation', 'transition_animation', 'animator_duration']) {
+    shell(`settings put global ${kind}_scale ${isOn ? 1 : 0}`)
+  }
+}
+
 export const picture = (name) =>
   writeFileSync(
     join(pictures, `${name}.png`),

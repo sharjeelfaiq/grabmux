@@ -118,7 +118,7 @@ export const OPEN: OpenFiles = {
       'size-text',
       'video-store',
     ],
-    watch: ['watch-store'],
+    watch: ['last-watched', 'watch-store'],
   },
   'desktop/src/main': {
     ai: ['ai-saves', 'ai-texts', 'serve-ai'],

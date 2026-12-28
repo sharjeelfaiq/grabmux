@@ -36,6 +36,12 @@ private const val LINE_DP = 24
 class SwipeAway(context: Context, appContext: AppContext) : ExpoView(context, appContext) {
   var isOn = false
   var isDown = false
+  /** The upper view still becomes dark, so the one below it is seen too. */
+  var isClear = false
+    set(value) {
+      field = value
+      cover()
+    }
   /** How long it glides after the finger let go. */
   var glideMs = 0
   /** The part of its own size after which letting go counts. */
@@ -200,7 +206,7 @@ class SwipeAway(context: Context, appContext: AppContext) : ExpoView(context, ap
     if (isDown) return
     val last = childCount - 1
     children.forEachIndexed { index, page ->
-      val isSeen = index == last || (pulled != null && index == last - 1)
+      val isSeen = index == last || ((isClear || pulled != null) && index == last - 1)
       val wanted = if (isSeen) VISIBLE else INVISIBLE
       if (page.visibility != wanted) page.visibility = wanted
     }

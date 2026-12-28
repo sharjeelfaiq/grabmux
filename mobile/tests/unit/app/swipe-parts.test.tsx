@@ -3,7 +3,6 @@ import { STATUS_NAME } from '@shared/facts/statuses/status'
 import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react-native'
 import { I18nManager, Keyboard } from 'react-native'
 import { startBackend } from '@/backend/start-backend'
-import { useScrollPlace } from '@/pages/scroll-place'
 import engine, { phone } from '../../native/engine'
 import { whatsapp } from '../../native/statuses'
 import { openTab } from '../screens'
@@ -21,6 +20,8 @@ const { useHistoryStore } = jest.requireActual<typeof import('@shared/ui/saved/h
 const { useStatusStore } = jest.requireActual<typeof import('@/features/statuses/status-store')>(
   '@/features/statuses/status-store',
 )
+const { useScrollPlace } =
+  jest.requireActual<typeof import('@/pages/scroll-place')>('@/pages/scroll-place')
 const { showPart } = jest.requireActual<typeof import('@/features/app/place-store')>(
   '@/features/app/place-store',
 )

@@ -6,6 +6,7 @@ import { BackupDialog } from '@/features/settings/backup'
 import { PresetPanel } from '@/features/settings/preset-settings'
 import { ChangePanel } from '@/features/queue/change-panel'
 import { ListenLine, ListenPanel } from '@/features/listen/listening'
+import { GrowingPicture } from '@/features/watch/growing-picture'
 import { DropFile } from '@/features/sites/drop-file'
 import { openList } from '@/features/lists/other-lists'
 import { SendPanel } from '@/features/send/send-panel'
@@ -86,7 +87,9 @@ export function App() {
   const [way, setWay] = useState<Way>()
   if (page !== last) {
     setLast(page)
-    setWay(wayFrom(depthOf(last), depthOf(page)))
+    // Into a video and out of it, only its picture moves.
+    const isWatch = page === 'watch' || last === 'watch'
+    setWay(isWatch ? undefined : wayFrom(depthOf(last), depthOf(page)))
   }
 
   return (
@@ -116,6 +119,7 @@ export function App() {
       <PresetPanel />
       <BackupDialog />
       <Tips />
+      <GrowingPicture page={page} />
     </div>
   )
 }

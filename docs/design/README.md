@@ -126,6 +126,7 @@ Microsoft's Fluent on Windows and Google's Material on Android.
 | News, more rows, more choices   | Unfold or appear, and the rest gives way | The same                                                             |
 | A download or a reading goes on | The line glides, or runs without an end  | The same                                                             |
 | Another video while watching    | Comes a short way from below or above    | The pages follow the finger                                          |
+| A saved video opens and closes  | Its picture grows, and goes back         | The same                                                             |
 | Another part of the app         | Changes at once                          | The pages follow the finger, and a press on the bar changes at once  |
 | Back by a swipe                 | Has none                                 | The page follows the finger, and the one before lies still behind it |
 | A panel closes by a pull        | Has none                                 | It follows the finger, and the page around it becomes lighter        |
@@ -138,6 +139,9 @@ Microsoft's Fluent on Windows and Google's Material on Android.
   Android "Remove animations".
 - A motion never holds anything up. The app does its work first, and a press counts while something moves.
 - On Android a pressed button answers at once, and only its release is soft.
+- The picture of a saved video grows from its place into the middle, with Long and Moves, while the page becomes black
+  (GM-307). The video takes over at its first picture. Closing goes the other way, to the video that was watched last, and the
+  list is scrolled to it. The picture is never stretched. Without a picture, or when it is out of view, the page only fades.
 - These stay still: what is pointed at, problems, words and numbers, and the page while it scrolls.
 - Only the place and the transparency move, and colours change, because the graphics chip can do that
   without slowing a download.

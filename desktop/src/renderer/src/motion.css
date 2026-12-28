@@ -196,6 +196,44 @@
   }
 }
 
+/* What features/watch/growing-picture.ts shows of the page that has gone, and the picture between the two.
+   The page keeps the light or dark colours that it had. */
+.gone {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+/* What moved when it came does not begin again. */
+.gone * {
+  animation: none;
+}
+.dark-stage {
+  position: absolute;
+  inset: 0;
+  background: var(--color-stage);
+}
+[data-grow] > .gone {
+  color-scheme: light dark;
+  color: var(--color-foreground);
+  background: var(--color-background);
+}
+.closing {
+  position: fixed;
+  inset: auto;
+  border: 0;
+  padding: 0;
+  overflow: visible;
+  pointer-events: none;
+  background: none;
+}
+[data-grows] {
+  position: absolute;
+  max-width: none;
+  object-fit: cover;
+  transform-origin: 0 0;
+}
+
 /* The page Watch goes to another video by a short way up or down. */
 .watched {
   &[data-way='next'] {
