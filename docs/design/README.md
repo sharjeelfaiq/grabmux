@@ -128,6 +128,7 @@ Microsoft's Fluent on Windows and Google's Material on Android.
 | Another video while watching    | Comes a short way from below or above    | The pages follow the finger                                          |
 | Another part of the app         | Changes at once                          | The pages follow the finger, and a press on the bar changes at once  |
 | Back by a swipe                 | Has none                                 | The page follows the finger, and the one before lies still behind it |
+| A panel closes by a pull        | Has none                                 | It follows the finger, and the page around it becomes lighter        |
 | A switch, a loaded picture      | The knob slides, and the picture appears | The same                                                             |
 | A press                         | The colour changes softly                | The colour is there at once, and goes softly                         |
 

@@ -4,19 +4,23 @@ import type { ViewProps } from 'react-native'
 
 export interface SwipeAwayProps extends ViewProps {
   isOn: boolean
-  /** How long the page glides after the finger let go. */
+  /** It is a panel at the lower edge, which goes down together with the darkness around it. */
+  isDown?: boolean
+  /** With another number, it comes back to its place. */
+  round?: number
+  /** How long it glides after the finger let go. */
   glideMs: number
   /** The four numbers of its curve. */
   curve: readonly number[]
-  /** The part of the width after which letting go counts. */
+  /** The part of its own size after which letting go counts. */
   far: number
   /** So many dp in a second count too, however short the way was. */
   fast: number
-  /** The upper page is gone from the screen. The app has to take it away. */
+  /** The upper view is gone from the screen. The app has to take it away. */
   onAway: () => void
 }
 
-/** Pages on top of each other. A finger pulls the upper one away, and only that one is there otherwise. */
+/** Views on top of each other. A finger pulls the last one away: a page to the side, or a panel down. */
 export const SwipeAway: ComponentType<SwipeAwayProps> = requireNativeView(
   'GrabmuxEngine',
   'SwipeAway',
