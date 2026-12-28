@@ -9,5 +9,16 @@
       "Windows 1.4.0": 63,
       "Windows 1.3.0": 61
     }
+  },
+  {
+    "date": "2026-12-28",
+    "counts": {
+      "Windows 1.6.0": 116,
+      "Android 1.0.0": 19,
+      "Windows 1.5.0": 210,
+      "Windows 1.4.1": 219,
+      "Windows 1.4.0": 154,
+      "Windows 1.3.0": 144
+    }
   }
 ]
