@@ -5,7 +5,7 @@ import { View } from 'react-native'
 import { Button } from '../../ui/button'
 import { Choice } from '../../ui/choice'
 import { IconButton } from '../../ui/icon'
-import { Sheet, SheetTitle } from '../../ui/sheet'
+import { Sheet, SheetTitle } from '../../ui/above/sheet'
 import { Text } from '../../ui/text'
 import { Rows } from '../../ui/rows/group'
 

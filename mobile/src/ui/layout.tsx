@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { View, type ViewProps } from 'react-native'
-import { RADIUS, useColours } from './colours'
+import { Beneath, RADIUS, useColours, useRaised } from './colours'
 import { Text } from './text'
 
 /** Things below each other with the same distance. */
@@ -53,21 +53,11 @@ export function Lines({ children, style, ...props }: ViewProps & { children: Rea
 }
 
 /** One piece of news with its buttons. */
-export function Notice({ children, action }: { children: ReactNode; action?: ReactNode }) {
-  const colours = useColours()
-  return (
-    <View
-      style={{
-        gap: 10,
-        padding: 14,
-        borderWidth: 1,
-        borderRadius: RADIUS.large,
-        borderColor: colours.border,
-        backgroundColor: colours.card,
-      }}
-    >
+export const Notice = ({ children, action }: { children: ReactNode; action?: ReactNode }) => (
+  <View style={{ gap: 12, padding: 16, borderRadius: RADIUS.large, backgroundColor: useRaised() }}>
+    <Beneath value="row">
       {children}
       {action && <Wrap>{action}</Wrap>}
-    </View>
-  )
-}
+    </Beneath>
+  </View>
+)

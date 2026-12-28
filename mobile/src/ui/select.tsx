@@ -3,7 +3,7 @@ import { View } from 'react-native'
 import Svg, { Path } from 'react-native-svg'
 import { Choice } from './choice'
 import { RADIUS, useColours, useRaised } from './colours'
-import { Dialog } from './dialog'
+import { Dialog } from './above/dialog'
 import { Pressable } from './pressable'
 import { Text } from './text'
 

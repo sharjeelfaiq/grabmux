@@ -1,13 +1,13 @@
 import { use, useEffect, useState, type ReactNode } from 'react'
 import { Animated, Modal, ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { BACKDROP, RADIUS, useColours } from './colours'
-import { Apart } from './rows/group'
-import { AboveKeyboard } from './keyboard'
-import { hasMotion, springing } from './motion'
-import { IsCovered } from './moving-page'
-import { Pressable } from './pressable'
-import { Heading } from './text'
+import { BACKDROP, RADIUS, useColours } from '../colours'
+import { Apart } from '../rows/group'
+import { AboveKeyboard } from '../keyboard'
+import { hasMotion, springing } from '../motion'
+import { IsCovered } from '../moving-page'
+import { Pressable } from '../pressable'
+import { Heading } from '../text'
 
 /** The page below, darkened. A touch on it closes what lies above. */
 export const Backdrop = ({ onPress }: { onPress: () => void }) => (
@@ -67,7 +67,7 @@ interface DialogProps {
 
 /** A question over the page. The back button and a touch beside it close it. */
 export function Dialog({ title, onClose, children }: DialogProps) {
-  const colours = useColours()
+  const { ground } = useColours()
   const insets = useSafeAreaInsets()
   // It stands in the middle and belongs to no edge, so it only grows a little.
   const [scale] = useState(() => new Animated.Value(hasMotion() ? 0.96 : 1))
@@ -95,15 +95,15 @@ export function Dialog({ title, onClose, children }: DialogProps) {
             maxWidth: 520,
             maxHeight: '100%',
             borderRadius: RADIUS.sheet,
-            backgroundColor: colours.card,
+            backgroundColor: ground,
           }}
         >
           <ScrollView
-            contentContainerStyle={{ padding: 20, gap: 12 }}
+            contentContainerStyle={{ padding: 24, gap: 12 }}
             // Otherwise the first touch on a button would only close the keyboard.
             keyboardShouldPersistTaps="handled"
           >
-            <Heading>{title}</Heading>
+            <Heading size="page">{title}</Heading>
             {children}
           </ScrollView>
         </Animated.View>

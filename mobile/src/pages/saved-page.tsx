@@ -27,6 +27,8 @@ export function SavedPage() {
           <View style={{ width: '100%', maxWidth: 640, paddingHorizontal: 20, gap: 12 }}>
             <Notices />
             <GuideLine />
+            {/* For the same distance below the last piece of news, if there is one. */}
+            <View />
           </View>
           <Saved />
         </ScrollView>

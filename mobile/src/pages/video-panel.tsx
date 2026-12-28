@@ -18,7 +18,8 @@ import { askForNotifications } from '../features/app/notification-permission'
 import { Button } from '../ui/button'
 import { Wrap } from '../ui/layout'
 import { CloseOnPicture, IconButton } from '../ui/icon'
-import { SHEET_PADDING, SHEET_WIDTH, SheetRoom, SheetTitle } from '../ui/sheet'
+import { TopPicture } from '../ui/above/pull-line'
+import { SHEET_WIDTH, SheetRoom, SheetTitle } from '../ui/above/sheet'
 import { Alert, Heading, Status, Text } from '../ui/text'
 import { ChoicePanel } from '../features/video/choice-panel'
 import { FailureMessage } from '../features/problems/failure-message'
@@ -189,8 +190,10 @@ function PlaylistBeside() {
 function ReadyVideo({ video, post }: { video: Video; post?: Post }) {
   const { several, isLive, isFinished, label, rest, chosen } = useReadVideo(video, post)
   const choices = useVideoStore()
+  const isLow = useIsLow()
   return (
     <ChoicePanel
+      hasTopPicture={several === null && !isLow}
       label={label}
       video={chosen}
       choices={choices}
@@ -233,14 +236,16 @@ function DownloadRefusal() {
   return download.status === 'idle' && download.refusal ? <Alert>{download.refusal}</Alert> : null
 }
 
+/** A phone on its side has room for the choices only beside a small picture. */
+const useIsLow = () => useWindowDimensions().height < 500
+
 function VideoHead({ video }: { video: Video }) {
   const { id, title, thumbnailUrl, durationSeconds, isLive } = video
   const picture = useLargePicture(id, thumbnailUrl)
   const { view } = useTravelPlace(id, 'panel', picture.url)
   const { width, height } = useWindowDimensions()
   const room = Math.min(width, SHEET_WIDTH)
-  // A phone on its side has room for the choices only beside a small picture.
-  const isLow = height < 500
+  const isLow = useIsLow()
   const about = (
     <View style={{ flexShrink: 1, flexGrow: 1 }}>
       <Heading numberOfLines={3}>{title}</Heading>
@@ -268,7 +273,7 @@ function VideoHead({ video }: { video: Video }) {
   if (!isLow) {
     return (
       <View style={{ gap: 14 }}>
-        <View style={{ marginHorizontal: -SHEET_PADDING, marginTop: -12 }}>{frame}</View>
+        <TopPicture>{frame}</TopPicture>
         {about}
       </View>
     )

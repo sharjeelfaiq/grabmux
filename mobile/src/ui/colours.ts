@@ -36,7 +36,7 @@ export const FADED = { ground: '1a', words: '61' } as const
 /** Follows the phone, or the choice in Settings, which the backend applies. */
 export const useColours = (): Colours => (useColorScheme() === 'dark' ? DARK : LIGHT)
 
-/** On what something stands: the plain page or a panel, the toned ground of a page with groups, or a row in one. */
+/** On what something stands: the plain page, the toned ground of a page with groups or of a panel, or a row or notice. */
 export const Beneath = createContext<'plain' | 'toned' | 'row'>('plain')
 
 /** The ground of the page. */
@@ -62,4 +62,4 @@ export const TAG = 'rgba(10, 12, 11, 0.86)'
 export const ON_PICTURE = '#ffffff'
 /** A grey over a pressed picture: a bright one gets darker, and a dark one brighter. */
 export const PRESSED_PICTURE = 'rgba(128, 128, 128, 0.4)'
-export const BACKDROP = 'rgba(0, 0, 0, 0.58)'
+export const BACKDROP = 'rgba(0, 0, 0, 0.4)'

@@ -9,11 +9,11 @@ import {
   StyleSheet,
   type ViewStyle,
 } from 'react-native'
-import { Dialog } from '@/ui/dialog'
+import { Dialog } from '@/ui/above/dialog'
 import { TIMES, watchMotion } from '@/ui/motion'
 import { MovingPage, useWay, WayContext } from '@/ui/moving-page'
 import { ProgressBar, WaitingLine } from '@/ui/progress'
-import { Sheet, SheetRoom } from '@/ui/sheet'
+import { Sheet, SheetRoom } from '@/ui/above/sheet'
 import { SoftPicture } from '@/ui/soft-picture'
 import { Switch } from '@/ui/switch'
 import { Text } from '@/ui/text'

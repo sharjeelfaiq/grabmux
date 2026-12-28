@@ -4,7 +4,7 @@ import { useResultFacts, useSearchStore, useSearchTexts } from '@shared/ui/searc
 import { View } from 'react-native'
 import { Button } from '../../ui/button'
 import { Mark } from '../../ui/choice'
-import { RADIUS, useColours } from '../../ui/colours'
+import { RADIUS, useRaised } from '../../ui/colours'
 import { Wrap } from '../../ui/layout'
 import { Pressable } from '../../ui/pressable'
 import { SoftPicture } from '../../ui/soft-picture'
@@ -59,7 +59,7 @@ export function SearchPanel() {
 }
 
 function Result({ entry }: { entry: ListEntry }) {
-  const colours = useColours()
+  const raised = useRaised()
   const { ticked, tick, open } = useSearchStore()
   const facts = useResultFacts(entry)
   const { id, title, thumbnailUrl } = entry
@@ -103,7 +103,7 @@ function Result({ entry }: { entry: ListEntry }) {
             aspectRatio: 16 / 9,
             borderRadius: RADIUS.small,
             overflow: 'hidden',
-            backgroundColor: colours.muted,
+            backgroundColor: raised,
           }}
         >
           {thumbnailUrl && <SoftPicture source={{ uri: thumbnailUrl }} />}

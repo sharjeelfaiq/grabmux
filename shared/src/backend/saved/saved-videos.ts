@@ -15,6 +15,8 @@ type SavedOptions = Pick<
   'history' | 'pictures' | 'openFile' | 'showInFolder' | 'dragFiles' | 'deleteFile'
 >
 
+/** The start is not slowed down by it. */
+const TIDY_AFTER_MS = 20_000
 /** More windows at once would only be in the way. */
 const MOST_FOLDERS = 5
 
@@ -58,7 +60,18 @@ export class SavedVideos {
   constructor(
     private readonly options: SavedOptions,
     private readonly failed: FailedVideos,
-  ) {}
+    private readonly texts: { tidy: () => void },
+    closing: AbortSignal,
+  ) {
+    // The last ones could still be brought back when Grabmux was closed.
+    const later = setTimeout(() => this.tidyTexts(), TIDY_AFTER_MS)
+    closing.addEventListener('abort', () => clearTimeout(later))
+  }
+
+  /** The text of a video goes with it, but not while it can be brought back. */
+  private tidyTexts(): void {
+    if (this.removed.length === 0) this.texts.tidy()
+  }
 
   list(): Promise<HistoryList> {
     return withSizes(this.options.history.list())
@@ -138,6 +151,7 @@ export class SavedVideos {
       const problem = await this.deleteOne(items.get(id))
       if (problem !== null) stay.push({ id, problem })
     }
+    this.tidyTexts()
     return stay
   }
 
@@ -167,6 +181,7 @@ export class SavedVideos {
   forgetRemoved(): void {
     this.removed.length = 0
     this.failed.forgetRemoved()
+    this.tidyTexts()
   }
 
   /** As an address that the window can show. */

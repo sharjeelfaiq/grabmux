@@ -210,7 +210,8 @@ and have a switch of their own (GM-333). Settings shows what AI apps did last, a
   Urdu and Hindi. Words in quotation marks have to stand like this. A sentence may go on in the next paragraph.
 - A press plays the video 3 seconds before the sentence. If the file is missing, or does not say how it was cut, the text opens
   with these words. "More places" opens it too.
-- Removing a video from the list removes its text, as soon as that cannot be undone any more.
+- Removing a video from the list removes its text, as soon as that cannot be undone any more, and at the latest after the next
+  start of Grabmux.
 - The copy for another device takes the texts along only if the user ticks that. The line says how many and how large they are, at
   most 24 MB of the newest ones.
 - The texts have a file of their own, `texts.db` (`texts-of-grabmux.db` on Android). The database with the settings and the list is checked at each start and copied

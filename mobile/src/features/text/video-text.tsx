@@ -6,7 +6,7 @@ import { Stack, Wrap } from '../../ui/layout'
 import { Pressable } from '../../ui/pressable'
 import { WaitingLine } from '../../ui/progress'
 import { Select } from '../../ui/select'
-import { Sheet, SHEET_PADDING, SheetTitle } from '../../ui/sheet'
+import { Sheet, SHEET_CONTENT, SheetTitle } from '../../ui/above/sheet'
 import { Alert, Status, Text } from '../../ui/text'
 import { TextField } from '../../ui/text-field'
 import { closePanel } from '../video/panel-parts'
@@ -92,7 +92,7 @@ function VideoText({ onBack, onClose }: VideoTextProps) {
           accessibilityLabel="Text"
           keyboardShouldPersistTaps="handled"
           style={{ flexGrow: 0, flexShrink: 1 }}
-          contentContainerStyle={{ padding: SHEET_PADDING, paddingTop: 12 }}
+          contentContainerStyle={SHEET_CONTENT}
           keyExtractor={({ seconds }) => `${seconds}`}
           initialNumToRender={10}
           ListHeaderComponent={head}

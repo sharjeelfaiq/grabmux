@@ -16,6 +16,8 @@ interface ButtonProps extends Omit<PressableProps, 'children' | 'style'> {
   isLarge?: boolean
   /** One of several of which some are on. */
   isOn?: boolean
+  /** It deletes something. */
+  isDeleting?: boolean
   children: ReactNode
   style?: ViewStyle
 }
@@ -28,7 +30,7 @@ const SIZES = {
 }
 
 export function Button(props: ButtonProps) {
-  const { variant = 'quiet', isSmall, isLarge, isOn, ...rest } = props
+  const { variant = 'quiet', isSmall, isLarge, isOn, isDeleting, ...rest } = props
   const { disabled, children, style, ...others } = rest
   const colours = useColours()
   const isBare = variant === 'link' || variant === 'plain' || variant === 'row'
@@ -40,7 +42,7 @@ export function Button(props: ButtonProps) {
     <Text
       isBold
       size={isSmall && variant !== 'plain' ? 'tile' : 'normal'}
-      tone={isOn ? 'onChosen' : isMain ? 'onSignal' : 'normal'}
+      tone={isOn ? 'onChosen' : isMain ? 'onSignal' : isDeleting ? 'error' : 'normal'}
       style={[
         { textAlign: 'center' },
         variant === 'link' && { textDecorationLine: 'underline' },

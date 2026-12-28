@@ -10,7 +10,7 @@ import {
 import { useState } from 'react'
 import { View } from 'react-native'
 import { Button } from '../../ui/button'
-import { Dialog } from '../../ui/dialog'
+import { Dialog } from '../../ui/above/dialog'
 import { Alert, Text } from '../../ui/text'
 
 interface SignInDialogProps {

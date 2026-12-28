@@ -28,6 +28,7 @@ import { depthOf, useAppStore } from '@shared/ui/app/app-store'
 import { offerCopiedLink } from '@shared/ui/sites/copied-link'
 import { onStarted, partWithNews } from '@shared/ui/home'
 import { plugSound } from '@shared/ui/listen/listen-store'
+import { followUndo } from '@shared/ui/follow-undo'
 import { followUse } from '@shared/ui/follow-use'
 import { loadAtStart } from '@shared/ui/load-at-start'
 import { useVideoStore } from '@shared/ui/video/video-store'
@@ -53,6 +54,7 @@ export function App() {
 
   useEffect(loadAtStart, [])
   useEffect(followUse, [])
+  useEffect(followUndo, [])
   useGoBack()
   useEffect(() => plugSound(createSoundOutput()), [])
 

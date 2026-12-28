@@ -1,4 +1,5 @@
 import { depthOf, pageAbove, useAppStore, type HomePart, type Page } from '@shared/ui/app/app-store'
+import { useUndoStore } from '@shared/ui/common/undo-store'
 import { useChoiceStore } from '@shared/ui/saved/choice-store'
 import { useGuideStore } from '@shared/ui/guide/guide-store'
 import { useVideoStore } from '@shared/ui/video/video-store'
@@ -23,6 +24,11 @@ interface PlaceState {
 const usePlaceStore = create<PlaceState>(() => ({ extra: null, typed: '', swipedTo: null }))
 
 export const openExtra = (extra: Extra | null): void => usePlaceStore.setState({ extra })
+
+// What was removed on the page that is left cannot be brought back any more.
+const endUndo = () => useUndoStore.getState().close()
+usePlaceStore.subscribe(({ extra }, before) => extra !== before.extra && endUndo())
+useStatusStore.subscribe(({ isOpen }, before) => isOpen !== before.isOpen && endUndo())
 
 /** From Settings and the pages below it, some can also be opened from the search or by a hint. */
 const isBelowVideos = (page: Page, extra: Extra | null, isFromVideos: boolean): boolean =>

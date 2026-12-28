@@ -4,7 +4,7 @@ import { useKeptStore } from '@shared/ui/lists/kept-store'
 import { useState } from 'react'
 import { Button } from '../../ui/button'
 import { Stack, Wrap } from '../../ui/layout'
-import { Sheet, SheetTitle } from '../../ui/sheet'
+import { Sheet, SheetTitle } from '../../ui/above/sheet'
 import { Alert } from '../../ui/text'
 import { FollowTimes, NewVideos, saveWish } from './follow-form'
 

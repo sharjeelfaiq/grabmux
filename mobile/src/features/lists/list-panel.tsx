@@ -11,9 +11,9 @@ import { FlatList, View } from 'react-native'
 import { askForNotifications } from '../app/notification-permission'
 import { Button } from '../../ui/button'
 import { Choice } from '../../ui/choice'
-import { RADIUS, useColours } from '../../ui/colours'
+import { RADIUS, useRaised } from '../../ui/colours'
 import { Stack, Wrap } from '../../ui/layout'
-import { Sheet, SHEET_PADDING, SheetTitle } from '../../ui/sheet'
+import { Sheet, SHEET_CONTENT, SheetTitle } from '../../ui/above/sheet'
 import { SoftPicture } from '../../ui/soft-picture'
 import { Alert, Status, Text } from '../../ui/text'
 import { Connected } from '../../ui/connected'
@@ -82,7 +82,7 @@ function Videos({ title }: { title: string }) {
           accessibilityLabel={hasPlaylists ? 'Playlists of the channel' : 'Videos of the list'}
           keyboardShouldPersistTaps="handled"
           style={{ flexGrow: 0, flexShrink: 1 }}
-          contentContainerStyle={{ padding: SHEET_PADDING, paddingTop: 12 }}
+          contentContainerStyle={SHEET_CONTENT}
           keyExtractor={(_entry, index) => `${index}`}
           extraData={ticked}
           initialNumToRender={12}
@@ -215,7 +215,7 @@ interface RowProps {
 }
 
 function Row({ entry, place, isTicked, onTick, onOpen }: RowProps) {
-  const colours = useColours()
+  const raised = useRaised()
   const { title, durationSeconds, thumbnailUrl, problem, list } = entry
   const mark = useSavedMark(entry.id)
   const kept = useSavedPicture(thumbnailUrl || problem ? null : entry.id)
@@ -240,7 +240,7 @@ function Row({ entry, place, isTicked, onTick, onOpen }: RowProps) {
         aspectRatio: 16 / 9,
         borderRadius: RADIUS.small,
         overflow: 'hidden',
-        backgroundColor: colours.muted,
+        backgroundColor: raised,
       }}
     >
       {address && <SoftPicture source={{ uri: address }} />}

@@ -710,6 +710,20 @@ if (is('watched')) {
     if (is('filled')) useWatchStore.getState().change({ fills: true })
   }, 300)
 }
+if (is('removed') || is('asked')) {
+  const { useUndoStore } = await import('@shared/ui/common/undo-store')
+  const { useHistoryStore } = await import('@shared/ui/saved/history-store')
+  setTimeout(() => {
+    const { items, askToDelete } = useHistoryStore.getState()
+    if (is('asked')) askToDelete(items!.slice(0, 1))
+    else {
+      const { title } = items![0]!
+      useUndoStore
+        .getState()
+        .offer({ from: 'history', titles: [title], undo: () => Promise.resolve() })
+    }
+  }, 300)
+}
 if (is('picked')) {
   const { useChoiceStore } = await import('@shared/ui/saved/choice-store')
   const { useHistoryStore } = await import('@shared/ui/saved/history-store')
