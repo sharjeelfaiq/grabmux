@@ -39,7 +39,7 @@ import engine, { type Opened } from '../../modules/grabmux-engine'
 import { databaseFiles, openDatabase } from './open-database'
 import { EngineStore, YT_DLP } from './engine-store'
 import { selfTest } from './self-test'
-import { DOWNLOADS, filesBeside, renameFile, savedFile } from '../platform/saving'
+import { DOWNLOADS, filesBeside, readBeside, renameFile, savedFile } from '../platform/saving'
 import { showText } from '../features/app/text-store'
 import { createUpdater, type Web } from './app-updater'
 import { pickSessionFile } from './chosen-file'
@@ -205,6 +205,7 @@ export function startBackend(options: StartOptions) {
     deleteFile: (file, savedAt) => engine.deleteSaved(savedFile(file).address, savedAt),
     renameFile,
     filesBeside,
+    readBeside,
     openPage: async (address) => void (await Linking.openURL(address)),
     showInFolder: (file) => {
       const [folder] = savedFile(file).address.split('/document/')

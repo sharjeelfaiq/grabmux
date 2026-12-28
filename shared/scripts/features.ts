@@ -99,6 +99,7 @@ export const OPEN: OpenFiles = {
       'history-store',
       'history-view',
       'link-file-store',
+      'place-store',
       'saved-before',
     ],
     search: ['search-store'],

@@ -26,6 +26,9 @@ type SubtitleSettings = Pick<Settings, 'subtitleLanguages' | 'subtitleFormat' | 
 /** What they say about the parts that viewers have marked. */
 type SponsorSettings = Pick<Settings, 'sponsorParts' | 'sponsorKinds' | 'sponsorNoticeRead'>
 
+/** What Options says while watching. */
+type WatchSettings = Pick<Settings, 'showSubtitles' | 'watchLanguage' | 'subtitleSize'>
+
 interface AppState {
   page: Page
   part: HomePart
@@ -60,6 +63,7 @@ interface AppState {
   setUntestedSites: (untestedSites: boolean) => Promise<void>
   setAiApps: (aiApps: boolean) => Promise<void>
   setRenewal: (wish: Partial<Pick<Settings, 'renewsItself' | 'renewalOffered'>>) => Promise<void>
+  setWatching: (wish: Partial<WatchSettings>) => Promise<void>
   setWhenClosed: (whenClosed: Settings['whenClosed']) => Promise<void>
   setFileDetails: (fileDetails: boolean) => Promise<void>
   setChapters: (chapters: boolean) => Promise<void>
@@ -111,6 +115,7 @@ export const useAppStore = create<AppState>((set) => ({
   setSpeedLimit: async (speedLimit) => set({ settings: await grabmux.setSettings({ speedLimit }) }),
   setUntestedSites: async (untestedSites) =>
     set({ settings: await grabmux.setSettings({ untestedSites }) }),
+  setWatching: async (wish) => set({ settings: await grabmux.setSettings(wish) }),
   setAiApps: async (aiApps) => set({ settings: await grabmux.setSettings({ aiApps }) }),
   setWhenClosed: async (whenClosed) => set({ settings: await grabmux.setSettings({ whenClosed }) }),
   setRenewal: async (wish) => set({ settings: await grabmux.setSettings(wish) }),

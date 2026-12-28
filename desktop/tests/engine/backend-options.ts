@@ -63,6 +63,7 @@ export const testOptions = {
   deleteFile: unused,
   renameFile: unused,
   filesBeside: unused,
+  readBeside: unused,
   // A new one each time, because many tests download the same video.
   get unfinished() {
     return new UnfinishedStore(openDatabase(':memory:'))

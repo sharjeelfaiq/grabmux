@@ -3,6 +3,12 @@ import { LISTEN_ONLY, useListenStore } from '@shared/ui/listen/listen-store'
 import { READ_TEXT, showTextOf } from '@shared/ui/text/video-text-store'
 import { isStatus } from '@shared/facts/statuses/status'
 import {
+  SIZES,
+  SUBTITLE_SIZE,
+  SUBTITLES,
+  useSubtitleChoices,
+} from '@shared/ui/watch/subtitle-store'
+import {
   AFTER,
   isFromHistory,
   SPEEDS,
@@ -11,7 +17,7 @@ import {
 } from '@shared/ui/watch/watch-store'
 import { TOUCHES } from '@shared/ui/watch/watch-ways'
 import type { VideoPlayer } from 'expo-video'
-import { useState } from 'react'
+import { useState, type ComponentProps } from 'react'
 import { View } from 'react-native'
 import { Button } from '../../ui/button'
 import { WaysList } from './ways-list'
@@ -25,6 +31,7 @@ export function WatchOptions({ now, player }: { now: Shown; player: VideoPlayer 
   const askToDelete = useHistoryStore((state) => state.askToDelete)
   const listen = useListenStore((state) => state.open)
   const isVideo = now.kind === 'video'
+  const subtitles = useSubtitleChoices()
   const saved = isFromHistory(now) ? now : null
   const close = () => change({ areOptionsOpen: false })
   const entry = (name: string, run: () => void) => (
@@ -43,30 +50,34 @@ export function WatchOptions({ now, player }: { now: Shown; player: VideoPlayer 
       <SheetTitle title="Options" onClose={close} />
       {isVideo && (
         <View style={{ marginHorizontal: -SHEET_PADDING }}>
-          <Text size="small" tone="muted" style={{ paddingHorizontal: SHEET_PADDING }}>
-            Speed
-          </Text>
-          <WordTabs
+          <Choice
             label="Speed"
-            role="radio"
             choices={SPEEDS}
             chosen={speed}
             onChange={(speed) => change({ speed })}
           />
-          <Text
-            size="small"
-            tone="muted"
-            style={{ paddingHorizontal: SHEET_PADDING, paddingTop: 8 }}
-          >
-            After the video
-          </Text>
-          <WordTabs
+          <Choice
             label="After the video"
-            role="radio"
             choices={AFTER}
             chosen={after}
             onChange={(after) => change({ after })}
           />
+          {subtitles && (
+            <>
+              <Choice
+                label={SUBTITLES}
+                choices={subtitles.choices}
+                chosen={subtitles.shown}
+                onChange={subtitles.choose}
+              />
+              <Choice
+                label={SUBTITLE_SIZE}
+                choices={SIZES}
+                chosen={subtitles.size}
+                onChange={subtitles.setSize}
+              />
+            </>
+          )}
         </View>
       )}
       <View style={{ marginHorizontal: -8 }}>
@@ -89,6 +100,17 @@ export function WatchOptions({ now, player }: { now: Shown; player: VideoPlayer 
         {isVideo && <Ways />}
       </View>
     </Sheet>
+  )
+}
+
+function Choice<T>(props: Omit<ComponentProps<typeof WordTabs<T>>, 'role'>) {
+  return (
+    <>
+      <Text size="small" tone="muted" style={{ paddingHorizontal: SHEET_PADDING, paddingTop: 8 }}>
+        {props.label}
+      </Text>
+      <WordTabs role="radio" {...props} />
+    </>
   )
 }
 

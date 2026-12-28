@@ -66,8 +66,8 @@ class GrabmuxEngineModule : Module() {
 
     // Programs
     AsyncFunction("prepare") Coroutine { repair: Boolean -> inBackground { engine.prepare(repair) } }
-    AsyncFunction("start") Coroutine { id: Int, program: String, args: List<String>, folder: String?, extra: Map<String, String> ->
-      inBackground { programs.start(id, program, args, folder, extra) }
+    AsyncFunction("start") Coroutine { id: Int, program: String, args: List<String>, folder: String?, extra: Map<String, String>, input: String? ->
+      inBackground { programs.start(id, program, args, folder, extra, input?.let(savedFiles::open)) }
     }
     AsyncFunction("stop") Coroutine { id: Int -> inBackground { programs.stop(id) } }
     AsyncFunction("listPrograms") Coroutine { -> inBackground { programs.list() } }
@@ -142,6 +142,9 @@ class GrabmuxEngineModule : Module() {
     }
     AsyncFunction("savedBeside") Coroutine { uri: String, start: String ->
       inBackground { savedFiles.beside(uri, start) }
+    }
+    AsyncFunction("readSaved") Coroutine { uri: String, savedAt: Double, most: Int ->
+      inBackground { if (savedFiles.isOurs(uri, savedAt)) picking.text(Uri.parse(uri), most)["text"] else null }
     }
     AsyncFunction("describeFolder") Coroutine { tree: String -> inBackground { saving.folder(tree) } }
     AsyncFunction("openVideo") { uri: String, type: String -> saving.open(uri, type) }.runOnQueue(Queues.MAIN)

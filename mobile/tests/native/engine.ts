@@ -116,16 +116,17 @@ const engine = {
     args: readonly string[],
     folder: string | null,
     env: Record<string, string>,
+    input: string | null = null,
   ) {
     const child = spawn(program, args, {
       cwd: folder ?? undefined,
       detached: true,
-      stdio: ['ignore', 'pipe', 'pipe'],
+      stdio: [input ? fs.openSync(saved.get(input)!, 'r') : 'ignore', 'pipe', 'pipe'],
       env: { ...environment(), ...env },
     })
     running.set(id, child)
     for (const source of ['stdout', 'stderr'] as const) {
-      createInterface({ input: child[source], crlfDelay: Infinity }).on('line', (line) =>
+      createInterface({ input: child[source]!, crlfDelay: Infinity }).on('line', (line) =>
         events.emit('onOutput', { id, source, lines: [line] }),
       )
     }
@@ -256,6 +257,12 @@ const engine = {
       .filter(([other, path]) => other !== uri && dirname(path) === folder)
       .map(([uri, path]) => ({ uri, name: basename(path) }))
       .filter(({ name }) => name.startsWith(start))
+  },
+  async readSaved(uri: string, _savedAt: number, most: number) {
+    const file = saved.get(uri)
+    if (!file || !fs.existsSync(file)) return null
+    if (fs.statSync(file).size > most) throw new Error('The file is too large')
+    return fs.readFileSync(file, 'utf8')
   },
   async describeFolder(folder: string) {
     const found = phone.folders.get(folder)

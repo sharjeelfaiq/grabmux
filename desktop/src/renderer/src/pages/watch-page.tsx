@@ -1,14 +1,18 @@
 import { useEffect, useRef, useState, type WheelEvent } from 'react'
+import { formatDuration } from '@shared/common/format-duration'
 import { useIsHeld } from '@shared/ui/text/video-text-store'
 import { isEdge, isFromHistory, useWatched, useWatchStore } from '@shared/ui/watch/watch-store'
 import { DeleteDialog } from '@/features/saved/delete-dialog'
 import { Tag } from '@/ui/picture'
+import { Button } from '@/ui/button'
 import { Icon, IconButton } from '@/ui/icon'
 import { Position } from '@/ui/position'
 import { SavedPhoto } from '@/features/watch/saved-photo'
 import { SavedVideo } from '@/features/watch/saved-video'
 import { SideButtons } from '@/features/watch/side-buttons'
+import { Subtitles } from '@/features/watch/subtitles'
 import { useWatchKeys } from '@/features/watch/watch-keys'
+import { cn } from '@/lib/utils'
 
 /** After so long a press counts as holding. */
 const HOLD_MS = 300
@@ -18,6 +22,7 @@ const WHEEL_REST_MS = 150
 /** One saved video or photo at a time. The wheel, the arrow keys and two buttons go to the others. */
 export function WatchPage() {
   const { list, at, show, close, change, isPaused, isMuted, isFast, isBare, note } = useWatchStore()
+  const tell = useWatchStore((state) => state.tell)
   const { now, hasBefore, hasNext, beforeLabel, nextLabel } = useWatched()
   const isPhoto = now?.kind === 'photo'
   const isHeld = useIsHeld()
@@ -27,6 +32,10 @@ export function WatchPage() {
   useWatchKeys(video)
   useEffect(() => page.current?.focus(), [])
   usePauses()
+  const hear = (now: number, all: number) => {
+    setTime({ now, all })
+    tell(now, all)
+  }
   const turn = useWheel((by) => show(at + by))
   const press = useHold()
   // Everything on a PC is from the history.
@@ -45,6 +54,7 @@ export function WatchPage() {
           />
         )}
       </div>
+      <FromPlace />
       <SideButtons now={now} seconds={time.now} />
       <div className="absolute top-1/2 right-4 grid -translate-y-1/2 gap-2 md:right-7">
         <IconButton
@@ -76,7 +86,8 @@ export function WatchPage() {
             {...time}
             onSeek={(now) => {
               if (video.current) video.current.currentTime = now
-              setTime({ ...time, now })
+              // The player says it only when it has arrived, and the user may leave before.
+              hear(now, time.all)
             }}
           />
         </div>
@@ -114,7 +125,7 @@ export function WatchPage() {
                   ref={one === now ? video : undefined}
                   isShown={one === now}
                   isHeld={isHeld}
-                  onTime={(now, all) => setTime({ now, all })}
+                  onTime={hear}
                 />
               ),
             )}
@@ -126,17 +137,43 @@ export function WatchPage() {
         </div>
         {!isBare && buttons}
         {isFast && <Tag className="top-18 left-1/2 -translate-x-1/2">2x</Tag>}
-        {note && (
-          <p
-            role="status"
-            className="absolute inset-x-0 bottom-18 mx-auto w-fit max-w-[min(80%,calc(100%-10rem))] rounded-md bg-tag px-3 py-1.5 wrap-anywhere"
-          >
-            {note}
-          </p>
-        )}
+        <div
+          className={cn(
+            'pointer-events-none absolute inset-x-0 flex flex-col items-center gap-2',
+            // In a low window, the buttons on the right stand beside each other below it.
+            isBare ? 'bottom-6' : 'bottom-20 [@media(max-height:720px)]:bottom-34',
+          )}
+        >
+          {note && (
+            <p
+              role="status"
+              className="w-fit max-w-[min(80%,calc(100%-10rem))] rounded-md bg-tag px-3 py-1.5 wrap-anywhere"
+            >
+              {note}
+            </p>
+          )}
+          {!isPhoto && <Subtitles seconds={time.now} />}
+        </div>
       </main>
       <DeleteDialog />
     </>
+  )
+}
+
+/** Says for a moment that a long video did not begin at its beginning. */
+function FromPlace() {
+  const { from, startOver } = useWatchStore()
+  if (from === null) return null
+  return (
+    <p
+      role="status"
+      className="absolute top-20 left-4 flex items-center gap-4 rounded-md bg-tag px-4 py-0.5 md:left-7"
+    >
+      From {formatDuration(from)}
+      <Button variant="link" onClick={startOver} className="text-foreground">
+        From the beginning
+      </Button>
+    </p>
   )
 }
 

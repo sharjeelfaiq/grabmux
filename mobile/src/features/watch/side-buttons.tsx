@@ -13,11 +13,12 @@ import { useStatusSave } from './status-save'
 
 /** In a lower window they would reach the buttons at the top. */
 const LOW = 560
+export const isLowFor = (height: number): boolean => height < LOW
 
 /** What is often done with a video, on the lower right, where a thumb reaches it. */
 export function SideButtons({ now }: { now: Shown }) {
   const insets = useSafeAreaInsets()
-  const isLow = useWindowDimensions().height < LOW
+  const isLow = isLowFor(useWindowDimensions().height)
   const change = useWatchStore((state) => state.change)
   return (
     <View

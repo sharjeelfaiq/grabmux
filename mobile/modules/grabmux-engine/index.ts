@@ -78,6 +78,8 @@ declare class GrabmuxEngine extends NativeModule<Events> {
     folder: string | null,
     /** Added to the usual environment. */
     env: Readonly<Record<string, string>>,
+    /** The address of a saved file that goes into the program. */
+    input: string | null,
   ): Promise<void>
   stop(id: number): Promise<void>
   /** Names of the app's programs that are running, for tests. */
@@ -141,6 +143,8 @@ declare class GrabmuxEngine extends NativeModule<Events> {
   >
   /** The other files in the same folder whose names begin like this. */
   savedBeside(uri: string, start: string): Promise<{ uri: string; name: string }[]>
+  /** Null for a file that Grabmux did not save at this time. It fails beyond this many bytes. */
+  readSaved(uri: string, savedAt: number, most: number): Promise<string | null>
   /** In milliseconds. Only for files in Downloads. False elsewhere. */
   setFileDate(uri: string, date: number): Promise<boolean>
   /** Null if the folder is gone, or may not be used any more. */

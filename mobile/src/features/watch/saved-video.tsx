@@ -35,7 +35,7 @@ interface SavedVideoProps {
 export function SavedVideo({ one, screen, isShown, onPlayer }: SavedVideoProps) {
   const player = useVideoPlayer(savedFile(one.file).address, prepare)
   const isHeld = useIsHeld()
-  const { goTo, isPaused, isMuted, isFast, speed, after, change, end, fail } = useWatchStore()
+  const { goTo, isPaused, isMuted, isFast, speed, after, change, tell, end, fail } = useWatchStore()
   const [size, setSize] = useState<Size | null>(null)
   const [isBroken, setIsBroken] = useState(false)
   const plays = isShown && !isPaused && !isHeld
@@ -64,6 +64,9 @@ export function SavedVideo({ one, screen, isShown, onPlayer }: SavedVideoProps) 
     // Without a picture, this phone can play only the sound of the file.
     if (track) setSize(track.size)
     else setIsBroken(true)
+  })
+  useEventListener(player, 'timeUpdate', ({ currentTime }) => {
+    if (isShown) tell(currentTime, player.duration)
   })
   useEventListener(player, 'playToEnd', () => {
     if (isShown) end()

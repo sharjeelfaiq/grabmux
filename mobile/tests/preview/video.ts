@@ -1,11 +1,13 @@
-import { createElement, useState } from 'react'
+import { createElement, useEffect, useState } from 'react'
 import { Image } from 'react-native'
 
-// Stands in for expo-video and for the events of Expo. Nothing is played in the preview, and a photo is
-// the picture of a video.
+// Stands in for expo-video and for the events of Expo. Nothing is played in the preview. A photo is the
+// picture of a video, and "at-2412" in the scene is where it stands.
+const photos = new URLSearchParams(location.search).get('photos')
+const at = Number(/at-(\d+)/.exec(location.hash)?.[1] ?? 0)
 const player = {
-  currentTime: 0,
-  duration: 30,
+  currentTime: at,
+  duration: at ? 7205 : 30,
   playing: false,
   status: 'idle',
   play() {},
@@ -18,6 +20,18 @@ interface ViewProps {
   contentFit: 'cover' | 'contain'
   style: object
 }
-export const VideoView = ({ player, contentFit, style }: ViewProps) =>
-  createElement(Image, { source: { uri: player.source }, resizeMode: contentFit, style })
-export const useEventListener = () => undefined
+export function VideoView({ player, contentFit, style }: ViewProps) {
+  const id = /downloads\/(\d+)/.exec(player.source)?.[1]
+  const uri = photos && id ? `${photos}/${id}.jpg` : player.source
+  return createElement(Image, { source: { uri }, resizeMode: contentFit, style })
+}
+/** Only says once where the video stands. */
+export function useEventListener(
+  { duration }: { duration: number },
+  name: string,
+  listener: (news: { currentTime: number; duration: number }) => void,
+): void {
+  useEffect(() => {
+    if (name === 'timeUpdate' && at) listener({ currentTime: at, duration })
+  }, [name])
+}

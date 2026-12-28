@@ -28,6 +28,9 @@ export type WhenClosed = z.infer<typeof whenClosedSchema>
 const fileNameSchema = z.enum(['title', 'channel', 'date'])
 const fileDateSchema = z.enum(['saved', 'published'])
 
+/** The size of subtitles while watching. */
+const subtitleSizeSchema = z.enum(['small', 'normal', 'large'])
+
 export const settingsSchema = z.object({
   /** Windows Downloads until the user chooses another folder. */
   saveFolder: z.string().min(1),
@@ -76,6 +79,10 @@ export const settingsSchema = z.object({
   /** Chosen by themselves if a video has them, as codes like "en". */
   subtitleLanguages: usualLanguagesSchema,
   subtitleFormat: subtitleFormatSchema,
+  /** While watching in Grabmux, and in which language, by its name. */
+  showSubtitles: z.boolean(),
+  watchLanguage: z.string().max(120).nullable(),
+  subtitleSize: subtitleSizeSchema,
   /** Inside the video in place of a file beside it. */
   embedSubtitles: z.boolean(),
   /** What happens with the parts that viewers have marked in videos of YouTube. */

@@ -20,6 +20,7 @@ Object.assign(globalThis, {
     getHistory: () => Promise.resolve(items),
     getFailed: () => Promise.resolve([]),
     getRemembered: () => Promise.resolve([]),
+    getSavedSubtitles: () => Promise.resolve([]),
     openFromHistory,
     deleteSavedFiles,
     changeCollections,

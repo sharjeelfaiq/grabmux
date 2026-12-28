@@ -96,6 +96,12 @@ export const HOW_TO: Partial<Record<FunctionId, HowTo | Both>> = {
     'Press the picture to watch it, or the three dots below it for everything else.',
   ],
   watch: ['Open Saved.', 'Press the picture of a video.'],
+  watchSubtitles: [
+    'Open Saved, and press the picture of a video.',
+    'Press Options.',
+    'Choose a language under Subtitles.',
+  ],
+  watchOn: ['Open Saved.', 'Press the picture of a video that you stopped.'],
   listen: [MENU, 'Press Listen only.'],
   favourites: [
     MENU,

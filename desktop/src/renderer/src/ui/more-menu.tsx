@@ -46,12 +46,18 @@ const ENTRY =
   'block w-full text-left font-semibold no-underline hover:bg-muted hover:text-foreground'
 
 /** Does something and closes the menu. */
-export function MenuButton({ className, ...props }: ComponentProps<typeof Button>) {
+export function MenuButton({ className, onClick, ...props }: ComponentProps<typeof Button>) {
+  const id = use(MenuId)
   return (
     <Button
       variant="link"
-      popoverTarget={use(MenuId)}
+      popoverTarget={id}
       popoverTargetAction="hide"
+      onClick={(event) => {
+        // An entry that is gone after its work could not close the menu any more.
+        document.getElementById(id)?.hidePopover()
+        onClick?.(event)
+      }}
       className={cn(ENTRY, className)}
       {...props}
     />

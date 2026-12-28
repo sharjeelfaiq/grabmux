@@ -2,10 +2,13 @@ import { z } from 'zod'
 import { failureSchema } from '@shared/facts/problems/failures'
 import { qualityChoiceSchema } from '@shared/facts/video/quality'
 import { MAX_VIDEO_NAME } from '@shared/facts/files/video-name'
+import { saidLineSchema, savedTrackSchema } from '@shared/facts/text/said-lines'
 import { videoIdSchema } from './video-id'
 
 const historyId = z.number().int().positive()
-/** Where the user stopped listening to a long recording. */
+/** One of the files of a saved video, by its number. */
+const savedFile = { id: historyId, index: z.number().int().min(0).max(100_000) }
+/** Where the user stopped watching a long video or listening to it. */
 export const placeSchema = z.strictObject({
   /** Which of its files, if it was split. */
   index: z.number().int().min(0).max(100_000),
@@ -87,6 +90,13 @@ export const savedVideoRequests = {
   'history:place': {
     input: z.strictObject({ id: historyId, place: placeSchema.nullable() }),
     output: z.null(),
+  },
+  /** The subtitles that Grabmux saved with a video, in its file or beside it. */
+  'subtitles:saved': { input: z.strictObject(savedFile), output: z.array(savedTrackSchema) },
+  /** What they say, and when. Null if they cannot be read. */
+  'subtitles:lines': {
+    input: z.strictObject({ ...savedFile, track: savedTrackSchema.shape.id }),
+    output: z.array(saidLineSchema).nullable(),
   },
   /** Saved videos that the user took out of the history. */
   'remembered:get': { input: z.undefined(), output: rememberedList },

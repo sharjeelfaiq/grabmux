@@ -1,5 +1,6 @@
 import { useEffect, type RefObject } from 'react'
 import { turnFavourite } from '@shared/ui/saved/favourites'
+import { useSubtitleStore } from '@shared/ui/watch/subtitle-store'
 import { isFromHistory, useWatchStore } from '@shared/ui/watch/watch-store'
 
 /** How far an arrow to the side goes, in seconds. */
@@ -34,6 +35,7 @@ export function useWatchKeys(video: RefObject<HTMLVideoElement | null>): void {
         // A button in use answers to the space bar itself.
         ' ': isOnControl || isPhoto ? undefined : () => change({ isPaused: !isPaused }),
         m: () => change({ isMuted: !isMuted }),
+        c: () => void useSubtitleStore.getState().turn(),
         // Without the heart in view, nobody would see that it was turned.
         h:
           now && isFromHistory(now) && !isBare

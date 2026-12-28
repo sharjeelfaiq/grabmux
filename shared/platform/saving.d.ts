@@ -45,6 +45,9 @@ export declare function placeOf(file: string, saveFolder: string): string
 /** Where such places are on this device. Nothing says that the files are there. */
 export declare function addressesOf(places: string[], saveFolder: string): Promise<string[]>
 
+/** How FFmpeg and FFprobe read a saved file, and what has to go into them for it. */
+export declare function openSaved(file: string): { args: string[]; input?: string }
+
 /** Null if the saved file is not there any more. */
 export declare function savedBytes(file: string): Promise<number | null>
 

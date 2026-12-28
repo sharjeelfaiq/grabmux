@@ -1,8 +1,14 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState, type ComponentProps } from 'react'
 import { useHistoryStore } from '@shared/ui/saved/history-store'
 import { LISTEN_ONLY, useListenStore } from '@shared/ui/listen/listen-store'
 import { READ_TEXT, showTextOf } from '@shared/ui/text/video-text-store'
 import { isStatus } from '@shared/facts/statuses/status'
+import {
+  SUBTITLE_SIZE,
+  SIZES,
+  SUBTITLES,
+  useSubtitleChoices,
+} from '@shared/ui/watch/subtitle-store'
 import { AFTER, SPEEDS, useWatchStore, type Watched } from '@shared/ui/watch/watch-store'
 import { KEYS_AND_MOUSE } from '@shared/ui/watch/watch-ways'
 import { Button } from '@/ui/button'
@@ -25,6 +31,7 @@ export function WatchOptions({ now, seconds, className }: WatchOptionsProps) {
   const menu = useRef<HTMLDivElement>(null)
   const { speed, after, areOptionsOpen, change, openElsewhere } = useWatchStore()
   const isVideo = now.kind === 'video'
+  const subtitles = useSubtitleChoices()
   const askToDelete = useHistoryStore((state) => state.askToDelete)
   const listen = useListenStore((state) => state.open)
   useEffect(() => {
@@ -57,28 +64,34 @@ export function WatchOptions({ now, seconds, className }: WatchOptionsProps) {
       >
         {isVideo && (
           <>
-            <div className="space-y-1">
-              <p aria-hidden className="text-sm text-muted-foreground">
-                Speed
-              </p>
-              <RadioChoices
-                label="Speed"
-                choices={SPEEDS}
-                chosen={speed}
-                onChange={(speed) => change({ speed })}
-              />
-            </div>
-            <div className="space-y-1">
-              <p aria-hidden className="text-sm text-muted-foreground">
-                After the video
-              </p>
-              <RadioChoices
-                label="After the video"
-                choices={AFTER}
-                chosen={after}
-                onChange={(after) => change({ after })}
-              />
-            </div>
+            <Choice
+              label="Speed"
+              choices={SPEEDS}
+              chosen={speed}
+              onChange={(speed) => change({ speed })}
+            />
+            <Choice
+              label="After the video"
+              choices={AFTER}
+              chosen={after}
+              onChange={(after) => change({ after })}
+            />
+            {subtitles && (
+              <>
+                <Choice
+                  label={SUBTITLES}
+                  choices={subtitles.choices}
+                  chosen={subtitles.shown}
+                  onChange={subtitles.choose}
+                />
+                <Choice
+                  label={SUBTITLE_SIZE}
+                  choices={SIZES}
+                  chosen={subtitles.size}
+                  onChange={subtitles.setSize}
+                />
+              </>
+            )}
           </>
         )}
         <div className="-mx-1.5">
@@ -94,6 +107,17 @@ export function WatchOptions({ now, seconds, className }: WatchOptionsProps) {
         </div>
       </div>
     </>
+  )
+}
+
+function Choice<T>(props: ComponentProps<typeof RadioChoices<T>>) {
+  return (
+    <div className="space-y-1">
+      <p aria-hidden className="text-sm text-muted-foreground">
+        {props.label}
+      </p>
+      <RadioChoices {...props} />
+    </div>
   )
 }
 

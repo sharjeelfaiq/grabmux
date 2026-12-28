@@ -59,6 +59,8 @@ is not there yet.
 | F31         | After a bot check: ask again, or be reminded      | yes     | yes    | no (a)                 | no (b)                         | yes     |
 | F9, F26     | Updates of Grabmux and of the engine              | yes     | yes    | no (a)                 | no (b)                         | yes     |
 | F63         | Renew the engine without asking                   | yes     | yes    | from Settings          | from Settings                  | no (d)  |
+| F64         | Show subtitles while watching                     | yes     | yes    | no (a)                 | no (b)                         | no (d)  |
+| F65         | Go on where a long video was stopped              | yes     | yes    | no (a)                 | no (b)                         | no (d)  |
 | F15         | Light and dark theme                              | yes     | yes    | no (e)                 | no (e)                         | no (d)  |
 | F17         | Notifications and sounds                          | yes     | yes    | no (f)                 | no (f)                         | GM-266  |
 | F16, F51    | Keep working in the background                    | yes     | yes    | ends by itself         | ends by itself                 | GM-266  |
@@ -134,7 +136,8 @@ A new action, setting, option or tool needs a place here.
 | Send between phone and PC                        | `openSending`, `answerSending`, `closeSending`, `onSending`, `getDevices`, `forgetDevice`                                                                          |
 | Read the text of a video                         | `getText`, `stopText`, `copyText`, `saveText`, `--text`, `--language`, `read_text`                                                                                 |
 | Sort saved videos into collections               | `getCollections`, `changeCollections`                                                                                                                              |
-| Listen to saved sound, also with the screen off  | `keepPlace`                                                                                                                                                        |
+| Show subtitles while watching                    | `getSavedSubtitles`, `getSubtitleLines`, `showSubtitles`, `watchLanguage`, `subtitleSize`                                                                          |
+| Go on where a long video was stopped             | `keepPlace`                                                                                                                                                        |
 | A name of its own for a video                    | `fileNameOf`, `renameSaved`, `--name`                                                                                                                              |
 | Only on Wi-Fi or without a data limit            | `onlyFreeConnection`, `allowData`                                                                                                                                  |
 | Speed limit, several pieces, proxy, IPv4         | `speedLimit`, `severalPieces`, `proxy`, `onlyIPv4`, `liftSpeedLimit`, `getProxy`, `saveProxy`, `deleteProxy`, `testConnection`                                     |

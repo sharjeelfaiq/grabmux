@@ -28,7 +28,7 @@ import { Backend } from '@shared/backend/backend'
 import { connectBackend } from './app/connect'
 import { watchCrashes } from './problems/crash-watch'
 import { Connection } from './internet/connection'
-import { deleteFile, filesBeside, renameFile } from './saved/saved-file'
+import { deleteFile, filesBeside, readBeside, renameFile } from './saved/saved-file'
 import { createDialogs } from './window/dialogs'
 import type { Database } from 'better-sqlite3'
 import { openOrAsk } from './database/open-or-ask'
@@ -223,6 +223,7 @@ function startBackend(database: Database): void {
     deleteFile: (file, savedAt) => deleteFile(file, savedAt, (file) => shell.trashItem(file)),
     renameFile,
     filesBeside,
+    readBeside,
     openPage: (address) => shell.openExternal(address),
     showInFolder: (file) => shell.showItemInFolder(file),
     dragFile: async (file) => {

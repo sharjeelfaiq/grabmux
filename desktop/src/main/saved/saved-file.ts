@@ -1,4 +1,4 @@
-import { lstat, readdir, rename } from 'node:fs/promises'
+import { lstat, readdir, readFile, rename } from 'node:fs/promises'
 import { basename, dirname, extname, isAbsolute, join } from 'node:path'
 import type { DeleteAnswer, RenameAnswer } from '@shared/backend/options'
 import { moveWithoutOverwriting, savedName } from '../platform/saving'
@@ -60,4 +60,11 @@ export async function filesBeside(file: string): Promise<{ file: string; name: s
   return names
     .filter((name) => name.startsWith(`${savedName(file)}.`) && name !== basename(file))
     .map((name) => ({ file: join(folder, name), name }))
+}
+
+/** Reads one of them as text, but only if Grabmux saved it at this time. */
+export async function readBeside(file: string, savedAt: number, most: number): Promise<string> {
+  if ((await whatIsThere(file, savedAt)) !== 'ours') throw new Error('This is another file')
+  if ((await lstat(file)).size > most) throw new Error('The file is too large')
+  return readFile(file, 'utf8')
 }

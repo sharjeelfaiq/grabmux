@@ -21,7 +21,7 @@ const NOT_FROM_HERE =
   'This entry came from another device, so Grabmux does not change its file. Change the name there.'
 
 /** What subtitles have behind the name of their video, like ".en-auto.srt". */
-const SUBTITLE = /^\.[\w-]+\.(srt|vtt|lrc|txt)$/
+const SUBTITLE = /^\.[\w-]+\.(srt|vtt|ass|lrc|txt)$/
 /** Of a title that was shortened, so much has to be there to know it again. */
 const ENOUGH = 8
 /** For " (99)", the language of subtitles and the ending. */

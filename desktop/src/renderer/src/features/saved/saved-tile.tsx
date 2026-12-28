@@ -16,6 +16,7 @@ import {
   useFailedRow,
 } from '@shared/ui/saved/history-list'
 import { useHistoryStore } from '@shared/ui/saved/history-store'
+import { FORGET_PLACE, forgetPlace, useWatchedPart } from '@shared/ui/saved/place-store'
 import { RENAME } from '@shared/ui/files/name-choices'
 import { useSendStore } from '@shared/ui/send/send-store'
 import { sendName } from '@shared/ui/send/send-view'
@@ -50,6 +51,7 @@ export function SavedTile({ item, isLead }: SavedTileProps) {
   const press = useOpenSaved(item)
   const note = useCopied(item)
   const isFavourite = useIsFavourite(item.id)
+  const watched = useWatchedPart(item)
   const { videoId, title, durationSeconds, bytes, files } = item
   const isMissing = bytes === null
   const picture = (
@@ -63,6 +65,13 @@ export function SavedTile({ item, isLead }: SavedTileProps) {
         <Tag className="right-2 bottom-2">{formatDuration(durationSeconds)}</Tag>
       )}
       {isFavourite && <FavouriteMark />}
+      {watched && (
+        <span
+          data-watched
+          style={{ width: `${watched.share * 100}%` }}
+          className="absolute bottom-0 left-0 h-1 bg-primary"
+        />
+      )}
     </SavedPicture>
   )
   return (
@@ -72,7 +81,7 @@ export function SavedTile({ item, isLead }: SavedTileProps) {
       ) : (
         <button
           type="button"
-          aria-label={`${press.name}: ${title}${isFavourite ? ', favourite' : ''}`}
+          aria-label={`${press.name}: ${title}${isFavourite ? ', favourite' : ''}${watched ? `, ${watched.text}` : ''}`}
           onClick={press.run}
           draggable
           onDragStart={(event) => void dragOut(event, item)}
@@ -98,6 +107,7 @@ export function SavedTile({ item, isLead }: SavedTileProps) {
 function SavedMenu({ item }: { item: HistoryList[number] }) {
   const { open, remove, askToDelete, askForName } = useHistoryStore()
   const isFavourite = useIsFavourite(item.id)
+  const isUnfinished = useWatchedPart(item) !== null
   const copyLink = useCopyStore((state) => state.copyLink)
   const { id, videoId, title, file, finishedAt, bytes } = item
   const isMissing = bytes === null
@@ -109,6 +119,7 @@ function SavedMenu({ item }: { item: HistoryList[number] }) {
   return (
     <MoreMenu title={title}>
       {canWatch(item) && entry(LISTEN_ONLY, () => useListenStore.getState().open(item))}
+      {isUnfinished && entry(FORGET_PLACE, () => forgetPlace(item))}
       {(canListen(item) || isPhoto(item)) && entry('Open in another app', () => open(item, 'open'))}
       {!isMissing && entry('Show in folder', () => open(item, 'show'))}
       {!isMissing && entry(sendName(), () => useSendStore.getState().show(id))}

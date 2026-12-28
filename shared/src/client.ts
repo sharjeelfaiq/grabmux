@@ -92,6 +92,8 @@ export function createClient(askBackend: Ask, listen: Listen): GrabmuxApi {
     renameSaved: (input) => ask('history:rename', input),
     clearHistory: () => ask('history:clear', undefined),
     keepPlace: (input) => ask('history:place', input),
+    getSavedSubtitles: (input) => ask('subtitles:saved', input),
+    getSubtitleLines: (input) => ask('subtitles:lines', input),
     getCollections: () => ask('collections:get', undefined),
     changeCollections: (input) => ask('collections:change', input),
     getRemembered: () => ask('remembered:get', undefined),

@@ -6,6 +6,8 @@ import android.database.Cursor
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.MediaStore
+import java.io.IOException
+import java.io.InputStream
 
 /** The files behind the list of saved videos. */
 internal class SavedFiles(private val context: Context, private val saving: Saving) {
@@ -74,6 +76,15 @@ internal class SavedFiles(private val context: Context, private val saving: Savi
       null
     }
     return if (isOurs == true) OURS else "another"
+  }
+
+  fun isOurs(uri: String, savedAt: Double) = whatIsThere(uri, savedAt) == OURS
+
+  /** For a program, which cannot open such an address itself. */
+  fun open(uri: String): InputStream {
+    val file = Uri.parse(uri)
+    if (file.scheme != "content") throw IOException("Only saved files can be opened")
+    return resolver.openInputStream(file) ?: throw IOException("The file could not be opened")
   }
 
   /** Everything but such a file stays. */

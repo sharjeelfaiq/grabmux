@@ -1,4 +1,5 @@
 import type { Collection, FailedList, HistoryList, RememberedList, RequestInput } from './api'
+import type { SaidLine, SavedTrack } from './facts/text/said-lines'
 
 /** The part of window.grabmux about saved videos. */
 export interface SavedApi {
@@ -11,6 +12,9 @@ export interface SavedApi {
   renameSaved(input: RequestInput<'history:rename'>): Promise<string | null>
   clearHistory(): Promise<HistoryList>
   keepPlace(input: RequestInput<'history:place'>): Promise<null>
+  getSavedSubtitles(input: RequestInput<'subtitles:saved'>): Promise<SavedTrack[]>
+  /** Null if they cannot be read. */
+  getSubtitleLines(input: RequestInput<'subtitles:lines'>): Promise<SaidLine[] | null>
   getCollections(): Promise<Collection[]>
   changeCollections(input: RequestInput<'collections:change'>): Promise<Collection[]>
   getRemembered(): Promise<RememberedList>
