@@ -5,7 +5,7 @@ import { usualName } from '@shared/facts/video/preset'
 import { useAppStore } from '@shared/ui/app/app-store'
 import { canKeep, keepLink } from '@shared/ui/sign-in/bot-check'
 import { useIsCopiedLink } from '@shared/ui/sites/copied-link'
-import { useDownloadButtons, useReadVideo } from '@shared/ui/download-page'
+import { useReadVideo } from '@shared/ui/download-page'
 import { useDownloadStore } from '@shared/ui/downloads/download-store'
 import { useQueueStore } from '@shared/ui/queue/queue-store'
 import { STORY_NOTICE } from '@shared/ui/sites/story-notice'
@@ -21,6 +21,7 @@ import { CloseOnPicture, IconButton } from '../ui/icon'
 import { SHEET_PADDING, SHEET_WIDTH, SheetRoom, SheetTitle } from '../ui/sheet'
 import { Alert, Heading, Status, Text } from '../ui/text'
 import { ChoicePanel } from '../features/video/choice-panel'
+import { DownloadButtons } from '../features/video/download-buttons'
 import { FailureMessage } from '../features/problems/failure-message'
 import { ListPanel } from '../features/lists/list-panel'
 import { LiveChoices } from '../features/live/live-choices'
@@ -286,38 +287,3 @@ function VideoHead({ video }: { video: Video }) {
 
 /** The corners of the sheet are enough. */
 const TO_EDGE = { aspectRatio: undefined, borderRadius: 0 }
-
-/** While something is being downloaded, another video can only wait for its turn. */
-function DownloadButtons() {
-  const { canStart, isOff, start, add, startLabel, addLabel } = useDownloadButtons()
-  if (!canStart && addLabel) {
-    return (
-      <Button variant="default" isLarge disabled={isOff} onPress={() => void add()}>
-        {addLabel}
-      </Button>
-    )
-  }
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-      <Button
-        variant="default"
-        isLarge
-        style={{ flex: 1 }}
-        disabled={isOff}
-        onPress={() => void askForNotifications().then(start)}
-      >
-        {startLabel}
-      </Button>
-      {addLabel && (
-        <Button
-          variant="plain"
-          accessibilityLabel={`Later: ${addLabel}`}
-          disabled={isOff}
-          onPress={() => void add()}
-        >
-          Later
-        </Button>
-      )}
-    </View>
-  )
-}
