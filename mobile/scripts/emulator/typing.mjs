@@ -32,3 +32,18 @@ export async function typeInto(field, words) {
   }
   throw new Error(`The field ${field} never had the words: ${words}`)
 }
+
+/**
+ * Such a keyboard can also take the beginning of the Enter key. Android then only closes the keyboard, the cursor
+ * stays in the field, and the app hears nothing. So the key is pressed again, and the log of the test says so.
+ */
+export async function pressEnter(hasWorked) {
+  for (let i = 0; i < TIMES; i++) {
+    shell('input keyevent KEYCODE_ENTER')
+    for (const end = Date.now() + 15_000; Date.now() < end; await sleep(500)) {
+      if (hasWorked()) return
+    }
+    console.log('     Android has lost the Enter key')
+  }
+  throw new Error('The Enter key did nothing')
+}

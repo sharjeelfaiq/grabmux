@@ -25,6 +25,7 @@ import {
   until,
   waitFor,
 } from './phone.mjs'
+import { pressEnter } from './typing.mjs'
 
 allowNotifications()
 const FOLDER = '/sdcard/Download/Kites'
@@ -84,7 +85,7 @@ test('gives a video in a folder of the user another name, and does not take one 
   const [file] = inFolder()
   const ending = /\.\w+$/.exec(file)[0]
   shell(`echo mine > '${FOLDER}/Local clip three [localvid_01]${ending}'`)
-  await rename('Local: clip', ' three', () => shell('input keyevent KEYCODE_ENTER'))
+  await rename('Local: clip', ' three', () => pressEnter(() => !find(SAVE)))
   const files = inFolder().sort()
   check(files.length === 2, `There is: ${files.join(', ')}`)
   check(
