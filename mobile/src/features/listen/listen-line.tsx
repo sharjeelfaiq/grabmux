@@ -13,7 +13,7 @@ import { Text } from '../../ui/text'
 import type { ShownView } from '../saved/picture-places'
 import { letGo, pullUp, seePicture, usePlayerWay } from './player-way'
 
-export const LISTEN_LINE_HEIGHT = 60
+const LINE_HEIGHT = 60
 /** So many dp a finger goes before it pulls or swipes. */
 const SLOP = 10
 /** At the first and the last one, the line gives way by so much. */
@@ -44,7 +44,7 @@ function Line({ isCard, now }: { isCard: boolean | undefined; now: Watched }) {
       style={{
         flexDirection: 'row',
         alignItems: 'center',
-        minHeight: LISTEN_LINE_HEIGHT,
+        minHeight: LINE_HEIGHT,
         paddingLeft: isCard ? 8 : 16,
         borderTopWidth: 1,
         borderColor: colours.border,

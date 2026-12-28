@@ -1,13 +1,13 @@
 import { STATUS_NAME } from '@shared/facts/statuses/status'
 import type { IconName } from '@shared/ui/common/icons'
-import { useListenStore } from '@shared/ui/listen/listen-store'
 import { amountText, percentOf } from '@shared/ui/downloads/progress-text'
 import { useWaitingCount } from '@shared/ui/home'
 import { useRunningNow } from '@shared/ui/downloads/running-now'
 import { useHistoryStore } from '@shared/ui/saved/history-store'
 import { savedLabel, seeSaved, useNewSaved } from '@shared/ui/saved/new-saved'
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { Pressable, useWindowDimensions, View } from 'react-native'
+import { create } from 'zustand'
 import {
   BAR_WORDS,
   paste,
@@ -21,7 +21,7 @@ import { RADIUS, useColours } from '../ui/colours'
 import { Icon } from '../ui/icon'
 import { ProgressBar } from '../ui/progress'
 import { Text } from '../ui/text'
-import { LISTEN_LINE_HEIGHT, ListenLine } from '../features/listen/listen-line'
+import { ListenLine } from '../features/listen/listen-line'
 import { StatusSaveBar } from '../features/statuses/status-save-bar'
 import { ChoiceBar } from '../features/saved/choosing'
 import { goToTop } from '../features/saved/list-page'
@@ -31,9 +31,14 @@ const HEIGHT = 64
 const EDGE = 12
 /** So much room the pages leave at their end, so that the bar covers nothing. */
 const BAR_SPACE = HEIGHT + EDGE + 28
-/** More of it while the line of the player stands above the bar. */
-export const useBarSpace = (): number =>
-  BAR_SPACE + (useListenStore(({ list }) => list !== null) ? LISTEN_LINE_HEIGHT + 8 : 0)
+const GAP = 8
+/** How high the lines above the bar are together: what was removed, what is chosen, what is heard. */
+const useLinesHeight = create(() => 0)
+/** More of it while such lines cover the end of the page too. */
+export const useBarSpace = (): number => {
+  const lines = useLinesHeight()
+  return BAR_SPACE + (lines > 0 ? lines + GAP : 0)
+}
 /** Letters in the bar grow with those of the phone, but only as far as there is room. */
 const LARGEST = 1.25
 
@@ -56,12 +61,14 @@ export function BottomBar({ place }: { place: BarPlace }) {
         paddingHorizontal: isNarrow ? EDGE : 16,
       }}
     >
-      <View pointerEvents="box-none" style={{ width: '100%', maxWidth: 520, gap: 8 }}>
-        <UndoBar />
-        {place === 'saved' && <ChoiceBar />}
-        {place === 'statuses' && <StatusSaveBar />}
-        <ListenLine isCard />
-        <View style={{ flexDirection: 'row', gap: 8 }}>
+      <View pointerEvents="box-none" style={{ width: '100%', maxWidth: 520, gap: GAP }}>
+        <Lines place={place}>
+          <UndoBar />
+          {place === 'saved' && <ChoiceBar />}
+          {place === 'statuses' && <StatusSaveBar />}
+          <ListenLine isCard />
+        </Lines>
+        <View style={{ flexDirection: 'row', gap: GAP }}>
           <View
             accessibilityRole="tablist"
             style={{
@@ -91,6 +98,25 @@ export function BottomBar({ place }: { place: BarPlace }) {
           <PasteButton />
         </View>
       </View>
+    </View>
+  )
+}
+
+/** Tells the pages its height. While a part is open its room never gets less, or a page would jump at its end. */
+function Lines({ place, children }: { place: BarPlace; children: ReactNode }) {
+  const height = useRef(0)
+  useEffect(() => useLinesHeight.setState(height.current, true), [place])
+  return (
+    <View
+      testID="lines-above-bar"
+      pointerEvents="box-none"
+      onLayout={({ nativeEvent }) => {
+        height.current = nativeEvent.layout.height
+        useLinesHeight.setState((most) => Math.max(most, height.current), true)
+      }}
+      style={{ gap: GAP }}
+    >
+      {children}
     </View>
   )
 }

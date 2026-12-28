@@ -2,7 +2,6 @@ import { ScrollView, View } from 'react-native'
 import { useBarSpace } from './bottom-bar'
 import { Notices } from '../features/app/notices'
 import { GuideLine } from '../features/guide/hint-line'
-import { useChoiceRoom } from '../features/saved/choosing'
 import { DragPage } from '../features/saved/list-page'
 import { Saved } from '../features/saved/saved'
 import { PartTitle } from '../features/app/top-bar'
@@ -13,7 +12,7 @@ const savedPlace = { y: 0 }
 
 /** Everything that was saved, with its pictures. */
 export function SavedPage() {
-  const barSpace = useBarSpace() + useChoiceRoom()
+  const barSpace = useBarSpace()
   const scroll = useScrollPlace(savedPlace, barSpace)
   return (
     <DragPage name="saved" scroll={scroll} place={savedPlace} below={barSpace}>
