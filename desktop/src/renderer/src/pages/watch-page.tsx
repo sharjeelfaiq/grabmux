@@ -12,6 +12,7 @@ import { SavedVideo } from '@/features/watch/saved-video'
 import { SideButtons } from '@/features/watch/side-buttons'
 import { Subtitles } from '@/features/watch/subtitles'
 import { useWatchKeys } from '@/features/watch/watch-keys'
+import { turnWhole, useIsQuiet } from '@/features/watch/whole-screen'
 import { cn } from '@/lib/utils'
 
 /** After so long a press counts as holding. */
@@ -33,6 +34,7 @@ export function WatchPage() {
   useWatchKeys(video)
   useEffect(() => page.current?.focus(), [])
   usePauses()
+  const isQuiet = useIsQuiet(page)
   const hear = (now: number, all: number) => {
     setTime({ now, all })
     tell(now, all)
@@ -103,12 +105,17 @@ export function WatchPage() {
         aria-label="Watch"
         data-picture={picture ?? undefined}
         onWheel={turn}
-        className="relative min-h-0 flex-1 overflow-hidden bg-stage text-foreground scheme-dark outline-none"
+        className={cn(
+          'relative min-h-0 flex-1 overflow-hidden bg-stage text-foreground scheme-dark outline-none',
+          isQuiet && 'cursor-none',
+        )}
       >
         <div
           data-watch-picture
           className="absolute inset-0"
           {...press}
+          // Its two presses have paused the video and played it again.
+          onDoubleClick={turnWhole}
           onContextMenu={(event) => {
             event.preventDefault()
             change({ isBare: false, areOptionsOpen: true })
@@ -139,7 +146,7 @@ export function WatchPage() {
         </div>
         {/* Only for growing-picture.ts, which puts the picture from the list here. */}
         <div data-grow className="pointer-events-none absolute inset-0" />
-        {!isBare && buttons}
+        {!isBare && <div className={cn('quiet', isQuiet && 'is-quiet')}>{buttons}</div>}
         {isFast && <Tag className="top-18 left-1/2 -translate-x-1/2">2x</Tag>}
         <div
           className={cn(

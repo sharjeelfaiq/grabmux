@@ -15,6 +15,7 @@ import { KEYS_AND_MOUSE } from '@shared/ui/watch/watch-ways'
 import { Button } from '@/ui/button'
 import { IconButton } from '@/ui/icon'
 import { WaysList } from './ways-list'
+import { turnWhole, useIsWhole, WHOLE_SCREEN } from './whole-screen'
 import { RadioChoices } from '@/ui/radio-choices'
 import { Switch } from '@/ui/switch'
 
@@ -33,6 +34,7 @@ export function WatchOptions({ now, time, className }: WatchOptionsProps) {
   const menu = useRef<HTMLDivElement>(null)
   const { speed, after, fills, areOptionsOpen, change, openElsewhere } = useWatchStore()
   const isVideo = now.kind === 'video'
+  const isWhole = useIsWhole()
   const subtitles = useSubtitleChoices()
   const askToDelete = useHistoryStore((state) => state.askToDelete)
   const listen = useListenStore((state) => state.open)
@@ -40,9 +42,10 @@ export function WatchOptions({ now, time, className }: WatchOptionsProps) {
     if (areOptionsOpen) menu.current?.showPopover()
     else menu.current?.hidePopover()
   }, [areOptionsOpen])
-  const entry = (name: string, run: () => void) => (
+  const entry = (name: string, run: () => void, key?: string) => (
     <Button
       variant="link"
+      aria-keyshortcuts={key}
       onClick={() => {
         change({ areOptionsOpen: false })
         run()
@@ -50,6 +53,11 @@ export function WatchOptions({ now, time, className }: WatchOptionsProps) {
       className={ENTRY}
     >
       {name}
+      {key && (
+        <span aria-hidden className="float-right font-normal text-muted-foreground">
+          {key}
+        </span>
+      )}
     </Button>
   )
   return (
@@ -107,6 +115,7 @@ export function WatchOptions({ now, time, className }: WatchOptionsProps) {
           </>
         )}
         <div className="-mx-1.5">
+          {entry(isWhole ? 'Back to the window' : WHOLE_SCREEN, turnWhole, 'F')}
           {isVideo &&
             SKIPS.map(({ by, name }) => (
               <Button

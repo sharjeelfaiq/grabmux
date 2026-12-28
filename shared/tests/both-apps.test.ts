@@ -18,7 +18,6 @@ const ONLY_ONE: Record<string, string> = {
   copyForFriend: 'Windows: the phone has the Share menu of Android (GM-343)',
   KEYS_AND_MOUSE: 'Windows: the phone has the list TOUCHES (GM-336)',
   TOUCHES: 'Android: Windows has the list KEYS_AND_MOUSE (GM-336)',
-  pageAbove: "Android: the phone's own way back",
   showUndoFor: 'Android: the user can ask the phone for more time to read',
   dateInSentence: 'Both: Windows uses it only through other texts',
   clockText: 'Both: Windows uses it only through other texts',
