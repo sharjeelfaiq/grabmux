@@ -101,8 +101,30 @@ test('pauses, plays fast while an edge is held, and moves in the video', async (
   await page.mouse.down()
   await expect.poll(() => read((video) => video.playbackRate)).toBe(2)
   await expect(watch().locator('span', { hasText: /^2x$/ })).toBeVisible()
+  // Windows says that it has left the window.
+  await app.evaluate(({ BrowserWindow }) =>
+    BrowserWindow.getAllWindows()[0]!.webContents.sendInputEvent({
+      type: 'mouseLeave',
+      x: 0,
+      y: 0,
+    }),
+  )
+  await page.waitForTimeout(100)
+  expect(await read((video) => video.playbackRate)).toBe(2)
+  // It slips onto a button.
+  const back = (await button(page, 'Back').boundingBox())!
+  await page.mouse.move(back.x + 5, back.y + 5)
+  await page.waitForTimeout(100)
+  expect(await read((video) => video.playbackRate)).toBe(2)
   await page.mouse.up()
   await expect.poll(() => read((video) => video.playbackRate)).toBe(1)
+  expect(await read((video) => video.paused)).toBe(false)
+  // A press that ends on a button is none.
+  await page.mouse.move(...(await middle()))
+  await page.mouse.down()
+  await page.mouse.move(back.x + 5, back.y + 5)
+  await page.mouse.up()
+  await expect(title()).toHaveText('Second video')
   expect(await read((video) => video.paused)).toBe(false)
 
   await button(page, 'Pause').click()
