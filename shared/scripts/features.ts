@@ -36,6 +36,7 @@ export const OPEN: OpenFiles = {
       'pictures',
       'song',
     ],
+    guide: ['guide-state'],
     internet: ['connection'],
     lists: ['follow-limits', 'list-answers', 'list-requests', 'read-list'],
     live: ['live-streams', 'look-for-planned', 'planned-facts', 'recordings'],
@@ -80,6 +81,7 @@ export const OPEN: OpenFiles = {
       'speed-choice',
       'unfinished-store',
     ],
+    guide: ['function-list', 'guide-store'],
     files: ['name-choices', 'naming-choices', 'song-choices'],
     internet: ['proxy-form'],
     listen: ['listen-store', 'listen-view'],
@@ -134,11 +136,13 @@ export const OPEN: OpenFiles = {
     live: ['planned'],
     parts: ['part-picker', 'split-picker'],
     problems: ['cut-off', 'failure-message', 'feedback-button', 'outage'],
+    send: ['qr-code'],
     saved: ['drag-out', 'favourite', 'found-below'],
     'sign-in': ['bot-check', 'password-form', 'sign-in-dialog'],
     sites: ['several-links'],
     text: ['subtitle-picker'],
     video: ['choice-panel', 'extra-picker', 'general-quality', 'panel-parts', 'preset-bar'],
+    watch: ['ways-list'],
   },
   'mobile/src/features': {
     app: [
@@ -167,7 +171,7 @@ export const OPEN: OpenFiles = {
       'panel-parts',
       'preset-bar',
     ],
-    watch: ['position-line'],
+    watch: ['position-line', 'ways-list'],
   },
 }
 

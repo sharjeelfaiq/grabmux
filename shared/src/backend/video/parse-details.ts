@@ -4,6 +4,7 @@ import { withCaptionsApart } from '@shared/backend/sites/dailymotion'
 import { listSubtitles, listTranslations } from '@shared/backend/text/list-subtitles'
 import { chaptersOf, type Chapter } from '@shared/backend/files/chapters'
 import type { Failure, FailureKind } from '@shared/facts/problems/failures'
+import { readListLink } from '@shared/facts/lists/list-link'
 import { isKnown, isMusic, partFor, videoIdFor, type Site } from '@shared/facts/sites/sites'
 import type { SubtitleTrack } from '@shared/facts/text/subtitles'
 import { detailsSchema, type VideoFormat } from './details-schema'
@@ -26,6 +27,8 @@ export interface VideoDetails {
   id: string
   title: string
   channel: string | null
+  /** Its page, if Grabmux can open that as a list. */
+  channelLink?: string
   /** The day it was published, like 2026-12-25. */
   publishedOn: string | null
   durationSeconds: number | null
@@ -225,6 +228,7 @@ function parseVideo(value: unknown, json: string | undefined, site: Site): Detai
     details: {
       id: isKnown(site) ? videoIdFor(site, video.id) : video.id,
       ...about,
+      ...channelLinkOf(video),
       publishedOn: dayOf(video.upload_date),
       thumbnailUrl: pictureOf(video),
       coverUrls: coversOf(video),
@@ -242,6 +246,12 @@ function parseVideo(value: unknown, json: string | undefined, site: Site): Detai
       ...(video.grabmux_clip && { clip: video.grabmux_clip }),
     },
   }
+}
+
+function channelLinkOf(video: z.infer<typeof detailsSchema>): { channelLink?: string } {
+  const lists = [video.channel_url, video.uploader_url].map((link) => readListLink(link ?? ''))
+  const channelLink = lists.find((list) => list !== undefined)?.url
+  return channelLink === undefined ? {} : { channelLink }
 }
 
 /** yt-dlp gets this back for the download, so it cannot choose a stream that was left out. */

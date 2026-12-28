@@ -4,6 +4,7 @@ import type { Settings } from '@shared/api'
 import { APP_NAME } from '@shared/app-info'
 import { collectionNameSchema, MOST_COLLECTIONS } from '@shared/messages/collections'
 import { movedSettingsSchema, type MovedSettings } from '@shared/messages/backup'
+import { hintIdSchema, type HintId } from '@shared/facts/guide/hints'
 import { qualityChoiceSchema } from '@shared/facts/video/quality'
 import { savedIdSchema } from '@shared/facts/saved/saved-id'
 
@@ -41,6 +42,7 @@ const contentSchema = aboutSchema.extend({
   remembered: z.array(z.unknown()),
   /** Older versions did not have them. */
   collections: z.array(z.unknown()).default([]),
+  endedHints: z.array(z.unknown()).default([]).catch([]),
 })
 const fileSchema = z.object({
   app: z.literal(APP_NAME),
@@ -57,6 +59,8 @@ export interface Backup extends z.infer<typeof aboutSchema> {
   remembered: z.infer<typeof memorySchema>[]
   /** Their names, in the order of the user. */
   collections: string[]
+  /** Hints that the user has answered. */
+  endedHints: HintId[]
 }
 
 /** Sign-ins, logs and pictures are not in it, because nothing here reads them. */
@@ -79,13 +83,14 @@ export async function readBackup(text: string): Promise<Backup | string> {
   const content = contentSchema.safeParse(file.data.content)
   const sum = await sha256(JSON.stringify(file.data.content))
   if (!content.success || sum !== file.data.sha256) return DAMAGED
-  const { settings, history, remembered, collections, ...about } = content.data
+  const { settings, history, remembered, collections, endedHints, ...about } = content.data
   return {
     ...about,
     settings: usableSettings(settings),
     history: usable(videoSchema, history),
     remembered: usable(memorySchema, remembered),
     collections: usable(collectionNameSchema, collections).slice(0, MOST_COLLECTIONS),
+    endedHints: usable(hintIdSchema, endedHints),
   }
 }
 

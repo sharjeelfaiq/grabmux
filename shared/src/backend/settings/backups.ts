@@ -8,6 +8,7 @@ import {
 } from '@shared/api'
 import { APP_NAME } from '@shared/app-info'
 import type { BackendOptions, PickedText } from '@shared/backend/options'
+import { endHints } from '@shared/backend/guide/guide-state'
 import { isSafeName, isSafePart } from '@shared/backend/send/safe-name'
 import { readBackup, writeBackup, type Backup } from './backup-file'
 
@@ -46,6 +47,7 @@ export class Backups {
     const text = await writeBackup({
       ...{ madeAt, system: SYSTEM, settings, history, remembered },
       collections: collections.map(({ name }) => name),
+      endedHints: store.guide.ended,
     })
     const day = new Date(madeAt).toISOString().slice(0, 10)
     try {
@@ -57,7 +59,7 @@ export class Backups {
     }
   }
 
-  /** Changes nothing yet. */
+  /** Changes nothing yet, except that hints which were answered there do not come here again. */
   async open(): Promise<BackupOpenReply> {
     this.opened = null
     let file: PickedText | null
@@ -70,6 +72,7 @@ export class Backups {
     const backup = await readBackup(file.text)
     if (typeof backup === 'string') return { status: 'refused', message: backup }
     this.opened = backup
+    endHints(this.options.settings, backup.endedHints)
     const { madeAt, system, history, settings, collections } = backup
     const known = history.length - this.options.history.newOnes(history).length
     return {

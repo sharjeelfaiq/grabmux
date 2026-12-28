@@ -1,5 +1,6 @@
 import { REPORT_PAGE } from '@app/app-info'
 import { explain, type FailureKind } from '@app/facts/problems/failures'
+import { WITHOUT_PAGE } from '@app/facts/problems/help-pages'
 import type { KnownSite } from '@app/facts/sites/sites'
 import { hasMoreSites, isPcAhead } from '@/lib/site'
 
@@ -407,15 +408,7 @@ const WITH_MORE_SITES: readonly FailureKind[] = [
   'refused-site',
   'wrong-password',
 ]
-/** Messages that no published version has yet. Take out what a new version brings. */
-const NOT_YET: readonly FailureKind[] = [
-  'server',
-  'stuck',
-  'file-too-large',
-  'story-ended',
-  'account-check',
-]
 /** The messages that a published version can show. Only they have a page. */
 export const PROBLEMS = (Object.keys(ANSWERS) as FailureKind[]).filter(
-  (kind) => (hasMoreSites || !WITH_MORE_SITES.includes(kind)) && !NOT_YET.includes(kind),
+  (kind) => (hasMoreSites || !WITH_MORE_SITES.includes(kind)) && !WITHOUT_PAGE.includes(kind),
 )

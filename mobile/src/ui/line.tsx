@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { createContext, useContext, useState, type ReactNode } from 'react'
 import { Pressable, View } from 'react-native'
 import { Icon } from './icon'
 import { LineButton } from './line-button'
@@ -27,6 +27,9 @@ export const Note = ({ children }: { children: ReactNode }) => (
   </Text>
 )
 
+/** The name of the line that is open at first, because the user was led to it. */
+export const OpenedLine = createContext<string | null>(null)
+
 interface SettingLineProps {
   name: string
   /** What is chosen now. */
@@ -36,7 +39,7 @@ interface SettingLineProps {
 
 /** One setting. Its choices and what they mean open with a press. */
 export function SettingLine({ name, value, children }: SettingLineProps) {
-  const [isOpen, setIsOpen] = useState(false)
+  const [isOpen, setIsOpen] = useState(useContext(OpenedLine) === name)
   const close = () => setIsOpen(false)
   return (
     <>
@@ -63,7 +66,7 @@ interface SwitchLineProps {
 
 /** A setting that is on or off, with its switch in the line itself. */
 export function SwitchLine({ name, note, isOn, onChange, children }: SwitchLineProps) {
-  const [isOpen, setIsOpen] = useState(false)
+  const [isOpen, setIsOpen] = useState(useContext(OpenedLine) === name)
   const close = () => setIsOpen(false)
   const control = <Switch label={name} isOn={isOn} onChange={onChange} />
   return (

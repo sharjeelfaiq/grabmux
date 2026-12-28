@@ -2,8 +2,15 @@ import type { ReactNode } from 'react'
 import { useAppStore } from '@shared/ui/app/app-store'
 import { IconButton } from '@/ui/icon'
 
+interface TextPageProps {
+  title: string
+  /** Where the way back leads. */
+  above?: 'settings' | 'home'
+  children: ReactNode
+}
+
 /** A page below Settings, in a width that is easy to read. */
-export function TextPage({ title, children }: { title: string; children: ReactNode }) {
+export function TextPage({ title, above = 'settings', children }: TextPageProps) {
   const openPage = useAppStore((state) => state.openPage)
   return (
     <main className="min-h-0 flex-1 overflow-auto px-4 pt-3 pb-8 md:px-7">
@@ -12,8 +19,8 @@ export function TextPage({ title, children }: { title: string; children: ReactNo
           <IconButton
             autoFocus
             name="back"
-            label="Back to Settings"
-            onClick={() => openPage('settings')}
+            label={above === 'home' ? 'Back' : 'Back to Settings'}
+            onClick={() => openPage(above)}
           />
           <h1 className="text-[26px] leading-tight font-bold">{title}</h1>
         </div>

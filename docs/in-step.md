@@ -63,6 +63,8 @@ is not there yet.
 | F16, F51    | Keep working in the background                    | yes     | yes    | ends by itself         | ends by itself                 | GM-266  |
 | F44         | Which sites work, and a fault for everyone        | yes     | yes    | no (a)                 | no (b)                         | yes     |
 | F21         | Report a problem                                  | yes     | yes    | no (a)                 | no (b)                         | yes     |
+| F61         | What Grabmux can do, short hints, what is new     | yes     | yes    | no (i)                 | no (i)                         | no (d)  |
+| F62         | Send Grabmux to a friend                          | yes     | yes    | no (j)                 | no (j)                         | no (d)  |
 | -           | Help, About and licences                          | yes     | yes    | yes, the help          | no (b)                         | yes     |
 | F43         | WhatsApp statuses                                 | no (g)  | yes    | no (g)                 | no (g)                         | yes     |
 | F59         | Three pages from the icon of the app              | no (h)  | yes    | no (h)                 | no (h)                         | no (d)  |
@@ -71,10 +73,10 @@ is not there yet.
 
 ## Why something is missing
 
-- **(a)** One command saves one video and ends. A choice among several videos, or something to look at, needs the window. A script can
+- **(a)** One command saves one video and ends. If it fails, it prints the reason and asks nobody to report it, so it names no form. A choice among several videos, or something to look at, needs the window. A script can
   run the command once for each link. Lists do not follow for now, because one short line could then send hundreds of requests.
 - **(b)** An AI app reads text that strangers wrote, so it gets only what is needed to save the video that the user named
-  (GM-269). A name for the file could come from such a text too (GM-334). It cannot open lists, change or delete anything, or choose a website that nobody tested.
+  (GM-269). It is never told to report something, so it names no form either. A name for the file could come from such a text too (GM-334). It cannot open lists, change or delete anything, or choose a website that nobody tested.
 - **(c)** Phones have no terminal of this kind, and an AI app cannot start a program there.
 - **(d)** The website explains how to begin and what people ask most. The app explains this where it is used.
 - **(e)** They show no colours of their own.
@@ -82,6 +84,9 @@ is not there yet.
 - **(g)** WhatsApp on a PC keeps statuses where no other program can read them. So the filters
   above them (GM-326) and opening one with a tap (GM-327) are on the phone only too.
 - **(h)** The icon beside the clock of Windows has a menu already. A command and an AI app have no icon.
+- **(i)** The command names its options with `--help`, and an AI app reads what its four tools do. A hint would only be in the
+  way of a script, and a text for the user has no place in an answer to an AI app.
+- **(j)** It is about Grabmux and not about a video. Whoever uses the command or an AI app has the app too, where the line is.
 
 ## The same everywhere
 
@@ -141,6 +146,8 @@ A new action, setting, option or tool needs a place here.
 | Keep working in the background                   | `hiddenNoticeRead`, `whenClosed`                                                                                                                                   |
 | Which sites work, and a fault for everyone       | `getOutage`, `closeOutage`                                                                                                                                         |
 | Report a problem                                 | `openFeedback`, `openReport`, `noteCrash`, `getHealth`, `copyCrashes`                                                                                              |
+| What Grabmux can do, short hints, what is new    | `getHint`, `noteForHints`, `hintShown`, `endHint`, `getNews`, `newsSeen`                                                                                           |
+| Send Grabmux to a friend                         | `copyForFriend`                                                                                                                                                    |
 | Help, About and licences                         | `getAbout`, `openLicence`, `openWebsite`, `copyLink`, `getSettings`, `setSettings`, `--help`, `--version`                                                          |
 | The command for the terminal                     | `getTerminalSetup`, `copyTerminalLine`                                                                                                                             |
 | AI apps                                          | `aiApps`, `getAiSetup`, `copyAiSetup`                                                                                                                              |

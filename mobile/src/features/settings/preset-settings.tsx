@@ -41,11 +41,12 @@ export function PresetsLine() {
 
 export function PresetPanel() {
   const store = usePresetStore()
-  const { changing, name, rename, problem, close, save, remove } = store
+  const { changing, isNew, name, rename, problem, close, save, remove } = store
   if (!changing) return null
+  const title = isNew ? 'New preset' : changing.name
   return (
     <Sheet
-      label={changing.name}
+      label={title}
       onClose={close}
       footer={
         <>
@@ -56,12 +57,14 @@ export function PresetPanel() {
         </>
       }
     >
-      <SheetTitle title={changing.name} onClose={close} />
+      <SheetTitle title={title} onClose={close} />
       <PresetName name={name} onChange={rename} />
       <GeneralQuality {...store} />
-      <Wrap>
-        <Button onPress={() => void remove()}>Delete preset</Button>
-      </Wrap>
+      {!isNew && (
+        <Wrap>
+          <Button onPress={() => void remove()}>Delete preset</Button>
+        </Wrap>
+      )}
     </Sheet>
   )
 }

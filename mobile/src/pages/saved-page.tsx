@@ -2,6 +2,7 @@ import { useEffect, useRef, type ComponentRef } from 'react'
 import { ScrollView, View } from 'react-native'
 import { useBarSpace } from './bottom-bar'
 import { Notices } from '../features/app/notices'
+import { GuideLine } from '../features/guide/hint-line'
 import { Saved } from '../features/saved/saved'
 import { PartTitle } from '../features/app/top-bar'
 
@@ -25,6 +26,7 @@ export function SavedPage() {
       <PartTitle title="Saved" />
       <View style={{ width: '100%', maxWidth: 640, paddingHorizontal: 20, gap: 12 }}>
         <Notices />
+        <GuideLine />
       </View>
       <Saved />
     </ScrollView>

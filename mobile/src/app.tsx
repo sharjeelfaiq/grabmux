@@ -4,6 +4,7 @@ import { offerCopiedLink } from '@shared/ui/sites/copied-link'
 import { onStarted, partWithNews } from '@shared/ui/home'
 import { useLinkFileStore } from '@shared/ui/saved/link-file-store'
 import { plugSound } from '@shared/ui/listen/listen-store'
+import { followUse } from '@shared/ui/follow-use'
 import { loadAtStart } from '@shared/ui/load-at-start'
 import { useSendStore } from '@shared/ui/send/send-store'
 import { useVideoStore } from '@shared/ui/video/video-store'
@@ -29,6 +30,7 @@ import { SendPanel } from './features/send/send-panel'
 import { VideoPanel } from './pages/video-panel'
 import { SavedText } from './features/text/video-text'
 import { AboutPage } from './pages/about-page'
+import { FunctionsPage } from './pages/functions-page'
 import { ListsPage, PlannedPage, UnfinishedPage } from './pages/extra-pages'
 import { HomePage } from './pages/home-page'
 import { SearchPage } from './pages/search-page'
@@ -64,6 +66,7 @@ const PAGES: Record<Exclude<Place, HomePart>, ComponentType> = {
   unfinished: UnfinishedPage,
   lists: ListsPage,
   settings: SettingsPage,
+  functions: FunctionsPage,
   sites: SitesPage,
   about: AboutPage,
   watch: WatchPage,
@@ -93,6 +96,7 @@ function useConnections(): void {
   }, [loadSettings])
 
   useEffect(loadAtStart, [])
+  useEffect(followUse, [])
   useEffect(watchMotion, [])
   useEffect(() => {
     plugSound(soundOutput)

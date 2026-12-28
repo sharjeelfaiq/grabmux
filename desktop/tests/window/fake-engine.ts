@@ -18,6 +18,8 @@ export interface Behaviour {
   password?: string
   /** How long reading the details takes. */
   readDelayMs?: number
+  /** The name of its channel on YouTube, like "kites". */
+  by?: string
   /** Like "20261225". */
   publishedOn?: string
   /** Better streams are left out, and yt-dlp warns that YouTube may hold them back. */
@@ -130,6 +132,8 @@ if (args.at(-1).includes('/results?')) {
     console.error('WARNING: ' + planned.text)
     Object.assign(details, { live_status: 'is_upcoming', release_timestamp: planned.at / 1000 })
   }
+  const { by } = videos[id] ?? {}
+  if (by) Object.assign(details, { channel: by, channel_url: 'https://www.youtube.com/@' + by })
   if (videos[id]?.publishedOn) details.upload_date = videos[id].publishedOn
   const { title = details.title, subtitles, automaticCaptions, protectedFrom, translations } = videos[id] ?? {}
   const { heldBackAbove } = videos[id] ?? {}

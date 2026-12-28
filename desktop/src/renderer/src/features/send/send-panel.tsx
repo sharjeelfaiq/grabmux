@@ -1,9 +1,8 @@
-import { useMemo } from 'react'
-import { encode } from 'uqr'
 import type { SendState } from '@shared/api'
 import { formatBytes } from '@shared/common/format-bytes'
 import { useSendStore } from '@shared/ui/send/send-store'
 import { sendName, sendView, useSendChoice } from '@shared/ui/send/send-view'
+import { QrCode } from './qr-code'
 import { SavedPicture } from '@/ui/picture'
 import { Button } from '@/ui/button'
 import { Panel, PanelTitle } from '@/ui/panel'
@@ -63,7 +62,7 @@ function Code({ address }: { address: string }) {
   return (
     <Panel label={CODE_TITLE} onBack={again} onClose={close} depth={1}>
       <PanelTitle title={CODE_TITLE} onBack={again} onClose={close} />
-      <QrCode text={address} />
+      <QrCode text={address} className="max-w-80 self-center" />
       <p>Point the camera of your phone at the code and open the link. Grabmux opens there.</p>
       <p className="text-sm text-muted-foreground">
         A phone that is paired already needs no code. Open Send to PC on it.
@@ -73,29 +72,6 @@ function Code({ address }: { address: string }) {
         Grabmux in private networks. Guest networks often keep devices apart.
       </p>
     </Panel>
-  )
-}
-
-/** Always dark on white, because many cameras read nothing else. */
-function QrCode({ text }: { text: string }) {
-  const { size, path } = useMemo(() => {
-    const { data, size } = encode(text, { border: 3, ecc: 'M' })
-    const path = data
-      .flatMap((row, y) => row.flatMap((isDark, x) => (isDark ? `M${x} ${y}h1v1h-1z` : [])))
-      .join('')
-    return { size, path }
-  }, [text])
-  return (
-    <svg
-      role="img"
-      data-code={text}
-      aria-label="Code for the camera of your phone"
-      viewBox={`0 0 ${size} ${size}`}
-      shapeRendering="crispEdges"
-      className="w-full max-w-80 self-center rounded-lg bg-white"
-    >
-      <path d={path} fill="#000000" />
-    </svg>
   )
 }
 

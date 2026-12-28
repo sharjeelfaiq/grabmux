@@ -1,7 +1,9 @@
 import { useState, type ReactNode } from 'react'
-import { asksForPassword, failureMessage } from '@shared/facts/problems/failures'
+import { asksForPassword, failureMessage, type Failure } from '@shared/facts/problems/failures'
 import {
   LOG_AND_REPORT,
+  WHAT_IT_MEANS,
+  WHAT_IT_MEANS_LABEL,
   reportParts,
   showLog,
   useNextStep,
@@ -42,11 +44,7 @@ export function FailureReport(props: FailureReportProps & { children?: ReactNode
   const [isSigningIn, setIsSigningIn] = useState(false)
   const signIn = offer && <Button onClick={() => setIsSigningIn(true)}>{offer.label}</Button>
   return (
-    <Problem
-      title={title}
-      message={message}
-      extra={failure.log && <LogAndReport key={failure.log} log={failure.log} />}
-    >
+    <Problem title={title} message={message} extra={<More key={failure.log} failure={failure} />}>
       <OutageNote kind={failure.kind} />
       {note && (
         <div className="w-full pb-3">
@@ -87,15 +85,27 @@ export function FailureReport(props: FailureReportProps & { children?: ReactNode
   )
 }
 
-/** Behind one word, because the message above it is enough for most people. */
-function LogAndReport({ log }: { log: string }) {
+/** Behind one word each, because the message above them is enough for most people. */
+function More({ failure: { kind, log } }: { failure: Failure }) {
   const [isOpen, setIsOpen] = useState(false)
+  const [problem, setProblem] = useState<string | null>(null)
+  const explain = async () => setProblem(await grabmux.openWebsite({ page: 'help', problem: kind }))
   return (
     <div className="mt-2 -ml-2">
-      <Button variant="plain" aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)}>
-        {LOG_AND_REPORT}
+      <Button variant="plain" aria-label={WHAT_IT_MEANS_LABEL} onClick={() => void explain()}>
+        {WHAT_IT_MEANS}
       </Button>
-      {isOpen && (
+      {log && (
+        <Button variant="plain" aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)}>
+          {LOG_AND_REPORT}
+        </Button>
+      )}
+      {problem && (
+        <p role="alert" className="px-2 text-destructive">
+          {problem}
+        </p>
+      )}
+      {log && isOpen && (
         <div className="unfolds">
           <LogButtons log={log} />
         </div>

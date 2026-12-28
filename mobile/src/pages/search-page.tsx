@@ -2,6 +2,8 @@ import { FUNCTIONS } from '@shared/facts/app/functions'
 import { SITE_IDS } from '@shared/facts/sites/sites'
 import { wordsIn } from '@shared/facts/search/search'
 import { useAppStore } from '@shared/ui/app/app-store'
+import { WHAT_IT_CAN_DO } from '@shared/ui/guide/function-list'
+import { useGuideStore } from '@shared/ui/guide/guide-store'
 import { useCollectionMatches, useMatches } from '@shared/ui/saved/history-list'
 import { useLinkFileStore } from '@shared/ui/saved/link-file-store'
 import { SEARCH_NOTE, useSearchOffer } from '@shared/ui/search/search-store'
@@ -24,6 +26,7 @@ const SHOWN = 20
 export function SearchPage() {
   const { link, state } = useVideoStore()
   const openPage = useAppStore((app) => app.openPage)
+  const showFunctions = useGuideStore((guide) => guide.show)
   const { open, message, problem } = useLinkFileStore()
   const words = wordsIn(link)
   return (
@@ -51,6 +54,7 @@ export function SearchPage() {
           <Part title="Other ways to add videos">
             <View>
               <LineButton name={FUNCTIONS.linkFile.name} onPress={() => void open()} />
+              <LineButton name={WHAT_IT_CAN_DO} onPress={() => showFunctions('videos')} />
               <LineButton
                 name="Which sites work"
                 value={`${SITE_IDS.length}`}

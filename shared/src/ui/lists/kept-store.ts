@@ -2,6 +2,7 @@ import '@shared/ui/common/grabmux'
 import { FOLDER_LENGTH, type KeptList } from '@shared/api'
 import { isAboutDevice, isAboutSite, type Failure } from '@shared/facts/problems/failures'
 import type { FollowTimes } from '@shared/facts/lists/follow'
+import { readListLink } from '@shared/facts/lists/list-link'
 import { create } from 'zustand'
 import { chosenIn, createChoices, toChoices, type Choices } from '@shared/ui/video/choices'
 import { useHistoryStore } from '@shared/ui/saved/history-store'
@@ -24,6 +25,10 @@ interface KeptStore extends Choices {
   load: () => Promise<void>
   /** The link of the open list while the user chooses how to follow it. */
   following: string | null
+  /** The link of a list that is still being read, and which the user wants to follow then. */
+  wanted: string | null
+  /** Opens this list, and asks how to follow it as soon as it is there. */
+  openToFollow: (link: string) => void
   /** Starts with the quality that is chosen for the list, and saves nothing by itself. */
   begin: () => void
   leave: () => void
@@ -110,6 +115,11 @@ export const useKeptStore = create<KeptStore>((set, get) => {
       if (lists) set({ lists })
     },
     following: null,
+    wanted: null,
+    openToFollow: (link) => {
+      useVideoStore.getState().changeLink(link, true)
+      set({ wanted: link })
+    },
     begin: () => {
       const list = useListStore.getState()
       set({
@@ -180,10 +190,26 @@ export const useKeptStore = create<KeptStore>((set, get) => {
   }
 })
 
+/** A channel opens at one of its parts, like its Shorts. */
+const isSameList = (link: string, wanted: string) =>
+  link === wanted || (readListLink(link)?.id ?? link) === readListLink(wanted)?.id
+
 // Another list, or none, is open now.
-useListStore.subscribe(({ link }) => {
-  const { following, leave } = useKeptStore.getState()
+useListStore.subscribe(({ link, facts, entries }) => {
+  const { following, wanted, begin, leave } = useKeptStore.getState()
+  if (wanted !== null && isSameList(link, wanted) && facts && entries.length > 0) {
+    useKeptStore.setState({ wanted: null })
+    begin()
+    return
+  }
   if (following !== null && following !== link) leave()
+})
+
+// The user has closed it before it was read.
+useVideoStore.subscribe(({ state }) => {
+  if (state.status !== 'list' && useKeptStore.getState().wanted !== null) {
+    useKeptStore.setState({ wanted: null })
+  }
 })
 
 // Videos that were saved or went to the queue are not new any more.

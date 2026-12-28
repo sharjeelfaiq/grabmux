@@ -322,7 +322,8 @@ export async function saveToFolder(name) {
   await sleep(2500)
   // Newer versions begin above it, and Android 10 in the folder that was chosen last, which is empty.
   const isEmpty = 'No items'
-  await until(() => [name, 'Download', isEmpty].some(find), 'the folders in the picker', 20)
+  // On a busy computer, one look at the screen can take half a minute.
+  await until(() => [name, 'Download', isEmpty].some(find), 'the folders in the picker', 90)
   if (find(isEmpty)) {
     await touch(/^show roots$/i)
     await touch('Downloads')

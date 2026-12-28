@@ -1,8 +1,10 @@
+import { FOR_A_FRIEND } from '@shared/facts/app/for-a-friend'
 import { MAX_CLIPBOARD } from '@shared/api'
 import { describeApp, openLicence } from '@shared/backend/app/about'
 import type { Handlers } from './answer-request'
 import { Backups } from '@shared/backend/settings/backups'
 import { forgetBotCheck } from '@shared/backend/sign-in/bot-checks'
+import { Guide } from '@shared/backend/guide/guide'
 import { getHealth, healthReport } from '@shared/backend/problems/health'
 import { openLinkFile, saveLinks, takeLinkFile } from '@shared/backend/saved/link-files'
 import { openPage } from '@shared/backend/app/open-page'
@@ -27,14 +29,21 @@ type Answer<N extends keyof Handlers> = Handlers[N]
 /** Answers the requests that need nothing of what is being read or saved. */
 export class AppRequests {
   private readonly backups: Backups
+  private readonly guide: Guide
   /** The file with the sign-in that was just added, until it is deleted. */
   private signInFile: ChosenFile | null = null
 
   constructor(protected readonly options: BackendOptions) {
+    this.guide = new Guide(options)
     this.backups = new Backups(options)
   }
 
-  'link:take': Answer<'link:take'> = async () => this.options.takeLink()
+  'link:take': Answer<'link:take'> = async () => {
+    const link = this.options.takeLink()
+    // Whoever shares a link knows how.
+    if (link !== null) this.guide.end(['share'])
+    return link
+  }
   'link:copy': Answer<'link:copy'> = ({ videoId }) => copyLink(this.options, videoId)
   'links:open': Answer<'links:open'> = () => openLinkFile(this.options)
   'links:take': Answer<'links:take'> = () => takeLinkFile(this.options)
@@ -127,10 +136,27 @@ export class AppRequests {
   'send:devices': Answer<'send:devices'> = async () => this.options.sending.devices.list()
   'send:forget': Answer<'send:forget'> = async ({ id }) => this.options.sending.forget(id)
 
+  'guide:note': Answer<'guide:note'> = async (did) => this.guide.note(did)
+  'guide:hint': Answer<'guide:hint'> = async () => this.guide.hint()
+  'guide:shown': Answer<'guide:shown'> = async ({ id }) => {
+    this.guide.shown(id)
+    return null
+  }
+  'guide:end': Answer<'guide:end'> = async ({ id }) => {
+    this.guide.end([id])
+    return null
+  }
+  'guide:news': Answer<'guide:news'> = async () => this.guide.news()
+  'guide:news-seen': Answer<'guide:news-seen'> = async () => {
+    this.guide.newsSeen()
+    return null
+  }
+
   'about:get': Answer<'about:get'> = () => describeApp(this.options)
   'licence:open': Answer<'licence:open'> = ({ name }) => openLicence(this.options, name)
   'feedback:open': Answer<'feedback:open'> = () => openPage(this.options, 'feedback')
-  'website:open': Answer<'website:open'> = ({ page }) => openPage(this.options, page)
+  'website:open': Answer<'website:open'> = ({ page, problem }) =>
+    openPage(this.options, page, problem)
   'report:open': Answer<'report:open'> = () => openPage(this.options, 'report')
   'crash:note': Answer<'crash:note'> = async ({ text }) => {
     await this.options.crashes.note('page', text)
@@ -139,6 +165,10 @@ export class AppRequests {
   'health:get': Answer<'health:get'> = () => getHealth(this.options)
   'crash:copy': Answer<'crash:copy'> = async () => {
     await this.options.writeClipboard(await healthReport(this.options))
+    return null
+  }
+  'friend:copy': Answer<'friend:copy'> = async () => {
+    await this.options.writeClipboard(FOR_A_FRIEND)
     return null
   }
   'outage:get': Answer<'outage:get'> = () => this.options.outage.get()

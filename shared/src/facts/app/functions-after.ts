@@ -176,11 +176,18 @@ export const AFTER_SAVING = {
     covers: ['Report a problem'],
     ...both(windowsFrom('1.5.0'), ['Settings', 'Help', 'Feedback']),
   },
+  friend: {
+    name: 'Send Grabmux to a friend',
+    text: 'Pass on one sentence with the address of the website.',
+    group: 'start',
+    covers: ['Send Grabmux to a friend'],
+    ...both(LOOK, ['Settings', 'Help', 'Send Grabmux to a friend']),
+  },
   help: {
     name: 'Help',
     text: 'Answers, the licences and the version.',
     group: 'problems',
-    covers: ['Help, About and licences'],
+    covers: ['Help, About and licences', 'What Grabmux can do, short hints, what is new'],
     ...both(FIRST, ['Settings', 'Help', 'Help']),
   },
 } satisfies Record<string, AppFunction>

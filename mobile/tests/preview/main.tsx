@@ -250,6 +250,8 @@ const answers: Partial<Record<keyof GrabmuxApi, unknown>> = {
       ]
     : [],
   getHistory: history,
+  getNews: is('news') ? ['follow', 'statuses', 'collections'] : [],
+  getHint: { id: 'follow', channel: 'NASA', link: 'https://a.b', videos: 3 },
   getCollections: is('sorted')
     ? [
         { id: 1, name: 'Astronomy' },
@@ -448,6 +450,14 @@ if (is('find') || is('words')) openExtra('search')
 if (is('later')) {
   const { useScheduleStore } = await import('@shared/ui/queue/schedule-store')
   useScheduleStore.setState({ isOpen: true, pause: '07:00' })
+}
+if (is('functions')) {
+  const { useGuideStore } = await import('@shared/ui/guide/guide-store')
+  useGuideStore.getState().show('settings', is('open') ? 'follow' : undefined)
+}
+if (is('hint')) {
+  const { useGuideStore } = await import('@shared/ui/guide/guide-store')
+  await useGuideStore.getState().look()
 }
 if (is('backup')) {
   const { useBackupStore } = await import('@shared/ui/settings/backup-store')

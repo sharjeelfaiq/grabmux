@@ -11,6 +11,7 @@ import { DEFAULT_CONTAINER } from '@shared/facts/video/quality'
 import { siteSchema } from '@shared/facts/sites/site-schema'
 import { USUAL_SPONSORS } from '@shared/facts/parts/sponsors'
 import { DEFAULT_THEME } from '@shared/facts/app/theme'
+import { guideStateSchema, type GuideState } from '@shared/backend/guide/guide-state'
 import { placedSchema } from '@shared/backend/downloads/placed'
 import type { Database } from './database'
 
@@ -25,6 +26,7 @@ const WORK = 'work'
 const CUT_OFF = 'cutOff'
 const PLACED = 'placed'
 const ENDS = 'ends'
+const GUIDE = 'guide'
 
 const botChecksSchema = z.partialRecord(
   siteSchema,
@@ -196,6 +198,15 @@ export class SettingsStore {
 
   addEnd(ended: Ended): void {
     this.save({ [ENDS]: [...this.ends, ended].slice(-COUNTED) })
+  }
+
+  /** What the hints depend on, see guide/guide.ts. */
+  get guide(): GuideState {
+    return guideStateSchema.parse(parseJson(this.read(GUIDE) ?? '{}') ?? {})
+  }
+
+  set guide(state: GuideState) {
+    this.save({ [GUIDE]: state })
   }
 
   set(changes: Partial<Settings>): Settings {

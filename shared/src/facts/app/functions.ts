@@ -1,3 +1,4 @@
+import type { AppFunction } from './function-parts'
 import { AFTER_SAVING } from './functions-after'
 import { START_AND_SAVE } from './functions-start'
 
@@ -7,3 +8,6 @@ import { START_AND_SAVE } from './functions-start'
  * with what the apps really show.
  */
 export const FUNCTIONS = { ...START_AND_SAVE, ...AFTER_SAVING }
+export type FunctionId = keyof typeof FUNCTIONS
+export const FUNCTION_IDS = Object.keys(FUNCTIONS) as FunctionId[]
+export const aboutFunction = (id: FunctionId): AppFunction => FUNCTIONS[id]

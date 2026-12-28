@@ -236,4 +236,23 @@ without a border. It follows the light or dark setting of the visitor.
   bar of the phone shows both on every part.
 - What is seldom needed is behind the three dots.
 - A video is shown in one place only: now, next or saved.
-- Each error shows one plain message, one next step, and "Log and report".
+- Each error shows one plain message, one next step, and two plain words below them: "What this means", which opens its page
+  on the website, and "Log and report".
+- A function has its name, its sentence and its place in `shared/src/facts/app/functions.ts`. The page "What Grabmux can do"
+  is made from it, so no screen writes a second text about it.
+
+### Hints
+
+A hint names one function at the moment when it would have helped (GM-338). Most people never ask for one, so it stays quiet:
+
+- One sentence or two with at most 15 words, one button that does it or leads there, and Close. There is no picture, no
+  yellow button, no sound and no motion.
+- It is a line above the saved videos, in the place of a notice. It is there when the page opens and never comes while the
+  user looks at it, so it moves nothing that somebody is about to press. It covers nothing.
+- One hint a day at most. None comes at the start of Grabmux, before the first saved video, or beside a message, a question
+  or a notice.
+- Whoever has used the function never sees its hint. Closing it, pressing its button and three days without an answer end it
+  for good.
+- At most six hints on the phone and five on Windows. A new one takes the place of an old one, and a test counts them.
+- What it says is also on the page "What Grabmux can do", so nothing is lost by closing it.
+- After an update that brings something, one line says so in the same place, with at most two names. It is shown once.

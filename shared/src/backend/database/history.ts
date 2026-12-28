@@ -74,7 +74,11 @@ interface NewVideo {
   id: string
   title: string
   durationSeconds: number | null
+  channel?: string | null
+  channelLink?: string | null
 }
+
+const channelSchema = z.object({ name: z.string(), link: z.string(), videos: z.number() })
 
 /** The list of saved videos. It never touches the videos themselves. */
 export class HistoryStore {
@@ -138,8 +142,8 @@ export class HistoryStore {
   ): number {
     const { lastInsertRowid } = this.database
       .prepare(
-        `INSERT INTO downloads (video_id, title, quality, file_path, finished_at, duration_seconds, files)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO downloads (video_id, title, quality, file_path, finished_at, duration_seconds, files, channel, channel_link)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         video.id,
@@ -149,8 +153,26 @@ export class HistoryStore {
         finishedAt.toISOString(),
         video.durationSeconds,
         files ? JSON.stringify(files) : null,
+        video.channel ?? null,
+        video.channelLink ?? null,
       )
     return Number(lastInsertRowid)
+  }
+
+  get count(): number {
+    return this.database.prepare('SELECT count(*) FROM downloads').pluck().get() as number
+  }
+
+  /** From which channels videos were saved, and how many. The one with the newest video is the first. */
+  channels(): z.infer<typeof channelSchema>[] {
+    const rows = this.database
+      .prepare(
+        `SELECT max(channel) AS name, channel_link AS link, count(DISTINCT video_id) AS videos
+         FROM downloads WHERE channel IS NOT NULL AND channel_link IS NOT NULL
+         GROUP BY channel_link ORDER BY max(finished_at) DESC`,
+      )
+      .all()
+    return z.array(channelSchema).parse(rows)
   }
 
   /** The user calls it something else now, which is a part of its quality. */
