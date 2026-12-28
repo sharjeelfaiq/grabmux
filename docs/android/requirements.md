@@ -113,6 +113,8 @@ instead. The others come once it is saved.
 | Options                        | Right click, or the three dots        | Hold the middle, or the three dots            |
 | Mark a favourite               | The heart, or the key H               | The heart                                     |
 | Move in the video              | The line, or arrows to the side       | The same                                      |
+| Go 10 seconds back or on       | Options                               | Tap the left or right side twice, or Options  |
+| Fill the screen                | Options                               | Two fingers, or Options                       |
 | Bring the buttons back         | Right click, Escape                   | Hold the middle, Back                         |
 | Subtitles                      | Options, or the key C                 | Options                                       |
 
@@ -123,6 +125,12 @@ instead. The others come once it is saved.
 - Playing stops when the app is left. On Android it also stops for a call, for another app that plays
   something and when headphones are pulled out. It goes on only when the user wants it.
 - Only the one in view and the next one are loaded, however long the list is.
+- A tap at the side waits a quarter of a second for a second one (GM-310). A tap in the middle pauses at once. Each further tap
+  goes 10 seconds further. At the beginning and at the end it stops, and no other video begins.
+- While the line is dragged, the phone shows the picture of that place, or one that is at most a second away. The player of Android
+  has a mode for this, in which nothing plays. It is on only while the finger is there.
+- Two fingers make the picture larger until it fills the screen, or show it whole. The choice holds until the page is closed.
+  Windows has no such touch, so it is only in Options there.
 - Options has the subtitles that were saved with the video, in its file or beside it (F64). They are off at first. The choice
   counts for the next videos, with the same language if it is there. On Windows, the key C turns them off and on.
 - Programs cannot open the addresses of Android. So the app itself reads the file and gives it to FFmpeg, which takes the
