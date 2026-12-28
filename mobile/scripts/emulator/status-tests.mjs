@@ -21,7 +21,7 @@ import {
   until,
   waitFor,
 } from './phone.mjs'
-import { isSilent, plays, swipe } from './playing.mjs'
+import { isSilent, swipeToSound } from './playing.mjs'
 import { dragOver } from './fingers.mjs'
 import { isPart, placeOf, swipeAside } from './swiping.mjs'
 
@@ -126,9 +126,8 @@ test('opens a status with a tap, plays it from the folder of WhatsApp, and copie
   await waitFor('Ask the person who posted it before you share it.', 20)
   await waitFor('Save')
   picture('status-photo-open')
-  swipe('up')
   // The player reads the file of WhatsApp itself, which no other test shows.
-  await plays()
+  await swipeToSound()
   picture('status-video-open')
   const { width, height } = size()
   shell(`input tap ${width >> 1} ${Math.round(height * 0.4)}`)
@@ -195,8 +194,7 @@ test('saves two of them unchanged and marks them', async () => {
   await waitFor('Options')
   check(!find(/^0:0\d \/ /), 'A photo has no position')
   picture('saved-photo-open')
-  swipe('up')
-  await plays()
+  await swipeToSound()
   shell('input keyevent KEYCODE_BACK')
   await isSilent()
   await waitFor(/^Open photo: WhatsApp Status/, 20)
