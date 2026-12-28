@@ -17,14 +17,12 @@ import { phone } from '../../native/engine'
 import { whatsapp } from '../../native/statuses'
 import { players } from '../../native/video'
 
-// Nothing has a size here. The tiles are asked for one after the other, so they lie below each other.
-let mockTiles = 0
+// Nothing has a size here. The list has 400 dp, and each tile is 100 dp high.
 jest.mock('@/features/saved/picture-places', () => ({
   ...jest.requireActual<object>('@/features/saved/picture-places'),
-  boxOf: (view: { props: { testID?: string; onTouchMove?: unknown } } | null) => {
+  boxOf: (view: { props: { testID?: string } } | null) => {
     const room = { x: 0, y: 0, width: 400, height: 800 }
-    if (view?.props.onTouchMove) mockTiles = 0
-    return view?.props.testID ? { ...room, y: mockTiles++ * 100, height: 100 } : view && room
+    return view?.props.testID ? { ...room, height: 100 } : view && room
   },
 }))
 
@@ -335,20 +333,18 @@ describe('with videos and photos', () => {
     expect(filter('Photos')).toBeSelected()
   })
 
-  it('counts Show more for the chosen kind, and a tick behind it as not in view', async () => {
-    for (let number = 0; number < 31; number++) put(MIXED, `more-${number}.jpg`, 10 + number)
+  it('has all of them without a button, and only a tick of another kind is not in view', async () => {
+    for (let number = 0; number < 200; number++) put(MIXED, `more-${number}.jpg`, 10 + number)
     await open()
-    await press('Show more')
-    expect(names()).toHaveLength(34)
+    // Those far below are drawn once the page is there.
+    expect(names().length).toBeGreaterThan(30)
+    expect(names().length).toBeLessThan(150)
+    expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull()
     await act(async () => void (await fireEvent.press(screen.getAllByRole('checkbox').at(-1)!)))
     await press('Photos')
-    expect(names()).toHaveLength(30)
-    expect(screen.getByText('1 chosen, 1 not in view')).toBeOnTheScreen()
-    await press('Show more')
-    expect(names()).toHaveLength(33)
     expect(screen.getByText('1 chosen')).toBeOnTheScreen()
     await press('Videos')
-    expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull()
+    expect(screen.getByText('1 chosen, 1 not in view')).toBeOnTheScreen()
   })
 
   it('stays between WhatsApp and WhatsApp Business, also when one has a single kind', async () => {
@@ -513,13 +509,14 @@ describe('a tap on a status', () => {
     await open()
     const tile = screen.getAllByRole('button', { name: /^(Photo|Video), / })[0]!
     await act(async () => void (await fireEvent(tile, 'longPress')))
-    const move = (pageY: number) =>
+    // Five stand beside each other on a screen as wide as this one.
+    const move = (pageX: number) =>
       act(
-        async () => void (await fireEvent(tile, 'touchMove', { nativeEvent: { pageX: 9, pageY } })),
+        async () => void (await fireEvent(tile, 'touchMove', { nativeEvent: { pageX, pageY: 9 } })),
       )
     await move(250)
     expect(screen.getByText('3 chosen')).toBeOnTheScreen()
-    await move(150)
+    await move(100)
     expect(screen.getByText('2 chosen')).toBeOnTheScreen()
     await act(async () => void (await fireEvent(tile, 'touchEnd')))
     await move(250)

@@ -383,6 +383,7 @@ withEngine('with a video', () => {
 
     await openHome()
     expect(await screen.findByLabelText('Watch: Local: clip')).toBeOnTheScreen()
+    await more('All saved videos')
     await press('Clear history')
     await press('Keep history')
     expect(screen.getByLabelText('Watch: Local: clip')).toBeOnTheScreen()
@@ -452,6 +453,7 @@ withEngine('with a video', () => {
 
     await openHome()
     const count = (await grabmux.getHistory()).length
+    await more('All saved videos')
     await press('Clear history')
     const clear = screen.getAllByRole('button', { name: 'Clear history' }).at(-1)!
     await act(async () => void (await fireEvent.press(clear)))

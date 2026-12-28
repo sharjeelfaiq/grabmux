@@ -3,7 +3,7 @@ import { useBarSpace } from './bottom-bar'
 import { Notices } from '../features/app/notices'
 import { GuideLine } from '../features/guide/hint-line'
 import { useChoiceRoom } from '../features/saved/choosing'
-import { DragPage } from '../features/saved/drag-page'
+import { DragPage } from '../features/saved/list-page'
 import { Saved } from '../features/saved/saved'
 import { PartTitle } from '../features/app/top-bar'
 import { useScrollPlace } from './scroll-place'
@@ -16,11 +16,10 @@ export function SavedPage() {
   const barSpace = useBarSpace() + useChoiceRoom()
   const scroll = useScrollPlace(savedPlace, barSpace)
   return (
-    <DragPage scroll={scroll.ref} place={savedPlace} below={barSpace}>
-      {(held) => (
+    <DragPage name="saved" scroll={scroll} place={savedPlace} below={barSpace}>
+      {(props) => (
         <ScrollView
-          {...scroll}
-          {...held}
+          {...props}
           contentContainerStyle={{ paddingBottom: barSpace }}
           // It would also take the first touch in the question for a name, which lies above it.
           keyboardShouldPersistTaps="handled"

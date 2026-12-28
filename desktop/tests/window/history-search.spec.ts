@@ -68,7 +68,7 @@ test('searches, filters and sorts a long history', async () => {
   await linkField(page).fill('')
   await button(page, 'Show all').click()
   await choose('All sites')
-  await expect(await tiles()).toHaveCount(24)
+  await expect(await tiles()).toHaveCount(30)
   await choose('Largest first')
   await expect((await tiles()).first()).toContainText('Kites 1')
 })

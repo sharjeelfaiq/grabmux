@@ -197,6 +197,20 @@ one, and the mark in the bar goes along. Without WhatsApp there are two of them.
 - Nothing swipes while the keyboard or a panel is open. The edges of the screen belong to Android's back gesture.
 - Each part keeps its place in the list. The statuses of the last time stay until the folder was read again.
 
+## A long list
+
+Saved and Statuses draw only what is near the screen (GM-312). [docs/requirements.md](../requirements.md#thousands-of-saved-videos)
+says what both apps do.
+
+- `long-list.tsx` does it. React Native's own `FlatList` puts each row into a part of its own, and a picture could not glide from
+  the end of one row to the beginning of the next when a video is added or removed. The places of the others are calculated from
+  the heights that were seen, and what is in view stays still when one above it turns out to be higher.
+- A page of more than four screens has a handle at its right edge while a finger scrolls. Dragging it goes quickly through the
+  page, and the month of the videos stands beside it, like "November 2026". In another order than that of time there are no words.
+- The handle takes only a finger that begins on it. Beside it, and once it has gone, the edge belongs to Android's back gesture.
+- A press on the open part jumps near the beginning and glides only the last two screens. With less motion it jumps.
+- Windows needs no handle, because its scroll bar does the same.
+
 ## Swipe back
 
 On every page above the parts of the bar, a swipe to the right goes one step back (GM-304): Settings, the sites, About, What

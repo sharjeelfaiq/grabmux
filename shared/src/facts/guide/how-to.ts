@@ -125,13 +125,13 @@ export const HOW_TO: Partial<Record<FunctionId, HowTo | Both>> = {
   send: {
     windows: [
       'Connect both to the same Wi-Fi.',
-      'Press Send to phone below your saved videos.',
+      'Under Saved, press the three dots and Send to phone.',
       'Open Grabmux on the phone, and press Send to PC there.',
     ],
     phone: [
       'Connect both to the same Wi-Fi.',
       'Open Grabmux on the PC, and press Send to phone there.',
-      'Press Send to PC below your saved videos here.',
+      'Under Saved here, press the three dots and Send to PC.',
     ],
   },
   friend: {

@@ -168,10 +168,12 @@ test('removes and clears only the list, never a video', async () => {
   await expect(await tiles()).toHaveCount(1)
   expect(existsSync(pathOf('Second video', 'works_00002'))).toBe(true)
 
+  await press('More: All saved videos')
   await press('Clear history')
   const dialog = page.getByRole('dialog', { name: 'Clear the history?' })
   await dialog.getByRole('button', { name: 'Keep history' }).click()
   await expect(await tiles()).toHaveCount(1)
+  await press('More: All saved videos')
   await press('Clear history')
   await dialog.getByRole('button', { name: 'Clear history' }).click()
   await expect(start()).toBeVisible()
@@ -181,6 +183,7 @@ test('removes and clears only the list, never a video', async () => {
   expect(readdirSync(folder)).toHaveLength(2)
 
   // Closing Grabmux ends the chance to have it back.
+  await press('More: All saved videos')
   await press('Clear history')
   await dialog.getByRole('button', { name: 'Clear history' }).click()
   await expect(button(page, 'Undo')).toBeVisible()

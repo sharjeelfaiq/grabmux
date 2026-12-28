@@ -24,6 +24,7 @@ import { Text } from '../ui/text'
 import { LISTEN_LINE_HEIGHT, ListenLine } from '../features/listen/listening'
 import { StatusSaveBar } from '../features/statuses/status-save-bar'
 import { ChoiceBar } from '../features/saved/choosing'
+import { goToTop } from '../features/saved/list-page'
 import { UndoBar } from '../features/app/undo-bar'
 
 const HEIGHT = 64
@@ -78,13 +79,14 @@ export function BottomBar({ place }: { place: BarPlace }) {
             {hasStatuses && (
               <Tab
                 icon="statuses"
-                name={BAR_WORDS.statuses}
+                place="statuses"
                 label={STATUS_NAME}
                 isOn={marked === 'statuses'}
+                isOpen={place === 'statuses'}
                 onPress={showStatuses}
               />
             )}
-            <DownloadingTab isOn={marked === 'downloading'} />
+            <DownloadingTab isOn={marked === 'downloading'} isOpen={place === 'downloading'} />
           </View>
           <PasteButton />
         </View>
@@ -94,11 +96,12 @@ export function BottomBar({ place }: { place: BarPlace }) {
 }
 
 interface TabProps {
+  place: BarPlace
   icon: IconName
-  name: string
   /** What a screen reader says in place of the name. */
   label?: string
   isOn: boolean
+  isOpen: boolean
   onPress: () => void
   /** In place of the icon. */
   sign?: ReactNode
@@ -106,14 +109,19 @@ interface TabProps {
   children?: ReactNode
 }
 
-function Tab({ icon, name, label = name, isOn, onPress, sign, children }: TabProps) {
+/** Pressed while it is open, it goes to the beginning of its page. */
+function Tab({ place, icon, label, isOn, isOpen, onPress, sign, children }: TabProps) {
+  const name = BAR_WORDS[place]
   const colours = useColours()
   return (
     <Pressable
       accessibilityRole="tab"
-      accessibilityLabel={label}
+      accessibilityLabel={label ?? name}
       accessibilityState={{ selected: isOn }}
-      onPress={onPress}
+      onPress={() => {
+        onPress()
+        if (isOpen) goToTop(place)
+      }}
       style={{ flexGrow: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center' }}
     >
       {({ pressed }) => (
@@ -164,9 +172,10 @@ function SavedTab({ isOn, isOpen }: { isOn: boolean; isOpen: boolean }) {
   return (
     <Tab
       icon="saved"
-      name={BAR_WORDS.saved}
+      place="saved"
       label={savedLabel(count)}
       isOn={isOn}
+      isOpen={isOpen}
       onPress={() => showPart('saved')}
     >
       {count > 0 && (
@@ -190,7 +199,7 @@ function SavedTab({ isOn, isOpen }: { isOn: boolean; isOpen: boolean }) {
 }
 
 /** Says on every part how far the download is, or how many videos wait. */
-function DownloadingTab({ isOn }: { isOn: boolean }) {
+function DownloadingTab({ isOn, isOpen }: Pick<TabProps, 'isOn' | 'isOpen'>) {
   const colours = useColours()
   const running = useRunningNow()
   const waiting = useWaitingCount()
@@ -201,9 +210,10 @@ function DownloadingTab({ isOn }: { isOn: boolean }) {
     return (
       <Tab
         icon="downloading"
-        name={BAR_WORDS.downloading}
+        place="downloading"
         label={`Downloading, ${amountText(progress)}`}
         isOn={isOn}
+        isOpen={isOpen}
         onPress={open}
         sign={
           <Text
@@ -225,9 +235,10 @@ function DownloadingTab({ isOn }: { isOn: boolean }) {
   return (
     <Tab
       icon="downloading"
-      name={BAR_WORDS.downloading}
+      place="downloading"
       label={waiting > 0 ? `Downloading, ${waiting} in the list` : 'Downloading'}
       isOn={isOn}
+      isOpen={isOpen}
       onPress={open}
       sign={
         waiting > 0 ? (
