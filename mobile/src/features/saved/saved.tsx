@@ -9,6 +9,7 @@ import { memo, useState } from 'react'
 import { useWindowDimensions, View } from 'react-native'
 import { Button } from '../../ui/button'
 import { Dialog } from '../../ui/above/dialog'
+import { useIsTight } from '../../ui/letters'
 import { Notice } from '../../ui/layout'
 import { MenuButton, MenuGroup, MoreMenu } from '../../ui/above/more-menu'
 import { Alert, Text } from '../../ui/text'
@@ -34,7 +35,10 @@ export function Saved({ onPaste }: { onPaste: () => void }) {
   const [isAsking, setIsAsking] = useState(false)
   const { width, fontScale } = useWindowDimensions()
   const isWide = width >= WIDE
-  const columns = isWide ? Math.floor(width / 220) : 2
+  // Below a picture in the grid, the words have half of the page without its edges and the three dots.
+  const isTight = useIsTight(width / 2 + 64, 85)
+  const wide = Math.floor(width / Math.max(220, 150 * fontScale))
+  const columns = isWide ? wide : isTight ? 1 : 2
   const [first] = entries
   const hasLead = !isWide && first?.kind === 'saved'
   const isByTime = search?.view.order !== 'largest'

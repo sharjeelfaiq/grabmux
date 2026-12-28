@@ -12,6 +12,8 @@ import { useWindowDimensions, View } from 'react-native'
 import { Button } from '../../ui/button'
 import { RADIUS, TAG, useColours } from '../../ui/colours'
 import { MenuButton, MenuGroup, MoreMenu } from '../../ui/above/more-menu'
+import { useIsTight } from '../../ui/letters'
+import { MENU } from '../../ui/rows/picture-row'
 import { Status, Text } from '../../ui/text'
 import { LogEntries } from '../problems/failure-message'
 import { Choosable, ChosenMark } from './choosing'
@@ -199,6 +201,8 @@ const CORNERS = {
   row: { borderRadius: ROW_PICTURE.borderRadius },
 } as const satisfies Record<Shape, object>
 
+const BESIDE = { flexDirection: 'row', gap: 14, alignItems: 'flex-start' } as const
+
 interface AroundProps {
   shape: Shape
   title: string
@@ -215,14 +219,15 @@ function Around({ shape, title, facts, picture, menu, isChoosing, children }: Ar
   const isRow = shape === 'row'
   const isLarge = shape === 'large'
   const { fontScale } = useWindowDimensions()
+  const isTight = useIsTight(ROW_PICTURE.width + 54 + MENU)
   return (
-    <View style={isRow && { flexDirection: 'row', gap: 14, alignItems: 'flex-start' }}>
+    <View style={isRow && (isTight ? { gap: 6 } : BESIDE)}>
       <View style={isRow && { width: ROW_PICTURE.width }}>{picture}</View>
       <View
         pointerEvents={isChoosing ? 'none' : 'auto'}
         importantForAccessibility={isChoosing ? 'no-hide-descendants' : 'auto'}
         style={{
-          flex: isRow ? 1 : undefined,
+          flex: isRow && !isTight ? 1 : undefined,
           flexDirection: 'row',
           paddingTop: isRow ? 0 : 8,
           paddingLeft: isLarge ? 20 : 0,

@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { goBack } from '../app/place-store'
 import { ON_PICTURE, RADIUS, SHADE, TAG } from '../../ui/colours'
 import { IconButton } from '../../ui/icon'
+import { useIsTight } from '../../ui/letters'
 import { Status, Text } from '../../ui/text'
 import { Tag } from '../../ui/picture'
 import { Pressable } from '../../ui/pressable'
@@ -36,6 +37,7 @@ export function WatchControls({ now, player }: WatchControlsProps) {
   // A question or a panel lies above the page.
   const isElsewhere = useIsHeld() || areOptionsOpen
   useLeavingSoon(!isVideo || !player || isPaused || isElsewhere || hasReader)
+  const isTight = useIsTight(220)
   const sides = { paddingLeft: insets.left + 8, paddingRight: insets.right + 8 }
   return (
     <View
@@ -54,7 +56,7 @@ export function WatchControls({ now, player }: WatchControlsProps) {
           }}
         >
           <IconButton name="back" label="Back" colour={ON_PICTURE} onPress={() => goBack()} />
-          <Text isBold numberOfLines={1} style={{ flex: 1, color: ON_PICTURE }}>
+          <Text isBold numberOfLines={isTight ? 2 : 1} style={{ flex: 1, color: ON_PICTURE }}>
             {now.title}
           </Text>
           {isVideo && (

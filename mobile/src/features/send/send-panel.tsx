@@ -2,7 +2,6 @@ import type { SendState } from '@shared/api'
 import { formatBytes } from '@shared/common/format-bytes'
 import { useSendStore } from '@shared/ui/send/send-store'
 import { sendName, sendView, useSendChoice } from '@shared/ui/send/send-view'
-import { View } from 'react-native'
 import { Button } from '../../ui/button'
 import { Choice } from '../../ui/choice'
 import { Wrap } from '../../ui/layout'
@@ -11,6 +10,7 @@ import { Waiting } from '../../ui/progress/waiting'
 import { Sheet, SheetTitle } from '../../ui/above/sheet'
 import { Alert, Status, Text } from '../../ui/text'
 import { ROW_PICTURE, SavedPicture } from '../../ui/picture'
+import { PictureRow, TICK } from '../../ui/rows/picture-row'
 import { Rows } from '../../ui/rows/group'
 
 /** Sends saved videos to a PC in the same home network, and gets some from there. */
@@ -54,15 +54,17 @@ function Choose() {
             label={title}
             onChoose={() => choose(id)}
           >
-            <SavedPicture videoId={videoId} isSmall style={ROW_PICTURE} />
-            <View style={{ flex: 1 }}>
+            <PictureRow
+              beside={TICK}
+              picture={<SavedPicture videoId={videoId} isSmall style={ROW_PICTURE} />}
+            >
               <Text isBold numberOfLines={2} size="tile">
                 {title}
               </Text>
               <Text size="small" tone="muted">
                 {formatBytes(bytes!)}
               </Text>
-            </View>
+            </PictureRow>
           </Choice>
         ))}
       </Rows>

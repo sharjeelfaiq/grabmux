@@ -1,9 +1,10 @@
 import { useTextMatches } from '@shared/ui/text/text-search'
 import { Stack } from '../../ui/layout'
 import { ROW_PICTURE, SavedPicture } from '../../ui/picture'
-import { RowBox, RowButton, Rows, RowWords } from '../../ui/rows/group'
+import { RowBox, RowButton, Rows } from '../../ui/rows/group'
+import { PictureRow } from '../../ui/rows/picture-row'
 import { Text } from '../../ui/text'
-import { Marked } from './marked'
+import { marked } from './marked'
 
 type Match = ReturnType<typeof useTextMatches>[number]
 
@@ -15,8 +16,17 @@ export const TextMatches = ({ matches }: { matches: Match[] }) => (
         <RowBox
           style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start' }}
         >
-          <SavedPicture videoId={item.videoId} isSmall style={ROW_PICTURE} />
-          <RowWords name={item.title} note={note} lines={2} />
+          <PictureRow
+            beside={0}
+            picture={<SavedPicture videoId={item.videoId} isSmall style={ROW_PICTURE} />}
+          >
+            <Text isBold numberOfLines={2}>
+              {item.title}
+            </Text>
+            <Text size="small" tone="muted">
+              {note}
+            </Text>
+          </PictureRow>
         </RowBox>
         {places.map(({ seconds, time, label, parts, open }) => (
           <RowButton
@@ -29,7 +39,7 @@ export const TextMatches = ({ matches }: { matches: Match[] }) => (
               {time}
             </Text>
             <Text numberOfLines={4} style={{ flex: 1 }}>
-              <Marked parts={parts} />
+              {marked(parts)}
             </Text>
           </RowButton>
         ))}

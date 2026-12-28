@@ -25,6 +25,7 @@ import { Alert, Status, Text } from '../../ui/text'
 import { FailureMessage } from '../problems/failure-message'
 import { Frame, LargeImage, ROW_PICTURE, useLargePicture } from '../../ui/picture'
 import { share } from '../saved/share'
+import { MENU, PictureRow } from '../../ui/rows/picture-row'
 import { useTravelPlace } from './travelling-picture'
 
 /** How the download ended that the user started, until it is closed or the next one starts. */
@@ -68,37 +69,41 @@ function Finished({ download }: { download: FinishedDownload }) {
   const title = titleOf(download)
   return (
     <Stack gap={4} accessibilityLabel="Last download">
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, marginRight: -12 }}>
-        <SavedNow video={video} />
-        <View style={{ flex: 1 }}>
-          <Text isBold numberOfLines={2} size="tile">
-            {title}
-          </Text>
-          <Status size="small" tone="success">
-            Saved and checked
-          </Status>
-        </View>
-        <MoreMenu
-          title={title}
-          facts={
-            <>
-              <Text size="small" tone="muted">
-                {[qualityName(choice.quality), files && countFiles(files), formatBytes(bytes)]
-                  .filter(Boolean)
-                  .join(', ')}
-              </Text>
-              <Text size="small" tone="muted">
-                {savedFile(file).name}
-              </Text>
-            </>
-          }
-        >
-          <MenuGroup name="Open and share">
-            <MenuButton onPress={() => void open('open')}>Open in another app</MenuButton>
-            <MenuButton onPress={() => void open('show')}>Show in folder</MenuButton>
-          </MenuGroup>
-        </MoreMenu>
-      </View>
+      <PictureRow
+        beside={MENU}
+        picture={<SavedNow video={video} />}
+        end={
+          <View style={{ marginRight: -12, marginLeft: -8 }}>
+            <MoreMenu
+              title={title}
+              facts={
+                <>
+                  <Text size="small" tone="muted">
+                    {[qualityName(choice.quality), files && countFiles(files), formatBytes(bytes)]
+                      .filter(Boolean)
+                      .join(', ')}
+                  </Text>
+                  <Text size="small" tone="muted">
+                    {savedFile(file).name}
+                  </Text>
+                </>
+              }
+            >
+              <MenuGroup name="Open and share">
+                <MenuButton onPress={() => void open('open')}>Open in another app</MenuButton>
+                <MenuButton onPress={() => void open('show')}>Show in folder</MenuButton>
+              </MenuGroup>
+            </MoreMenu>
+          </View>
+        }
+      >
+        <Text isBold numberOfLines={2} size="tile">
+          {title}
+        </Text>
+        <Status size="small" tone="success">
+          Saved and checked
+        </Status>
+      </PictureRow>
       {notes?.map((note) => (
         <Text key={note} size="small">
           {SAVED_NOTES[note]}
@@ -137,12 +142,11 @@ function Failed({ download }: { download: FailedDownload }) {
   const { video, failure, canMergeAgain, canResume } = download
   return (
     <Stack accessibilityLabel="Last download">
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-        <SmallPicture video={video} />
-        <Text isBold numberOfLines={2} size="tile" style={{ flex: 1 }}>
+      <PictureRow beside={0} picture={<SmallPicture video={video} />}>
+        <Text isBold numberOfLines={2} size="tile">
           {titleOf(download)}
         </Text>
-      </View>
+      </PictureRow>
       <FailureMessage
         failure={failure}
         onUpdate={() => {

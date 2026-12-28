@@ -57,17 +57,13 @@ export function SaveFolderLine() {
         accessibilityRole="button"
         accessibilityLabel={`Goes to ${name}. Change folder`}
         onPress={() => void chooseSaveFolder()}
-        style={{ flexDirection: 'row', alignItems: 'center', minHeight: 48 }}
+        style={{ justifyContent: 'center', minHeight: 48 }}
       >
-        <Text size="small" tone="muted" style={{ flexShrink: 0 }}>
+        <Text size="small" tone="muted">
           Goes to{' '}
-        </Text>
-        <Text
-          size="small"
-          numberOfLines={1}
-          style={{ flexShrink: 1, textDecorationLine: 'underline' }}
-        >
-          {name}
+          <Text size="small" style={{ textDecorationLine: 'underline' }}>
+            {name}
+          </Text>
         </Text>
       </Pressable>
       <FolderWarning />

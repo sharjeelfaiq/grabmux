@@ -105,7 +105,6 @@ export function Value({ place, width, isOnPicture = false, children }: ValueProp
       <Text
         isBold
         numberOfLines={1}
-        maxFontSizeMultiplier={1.3}
         style={{
           color: isOnPicture ? ON_PICTURE : colours.background,
           fontVariant: ['tabular-nums'],

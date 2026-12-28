@@ -7,10 +7,11 @@ import { Pressable } from '../../ui/pressable'
 import { Waiting } from '../../ui/progress/waiting'
 import { Select } from '../../ui/select'
 import { Sheet, SHEET_CONTENT, SheetTitle } from '../../ui/above/sheet'
+import { lineRoom, useIsTight, wordsIn } from '../../ui/letters'
 import { Alert, Status, Text } from '../../ui/text'
 import { TextField } from '../../ui/text-field'
 import { closePanel } from '../video/panel-parts'
-import { Marked } from './marked'
+import { marked } from './marked'
 
 /** The text of a saved video, above the page or the player. */
 export function SavedText() {
@@ -96,7 +97,7 @@ function VideoText({ onBack, onClose }: VideoTextProps) {
           ListHeaderComponent={head}
           renderItem={({ item: { time, parts, jump } }) => (
             <Paragraph time={time} onTime={jump}>
-              <Marked parts={parts} />
+              {marked(parts)}
             </Paragraph>
           )}
         />
@@ -113,8 +114,9 @@ interface ParagraphProps {
 }
 
 function Paragraph({ time, onTime, children }: ParagraphProps) {
-  const { fontScale } = useWindowDimensions()
-  const style = { width: 64 * fontScale, paddingVertical: 13 }
+  const width = 64 * useWindowDimensions().fontScale
+  const isTight = useIsTight(40 + width)
+  const style = isTight ? { paddingTop: 13 } : { width, paddingVertical: 13 }
   const times = (
     <Text
       size="small"
@@ -126,7 +128,7 @@ function Paragraph({ time, onTime, children }: ParagraphProps) {
     </Text>
   )
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
+    <View style={!isTight && { flexDirection: 'row', alignItems: 'flex-start' }}>
       {onTime ? (
         <Pressable
           accessibilityRole="button"
@@ -141,7 +143,13 @@ function Paragraph({ time, onTime, children }: ParagraphProps) {
       ) : (
         <View style={style}>{times}</View>
       )}
-      <Text selectable style={{ flex: 1, paddingVertical: 10, lineHeight: 25 }}>
+      <Text
+        selectable
+        style={{
+          ...{ paddingVertical: 10, lineHeight: 25 * lineRoom(wordsIn(children)) },
+          ...(!isTight && { flex: 1 }),
+        }}
+      >
         {children}
       </Text>
     </View>

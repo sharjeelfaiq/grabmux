@@ -16,20 +16,21 @@ import {
   showStatuses,
   usePassing,
   type BarPlace,
-} from '../features/app/place-store'
-import { useStatusStore } from '../features/statuses/status-store'
-import { RADIUS, useColours } from '../ui/colours'
-import { Fade } from '../ui/fade'
-import { Icon } from '../ui/icon'
-import { Answer, Ground, Pressable } from '../ui/pressable'
-import { ProgressBar } from '../ui/progress/line'
-import { Text } from '../ui/text'
-import { ListenLine } from '../features/listen/listen-line'
-import { StatusSaveBar } from '../features/statuses/status-save-bar'
-import { ChoiceBar } from '../features/saved/choosing'
-import { goToTop } from '../features/saved/list-page'
-import { UndoBar } from '../features/app/undo-bar'
+} from '../../features/app/place-store'
+import { useStatusStore } from '../../features/statuses/status-store'
+import { RADIUS, useColours } from '../../ui/colours'
+import { Fade } from '../../ui/fade'
+import { Icon } from '../../ui/icon'
+import { Answer, Ground, Pressable } from '../../ui/pressable'
+import { ProgressBar } from '../../ui/progress/line'
+import { Text } from '../../ui/text'
+import { ListenLine } from '../../features/listen/listen-line'
+import { StatusSaveBar } from '../../features/statuses/status-save-bar'
+import { ChoiceBar } from '../../features/saved/choosing'
+import { goToTop } from '../../features/saved/list-page'
+import { UndoBar } from '../../features/app/undo-bar'
 import { MARK, useBarMark } from './bar-mark'
+import { HeldName, useHolding } from './held-name'
 
 const HEIGHT = 64
 const EDGE = 12
@@ -44,7 +45,10 @@ export const useBarSpace = (): number => {
   return BAR_SPACE + (lines > 0 ? lines + GAP : 0)
 }
 /** Letters in the bar grow with those of the phone, but only as far as there is room. */
-const useLargest = () => (useWindowDimensions().width < 380 ? 1.1 : 1.25)
+const useLargest = () => {
+  const { width } = useWindowDimensions()
+  return width < 340 ? 1 : width < 380 ? 1.1 : 1.25
+}
 /** They lie above the page. In the dark theme their lighter ground says so. */
 const ABOVE = { elevation: 3 }
 
@@ -77,6 +81,7 @@ export function BottomBar({ place }: { place: BarPlace }) {
             {place === 'statuses' && <StatusSaveBar />}
             <ListenLine isCard />
           </Lines>
+          <HeldName />
           <View style={{ flexDirection: 'row', gap: GAP }}>
             <View
               accessibilityRole="tablist"
@@ -167,6 +172,7 @@ function Tab(props: TabProps) {
         onPress()
         if (isOpen) goToTop(place)
       }}
+      {...useHolding(name)}
       onLayout={onLayout}
       isDrawnInside
       style={{ flexGrow: 1, minHeight: 48, paddingTop: MARK.top, alignItems: 'center' }}
@@ -334,6 +340,7 @@ function PasteButton({ isNarrow }: { isNarrow: boolean }) {
       accessibilityLabel={BAR_WORDS.paste}
       accessibilityHint="Reads the link that you copied. Without one, you can type or search."
       onPress={() => void paste()}
+      {...useHolding(BAR_WORDS.paste)}
       isDrawnInside
       style={{ minHeight: HEIGHT }}
     >

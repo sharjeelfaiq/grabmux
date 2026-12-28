@@ -10,7 +10,13 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react'
-import { Animated, ScrollView, View, type LayoutChangeEvent } from 'react-native'
+import {
+  Animated,
+  ScrollView,
+  useWindowDimensions,
+  View,
+  type LayoutChangeEvent,
+} from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { RADIUS, useColours } from '../colours'
 import { IconButton } from '../icon'
@@ -26,6 +32,9 @@ import {
   type Room,
   type SheetRise,
 } from './sheet-room'
+
+/** A footer that needs more of the height than this scrolls with the rest. */
+const MOST = 0.45
 
 /** Around what a sheet has in it. Above it is the line for pulling. */
 export const SHEET_CONTENT = { padding: SHEET_PADDING, paddingTop: 4 } as const
@@ -140,6 +149,10 @@ function SheetInRoom(props: SheetProps) {
   // The line above the footer is there only while something is behind it.
   const [sizes, setSizes] = useState({ content: 0, shown: 0 })
   const isLong = sizes.content > sizes.shown + 1
+  // With large letters, the footer can need most of a small phone. Then it comes after the rest.
+  const [footerHeight, setFooterHeight] = useState(0)
+  const isPinned = footerHeight < useWindowDimensions().height * MOST
+  const measure = ({ nativeEvent }: LayoutChangeEvent) => setFooterHeight(nativeEvent.layout.height)
   return (
     <Animated.View
       ref={sheet}
@@ -192,16 +205,22 @@ function SheetInRoom(props: SheetProps) {
                 contentContainerStyle={{
                   ...SHEET_CONTENT,
                   ...(hasTopPicture && { paddingTop: 0 }),
-                  paddingBottom: footer ? 12 : insets.bottom + 20,
+                  paddingBottom: footer && isPinned ? 12 : insets.bottom + 20,
                   gap: 16,
                 }}
                 keyboardShouldPersistTaps="handled"
               >
                 {children}
+                {footer && !isPinned && (
+                  <View onLayout={measure} style={{ gap: 8 }}>
+                    {footer}
+                  </View>
+                )}
               </ScrollView>
             )}
-            {footer && (
+            {footer && (isPinned || list) && (
               <View
+                onLayout={measure}
                 style={{
                   gap: 8,
                   paddingHorizontal: SHEET_PADDING,

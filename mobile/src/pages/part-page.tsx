@@ -9,7 +9,7 @@ import { hasMotion, springing, timing } from '../ui/motion'
 import { IsCovered } from '../ui/moving-page'
 import { useScreenReader } from '../ui/screen-reader'
 import { Heading } from '../ui/text'
-import { useBarSpace } from './bottom-bar'
+import { useBarSpace } from './bar/bottom-bar'
 import type { useScrollPlace } from './scroll-place'
 import { START, TITLE, titleAt, type TitleWay } from './title-way'
 
@@ -108,7 +108,7 @@ function LowLine({ title, shown, onGone }: LowLineProps) {
         ...{ backgroundColor: useTitleGround(), opacity, transform: [{ translateY: place }] },
       }}
     >
-      <Heading size="page" style={{ flex: 1 }} numberOfLines={1} maxFontSizeMultiplier={1.5}>
+      <Heading size="page" beside={28 + 2 * 48} style={{ flex: 1 }} numberOfLines={1}>
         {title}
       </Heading>
       <PartButtons />

@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { Animated, I18nManager, type LayoutChangeEvent } from 'react-native'
 import { create } from 'zustand'
-import { useBarPlaces, type BarPlace } from '../features/app/place-store'
-import { useColours } from '../ui/colours'
-import { hasMotion, springing } from '../ui/motion'
+import { useBarPlaces, type BarPlace } from '../../features/app/place-store'
+import { useColours } from '../../ui/colours'
+import { hasMotion, springing } from '../../ui/motion'
 
 /** Around the sign of a part, from its top. */
 export const MARK = { width: 56, height: 32, top: 7 }

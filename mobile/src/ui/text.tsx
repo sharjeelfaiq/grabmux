@@ -1,5 +1,6 @@
-import { Text as NativeText, type TextProps as NativeProps } from 'react-native'
+import { PixelRatio, Text as NativeText, type TextProps as NativeProps } from 'react-native'
 import { useColours, type ColourName } from './colours'
+import { isRightToLeft, lineRoom, useLargest, wordsIn } from './letters'
 
 const TONES = {
   normal: 'foreground',
@@ -29,13 +30,24 @@ interface TextProps extends NativeProps {
   isBold?: boolean
 }
 
+/** Where the words stand and how much room a line has. */
+function layOf(words: string, size: keyof typeof SIZES) {
+  const lay = SIZES[size]
+  const lineHeight = lay.lineHeight * lineRoom(words)
+  return { ...lay, lineHeight, ...(isRightToLeft(words) && ({ textAlign: 'right' } as const)) }
+}
+
+/** Large letters get a third line, so that a title still says what it is about. */
+const linesOf = (lines: number | undefined): number | undefined =>
+  lines === 2 && PixelRatio.getFontScale() > 1.3 ? 3 : lines
+
 /** All text of the app, in the same typeface as the desktop app. */
 export function Text({ tone = 'normal', size = 'normal', isBold, style, ...props }: TextProps) {
   const colours = useColours()
   return (
     <NativeText
       style={[
-        SIZES[size],
+        layOf(wordsIn(props.children), size),
         {
           color: colours[TONES[tone]],
           fontFamily: isBold ? 'Figtree-SemiBold' : 'Figtree-Regular',
@@ -43,22 +55,31 @@ export function Text({ tone = 'normal', size = 'normal', isBold, style, ...props
         style,
       ]}
       {...props}
+      numberOfLines={linesOf(props.numberOfLines)}
     />
   )
 }
 
-export function Heading({
-  tone = 'normal',
-  size = 'heading',
-  style,
-  ...props
-}: Omit<TextProps, 'isBold'>) {
+interface HeadingProps extends Omit<TextProps, 'isBold'> {
+  /** So much of the width of the page belongs to other things. */
+  beside?: number
+}
+
+/** It gets as large as the user wants, as long as its longest word fits on a line. */
+export function Heading(props: HeadingProps) {
+  const { tone = 'normal', size = 'heading', beside = 72, style, ...others } = props
   const colours = useColours()
+  const words = wordsIn(props.children)
   return (
     <NativeText
       accessibilityRole="header"
-      style={[SIZES[size], { fontFamily: 'Figtree-Bold', color: colours[TONES[tone]] }, style]}
-      {...props}
+      maxFontSizeMultiplier={useLargest(words, SIZES[size].fontSize, beside)}
+      style={[
+        layOf(words, size),
+        { fontFamily: 'Figtree-Bold', color: colours[TONES[tone]] },
+        style,
+      ]}
+      {...others}
     />
   )
 }

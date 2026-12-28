@@ -38,19 +38,27 @@ export const Simple = ({ title, children, footer }: SimpleProps) => (
   </Sheet>
 )
 
+/** So wide are two buttons beside each other, with the usual letters. */
+const BUTTONS = 230
+
 /** Where the file goes, and the step that saves it. */
 export function Footer({ note, children }: { note?: ReactNode; children: ReactNode }) {
   const problem = useQueueStore((state) => state.problem)
   // A phone on its side has little room for the choices above it.
-  const isLow = useWindowDimensions().height < 500
+  const { height, fontScale } = useWindowDimensions()
+  const isLow = height < 500
   return (
     <>
       <PermissionNotice />
       {problem && <Alert>{problem}</Alert>}
       {note}
       {isLow ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-          <View style={{ flex: 1 }}>{children}</View>
+        <View
+          style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 16 }}
+        >
+          <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: BUTTONS * fontScale }}>
+            {children}
+          </View>
           <SaveFolderLine />
         </View>
       ) : (

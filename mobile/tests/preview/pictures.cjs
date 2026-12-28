@@ -3,8 +3,9 @@
 // electron tests/preview/pictures.cjs <page> <folder> [scene,theme,width,height,touch ...]
 // The touch is "press=" with the name of something that a finger holds down, or "tab=" with how often a
 // keyboard goes on, or "scroll=300~260" for the ways that the page goes one after the other.
+// With GRABMUX_FAULTS=1 it goes through each page and names words that are cut, broken or covered.
 const { app, BrowserWindow, nativeTheme, session } = require('electron')
-const { writeFileSync, mkdirSync } = require('node:fs')
+const { readFileSync, writeFileSync, mkdirSync } = require('node:fs')
 const { join } = require('node:path')
 
 const [page, folder, ...scenes] = process.argv.slice(
@@ -15,6 +16,7 @@ const photos = process.env.GRABMUX_PHOTOS
 mkdirSync(folder, { recursive: true })
 app.commandLine.appendSwitch('force-device-scale-factor', '1')
 
+const FAULTS = join(__dirname, 'faults.js')
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 async function touch({ webContents }, what) {
   const [way, value] = what.split('=')
@@ -48,7 +50,29 @@ async function touch({ webContents }, what) {
     if (!place) return console.log('Not found:', value)
     webContents.sendInputEvent({ type: 'mouseDown', button: 'left', clickCount: 1, ...place })
   }
-  await pause(300)
+  // As long as Android waits until something counts as held.
+  await pause(way === 'press' ? 800 : 300)
+}
+/** Looks at the whole page, one part after the other. */
+async function findFaults({ webContents }, scene) {
+  const found = new Set()
+  for (let i = 0; i < 12; i++) {
+    const faults = await webContents.executeJavaScript(readFileSync(FAULTS, 'utf8'))
+    for (const fault of faults) found.add(fault)
+    const isAtEnd = await webContents.executeJavaScript(`{
+      const page = [...document.querySelectorAll('div')].filter((one) => {
+        const { left } = one.getBoundingClientRect()
+        const isLong = one.scrollHeight > one.clientHeight + 1 && one.clientHeight > innerHeight / 3
+        return isLong && /auto|scroll/.test(getComputedStyle(one).overflowY) && left >= 0 && left < innerWidth
+      }).at(-1)
+      const before = page?.scrollTop
+      if (page) page.scrollTop += page.clientHeight * 0.7
+      !page || page.scrollTop === before
+    }`)
+    if (isAtEnd) break
+    await pause(250)
+  }
+  for (const fault of found) console.log(`${scene}: ${fault}`)
 }
 void app.whenReady().then(async () => {
   // The videos are made up, so nobody is asked for their pictures.
@@ -83,6 +107,8 @@ void app.whenReady().then(async () => {
             : 700,
     )
     if (what) await touch(window, what)
+    // With this in the environment, it also names words that are cut or covered.
+    if (process.env.GRABMUX_FAULTS) await findFaults(window, scene)
     const picture = await window.webContents.capturePage()
     const file = [name, theme, width, ...what.replace(/\W+/g, '-').split(' ')].filter(Boolean)
     writeFileSync(join(folder, `${file.join('-')}.png`), picture.toPNG())

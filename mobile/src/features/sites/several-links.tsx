@@ -66,7 +66,7 @@ export function SeveralLinks({ found }: { found: Links }) {
           <Lines>
             {refused.lines.map(({ text, message }, index) => (
               <View key={index} style={{ paddingVertical: 8 }}>
-                <Text numberOfLines={1}>{text}</Text>
+                <Text numberOfLines={2}>{text}</Text>
                 <Text tone="error">{message}</Text>
               </View>
             ))}

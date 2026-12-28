@@ -31,6 +31,23 @@ const SAID = is('urdu')
   ? 'یہ پل ہر سال بارش کے بعد دوبارہ بنایا جاتا ہے'
   : 'The river has been slower since they built the bridge.'
 
+/** With "world", the titles of the sample videos are in other languages. */
+const WORLD: Partial<Record<string, string>> = is('world')
+  ? {
+      'Riding the coast road at dawn': 'سحر کے وقت ساحل کی لمبی سڑک پر سواری',
+      'The moon through a small telescope': 'القمر من خلال تلسكوب صغير في ليلة صافية',
+      'How to teach an old cat new tricks': 'बूढ़ी बिल्ली को नई तरकीबें कैसे सिखाएँ',
+      'What Hubble saw in one patch of sky': '哈勃望远镜在一小片天空中看到了什么',
+      'A morning at the old temple': 'Lahore | پرانے باغ میں ایک صبح',
+      'Building the Webb telescope': 'ویب دوربین کی تعمیر کی مکمل کہانی',
+      'Coffee without a machine, three ways': 'बिना मशीन के कॉफ़ी बनाने के तीन तरीक़े',
+      'Launch day, filmed from the beach': 'يوم الإطلاق كما صُوِّر من الشاطئ',
+      'An unlisted test': '未公开的测试视频',
+      'Space, the good parts': 'خلا کی بہترین ویڈیوز',
+    }
+  : {}
+const named = (title: string): string => WORLD[title] ?? title
+
 const settings: SettingsReply = {
   saveFolder: is('settings') ? 'content://tree/1' : 'Download/Grabmux',
   saveFolderFound: true,
@@ -81,7 +98,7 @@ const quality = (resolution: number, label: string, estimatedBytes: number) => (
 })
 const video: Video = {
   id: '9',
-  title: 'Building the Webb telescope',
+  title: named('Building the Webb telescope'),
   channel: 'NASA',
   durationSeconds: 217,
   hasPicture: true,
@@ -138,7 +155,7 @@ const saved = (
 ): HistoryList[number] => ({
   id,
   videoId: `${id}`,
-  title,
+  title: named(title),
   quality: { kind: 'compatible' },
   file: `content://downloads/${id}#${encodeURIComponent(`${title} [1080p].mp4`)}`,
   finishedAt: Date.now() - age,
@@ -178,7 +195,7 @@ const queued = (id: number, title: string, state: QueueState['items'][number]['s
   ({
     id,
     videoId: `${id}`,
-    title,
+    title: named(title),
     quality: { kind: 'compatible' },
     state,
     failure: state === 'failed' ? 'private' : null,
@@ -214,7 +231,7 @@ const queue: QueueState = {
         ]
       : [],
   isRunning: is('queue') || is('settings') || (is('group') && !is('paused')),
-  groups: is('group') ? [{ id: 1, name: 'Space, the good parts', saved: 12 }] : [],
+  groups: is('group') ? [{ id: 1, name: named('Space, the good parts'), saved: 12 }] : [],
   hold: is('wifi')
     ? { message: 'This Wi-Fi costs data.', id: 6, bytes: 2.9e8, canAllow: true }
     : null,
@@ -367,7 +384,7 @@ if (is('full')) {
 }
 answers.openList = {
   status: 'ok',
-  title: 'Space, the good parts',
+  title: named('Space, the good parts'),
   owner: 'NASA',
   count: 40,
   isComplete: true,

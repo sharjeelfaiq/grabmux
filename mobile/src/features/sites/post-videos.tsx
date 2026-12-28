@@ -7,6 +7,7 @@ import { useRaised } from '../../ui/colours'
 import { Lines } from '../../ui/layout'
 import { SoftPicture } from '../../ui/soft-picture'
 import { ROW_PICTURE } from '../../ui/picture'
+import { LENGTH, PictureRow, TICK } from '../../ui/rows/picture-row'
 import { Text } from '../../ui/text'
 
 /** Every video of a post, to leave some of them out. */
@@ -22,13 +23,25 @@ export function PostVideos({ post }: { post: Post }) {
           isChosen={parts.includes(id)}
           onChoose={() => choosePart(id, !parts.includes(id))}
         >
-          <View style={{ ...ROW_PICTURE, backgroundColor: raised }}>
-            {thumbnailUrl && <SoftPicture source={{ uri: thumbnailUrl }} resizeMode="contain" />}
-          </View>
-          <Text style={{ flex: 1 }} numberOfLines={2}>
-            {index + 1}. {title}
-          </Text>
-          {durationSeconds !== null && <Text tone="muted">{formatDuration(durationSeconds)}</Text>}
+          <PictureRow
+            beside={TICK + LENGTH}
+            picture={
+              <View style={{ ...ROW_PICTURE, backgroundColor: raised }}>
+                {thumbnailUrl && (
+                  <SoftPicture source={{ uri: thumbnailUrl }} resizeMode="contain" />
+                )}
+              </View>
+            }
+            end={
+              durationSeconds !== null && (
+                <Text tone="muted">{formatDuration(durationSeconds)}</Text>
+              )
+            }
+          >
+            <Text numberOfLines={2}>
+              {index + 1}. {title}
+            </Text>
+          </PictureRow>
         </Choice>
       ))}
     </Lines>
