@@ -246,7 +246,8 @@ A phone answers with one light tap in these moments only, and Windows has nothin
 
 - Holding has begun something: choosing, playing twice as fast, or Options.
 - Letting go of a swipe or a pull would count from here on.
-- A row that is held has passed another one. This is the weakest tap that Android has, because there may be many.
+- A row that is held has passed another one, or what is dragged has reached its end. This is the weakest tap that Android has,
+  because there may be many.
 
 Buttons, typing, scrolling, progress and finished downloads stay silent for the hand. The tap is Android's own feedback for
 touches. So it needs no permission, and whoever has switched it off in the settings of the phone feels nothing. Grabmux has no
@@ -440,6 +441,17 @@ follow with GM-483.
 - Ticks and radio buttons are 24, larger than the 20 of Google, because they are easier to see. What is chosen grows from the middle.
 - A row that is chosen has the colour Chosen and corners of 16, so that the whole row says it.
 - The place and the size of the knob, the mark and the corners move with the spring Press. With less motion they are there at once.
+
+### Lines to drag on the phone
+
+Since GM-468, as [Google's sliders](https://m3.material.io/components/sliders/specs). The parts are in `mobile/src/ui/slider.tsx`.
+
+- An end of a part is a bar of 4 by 44 on a line of 16, with 6 free on both sides. It gets half as wide while it is held.
+- The value stands above what is held, because the finger covers it, and it stays between the ends of the line.
+- The place in a video or a sound has a line of 4 and a knob of 16. While it is held, they are 8 and 24.
+- Everything that is dragged has a target of 48. When both ends are close together, each keeps its own half between them.
+- The hand feels once where it goes no further: where the ends meet, and at the beginning and the end.
+- The fields for the times and a screen reader do the same.
 
 ### Panels, questions and notices on the phone
 

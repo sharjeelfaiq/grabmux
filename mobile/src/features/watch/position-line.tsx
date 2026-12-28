@@ -1,8 +1,9 @@
 import { formatDuration } from '@shared/common/format-duration'
-import { useRef, useState } from 'react'
-import { View } from 'react-native'
+import { useState } from 'react'
+import { Animated, View } from 'react-native'
 import { ON_PICTURE, useColours } from '../../ui/colours'
-import { Tag } from '../../ui/picture'
+import { useSprung } from '../../ui/motion'
+import { useDragged, Value } from '../../ui/slider'
 import { Text } from '../../ui/text'
 
 /** How far one step of a screen reader goes, in seconds. */
@@ -19,41 +20,35 @@ interface PositionLineProps {
   isOnPicture?: boolean
 }
 
-/** How far the video is. A finger can move it. */
+/** How far the video is. A finger can move it, and meanwhile the line and its knob are larger. */
 export function PositionLine({ now, all, onSeek, onDrag, isOnPicture }: PositionLineProps) {
   const colours = useColours()
   /** Where the finger is, until it is lifted. */
   const [wanted, setWanted] = useState<number | null>(null)
-  const line = useRef({ width: 1, from: 0 })
+  const [width, setWidth] = useState(0)
   const follow = (wanted: number | null) => {
     setWanted(wanted)
     onDrag?.(wanted)
   }
-  const reach = (x: number) => Math.min(Math.max(x / line.current.width, 0), 1) * all
+  const perPoint = width > 0 ? all / width : 0
+  const { isHeld, touches } = useDragged({
+    ...{ now, least: 0, most: all, perPoint },
+    valueAt: (x) => Math.min(Math.max(x * perPoint, 0), all),
+    change: follow,
+    end: (value) => {
+      follow(null)
+      if (value !== null) onSeek(value)
+    },
+  })
   const place = Math.min(Math.max(wanted ?? now, 0), all)
   const share = all > 0 ? place / all : 0
   const texts = { now: formatDuration(place), all: formatDuration(all) }
+  const thick = useSprung(isHeld ? 2 : 1)
+  const knob = useSprung(isHeld ? 1.5 : 1)
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12 }}>
-      {/* Above the line, where the finger does not cover it. */}
-      {onDrag && wanted !== null && (
-        <Tag isLarge style={{ bottom: '100%', left: '50%', marginLeft: -48, marginBottom: 12 }}>
-          {texts.now}
-        </Tag>
-      )}
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 12 }}>
       <View
-        onStartShouldSetResponder={() => true}
-        onResponderTerminationRequest={() => false}
-        onResponderGrant={({ nativeEvent: { locationX, pageX } }) => {
-          line.current.from = pageX - locationX
-          follow(reach(locationX))
-        }}
-        onResponderMove={({ nativeEvent: { pageX } }) => follow(reach(pageX - line.current.from))}
-        onResponderRelease={({ nativeEvent: { pageX } }) => {
-          follow(null)
-          onSeek(reach(pageX - line.current.from))
-        }}
-        onResponderTerminate={() => follow(null)}
+        {...touches}
         accessible
         accessibilityRole="adjustable"
         accessibilityLabel="Position"
@@ -62,40 +57,34 @@ export function PositionLine({ now, all, onSeek, onDrag, isOnPicture }: Position
         onAccessibilityAction={({ nativeEvent: { actionName } }) =>
           onSeek(Math.min(Math.max(now + (actionName === 'increment' ? STEP : -STEP), 0), all))
         }
-        onLayout={({ nativeEvent }) => {
-          line.current.width = nativeEvent.layout.width
-        }}
+        onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}
         style={{ flex: 1, minHeight: 48, justifyContent: 'center' }}
       >
-        <View
-          pointerEvents="none"
-          style={{
-            height: 4,
-            borderRadius: 2,
-            backgroundColor: isOnPicture ? 'rgba(255, 255, 255, 0.4)' : colours.input,
-          }}
-        >
-          <View
+        <View pointerEvents="none">
+          <Animated.View
             style={{
-              width: `${share * 100}%`,
-              height: 4,
-              borderRadius: 2,
-              backgroundColor: colours.primary,
+              ...{ height: 4, borderRadius: 2, overflow: 'hidden' },
+              backgroundColor: isOnPicture ? 'rgba(255, 255, 255, 0.4)' : colours.input,
+              transform: [{ scaleY: thick }],
             }}
-          />
-          <View
+          >
+            <View
+              style={{ width: `${share * 100}%`, height: 4, backgroundColor: colours.primary }}
+            />
+          </Animated.View>
+          <Animated.View
             style={{
-              position: 'absolute',
-              left: `${share * 100}%`,
-              top: -6,
-              width: 16,
-              height: 16,
-              marginLeft: -8,
-              borderRadius: 8,
-              backgroundColor: colours.primary,
+              ...{ position: 'absolute', left: `${share * 100}%`, top: -6, marginLeft: -8 },
+              ...{ width: 16, height: 16, borderRadius: 8, backgroundColor: colours.primary },
+              transform: [{ scale: knob }],
             }}
           />
         </View>
+        {isHeld && (
+          <Value place={share * width} width={width} isOnPicture={isOnPicture}>
+            {texts.now}
+          </Value>
+        )}
       </View>
       <Text
         size="small"

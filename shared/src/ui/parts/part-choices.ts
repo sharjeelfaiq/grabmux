@@ -204,15 +204,18 @@ function rangeOf({ start, end }: Piece, seconds: number, choose: (piece: Piece) 
   const to = end === '' ? seconds : (readTime(end) ?? seconds)
   const within = (time: number, least: number, most: number) =>
     Math.round(Math.min(Math.max(time, least), most))
+  // Each end stays at least a second away from the other.
+  const [startUntil, endFrom] = [Math.floor(to) - 1, Math.ceil(from) + 1]
   return {
     from,
     to,
     seconds,
-    /** Each end stays at least a second away from the other. */
+    startUntil,
+    endFrom,
     moveStart: (time: number) =>
-      choose({ start: timeText(within(time, 0, Math.floor(to) - 1)), end: timeText(to) }),
+      choose({ start: timeText(within(time, 0, startUntil)), end: timeText(to) }),
     moveEnd: (time: number) =>
-      choose({ start: timeText(from), end: timeText(within(time, Math.ceil(from) + 1, seconds)) }),
+      choose({ start: timeText(from), end: timeText(within(time, endFrom, seconds)) }),
   }
 }
 
