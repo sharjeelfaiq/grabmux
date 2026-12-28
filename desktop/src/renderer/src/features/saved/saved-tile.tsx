@@ -5,6 +5,7 @@ import { qualityName } from '@shared/facts/video/quality'
 import { isStatus } from '@shared/facts/statuses/status'
 import { linkTo } from '@shared/facts/sites/video-link'
 import { COLLECTIONS, useCollectionStore } from '@shared/ui/saved/collection-store'
+import { SELECT, useIsChoosing } from '@shared/ui/saved/choice-store'
 import { useCopyStore } from '@shared/ui/saved/copy-store'
 import { dateText } from '@shared/ui/common/date-text'
 import { favouriteEntry, turnFavourite, useIsFavourite } from '@shared/ui/saved/favourites'
@@ -26,6 +27,7 @@ import { canListen, LISTEN_ONLY, useListenStore } from '@shared/ui/listen/listen
 import { useOpenSaved } from '@shared/ui/listen/listen-view'
 import { canWatch, isPhoto } from '@shared/ui/watch/watch-store'
 import { LogButtons } from '@/features/problems/failure-message'
+import { Choosable, select } from './choosing'
 import { FavouriteMark } from './favourite'
 import { SavedFiles } from './saved-files'
 import { SavedPicture, Tag } from '@/ui/picture'
@@ -44,10 +46,13 @@ interface SavedTileProps {
   item: HistoryList[number]
   /** The newest one, which gets more room. */
   isLead: boolean
+  /** All that are shown, for choosing several. */
+  entries: readonly { key: string }[]
 }
 
 /** A saved video. Its picture plays it, or opens a file of another kind. */
-export function SavedTile({ item, isLead }: SavedTileProps) {
+export function SavedTile({ item, isLead, entries }: SavedTileProps) {
+  const isChoosing = useIsChoosing()
   const press = useOpenSaved(item)
   const note = useCopied(item)
   const isFavourite = useIsFavourite(item.id)
@@ -61,7 +66,9 @@ export function SavedTile({ item, isLead }: SavedTileProps) {
       className={isLead ? 'size-full' : undefined}
       imageClassName={isMissing ? PALE : undefined}
     >
-      {isLead && press.isPlayed && <Tag className="bottom-2 left-2">{press.name}</Tag>}
+      {isLead && press.isPlayed && !isChoosing && (
+        <Tag className="bottom-2 left-2">{press.name}</Tag>
+      )}
       {durationSeconds !== null && (
         <Tag className="right-2 bottom-2">{formatDuration(durationSeconds)}</Tag>
       )}
@@ -77,23 +84,18 @@ export function SavedTile({ item, isLead }: SavedTileProps) {
   )
   return (
     <li className={cn('min-w-0', isLead && LEAD)}>
-      {isMissing ? (
-        picture
-      ) : (
-        <button
-          type="button"
-          aria-label={`${press.name}: ${title}${isFavourite ? ', favourite' : ''}${watched ? `, ${watched.text}` : ''}`}
-          onClick={press.run}
-          draggable
-          onDragStart={(event) => void dragOut(event, item)}
-          className={cn(
-            'block w-full rounded-lg hover:outline-2 hover:outline-offset-2 hover:outline-input',
-            isLead && 'aspect-video grow',
-          )}
-        >
-          {picture}
-        </button>
-      )}
+      <Choosable
+        id={`saved-${item.id}`}
+        title={title}
+        entries={entries}
+        open={isMissing ? null : press.run}
+        aria-label={`${press.name}: ${title}${isFavourite ? ', favourite' : ''}${watched ? `, ${watched.text}` : ''}`}
+        draggable={!isMissing}
+        onDragStart={(event) => void dragOut(event, item)}
+        className={isLead ? 'aspect-video grow' : undefined}
+      >
+        {picture}
+      </Choosable>
       <About title={title} menu={<SavedMenu item={item} />}>
         <p className="text-muted-foreground tabular-nums">{shortFacts(item)}</p>
         {isMissing && <p className="text-destructive">Missing file</p>}
@@ -119,23 +121,24 @@ function SavedMenu({ item }: { item: HistoryList[number] }) {
   )
   return (
     <MoreMenu title={title}>
+      {entry(SELECT, () => select(`saved-${id}`))}
       {canWatch(item) && entry(LISTEN_ONLY, () => useListenStore.getState().open(item))}
       {isUnfinished && entry(FORGET_PLACE, () => forgetPlace(item))}
       {(canListen(item) || isPhoto(item)) && entry('Open in another app', () => open(item, 'open'))}
       {!isMissing && entry('Show in folder', () => open(item, 'show'))}
-      {!isMissing && entry(sendName(), () => useSendStore.getState().show(id))}
+      {!isMissing && entry(sendName(), () => useSendStore.getState().show([id]))}
       {!isMissing && entry(RENAME, () => askForName(item))}
       {entry(favouriteEntry(isFavourite), () =>
         turnFavourite(id, (problem) => useHistoryStore.setState({ problem })),
       )}
-      {entry(COLLECTIONS, () => useCollectionStore.getState().showFor(item))}
+      {entry(COLLECTIONS, () => useCollectionStore.getState().showFor([item]))}
       {!isStatus(videoId) && entry(READ_TEXT, () => showTextOf(item))}
       {/* A status that a phone has sent has no address. */}
       {!isStatus(videoId) &&
         entry('Download again', () => useVideoStore.getState().changeLink(linkTo(videoId), true))}
       {!isStatus(videoId) && entry('Copy link', () => copyLink(item))}
-      {entry('Remove from list', () => remove(id))}
-      {!isMissing && entry('Delete file', () => askToDelete(item))}
+      {entry('Remove from list', () => remove([id]))}
+      {!isMissing && entry('Delete file', () => askToDelete([item]))}
       <MenuNote>
         {isMissing && <p className="text-destructive">{MISSING_FILE}</p>}
         <p>{savedFacts(item)}</p>
@@ -147,17 +150,28 @@ function SavedMenu({ item }: { item: HistoryList[number] }) {
 }
 
 /** A download that failed for good, with its reason. */
-export function FailedTile({ item }: { item: FailedList[number] }) {
+export function FailedTile({
+  item,
+  entries,
+}: Pick<SavedTileProps, 'entries'> & { item: FailedList[number] }) {
   const { reason, message, retry, copyLink, remove } = useFailedRow(item)
   const note = useCopied(item)
   const { title, log } = item
   return (
     <li className="min-w-0">
-      <SavedPicture videoId={item.videoId} imageClassName={PALE} />
+      <Choosable id={`failed-${item.id}`} title={title} entries={entries} open={null}>
+        <SavedPicture videoId={item.videoId} imageClassName={PALE} />
+      </Choosable>
       <About
         title={title}
         menu={
           <MoreMenu title={title}>
+            <MenuButton
+              aria-label={`${SELECT}: ${title}`}
+              onClick={() => select(`failed-${item.id}`)}
+            >
+              {SELECT}
+            </MenuButton>
             <MenuButton aria-label={`Copy link: ${title}`} onClick={copyLink}>
               Copy link
             </MenuButton>
@@ -197,14 +211,15 @@ interface AboutProps {
 
 /** Below the picture: the title, one line of facts and the menu. */
 const About = ({ title, menu, children }: AboutProps) => (
-  <div className="mt-2 flex items-start gap-1">
+  // While several are chosen, nothing here belongs to one of them.
+  <div className="group mt-2 flex items-start gap-1" inert={useIsChoosing()}>
     <div className="min-w-0 flex-1 text-sm">
       <p className="about line-clamp-2 text-[15px] leading-5 font-semibold wrap-anywhere">
         {title}
       </p>
       {children}
     </div>
-    <div className="-mt-1.5 -mr-2">{menu}</div>
+    <div className="-mt-1.5 -mr-2 group-inert:invisible">{menu}</div>
   </div>
 )
 

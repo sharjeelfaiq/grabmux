@@ -9,7 +9,7 @@ import { players } from '../../native/video'
 
 let items: HistoryList = []
 const openFromHistory = jest.fn(() => Promise.resolve<string | null>(null))
-const deleteSavedFiles = jest.fn(() => Promise.resolve<string | null>(null))
+const deleteSavedFiles = jest.fn(() => Promise.resolve([]))
 const changeCollections = jest.fn(() => Promise.resolve<never[]>([]))
 Object.assign(globalThis, {
   grabmux: {
@@ -187,7 +187,7 @@ it('shares, opens elsewhere and deletes only after a question', async () => {
   expect(deleteSavedFiles).not.toHaveBeenCalled()
   items = items.filter(({ id }) => id !== 2)
   await press('Delete the file')
-  expect(deleteSavedFiles).toHaveBeenCalledWith({ id: 2 })
+  expect(deleteSavedFiles).toHaveBeenCalledWith({ ids: [2] })
   expect(screen.getByText('Kites 3')).toBeOnTheScreen()
 })
 

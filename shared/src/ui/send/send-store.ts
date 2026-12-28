@@ -5,14 +5,14 @@ import { useHistoryStore } from '@shared/ui/saved/history-store'
 
 interface SendStore {
   isOpen: boolean
-  /** The video with which it was opened. */
-  first: number | null
+  /** The videos with which it was opened. */
+  asked: readonly number[]
   /** Numbers of saved videos. None of them means that this device only receives. */
   chosen: ReadonlySet<number>
   /** What happens now, or null before the user has begun. */
   state: SendState | null
-  /** Opens it with this video chosen. */
-  show: (id?: number) => void
+  /** Opens it with these videos chosen. */
+  show: (ids?: readonly number[]) => void
   choose: (id: number) => void
   /** With the address that the camera has read, on a phone. */
   start: (address?: string) => Promise<void>
@@ -27,7 +27,7 @@ interface SendStore {
 }
 
 /** As many as the backend takes. */
-const MOST_AT_ONCE = 100
+export const MOST_SENT = 100
 const NOT_STARTED = 'Sending did not start. Close Grabmux, open it and try again.'
 const NOT_REMOVED = 'The device could not be removed. Try again.'
 
@@ -48,17 +48,14 @@ export const useSendStore = create<SendStore>((set, get) => {
   }
   return {
     isOpen: false,
-    first: null,
+    asked: [],
     chosen: new Set(),
     state: null,
-    show: (id) =>
-      set({
-        ...{ isOpen: true, state: null, first: id ?? null },
-        chosen: new Set(id === undefined ? [] : [id]),
-      }),
+    show: (asked = []) =>
+      set({ isOpen: true, state: null, asked, chosen: new Set(asked.slice(0, MOST_SENT)) }),
     choose: (id) => {
       const chosen = new Set(get().chosen)
-      if (!chosen.delete(id) && chosen.size < MOST_AT_ONCE) chosen.add(id)
+      if (!chosen.delete(id) && chosen.size < MOST_SENT) chosen.add(id)
       set({ chosen })
     },
     start: async (address) => {

@@ -152,7 +152,7 @@ declare class GrabmuxEngine extends NativeModule<Events> {
     folder: string,
   ): Promise<{ name: string; path: string | null; freeBytes: number | null } | null>
   openVideo(uri: string, type: string): Promise<void>
-  shareVideo(uri: string, type: string): Promise<void>
+  shareFiles(uris: string[], type: string): Promise<void>
   showFolder(folder: string | null): Promise<void>
   pickFolder(): Promise<string | null>
   /** Which of them are on this phone. */

@@ -2,6 +2,7 @@ import { useHistoryStore } from '@shared/ui/saved/history-store'
 import { useEffect, useState } from 'react'
 import { Pressable, useWindowDimensions, View } from 'react-native'
 import engine, { type StatusFile } from '../../../modules/grabmux-engine'
+import { Spot, useDragChoice } from '../saved/drag-choice'
 import { openStatus, statusName } from './open-status'
 import { isVideo, savedStatus, useStatusStore, wantedStatuses } from './status-store'
 import { Button } from '../../ui/button'
@@ -25,11 +26,19 @@ export function StatusTiles() {
     showMore()
   }
   const columns = Math.max(3, Math.floor(useWindowDimensions().width / 150))
-  if (found?.state !== 'found') return null
   const wanted = wantedStatuses(status)
+  const { list, spots, hold, touches } = useDragChoice({
+    keys: wanted.slice(0, count).map(({ uri }) => uri),
+    chosen: () => new Set(useStatusStore.getState().ticked),
+    choose: status.setTicks,
+  })
+  if (found?.state !== 'found') return null
   return (
     <Stack>
       <View
+        ref={list}
+        collapsable={false}
+        {...touches}
         accessibilityLabel="Statuses"
         style={{
           flexDirection: 'row',
@@ -39,7 +48,12 @@ export function StatusTiles() {
         }}
       >
         {wanted.slice(0, count).map((status) => (
-          <View key={status.uri} style={{ width: `${100 / columns}%`, paddingHorizontal: GAP / 2 }}>
+          <Spot
+            key={status.uri}
+            id={status.uri}
+            spots={spots}
+            style={{ width: `${100 / columns}%`, paddingHorizontal: GAP / 2 }}
+          >
             <StatusTile
               status={status}
               isTicked={ticked.includes(status.uri)}
@@ -47,8 +61,9 @@ export function StatusTiles() {
               // Once one is chosen, the whole picture chooses.
               onPress={() => (ticked.length > 0 ? tick(status.uri) : openStatus(status))}
               onChoose={() => tick(status.uri)}
+              onHold={() => hold(status.uri)}
             />
-          </View>
+          </Spot>
         ))}
       </View>
       {wanted.length > count && (
@@ -66,9 +81,11 @@ interface StatusTileProps {
   isSaved: boolean
   onPress: () => void
   onChoose: () => void
+  onHold: () => void
 }
 
-function StatusTile({ status, isTicked, isSaved, onPress, onChoose }: StatusTileProps) {
+function StatusTile(props: StatusTileProps) {
+  const { status, isTicked, isSaved, onPress, onChoose, onHold } = props
   const colours = useColours()
   const picture = useStatusPicture(status.uri)
   const name = `${statusName(status)}${isSaved ? ', saved' : ''}`
@@ -79,10 +96,7 @@ function StatusTile({ status, isTicked, isSaved, onPress, onChoose }: StatusTile
         accessibilityLabel={name}
         accessibilityHint="Opens it on the whole screen"
         onPress={onPress}
-        onLongPress={() => {
-          engine.feel('hold')
-          onChoose()
-        }}
+        onLongPress={onHold}
         style={{ minHeight: 48 }}
       >
         <Frame hasPicture={picture !== null} style={{ aspectRatio: 3 / 4, borderRadius: 0 }}>

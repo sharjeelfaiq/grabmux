@@ -1,6 +1,7 @@
 import '@shared/ui/common/grabmux'
 import type { FailedList, HistoryList, OpenAction, QueueState, RememberedList } from '@shared/api'
 import { create } from 'zustand'
+import { notDeletedText } from './delete-texts'
 import { WHOLE_HISTORY, type HistoryFilter, type HistoryView } from './history-view'
 import { useUndoStore } from '@shared/ui/common/undo-store'
 
@@ -19,9 +20,9 @@ interface HistoryStore {
   show: (filter: HistoryFilter) => void
   view: HistoryView
   changeView: (change: Partial<HistoryView>) => void
-  /** The one whose file the user wants to delete, until they are sure. */
-  deleting: HistoryList[number] | null
-  askToDelete: (item: HistoryList[number] | null) => void
+  /** Those whose files the user wants to delete, until they are sure. */
+  deleting: HistoryList | null
+  askToDelete: (items: HistoryList | null) => void
   deleteFiles: () => Promise<void>
   /** The one that gets another name, until the user is done. */
   renaming: HistoryList[number] | null
@@ -33,9 +34,11 @@ interface HistoryStore {
   load: () => Promise<void>
   /** The number is that of one file, for a video that was split. */
   open: (saved: SavedFile, action: OpenAction, index?: number) => Promise<void>
-  remove: (id: number) => Promise<void>
+  /** Also downloads that failed, in one step. */
+  remove: (ids: readonly number[], failedIds?: readonly number[]) => Promise<void>
   clear: () => Promise<void>
-  removeFailed: (id: number) => Promise<void>
+  /** Shows the files of several in their folders, or drags them into another program. */
+  openSeveral: (ids: number[], action: 'show' | 'drag') => Promise<void>
   /**
    * Who removes a failed video from the queue does not want to see it among the saved ones. Undo
    * brings back the one in the queue, which is the only one that was shown.
@@ -117,7 +120,11 @@ export const useHistoryStore = create<HistoryStore>((set, get) => {
       const { deleting } = get()
       set({ deleting: null })
       if (!deleting) return
-      const problem = await grabmux.deleteSavedFiles({ id: deleting.id }).catch(() => FAILED)
+      const ids = deleting.map(({ id }) => id)
+      const problem = await grabmux.deleteSavedFiles({ ids }).then(
+        (stay) => notDeletedText(deleting, stay),
+        () => FAILED,
+      )
       await load()
       if (problem) set({ problem })
     },
@@ -138,7 +145,7 @@ export const useHistoryStore = create<HistoryStore>((set, get) => {
         // The page may not know yet that it failed.
         const item = (await grabmux.getFailed()).find((one) => one.videoId === videoId)
         if (!item) return {}
-        const failed = await grabmux.removeFailed({ id: item.id })
+        const failed = await grabmux.removeFailed({ ids: [item.id] })
         await grabmux.forgetRemoved({ from: 'history' })
         return { failed }
       })
@@ -152,11 +159,23 @@ export const useHistoryStore = create<HistoryStore>((set, get) => {
       await load()
       if (problem) set({ problem })
     },
-    remove: (id) => {
-      const removed = get().items?.filter((item) => item.id === id) ?? []
-      return takeOut(removed, async () => ({
-        items: await grabmux.removeFromHistory({ id }),
-        remembered: await grabmux.getRemembered(),
+    openSeveral: async (ids, action) => {
+      const problem = await grabmux.openSeveral({ ids, action })
+      await load()
+      if (problem) set({ problem })
+    },
+    remove: (wanted, wantedFailed = []) => {
+      const [saved, notSaved] = [new Set(wanted), new Set(wantedFailed)]
+      const items = get().items?.filter(({ id }) => saved.has(id)) ?? []
+      const failed = get().failed.filter(({ id }) => notSaved.has(id))
+      return takeOut([...items, ...failed], async () => ({
+        ...(items.length > 0 && {
+          items: await grabmux.removeFromHistory({ ids: items.map(({ id }) => id) }),
+          remembered: await grabmux.getRemembered(),
+        }),
+        ...(failed.length > 0 && {
+          failed: await grabmux.removeFailed({ ids: failed.map(({ id }) => id) }),
+        }),
       }))
     },
     clear: () =>
@@ -165,10 +184,6 @@ export const useHistoryStore = create<HistoryStore>((set, get) => {
         failed: [],
         remembered: await grabmux.getRemembered(),
       })),
-    removeFailed: (id) => {
-      const removed = get().failed.filter((item) => item.id === id)
-      return takeOut(removed, async () => ({ failed: await grabmux.removeFailed({ id }) }))
-    },
     retry: async (id) => {
       if (!(await grabmux.retryFailed({ id }).catch(() => false))) await load()
     },

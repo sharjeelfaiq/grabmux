@@ -102,7 +102,7 @@ export function WatchOptions({ now, seconds, className }: WatchOptionsProps) {
               change({ isBare: true, note: 'A right click brings the buttons back.' }),
             )}
           {entry('Open in another app', () => void openElsewhere('open'))}
-          {entry('Delete file', () => askToDelete(now.item))}
+          {entry('Delete file', () => askToDelete([now.item]))}
           {isVideo && <Ways />}
         </div>
       </div>

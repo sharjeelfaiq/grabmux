@@ -93,6 +93,7 @@ export const OPEN: OpenFiles = {
     problems: ['crash', 'failure-step'],
     queue: ['queue-store'],
     saved: [
+      'choice-store',
       'collection-store',
       'favourites',
       'history-list',
@@ -161,7 +162,7 @@ export const OPEN: OpenFiles = {
     parts: ['part-picker', 'split-picker'],
     problems: ['cut-off', 'failure-message', 'feedback-button', 'outage'],
     queue: ['time'],
-    saved: ['favourite', 'share'],
+    saved: ['drag-choice', 'favourite', 'share'],
     'sign-in': ['bot-check', 'password-form', 'sign-in-dialog'],
     sites: ['several-links'],
     statuses: ['open-status', 'status-store'],

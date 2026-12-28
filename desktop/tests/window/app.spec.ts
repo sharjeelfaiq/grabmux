@@ -120,6 +120,7 @@ test('connects the page to the backend and refuses wrong messages', async () => 
       'openRemembered',
       'openReport',
       'openSending',
+      'openSeveral',
       'openWebsite',
       'pauseKeptList',
       'readClipboard',

@@ -43,6 +43,8 @@ interface StatusStore {
   chooseKind: (kind: Kind) => void
   showMore: () => void
   tick: (uri: string) => void
+  /** Exactly these. */
+  setTicks: (uris: Iterable<string>) => void
   clearTicks: () => void
   saveTicked: () => Promise<void>
   /** Saves only this one, whatever is ticked. Answers with a problem or null. */
@@ -102,6 +104,7 @@ export const useStatusStore = create<StatusStore>((set, get) => ({
   },
   chooseKind: (kind) => set({ kind, count: STEP }),
   showMore: () => set({ count: get().count + STEP }),
+  setTicks: (uris) => set({ ticked: [...uris], note: null }),
   clearTicks: () => set({ ticked: [] }),
   tick: (uri) => {
     const { ticked } = get()

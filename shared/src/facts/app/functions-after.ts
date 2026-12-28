@@ -162,6 +162,13 @@ export const AFTER_SAVING = {
     covers: ['Move to another device'],
     ...both(LISTS, ['Settings', 'Lists', 'Move to another device']),
   },
+  several: {
+    name: 'Several videos at once',
+    text: 'Share, sort, send or delete many saved videos in one step.',
+    group: 'saved',
+    covers: ['Several saved videos at once'],
+    ...both(LOOK, ['Saved', 'Select']),
+  },
   terminal: {
     name: 'Terminal',
     text: 'Save videos by typing a command, for example in PowerShell.',

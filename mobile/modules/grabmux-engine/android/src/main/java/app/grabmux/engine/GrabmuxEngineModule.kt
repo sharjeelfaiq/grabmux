@@ -162,7 +162,7 @@ class GrabmuxEngineModule : Module() {
     }
     AsyncFunction("describeFolder") Coroutine { tree: String -> inBackground { saving.folder(tree) } }
     AsyncFunction("openVideo") { uri: String, type: String -> saving.open(uri, type) }.runOnQueue(Queues.MAIN)
-    AsyncFunction("shareVideo") { uri: String, type: String -> saving.share(uri, type) }.runOnQueue(Queues.MAIN)
+    AsyncFunction("shareFiles") { uris: List<String>, type: String -> saving.share(uris.map(Uri::parse), type) }.runOnQueue(Queues.MAIN)
     AsyncFunction("showFolder") { tree: String? -> saving.showFolder(tree) }.runOnQueue(Queues.MAIN)
 
     // The statuses that WhatsApp keeps on the phone

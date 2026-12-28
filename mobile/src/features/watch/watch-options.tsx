@@ -96,7 +96,7 @@ export function WatchOptions({ now, player }: { now: Shown; player: VideoPlayer 
             }),
           )}
         {saved && entry('Open in another app', () => void openElsewhere('open'))}
-        {saved && entry('Delete file', () => askToDelete(saved.item))}
+        {saved && entry('Delete file', () => askToDelete([saved.item]))}
         {isVideo && <Ways />}
       </View>
     </Sheet>

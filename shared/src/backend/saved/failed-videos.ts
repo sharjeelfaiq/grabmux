@@ -4,7 +4,7 @@ import type { FailedList } from '@shared/api'
 import type { Failure } from '@shared/facts/problems/failures'
 import { withShownTitle } from '@shared/facts/files/video-name'
 import type { FailedVideo } from '@shared/backend/database/failed'
-import type { RemovedRow } from '@shared/backend/database/removed-rows'
+import type { RemovedRow, Which } from '@shared/backend/database/removed-rows'
 import type { DownloadChoice } from '@shared/backend/downloads/job'
 import type { BackendOptions } from '@shared/backend/options'
 
@@ -84,8 +84,8 @@ export class FailedVideos {
   }
 
   /** Without a number, all of them. The logs stay until it is too late to have the entries back. */
-  remove(id?: number): Promise<FailedList> {
-    this.removed.push(...this.options.failed.remove(id))
+  remove(which?: Which): Promise<FailedList> {
+    this.removed.push(...this.options.failed.remove(which))
     return this.list()
   }
 

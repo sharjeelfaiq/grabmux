@@ -102,6 +102,7 @@ is left out.
 | F63 | Renew the download engine without asking, if the user has allowed it once                                     | GM-342                                     |
 | F64 | Show the saved subtitles while a video plays, in three sizes                                                  | GM-341                                     |
 | F65 | Go on where a long video was stopped, also when it is only listened to                                        | GM-341                                     |
+| F66 | Choose several saved videos at once, and share, sort, send, remove or delete all of them                      | GM-308                                     |
 
 These rules hold for all of them:
 
@@ -754,6 +755,8 @@ otherwise (GM-054). [maintenance.md](maintenance.md) has SignPath's conditions.
 - Only the files of an entry can be deleted, never a folder. A file that is newer than the download is another one with the
   same name and stays. Files beside the video, such as subtitles, stay too.
 - If a file was moved, is open in another program or belongs to another app, the message says so and the entry stays.
+- Several can be chosen at once (F66). One question and one Undo then stand for all of them. How it works in both apps is in
+  [docs/android/requirements.md](android/requirements.md#several-saved-videos-at-once-f66).
 
 ### Moving to another device
 

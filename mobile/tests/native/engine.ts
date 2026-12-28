@@ -273,7 +273,8 @@ const engine = {
       : null
   },
   openVideo: async (uri: string, type: string) => void phone.opened.push(`${uri} ${type}`),
-  shareVideo: async (uri: string, type: string) => void phone.shared.push(`${uri} ${type}`),
+  shareFiles: async (uris: string[], type: string) =>
+    void phone.shared.push(`${uris.join(' ')} ${type}`),
   showFolder: async (folder: string | null) => void phone.opened.push(folder ?? 'Downloads'),
   pickFolder: async () => phone.picks.shift() ?? null,
   pickFile: async () => {

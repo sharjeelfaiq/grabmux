@@ -78,7 +78,7 @@ it('does not show a removed video again when an older list arrives late', async 
   api.getFailed.mockResolvedValueOnce(failed).mockResolvedValueOnce(failed).mockResolvedValue([])
   const loaded = useHistoryStore.getState().load()
   await useHistoryStore.getState().forgetFailed('one')
-  expect(api.removeFailed).toHaveBeenCalledExactlyOnceWith({ id: 1 })
+  expect(api.removeFailed).toHaveBeenCalledExactlyOnceWith({ ids: [1] })
   slow.answer([])
   await loaded
   expect(useHistoryStore.getState().failed).toEqual([])

@@ -17,6 +17,17 @@ import { phone } from '../../native/engine'
 import { whatsapp } from '../../native/statuses'
 import { players } from '../../native/video'
 
+// Nothing has a size here. The tiles are asked for one after the other, so they lie below each other.
+let mockTiles = 0
+jest.mock('@/features/saved/picture-places', () => ({
+  ...jest.requireActual<object>('@/features/saved/picture-places'),
+  boxOf: (view: { props: { testID?: string; onTouchMove?: unknown } } | null) => {
+    const room = { x: 0, y: 0, width: 400, height: 800 }
+    if (view?.props.onTouchMove) mockTiles = 0
+    return view?.props.testID ? { ...room, y: mockTiles++ * 100, height: 100 } : view && room
+  },
+}))
+
 // The real screen with the real history. WhatsApp's folder is a made-up one on this computer.
 const FOLDER = join(phone.root, 'statuses')
 const BUSINESS = join(phone.root, 'business')
@@ -496,5 +507,23 @@ describe('a tap on a status', () => {
     await act(async () => void goBack())
     expect(screen.queryByText(/chosen/)).toBeNull()
     expect(names()).toHaveLength(3)
+  })
+
+  it('chooses all on the way of a finger that held one, and lets them go again', async () => {
+    await open()
+    const tile = screen.getAllByRole('button', { name: /^(Photo|Video), / })[0]!
+    await act(async () => void (await fireEvent(tile, 'longPress')))
+    const move = (pageY: number) =>
+      act(
+        async () => void (await fireEvent(tile, 'touchMove', { nativeEvent: { pageX: 9, pageY } })),
+      )
+    await move(250)
+    expect(screen.getByText('3 chosen')).toBeOnTheScreen()
+    await move(150)
+    expect(screen.getByText('2 chosen')).toBeOnTheScreen()
+    await act(async () => void (await fireEvent(tile, 'touchEnd')))
+    await move(250)
+    expect(screen.getByText('2 chosen')).toBeOnTheScreen()
+    await act(async () => void goBack())
   })
 })

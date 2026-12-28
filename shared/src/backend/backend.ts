@@ -146,15 +146,16 @@ export class Backend extends QueueRequests implements Handlers {
 
   'history:get': Answer<'history:get'> = () => this.saved.list()
   'history:open': Answer<'history:open'> = (input) => this.saved.openFromList(input)
-  'history:remove': Answer<'history:remove'> = ({ id }) => this.saved.remove(id)
-  'history:delete-files': Answer<'history:delete-files'> = ({ id }) => this.saved.deleteFiles(id)
+  'history:remove': Answer<'history:remove'> = ({ ids }) => this.saved.remove(ids)
+  'history:delete-files': Answer<'history:delete-files'> = ({ ids }) => this.saved.deleteFiles(ids)
+  'history:open-several': Answer<'history:open-several'> = (input) => this.saved.openSeveral(input)
   'history:clear': Answer<'history:clear'> = () => this.saved.remove()
   'remembered:get': Answer<'remembered:get'> = () => this.saved.remembered()
   'remembered:open': Answer<'remembered:open'> = (input) => this.saved.openRemembered(input)
   'remembered:clear': Answer<'remembered:clear'> = () => this.saved.forgetRemembered()
   'history:restore': Answer<'history:restore'> = () => this.saved.restore()
   'failed:get': Answer<'failed:get'> = () => this.failed.list()
-  'failed:remove': Answer<'failed:remove'> = ({ id }) => this.failed.remove(id)
+  'failed:remove': Answer<'failed:remove'> = ({ ids }) => this.failed.remove(ids)
   'failed:retry': Answer<'failed:retry'> = async ({ id }) =>
     this.queue.saveAgain(this.failed.find(id))
   'removed:forget': Answer<'removed:forget'> = async ({ from }) => {

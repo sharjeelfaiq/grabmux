@@ -226,9 +226,10 @@ function startBackend(database: Database): void {
     readBeside,
     openPage: (address) => shell.openExternal(address),
     showInFolder: (file) => shell.showItemInFolder(file),
-    dragFile: async (file) => {
+    dragFiles: async (files) => {
+      const [file = ''] = files
       const icon = await app.getFileIcon(file)
-      mainWindow?.webContents.startDrag({ file, icon })
+      mainWindow?.webContents.startDrag({ file, files, icon })
     },
     takeLink: () => {
       const link = waitingLink ?? null

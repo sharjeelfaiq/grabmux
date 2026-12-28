@@ -568,7 +568,7 @@ if (is('send')) {
   }
   const step = ['code', 'connect', 'compare', 'ask', 'wait', 'moving', 'done', 'failed'].find(is)
   setTimeout(() => {
-    useSendStore.getState().show(1)
+    useSendStore.getState().show([1])
     if (step) useSendStore.setState({ state: { ...state, step } as never })
   }, 300)
 }
@@ -576,7 +576,7 @@ if (is('sorted')) {
   const { useCollectionStore } = await import('@shared/ui/saved/collection-store')
   setTimeout(() => {
     const { showFor, showOne, showCollections } = useCollectionStore.getState()
-    if (is('of')) showFor({ ...saved(2, 'The moon through a small telescope', day) })
+    if (is('of')) showFor([{ ...saved(2, 'The moon through a small telescope', day) }])
     if (is('all')) showCollections()
     if (is('one')) showOne(1)
   }, 300)
@@ -588,6 +588,14 @@ if (is('watched')) {
     void useWatchStore.getState().open(useHistoryStore.getState().items![1]!)
     if (is('choose')) useWatchStore.getState().change({ areOptionsOpen: true })
     if (is('bare')) useWatchStore.getState().change({ isBare: true })
+  }, 300)
+}
+if (is('picked')) {
+  const { useChoiceStore } = await import('@shared/ui/saved/choice-store')
+  const { useHistoryStore } = await import('@shared/ui/saved/history-store')
+  setTimeout(() => {
+    const keys = useHistoryStore.getState().items!.map(({ id }) => `saved-${id}` as const)
+    useChoiceStore.getState().choose(keys.slice(0, is('mixed') ? 4 : 2))
   }, 300)
 }
 if (is('heard')) {

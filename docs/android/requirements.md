@@ -74,9 +74,25 @@ for about 24 hours. Grabmux shows them on a page of its own and copies what the 
   the next one, in the order and with the filter of the page. Save stands at the bottom, and the user stays there.
 - Looking copies nothing: the player and the picture read WhatsApp's own file. If it disappears meanwhile, a short
   line says so and the next one follows.
-- The circle on a tile, or holding the tile, chooses it. While one is chosen, a tap chooses too, and Back first
-  takes all ticks away.
+- The circle on a tile, or holding the tile, chooses it. Dragging on without letting go chooses all on the way, as under
+  Saved. While one is chosen, a tap chooses too, and Back first takes all ticks away.
 - Statuses with only text or a voice message are left out, because there is no photo or video of them.
+
+### Several saved videos at once (F66)
+
+- Holding a picture under Saved chooses it, with one light tap. Dragging on without letting go chooses all on the way, and
+  going back lets them go again. If the first one was chosen already, the way takes them out. Near the upper or lower edge the
+  list moves on by itself.
+- From then on a tap adds one or takes it out, and plays nothing. The page does not turn with a swipe. Back, Cancel or taking
+  the last one out ends it, and so does another part of the app.
+- Select in the three dots is the second way. Then each picture is a tick for a screen reader.
+- The dark line says how many are chosen and how large their files are. Share and Delete files stand in it, and Collections,
+  Send to PC and Remove from list behind its three dots. Windows has room for all, and Show in folder in place of Share.
+- What has no file can only leave the list, and the line says how many of them there are. One Undo brings all back. Deleting
+  asks once, with the number and the size. Whatever could not be deleted stays chosen, and a message says why.
+- Android shares at most 200 files at once, because it hands over no longer list. Sending takes 100.
+- On Windows, a click with Ctrl adds or takes out, one with Shift chooses all up to there, and Ctrl+A all that are shown.
+  Escape ends it. Dragging one of them into another program takes the files of all.
 
 ### Watching saved videos (F50)
 

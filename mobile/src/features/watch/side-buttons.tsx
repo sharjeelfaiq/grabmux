@@ -56,7 +56,7 @@ function OfSaved({ item, file }: { item: SavedVideo; file: string }) {
       <Round
         name="collections"
         label={COLLECTIONS}
-        onPress={() => useCollectionStore.getState().showFor(item)}
+        onPress={() => useCollectionStore.getState().showFor([item])}
       />
     </>
   )
