@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, it } from 'vitest'
-import { classifyFailure } from '@shared/backend/downloads/classify-failure'
+import { classifyFailure } from '@shared/backend/engines/classify-failure'
 import { botCheckHelp } from '@shared/ui/sign-in/bot-check'
 import { failureMessage, FAILURES } from '../../../../shared/src/facts/problems/failures'
 import { sample } from '../samples'

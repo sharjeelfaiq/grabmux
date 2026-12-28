@@ -118,7 +118,7 @@ signed-out download on the owner's connection (GM-014). TikTok, Facebook and Ins
   for a sign-in.
 - Sign-in must not open private, members-only or purchased videos. Someone signed in to TikTok,
   Facebook or Instagram may be shown videos that are not for everyone. So a video that was read with
-  a session is refused unless the site says that it is public (`engines/say-public.ts`).
+  a session is refused unless the site says that it is public (`additions/say-public.ts`).
 - Do not promise that sign-in gets past the bot check.
 - Do not read or break the protection of another browser's cookies.
 

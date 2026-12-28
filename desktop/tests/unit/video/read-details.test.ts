@@ -6,7 +6,7 @@ import type { Programs } from '@shared/backend/engines/programs'
 import { listQualities } from '@shared/backend/video/qualities'
 import { parseDetails } from '@shared/backend/video/parse-details'
 import { readDetails } from '@shared/backend/video/read-details'
-import { commonArgs } from '@shared/backend/downloads/yt-dlp'
+import { commonArgs } from '@shared/backend/engines/yt-dlp'
 import { sample, sampleDetails } from '../samples'
 
 describe('parseDetails', () => {

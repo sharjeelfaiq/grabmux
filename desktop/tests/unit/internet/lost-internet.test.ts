@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { LostInternet } from '@shared/backend/internet/lost-internet'
-import { classifyFailure } from '@shared/backend/downloads/classify-failure'
+import { classifyFailure } from '@shared/backend/engines/classify-failure'
 import { BlockedSites } from '@shared/backend/queue/blocked-sites'
 import { StayAwake } from '@shared/backend/app/stay-awake'
 

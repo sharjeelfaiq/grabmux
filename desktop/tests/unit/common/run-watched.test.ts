@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { RunOptions, RunResult } from '@shared/backend/common/running'
 import { HUNG, runWatched } from '@shared/backend/common/run-watched'
-import { classifyFailure } from '@shared/backend/downloads/classify-failure'
+import { classifyFailure } from '@shared/backend/engines/classify-failure'
 
 /** Programs that do only what the test says. */
 const programs = vi.hoisted(

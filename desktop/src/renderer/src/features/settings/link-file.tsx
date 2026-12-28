@@ -1,5 +1,5 @@
 import { LINK_FILE, useLinkFileStore } from '@shared/ui/saved/link-file-store'
-import { Buttons, Note, Problem, SettingLine } from './line'
+import { Buttons, Note, Problem, SettingLine } from '../../ui/line'
 import { Button } from '@/ui/button'
 
 /** Long lists of links, from a file and into one. */

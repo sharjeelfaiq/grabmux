@@ -1,9 +1,9 @@
 import type { MadeFormat, MadeSound } from '@shared/facts/files/sound-format'
 import { extname } from 'node:path'
-import { argsForEnding } from '@shared/backend/downloads/ffmpeg-args'
+import { argsForEnding } from '@shared/backend/engines/ffmpeg-args'
 import type { MergedVideo } from '@shared/backend/downloads/finish-video'
-import { probe } from '@shared/backend/downloads/probe'
-import { remakeFile } from '@shared/backend/downloads/remake-file'
+import { probe } from '@shared/backend/engines/probe'
+import { remakeFile } from '@shared/backend/engines/remake-file'
 
 interface Format {
   ending: string

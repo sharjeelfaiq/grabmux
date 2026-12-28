@@ -1,17 +1,17 @@
 import { isClip, isMusic, isUntested, siteOf } from '@shared/facts/sites/sites'
 import { checkAnyLink } from '@shared/facts/sites/untested-link'
-import { KEPT_MESSAGE, type KeptPlayers } from '@shared/backend/engines/keep-player'
+import { KEPT_MESSAGE, type KeptPlayers } from '@shared/backend/engines/additions/keep-player'
 import type { Programs } from '@shared/backend/engines/programs'
-import { isShortLink } from '@shared/backend/engines/short-links'
+import { isShortLink } from '@shared/backend/engines/additions/short-links'
 import { plannedFacts } from '@shared/backend/live/planned-facts'
 import type { JobLog } from '@platform/job-log'
 import { runProgram } from '@platform/run-program'
-import { classifyFailure } from '@shared/backend/downloads/classify-failure'
+import { classifyFailure } from '@shared/backend/engines/classify-failure'
 import { parseDetails, type DetailsResult } from './parse-details'
 import { readersFor } from './readers'
 import { knownInError, MOST_ON_PAGE } from '@shared/backend/sites/untested-page'
 import { playerOf } from '@shared/backend/sites/vimeo'
-import { commonArgs, isMessage, ytDlp } from '@shared/backend/downloads/yt-dlp'
+import { commonArgs, isMessage, ytDlp } from '@shared/backend/engines/yt-dlp'
 
 /**
  * yt-dlp picks streams even when it only reads the details, and downloads a piece of

@@ -1,7 +1,7 @@
 import { SITE_IDS, SITES } from '@shared/facts/sites/sites'
 import { brokenText, SITE_FACTS, triedText } from '@shared/facts/sites/site-list'
 import { PageLayout } from '../features/app/page-layout'
-import { SettingLine } from '../features/settings/line'
+import { SettingLine } from '../ui/line'
 import { UntestedSearch } from '../features/search/untested-search'
 import { Text } from '../ui/text'
 

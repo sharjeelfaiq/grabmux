@@ -21,7 +21,7 @@ import { FailureMessage } from '../problems/failure-message'
 import { KeepList } from './kept-lists'
 import { ListChoices, ListStepPage, type ListStep } from './list-choices'
 import { BackToResults, closePanel, Footer, Simple } from '../video/panel-parts'
-import { useSavedPicture } from '../video/picture'
+import { useSavedPicture } from '../../ui/picture'
 
 const ROW = 76
 

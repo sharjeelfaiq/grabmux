@@ -33,7 +33,7 @@ import { Status, Text } from '../../ui/text'
 import { LogButtons } from '../problems/failure-message'
 import { FavouriteMark } from './favourite'
 import { SavedFiles } from './saved-files'
-import { SavedPicture, Tag } from '../video/picture'
+import { SavedPicture, Tag } from '../../ui/picture'
 import { share } from './share'
 
 /** Where a video stands: large and alone, in the grid, or in a list beside its picture. */

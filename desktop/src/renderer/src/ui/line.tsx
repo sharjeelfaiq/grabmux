@@ -1,7 +1,7 @@
 import { useId, useState, type ReactNode } from 'react'
-import { Icon } from '@/ui/icon'
-import { LINE, LineButton } from '@/ui/line-button'
-import { Switch } from '@/ui/switch'
+import { Icon } from './icon'
+import { LINE, LineButton } from './line-button'
+import { Switch } from './switch'
 
 export const Note = ({ children }: { children: ReactNode }) => (
   <p className="max-w-[62ch] text-sm text-muted-foreground">{children}</p>

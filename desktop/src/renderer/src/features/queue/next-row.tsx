@@ -9,7 +9,7 @@ import { SAVED_NOTES } from '@shared/ui/downloads/progress-text'
 import { useQueueStore } from '@shared/ui/queue/queue-store'
 import type { VideoRow } from '@shared/ui/queue/queue-view'
 import { LogButtons } from '@/features/problems/failure-message'
-import { SavedPicture } from '@/features/video/picture'
+import { SavedPicture } from '@/ui/picture'
 import { Button } from '@/ui/button'
 import { MenuButton, MoreMenu, StayingButton } from '@/ui/more-menu'
 

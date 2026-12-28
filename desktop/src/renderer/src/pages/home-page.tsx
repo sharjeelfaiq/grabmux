@@ -9,8 +9,8 @@ import { DownloadingPage } from '@/pages/downloading-page'
 import { SavedPage } from '@/pages/saved-page'
 import { useAppStore } from '@shared/ui/app/app-store'
 import { useHistoryStore } from '@shared/ui/saved/history-store'
-import { useHome } from '@shared/ui/app/home'
-import { newsNow, onNews } from '@shared/ui/app/news'
+import { useHome } from '@shared/ui/home'
+import { newsNow, onNews } from '@shared/ui/news'
 
 /** What was saved, or what is being saved and waits. */
 export function HomePage() {

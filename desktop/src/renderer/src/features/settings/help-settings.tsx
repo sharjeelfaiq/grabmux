@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { reportWords } from '@shared/facts/problems/reports'
 import { HealthReport } from './health-report'
-import { FeedbackButton } from '@/features/app/feedback-button'
-import { Buttons, Note, Problem, SettingLine } from './line'
+import { FeedbackButton } from '@/features/problems/feedback-button'
+import { Buttons, Note, Problem, SettingLine } from '../../ui/line'
 import { LineButton } from '@/ui/line-button'
 import { useAppStore } from '@shared/ui/app/app-store'
 

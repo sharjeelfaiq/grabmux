@@ -9,7 +9,7 @@ import { Switch } from '../../ui/switch'
 import { Alert, Text } from '../../ui/text'
 import { TextField } from '../../ui/text-field'
 import { Row } from '../../ui/rows'
-import { Group, Note, SettingLine, SwitchLine } from './line'
+import { Group, Note, SettingLine, SwitchLine } from '../../ui/line'
 import { ConnectionTestRow, OnlyIPv4Row, ProxyRow } from './proxy-settings'
 
 const NOTE =

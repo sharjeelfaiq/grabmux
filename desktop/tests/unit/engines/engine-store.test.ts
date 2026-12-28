@@ -13,7 +13,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { EngineStore } from '../../../src/main/engines/store'
-import { KEEP_PLAYER } from '@shared/backend/engines/keep-player'
+import { KEEP_PLAYER } from '@shared/backend/engines/additions/keep-player'
 import { compareVersions, isPreview } from '@shared/backend/engines/version'
 
 let root: string

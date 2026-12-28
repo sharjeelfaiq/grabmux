@@ -8,11 +8,11 @@ import { openFile } from '@shared/backend/engines/file-formats'
 import type { Programs } from '@shared/backend/engines/programs'
 import { withCuts } from './cuts'
 import type { DownloadRequest } from '@shared/backend/downloads/download-video'
-import { COPY_ALL, OF_PART, argsForEnding } from '@shared/backend/downloads/ffmpeg-args'
+import { COPY_ALL, OF_PART, argsForEnding } from '@shared/backend/engines/ffmpeg-args'
 import { deleteParts, type MergedVideo } from '@shared/backend/downloads/finish-video'
 import type { VideoDetails } from '@shared/backend/video/parse-details'
-import { OF_PICTURE, probe } from '@shared/backend/downloads/probe'
-import { remakeFile } from '@shared/backend/downloads/remake-file'
+import { OF_PICTURE, probe } from '@shared/backend/engines/probe'
+import { remakeFile } from '@shared/backend/engines/remake-file'
 
 /** What FFmpeg can open by itself on both systems. */
 const PROTOCOLS = /^(https?|m3u8|m3u8_native|http_dash_segments)$/

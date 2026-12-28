@@ -20,7 +20,7 @@ import { Switch } from '../../ui/switch'
 import { Alert, Text } from '../../ui/text'
 import { TextField } from '../../ui/text-field'
 import { WordTabs } from '../../ui/word-tabs'
-import { AllowExactStart } from '../queue/exact-start'
+import { AllowExactStart } from '../app/exact-start'
 import { GeneralQuality } from '../video/general-quality'
 import { Time } from '../queue/time'
 

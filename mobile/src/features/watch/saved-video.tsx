@@ -7,7 +7,7 @@ import { Pressable, View } from 'react-native'
 import { savedFile } from '../../platform/saving'
 import { ON_PICTURE, TAG } from '../../ui/colours'
 import { Icon } from '../../ui/icon'
-import { FILL } from '../video/picture'
+import { FILL } from '../../ui/picture'
 import { isOwnDoing, noteOwnDoing } from './own-doing'
 import { fillsScreen, type Size } from './size'
 

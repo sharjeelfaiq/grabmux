@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { runProgram } from '@platform/run-program'
-import { openFile } from '@shared/backend/engines/file-formats'
-import type { MergedVideo } from './finish-video'
+import { openFile } from './file-formats'
+import type { MergedVideo } from '@shared/backend/downloads/finish-video'
 
 const time = z.coerce.number().optional().catch(undefined)
 const probed = z.object({

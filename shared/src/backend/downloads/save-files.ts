@@ -1,16 +1,12 @@
 import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { trackName } from '@shared/facts/text/subtitles'
-import type {
-  DownloadRequest,
-  DownloadResult,
-  DownloadRun,
-} from '@shared/backend/downloads/download-video'
+import type { DownloadRequest, DownloadResult, DownloadRun } from './download-video'
 import { errorText } from '@shared/backend/common/error-text'
-import { makeExtras, moveExtras } from './extra-files'
-import { createWorkFolder, INFO_FILE } from '@shared/backend/downloads/fetch-streams'
-import { deleteWorkFolder, type MergedVideo } from '@shared/backend/downloads/finish-video'
-import { placeOf } from './list-folder'
+import { makeExtras, moveExtras } from '@shared/backend/files/extra-files'
+import { createWorkFolder, INFO_FILE } from './fetch-streams'
+import { deleteWorkFolder, type MergedVideo } from './finish-video'
+import { placeOf } from '@shared/backend/files/list-folder'
 import {
   fetchSubtitles,
   longestSuffix,

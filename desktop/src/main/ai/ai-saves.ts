@@ -6,7 +6,7 @@ import type { Outside } from '../outside/outside'
 import type { OutsideSave } from '../outside/outside-save'
 import { readOutside } from '../outside/read-outside'
 import { presetNamed, videoFacts } from '../outside/video-facts'
-import { plain } from '../terminal/plain'
+import { plain } from '../outside/plain'
 import { LongReads } from './long-reads'
 import { Refusal } from './refusal'
 

@@ -7,8 +7,8 @@ import { openFile } from '@shared/backend/engines/file-formats'
 import { errorText } from '@shared/backend/common/error-text'
 import type { Picture } from './fetch-picture'
 import type { MergedVideo } from '@shared/backend/downloads/finish-video'
-import { COPY_ALL, argsForEnding } from '@shared/backend/downloads/ffmpeg-args'
-import { remakeFile } from '@shared/backend/downloads/remake-file'
+import { COPY_ALL, argsForEnding } from '@shared/backend/engines/ffmpeg-args'
+import { remakeFile } from '@shared/backend/engines/remake-file'
 
 export interface Cover {
   isSquare: boolean

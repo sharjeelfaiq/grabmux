@@ -1,7 +1,7 @@
 import type { Problem } from '../outside/read-outside'
 import type { SaveResult } from '../outside/outside-save'
 import type { Terminal } from './connection'
-import { plain, toJson } from './plain'
+import { plain, toJson } from '../outside/plain'
 
 export const SAVED = 0
 const NOT_SAVED = 1

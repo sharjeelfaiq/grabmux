@@ -1,6 +1,6 @@
 import { ChangeFolderButton, FolderWarning } from '@/features/files/save-folder'
 import { FileNames, InTheFile } from './file-settings'
-import { Row, SettingLine } from './line'
+import { Row, SettingLine } from '../../ui/line'
 import { PickOne } from './pick-one'
 import { PresetsLine } from './preset-settings'
 import { SponsorSettings } from './sponsor-settings'

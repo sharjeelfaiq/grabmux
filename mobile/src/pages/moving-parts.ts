@@ -1,7 +1,7 @@
 import { useDownloadStore } from '@shared/ui/downloads/download-store'
 import { useHistoryStore } from '@shared/ui/saved/history-store'
 import { useKeptStore } from '@shared/ui/lists/kept-store'
-import { newsNow, onNews } from '@shared/ui/app/news'
+import { newsNow, onNews } from '@shared/ui/news'
 import { useQueueStore } from '@shared/ui/queue/queue-store'
 import { useUndoStore } from '@shared/ui/common/undo-store'
 import { useUnfinishedStore } from '@shared/ui/downloads/unfinished-store'

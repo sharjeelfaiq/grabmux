@@ -2,7 +2,7 @@ import { SLEEPS, STEP_SECONDS, TURNS, useListenStore } from '@shared/ui/listen/l
 import { useListening } from '@shared/ui/listen/listen-view'
 import { SPEEDS } from '@shared/ui/watch/watch-store'
 import { FavouriteButton } from '@/features/saved/favourite'
-import { SavedPicture } from '@/features/video/picture'
+import { SavedPicture } from '@/ui/picture'
 import { Button } from '@/ui/button'
 import { IconButton } from '@/ui/icon'
 import { Panel, PanelTitle } from '@/ui/panel'

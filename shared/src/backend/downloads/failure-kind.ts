@@ -1,5 +1,5 @@
 import type { FailureKind } from '@shared/facts/problems/failures'
-import { classifyFailure } from './classify-failure'
+import { classifyFailure } from '@shared/backend/engines/classify-failure'
 import type { FailedDownload } from './download-video'
 import { folderExists, isAtFatLimit, isTooFull } from '@shared/backend/files/folders'
 

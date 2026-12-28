@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { Image, Pressable } from 'react-native'
 import { savedFile } from '../../platform/saving'
 import { hasOptions } from '../statuses/open-status'
-import { FILL } from '../video/picture'
+import { FILL } from '../../ui/picture'
 
 /** Shows one photo whole. It stays until the user swipes. */
 export function SavedPhoto({ one, isShown }: { one: Shown; isShown: boolean }) {

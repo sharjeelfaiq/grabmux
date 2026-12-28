@@ -1,10 +1,10 @@
 import { dirname } from 'node:path'
 import { JS_RUNTIME } from '@platform/system'
 import { isAnywhere } from '@shared/facts/sites/sites'
-import { FORMAT_ARGS } from '@shared/backend/engines/file-formats'
-import type { KeptPlayers } from '@shared/backend/engines/keep-player'
-import { ONLY_PUBLIC_ARGS } from '@shared/backend/engines/only-public'
-import type { Programs } from '@shared/backend/engines/programs'
+import { FORMAT_ARGS } from './file-formats'
+import type { KeptPlayers } from '@shared/backend/engines/additions/keep-player'
+import { ONLY_PUBLIC_ARGS } from '@shared/backend/engines/additions/only-public'
+import type { Programs } from './programs'
 
 /** The program, and the way it goes to the internet. */
 export const ytDlp = ({ ytDlp: { path, connection } }: Programs) => ({
@@ -14,7 +14,7 @@ export const ytDlp = ({ ytDlp: { path, connection } }: Programs) => ({
 
 /**
  * Options for every yt-dlp run, so nothing on the PC changes how it behaves. A video that can be anywhere
- * is only read and fetched under the eyes of engines/only-public.ts.
+ * is only read and fetched under the eyes of additions/only-public.ts.
  */
 export function commonArgs(programs: Programs, videoId: string, kept?: KeptPlayers): string[] {
   const isGuarded = isAnywhere(videoId)

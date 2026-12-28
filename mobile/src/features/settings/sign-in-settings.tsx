@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { Button } from '../../ui/button'
 import { Alert, Text } from '../../ui/text'
 import { Row } from '../../ui/rows'
-import { SettingLine } from './line'
+import { SettingLine } from '../../ui/line'
 
 /** Only the sites with a sign-in that can be deleted. */
 export function SignInSettings() {

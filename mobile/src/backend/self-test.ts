@@ -5,7 +5,7 @@ import {
   TEST_CLIP,
   testClipInfo,
 } from '@shared/backend/engines/self-test'
-import { checkFile } from '@shared/backend/downloads/check-file'
+import { checkFile } from '@shared/backend/engines/check-file'
 import { downloadSettings } from '@shared/backend/video/download-settings'
 import { fetchStreams } from '@shared/backend/downloads/fetch-streams'
 import { findWorkFiles } from '@shared/backend/downloads/fetch-streams'

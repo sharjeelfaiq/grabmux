@@ -12,7 +12,7 @@ import { Choice } from '../../ui/choice'
 import { Wrap } from '../../ui/layout'
 import { Select } from '../../ui/select'
 import { Status, Text } from '../../ui/text'
-import { Note, SettingLine } from './line'
+import { Note, SettingLine } from '../../ui/line'
 
 /** What happens with the parts of a video that viewers have marked. */
 export function SponsorSettings({ settings }: { settings: Settings }) {

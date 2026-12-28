@@ -20,7 +20,7 @@ import type { Programs } from '@shared/backend/engines/programs'
 import type { RunningProgram } from '@shared/backend/common/running'
 import { dayOf } from '@shared/backend/video/parse-details'
 import { listReadersFor } from '@shared/backend/video/readers'
-import { commonArgs, isMessage, ytDlp } from '@shared/backend/downloads/yt-dlp'
+import { commonArgs, isMessage, ytDlp } from '@shared/backend/engines/yt-dlp'
 
 const text = z.string().nullish()
 const entrySchema = z.object({

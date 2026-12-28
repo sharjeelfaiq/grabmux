@@ -87,7 +87,7 @@ export async function trimUnfinished(workFolder: string): Promise<boolean> {
 
 /**
  * If yt-dlp was stopped after it had added a piece and before it wrote that down, it would add this
- * piece once more. See engines/keep-pieces.ts for the record.
+ * piece once more. See additions/keep-pieces.ts for the record.
  */
 async function dropUnrecorded(file: string, record: string): Promise<boolean> {
   const [, recorded] = /"bytes": ?(\d+)/.exec(await readFile(record, 'utf8')) ?? []

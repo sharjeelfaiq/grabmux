@@ -1,5 +1,5 @@
 import { watchAddress } from '@shared/facts/watch/watch-address'
-import { loadPicture } from '@shared/ui/video/picture'
+import { loadPicture } from '@shared/ui/common/picture'
 import {
   hearNews,
   hearProblem,

@@ -19,7 +19,7 @@ import { Select } from '../../ui/select'
 import { Switch } from '../../ui/switch'
 import { Text } from '../../ui/text'
 import { Row } from '../../ui/rows'
-import { Note, SettingLine } from './line'
+import { Note, SettingLine } from '../../ui/line'
 
 interface SwitchRowProps {
   name: string

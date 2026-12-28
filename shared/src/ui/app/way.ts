@@ -1,4 +1,4 @@
-import { pageAbove, type Page } from '@shared/ui/app/app-store'
+import { pageAbove, type Page } from './app-store'
 
 /** Whether a page or a step lies deeper than the last one, or on the way back from it. */
 export type Way = 'deeper' | 'back'

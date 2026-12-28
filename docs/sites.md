@@ -42,7 +42,7 @@ apps offer an optional sign-in, with the rules in [AGENTS.md](../AGENTS.md).
 
 1. The link is always read as a guest first.
 2. If the site asks for a sign-in and one is saved, yt-dlp reads the link again with it.
-3. `shared/src/backend/engines/say-public.ts` passes on what the site says about who can see the video.
+3. `shared/src/backend/engines/additions/say-public.ts` passes on what the site says about who can see the video.
    "Private", and no answer at all, both end with a refusal.
 
 yt-dlp's own fields do not have this, so the names come from what the sites' pages are known to contain.
@@ -84,7 +84,7 @@ Neither has a sign-in in Grabmux, because both show their public videos to every
 - What is sold or rented (`/ondemand/`) is refused before anything is asked.
 - **Lists.** Profiles, channels, groups and showcases of Vimeo, and profiles and playlists of Dailymotion, open like
   those of YouTube. yt-dlp does not ask for the titles of a showcase and of all lists of Dailymotion, so
-  `engines/name-lists.ts` adds them to the same request. Vimeo's other lists give titles, but no lengths or dates.
+  `additions/name-lists.ts` adds them to the same request. Vimeo's other lists give titles, but no lengths or dates.
 - yt-dlp reads Dailymotion's video files with requests like those of a normal browser. Dailymotion accepts nothing
   else, and the videos are public (GM-135).
 
@@ -106,7 +106,7 @@ Running streams are for GM-196.
 - Twitch deletes most recordings after some days or weeks, and mutes parts with music that somebody owns. Those parts are
   silent in the saved file too.
 - Twitch offers some clips once more in a form for phones, cut at the sides. Grabmux leaves that out.
-- `engines/name-lists.ts` keeps the dates of Twitch's recordings, and what is running or only for subscribers. It also
+- `additions/name-lists.ts` keeps the dates of Twitch's recordings, and what is running or only for subscribers. It also
   asks Kick for its newer clips, which yt-dlp does not find: on 2026-12-25 four new clips of two channels were "not found"
   without it. Kick states the length of its clips wrong by up to seven seconds, so it is
   counted from the pieces of the clip.
@@ -116,7 +116,7 @@ Running streams are for GM-196.
 
 They work without a sign-in, and Grabmux offers none. Only single posts are saved, no boards, accounts or feeds.
 
-- `engines/post-sites.ts` is a file of Grabmux for yt-dlp. On 2026-12-25 yt-dlp found nothing on the pages of
+- `additions/post-sites.ts` is a file of Grabmux for yt-dlp. On 2026-12-25 yt-dlp found nothing on the pages of
   Snapchat, which had changed. The file reads what these pages tell search engines about their video. For LinkedIn it
   adds the size, the account, the day and the length, and the numbers of a post that yt-dlp does not know.
 - **Bluesky** lets people ask that only those with an account see their posts. The public answer has such posts anyway.
@@ -144,7 +144,7 @@ every choice with a picture. `shared/src/backend/sites/music.ts` completes what 
   their own are not recognised.
 - **Mixcloud** names the codec only of the copies in pieces. The whole file holds the same sound, so it gets
   those facts.
-- `shared/src/backend/engines/music-lists.ts` completes the lists, as `name-lists.ts` does for other sites. yt-dlp
+- `shared/src/backend/engines/additions/music-lists.ts` completes the lists, as `name-lists.ts` does for other sites. yt-dlp
   gives only the addresses for SoundCloud and Mixcloud, and no lengths for Bandcamp.
 
 On 2026-12-25 all three sites answered on the owner's connection. Six tracks were saved and checked: two of
@@ -160,7 +160,7 @@ They work only with the Instagram sign-in (GM-150). yt-dlp has no support for st
 - Photos of a story are saved as pictures in the largest size that Instagram gives, unchanged. Photos in posts stay out.
 - Someone who opens many stories with other programs than Instagram's own can get a warning or lose the account, so both
   apps say this too. Only a link that the user opens is read, once.
-- `shared/src/backend/engines/read-stories.ts` reads the page of the story (GM-324), because Instagram answers yt-dlp's
+- `shared/src/backend/engines/additions/read-stories.ts` reads the page of the story (GM-324), because Instagram answers yt-dlp's
   own request with the error 500 since about September 2026. If the page does not say who may see a story, the story is
   left out. If Instagram wants to check the account, Grabmux says so and stops.
 - A video or photo of a story is named by its page, like `instagram:stories/kites/3570766765028588803`, and one

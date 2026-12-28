@@ -10,7 +10,7 @@ import { MenuButton, MenuNote, MoreMenu } from '../../ui/more-menu'
 import { moveNext } from '../../ui/motion'
 import { Text } from '../../ui/text'
 import { NextRow } from './next-row'
-import { SavedPicture } from '../video/picture'
+import { SavedPicture } from '../../ui/picture'
 
 interface NextGroupProps {
   row: GroupRow

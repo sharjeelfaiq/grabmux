@@ -1,6 +1,6 @@
 import type { AppUpdateStatus } from '@shared/api'
 import { APP_NAME } from '@shared/app-info'
-import { Row } from '@/features/settings/line'
+import { Row } from '@/ui/line'
 import { NOTICE } from '@/ui/notice'
 import { Button } from '@/ui/button'
 import { lastCheckText, updateText, useAppUpdateStore } from '@shared/ui/app/app-update-store'

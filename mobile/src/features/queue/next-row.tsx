@@ -14,7 +14,7 @@ import { RADIUS } from '../../ui/colours'
 import { MenuButton, MoreMenu } from '../../ui/more-menu'
 import { Text } from '../../ui/text'
 import { LogButtons } from '../problems/failure-message'
-import { SavedPicture } from '../video/picture'
+import { SavedPicture } from '../../ui/picture'
 
 type Item = QueueState['items'][number]
 

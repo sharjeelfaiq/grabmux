@@ -3,7 +3,7 @@ import { View } from 'react-native'
 import { Button } from '../../ui/button'
 import { Lines, Stack, Wrap } from '../../ui/layout'
 import { Status, Text } from '../../ui/text'
-import { AllowExactStart } from '../queue/exact-start'
+import { AllowExactStart } from '../app/exact-start'
 
 /** Streams and premieres that have not started yet. */
 export function PlannedVideos() {

@@ -11,7 +11,7 @@ import {
 } from '@shared/ui/problems/failure-step'
 import { reportWords } from '@shared/facts/problems/reports'
 import { BotCheckHelp } from '@/features/sign-in/bot-check'
-import { FeedbackButton } from '@/features/app/feedback-button'
+import { FeedbackButton } from './feedback-button'
 import { OutageNote } from './outage'
 import { PasswordForm } from '@/features/sign-in/password-form'
 import { Problem } from './problem'

@@ -10,7 +10,7 @@ import { Sheet, SHEET_PADDING, SheetTitle } from '../../ui/sheet'
 import { Status, Text } from '../../ui/text'
 import { WordTabs } from '../../ui/word-tabs'
 import { FavouriteButton } from '../saved/favourite'
-import { SavedPicture } from '../video/picture'
+import { SavedPicture } from '../../ui/picture'
 import { PositionLine } from '../watch/position-line'
 
 export const LISTEN_LINE_HEIGHT = 60

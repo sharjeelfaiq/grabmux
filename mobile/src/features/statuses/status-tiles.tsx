@@ -10,7 +10,7 @@ import { useColours } from '../../ui/colours'
 import { Stack } from '../../ui/layout'
 import { moveNext } from '../../ui/motion'
 import { SoftPicture } from '../../ui/soft-picture'
-import { FILL, Frame, Tag } from '../video/picture'
+import { FILL, Frame, Tag } from '../../ui/picture'
 
 /** Only a thin line stands between the pictures. */
 const GAP = 3

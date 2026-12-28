@@ -6,16 +6,12 @@ import { runWatched } from '@shared/backend/common/run-watched'
 import type { SavedNote } from '@shared/api'
 import type { RecordingLimit } from '@shared/facts/live/recording-limit'
 import { openFile } from '@shared/backend/engines/file-formats'
-import {
-  INFO_FILE,
-  type FetchOptions,
-  type FetchRun,
-} from '@shared/backend/downloads/fetch-streams'
-import { argsForEnding } from '@shared/backend/downloads/ffmpeg-args'
+import { INFO_FILE, type FetchOptions, type FetchRun } from './fetch-streams'
+import { argsForEnding } from '@shared/backend/engines/ffmpeg-args'
 import { freeBytesIn } from '@shared/backend/files/folders'
-import { commonArgs, isMessage, ytDlp } from '@shared/backend/downloads/yt-dlp'
+import { commonArgs, isMessage, ytDlp } from '@shared/backend/engines/yt-dlp'
 
-/** What engines/record-live.ts tells after each piece of the stream. */
+/** What additions/record-live.ts tells after each piece of the stream. */
 const LIVE = '@live '
 const progressSchema = z.object({
   /** How much of the stream was recorded. */

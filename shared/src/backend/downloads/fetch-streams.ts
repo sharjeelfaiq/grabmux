@@ -7,13 +7,13 @@ import { workBase } from '@platform/saving'
 import type { SavedNote } from '@shared/api'
 import type { Part } from '@shared/facts/parts/part'
 import type { RunResult } from '@shared/backend/common/running'
-import { OF_PART } from './ffmpeg-args'
+import { OF_PART } from '@shared/backend/engines/ffmpeg-args'
 import type { DownloadSettings } from '@shared/backend/video/download-settings'
 import { isPartProgress, isProgressLine, PART_PROGRESS_ARGS, PROGRESS_ARGS } from './progress'
 import { SlowWatch } from './slow-watch'
 import { chosenStreams, isSamePlan, savePlan } from '@shared/backend/video/stream-plan'
 import { trimUnfinished } from './work-folder'
-import { commonArgs, isMessage, ytDlp } from './yt-dlp'
+import { commonArgs, isMessage, ytDlp } from '@shared/backend/engines/yt-dlp'
 
 export const INFO_FILE = 'info.json'
 
@@ -72,7 +72,7 @@ export interface FetchOptions {
   retrySleep?: string
   /** Fetches exactly these streams, as yt-dlp names them, instead of choosing. */
   streams?: string
-  /** Downloads only this part, see engines/cut-parts.ts. */
+  /** Downloads only this part, see additions/cut-parts.ts. */
   part?: Part
   speedLimit?: SpeedLimit
   /** So many are downloaded at once if a stream comes in pieces. */
@@ -144,7 +144,7 @@ export async function fetchStreams(options: FetchOptions): Promise<FetchRun> {
   const start = async () => {
     await writeFile(join(workFolder, INFO_FILE), infoJson)
     // The limit is for each piece, so there must be only one.
-    // Several at once need the record of engines/keep-pieces.ts.
+    // Several at once need the record of additions/keep-pieces.ts.
     const atOnce = isLimited() || !programs.ytDlp.keep ? 1 : pieces
     return runWatched({
       folder: workFolder,

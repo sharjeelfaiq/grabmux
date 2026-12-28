@@ -4,7 +4,7 @@ import { useEffect } from 'react'
 import { View } from 'react-native'
 import { Button } from '../../ui/button'
 import { Alert, Text } from '../../ui/text'
-import { Note, SettingLine } from './line'
+import { Note, SettingLine } from '../../ui/line'
 
 /** The PCs that the user has paired with this phone. */
 export function DevicesLine() {

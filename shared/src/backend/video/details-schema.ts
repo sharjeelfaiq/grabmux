@@ -47,8 +47,8 @@ export const detailsSchema = z.object({
   chapters: chaptersSchema,
   subtitles: subtitlesSchema,
   automatic_captions: subtitlesSchema,
-  /** From engines/clips.ts. */
+  /** From additions/clips.ts. */
   grabmux_clip: z.object({ id: z.string(), start: z.number(), end: z.number() }).nullish(),
-  /** From engines/say-public.ts. */
+  /** From additions/say-public.ts. */
   grabmux_photo: z.literal(true).nullish(),
 })

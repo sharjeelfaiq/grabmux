@@ -1,10 +1,10 @@
-import { showPicture } from '@shared/ui/video/picture'
+import { showPicture } from '@shared/ui/common/picture'
 import { largePicture } from '@shared/ui/video/video-facts'
 import { useEffect, useState, type ReactNode } from 'react'
 import { View, type ViewStyle } from 'react-native'
-import { RADIUS, TAG, useColours } from '../../ui/colours'
-import { SoftPicture } from '../../ui/soft-picture'
-import { Text } from '../../ui/text'
+import { RADIUS, TAG, useColours } from './colours'
+import { SoftPicture } from './soft-picture'
+import { Text } from './text'
 
 /** What YouTube sends in place of a picture that it does not have is this wide. */
 const NONE_WIDTH = 120

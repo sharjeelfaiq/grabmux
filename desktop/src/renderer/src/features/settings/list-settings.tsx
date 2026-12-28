@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { BackupLine } from './backup'
 import { DevicesLine } from './devices'
-import { Note, Problem, SettingLine } from './line'
+import { Note, Problem, SettingLine } from '../../ui/line'
 import { LinkFileLine } from './link-file'
 import { Button } from '@/ui/button'
 import { useMemory } from '@shared/ui/saved/saved-before'

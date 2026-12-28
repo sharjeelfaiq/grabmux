@@ -4,7 +4,7 @@ import { repairedSince, type Programs } from '@shared/backend/engines/programs'
 import { engineLine } from '@shared/backend/engines/version'
 import { errorText } from '@shared/backend/common/error-text'
 import type { BackendOptions } from '@shared/backend/options'
-import { classifyFailure } from '@shared/backend/downloads/classify-failure'
+import { classifyFailure } from '@shared/backend/engines/classify-failure'
 import type { DetailsResult, Post, ReadVideo } from './parse-details'
 import { readDetails, type ReadDetailsRun } from './read-details'
 

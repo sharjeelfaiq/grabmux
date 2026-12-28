@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { useSendStore } from '@shared/ui/send/send-store'
 import { deviceLine, DEVICES_NOTE, sendName } from '@shared/ui/send/send-view'
-import { Buttons, Note, Problem, Row, SettingLine } from './line'
+import { Buttons, Note, Problem, Row, SettingLine } from '../../ui/line'
 import { Button } from '@/ui/button'
 
 /** The phones that the user has paired with this PC. */

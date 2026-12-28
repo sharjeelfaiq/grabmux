@@ -1,11 +1,11 @@
 import { rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { runWatched } from '@shared/backend/common/run-watched'
-import { openFile } from '@shared/backend/engines/file-formats'
+import { openFile } from './file-formats'
 import { errorText } from '@shared/backend/common/error-text'
 import { checkFile } from './check-file'
-import { expectedOf, type MergedVideo } from './finish-video'
-import { secondsDone } from './progress'
+import { expectedOf, type MergedVideo } from '@shared/backend/downloads/finish-video'
+import { secondsDone } from '@shared/backend/downloads/progress'
 
 interface NewFile {
   /** Its name in the job's folder. */

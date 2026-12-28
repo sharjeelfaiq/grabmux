@@ -1,5 +1,5 @@
-import { READ_STORIES } from '@shared/backend/engines/read-stories'
-import { SAY_PUBLIC } from '@shared/backend/engines/say-public'
+import { READ_STORIES } from '@shared/backend/engines/additions/read-stories'
+import { SAY_PUBLIC } from '@shared/backend/engines/additions/say-public'
 import { hasYtDlp, withYtDlp } from '../../yt-dlp-code'
 
 // The real yt-dlp with made-up pages. Instagram is not contacted.

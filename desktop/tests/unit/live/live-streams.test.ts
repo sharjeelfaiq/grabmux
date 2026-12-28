@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { videoForPage } from '@shared/backend/video/video-for-page'
-import { classifyFailure } from '@shared/backend/downloads/classify-failure'
+import { classifyFailure } from '@shared/backend/engines/classify-failure'
 import { parseDetails } from '@shared/backend/video/parse-details'
 import { recordingLimitSchema } from '@shared/facts/live/recording-limit'
 import type { Site } from '@shared/facts/sites/sites'

@@ -4,7 +4,7 @@ import { engineLine } from '@shared/backend/engines/version'
 import type { Logs } from '@shared/backend/problems/logs'
 import type { BackendOptions } from '@shared/backend/options'
 import type { RunningProgram } from '@shared/backend/common/running'
-import { classifyFailure } from '@shared/backend/downloads/classify-failure'
+import { classifyFailure } from '@shared/backend/engines/classify-failure'
 import { readList } from '@shared/backend/lists/read-list'
 import { refusedAsGuest } from '@shared/backend/lists/list-answers'
 

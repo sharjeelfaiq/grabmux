@@ -1,4 +1,4 @@
-import { Note, Problem, SettingLine, SwitchLine, SwitchRow } from './line'
+import { Note, Problem, SettingLine, SwitchLine, SwitchRow } from '../../ui/line'
 import { ConnectionTestRow, OnlyIPv4Row, ProxyRow } from './proxy-settings'
 import { TextField } from '@/ui/text-field'
 import { readSpeedLimit } from '@shared/facts/downloads/speed-limit'

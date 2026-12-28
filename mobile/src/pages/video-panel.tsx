@@ -2,26 +2,10 @@ import type { Post, Video } from '@shared/api'
 import { listBeside } from '@shared/facts/lists/list-link'
 import { formatDuration } from '@shared/common/format-duration'
 import { usualName } from '@shared/facts/video/preset'
-import { ChoicePanel } from './choice-panel'
-import { FailureMessage } from '@/features/problems/failure-message'
-import { Frame, LargeImage, Tag, useLargePicture } from './picture'
-import { ListPanel } from '@/features/lists/list-panel'
-import { LiveChoices } from '@/features/live/live-choices'
-import { BackToResults, closePanel, Footer, Simple } from './panel-parts'
-import { PostVideos } from '@/features/sites/post-videos'
-import { SavedBefore } from '@/features/saved/saved-before'
-import { SearchPanel } from '@/features/search/search-panel'
-import { AddLinksButton, SeveralLinks } from '@/features/sites/several-links'
-import { Notice } from './notice'
-import { VideoOffers } from './video-offers'
-import { TextStep } from '@/features/text/video-text'
-import { Button } from '@/ui/button'
-import { IconButton } from '@/ui/icon'
-import { PanelTitle } from '@/ui/panel'
 import { useAppStore } from '@shared/ui/app/app-store'
 import { canKeep, keepLink } from '@shared/ui/sign-in/bot-check'
 import { useIsCopiedLink } from '@shared/ui/sites/copied-link'
-import { useDownloadButtons, useReadVideo } from '@shared/ui/video/download-page'
+import { useDownloadButtons, useReadVideo } from '@shared/ui/download-page'
 import { useDownloadStore } from '@shared/ui/downloads/download-store'
 import { useQueueStore } from '@shared/ui/queue/queue-store'
 import { STORY_NOTICE } from '@shared/ui/sites/story-notice'
@@ -29,9 +13,42 @@ import { canSaveAtOnce, UNTESTED_NOTICE } from '@shared/ui/sites/untested'
 import { videoFacts } from '@shared/ui/video/video-facts'
 import { useVideoStore } from '@shared/ui/video/video-store'
 import { useIsTextStep } from '@shared/ui/text/video-text-store'
+import { useWindowDimensions, View } from 'react-native'
+import { askForNotifications } from '../features/app/notification-permission'
+import { Button } from '../ui/button'
+import { Wrap } from '../ui/layout'
+import { CloseOnPicture, IconButton } from '../ui/icon'
+import { SHEET_PADDING, SHEET_WIDTH, SheetRoom, SheetTitle } from '../ui/sheet'
+import { Alert, Heading, Status, Text } from '../ui/text'
+import { ChoicePanel } from '../features/video/choice-panel'
+import { FailureMessage } from '../features/problems/failure-message'
+import { ListPanel } from '../features/lists/list-panel'
+import { LiveChoices } from '../features/live/live-choices'
+import { Frame, LargeImage, Tag, useLargePicture } from '../ui/picture'
+import { BackToResults, closePanel, Footer, Simple } from '../features/video/panel-parts'
+import { PostVideos } from '../features/sites/post-videos'
+import { SavedBefore } from '../features/saved/saved-before'
+import { SearchPanel } from '../features/search/search-panel'
+import { AddLinksButton, SeveralLinks } from '../features/sites/several-links'
+import { Notice } from '../features/video/notice'
+import { VideoOffers } from '../features/video/video-offers'
+import { TextStep } from '../features/text/video-text'
 
 /** Everything about a pasted link, above the page that stays as it is. */
 export function VideoPanel() {
+  const isOpen = useVideoStore(
+    ({ state: { status } }) => status !== 'empty' && status !== 'rejected',
+  )
+  return (
+    isOpen && (
+      <SheetRoom>
+        <LinkSheet />
+      </SheetRoom>
+    )
+  )
+}
+
+function LinkSheet() {
   const {
     link,
     state,
@@ -62,14 +79,11 @@ export function VideoPanel() {
         </Simple>
       )
     case 'loading':
-      return state.isUpdating ? (
+      if (!state.isUpdating) return <Reading />
+      return (
         <Simple title="Updating the download engine" isWaiting>
-          <p role="status" className="text-muted-foreground">
-            Grabmux tests the update, then reads the video again.
-          </p>
+          <Status tone="muted">Grabmux tests the update, then reads the video again.</Status>
         </Simple>
-      ) : (
-        <Reading />
       )
     case 'list':
       return <ListPanel opened={state} />
@@ -115,6 +129,7 @@ function Reading() {
   const settings = useAppStore((state) => state.settings)
   const canSave = canSaveAtOnce(link)
   const usual = canSave && settings && usualName(settings)
+  const saveNow = () => void askForNotifications().then(() => saveLink(link))
   return (
     <Simple
       title="Reading the video's details"
@@ -123,21 +138,21 @@ function Reading() {
         canSave && (
           <Footer>
             {/* The user does not have to wait for the details. */}
-            <Button variant="default" size="large" onClick={() => void saveLink(link)}>
+            <Button variant="default" isLarge onPress={saveNow}>
               Save now
             </Button>
           </Footer>
         )
       }
     >
-      <p role="status" className="text-muted-foreground">
-        This can take up to half a minute. Wait to choose the quality and subtitles.
-      </p>
+      <Status tone="muted">
+        This can take up to half a minute on a phone. Wait to choose the quality and subtitles.
+      </Status>
       {usual && (
-        <p>
+        <Text>
           Or save it now with your usual quality from Settings: {usual}. The title appears when it
           is known.
-        </p>
+        </Text>
       )}
       <CopiedNote />
       <SavedBefore />
@@ -149,9 +164,9 @@ function Reading() {
 function CopiedNote() {
   if (!useIsCopiedLink()) return null
   return (
-    <p className="text-sm text-muted-foreground">
+    <Text size="small" tone="muted">
       This is the link that you copied. You can switch this off in Settings.
-    </p>
+    </Text>
   )
 }
 
@@ -161,12 +176,12 @@ function PlaylistBeside() {
   const list = listBeside(link)
   if (!list) return null
   return (
-    <div className="flex items-center justify-between gap-3">
-      <p>This video is part of a playlist.</p>
-      <Button variant="plain" className="-mr-2" onClick={() => changeLink(list.url, true)}>
+    <Wrap>
+      <Text style={{ flex: 1 }}>This video is part of a playlist.</Text>
+      <Button variant="plain" onPress={() => changeLink(list.url, true)}>
         Show the playlist
       </Button>
-    </div>
+    </Wrap>
   )
 }
 
@@ -186,7 +201,7 @@ function ReadyVideo({ video, post }: { video: Video; post?: Post }) {
         <>
           {several ? (
             <>
-              <PanelTitle title={label} onClose={closePanel} />
+              <SheetTitle title={label} onClose={closePanel} />
               <PostVideos post={several} />
             </>
           ) : (
@@ -197,7 +212,7 @@ function ReadyVideo({ video, post }: { video: Video; post?: Post }) {
           {isFinished && !video.isPhoto && <VideoOffers video={video} />}
           <CopiedNote />
           {isFinished && <SavedBefore />}
-          {rest && <p className="text-muted-foreground">{rest}</p>}
+          {rest && <Text tone="muted">{rest}</Text>}
         </>
       }
       footer={
@@ -211,80 +226,95 @@ function ReadyVideo({ video, post }: { video: Video; post?: Post }) {
   )
 }
 
-/** Beside the button that was pressed, because the choices can be longer than the window. */
+/** Beside the button that was pressed, because the choices can be longer than the screen. */
 function DownloadRefusal() {
   const { download } = useDownloadStore()
-  if (download.status !== 'idle' || !download.refusal) return null
-  return (
-    <p role="alert" className="text-destructive">
-      {download.refusal}
-    </p>
-  )
+  return download.status === 'idle' && download.refusal ? <Alert>{download.refusal}</Alert> : null
 }
 
 function VideoHead({ video }: { video: Video }) {
   const { id, title, thumbnailUrl, durationSeconds, isLive } = video
   const picture = useLargePicture(id, thumbnailUrl)
-  return (
-    <section
-      aria-label="Video"
-      className="relative space-y-3 short:flex short:gap-3 short:space-y-0 short:pr-9"
+  const { width, height } = useWindowDimensions()
+  const room = Math.min(width, SHEET_WIDTH)
+  // A phone on its side has room for the choices only beside a small picture.
+  const isLow = height < 500
+  const about = (
+    <View style={{ flexShrink: 1, flexGrow: 1 }}>
+      <Heading style={{ fontSize: 22, lineHeight: 28 }} numberOfLines={3}>
+        {title}
+      </Heading>
+      <Text size="small" tone="muted">
+        {videoFacts(video)}
+      </Text>
+    </View>
+  )
+  const frame = (
+    <Frame
+      hasPicture={picture.url !== null}
+      style={
+        isLow ? { width: 150 } : { height: Math.min((room * 9) / 16, height * 0.3), ...TO_EDGE }
+      }
     >
-      {/* From edge to edge, except where a small one stands beside the title. */}
-      <div className="shrink-0 not-short:-mx-5 not-short:-mt-5">
-        <Frame
-          hasPicture={picture.url !== null}
-          className="max-h-[27vh] w-full rounded-none short:w-32 short:rounded-md"
-        >
-          <LargeImage picture={picture} />
-          {durationSeconds !== null && (
-            <Tag className="right-3 bottom-3 short:right-1.5 short:bottom-1.5">
-              {formatDuration(durationSeconds)}
-            </Tag>
-          )}
-          {isLive && <Tag className="right-3 bottom-3">Live now</Tag>}
-        </Frame>
-      </div>
-      <div className="min-w-0">
-        <h2 className="line-clamp-3 text-xl leading-tight font-bold wrap-anywhere">{title}</h2>
-        <p className="mt-1 text-sm text-muted-foreground">{videoFacts(video)}</p>
-      </div>
-      <IconButton
-        name="close"
-        label="Close"
-        onClick={closePanel}
-        className="absolute -top-2 -right-2 size-10 rounded-full not-short:bg-tag not-short:text-tag-foreground not-short:hover:bg-tag/70 short:-top-1.5"
-      />
-    </section>
+      <LargeImage picture={picture} />
+      {durationSeconds !== null && (
+        <Tag style={{ right: 12, bottom: 10 }}>{formatDuration(durationSeconds)}</Tag>
+      )}
+      {isLive && <Tag style={{ right: 12, bottom: 10 }}>Live now</Tag>}
+      {!isLow && <CloseOnPicture onPress={closePanel} />}
+    </Frame>
+  )
+  if (!isLow) {
+    return (
+      <View style={{ gap: 14 }}>
+        <View style={{ marginHorizontal: -SHEET_PADDING, marginTop: -12 }}>{frame}</View>
+        {about}
+      </View>
+    )
+  }
+  return (
+    <View style={{ flexDirection: 'row', gap: 12 }}>
+      {frame}
+      {about}
+      <IconButton name="close" label="Close" onPress={closePanel} style={{ marginRight: -12 }} />
+    </View>
   )
 }
+
+/** The corners of the sheet are enough. */
+const TO_EDGE = { aspectRatio: undefined, borderRadius: 0 }
 
 /** While something is being downloaded, another video can only wait for its turn. */
 function DownloadButtons() {
   const { canStart, isOff, start, add, startLabel, addLabel } = useDownloadButtons()
   if (!canStart && addLabel) {
     return (
-      <Button variant="default" size="large" disabled={isOff} onClick={() => void add()}>
+      <Button variant="default" isLarge disabled={isOff} onPress={() => void add()}>
         {addLabel}
       </Button>
     )
   }
   return (
-    <>
-      <Button variant="default" size="large" disabled={isOff} onClick={() => void start()}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <Button
+        variant="default"
+        isLarge
+        style={{ flex: 1 }}
+        disabled={isOff}
+        onPress={() => void askForNotifications().then(start)}
+      >
         {startLabel}
       </Button>
       {addLabel && (
         <Button
           variant="plain"
-          className="min-h-11 px-3"
-          aria-label={`Later: ${addLabel}`}
+          accessibilityLabel={`Later: ${addLabel}`}
           disabled={isOff}
-          onClick={() => void add()}
+          onPress={() => void add()}
         >
           Later
         </Button>
       )}
-    </>
+    </View>
   )
 }

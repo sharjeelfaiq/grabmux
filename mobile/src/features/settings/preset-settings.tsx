@@ -10,7 +10,7 @@ import { Sheet, SheetTitle } from '../../ui/sheet'
 import { Alert } from '../../ui/text'
 import { GeneralQuality } from '../video/general-quality'
 import { PresetName } from '../video/preset-bar'
-import { Note, SettingLine } from './line'
+import { Note, SettingLine } from '../../ui/line'
 
 /** The presets in Settings, where they get another name and are deleted. */
 export function PresetsLine() {

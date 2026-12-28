@@ -1,5 +1,5 @@
 import { BACKUP_NOTE, backupTexts, useBackupStore } from '@shared/ui/settings/backup-store'
-import { Buttons, Note, Problem, SettingLine } from './line'
+import { Buttons, Note, Problem, SettingLine } from '../../ui/line'
 import { Button } from '@/ui/button'
 import { Dialog } from '@/ui/dialog'
 import { Tick } from '@/ui/tick'

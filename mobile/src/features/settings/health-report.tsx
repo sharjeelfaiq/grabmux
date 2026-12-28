@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { Button } from '../../ui/button'
 import { Wrap } from '../../ui/layout'
 import { Status, Text } from '../../ui/text'
-import { SettingLine } from './line'
+import { SettingLine } from '../../ui/line'
 
 /** How the last downloads ended, and the errors that nobody expected. */
 export function HealthReport() {

@@ -11,7 +11,7 @@ import { Button } from '../../ui/button'
 import { Select } from '../../ui/select'
 import { Text } from '../../ui/text'
 import { Row } from '../../ui/rows'
-import { Note, SettingLine } from './line'
+import { Note, SettingLine } from '../../ui/line'
 
 /** The languages that the user always wants, and where the subtitles go. */
 export function SubtitleSettings({ settings }: { settings: Settings }) {

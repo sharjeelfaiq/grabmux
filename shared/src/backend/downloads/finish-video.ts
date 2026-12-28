@@ -3,7 +3,12 @@ import { extname } from 'node:path'
 import { moveWithoutOverwriting, savedName, setFileDate, workBase } from '@platform/saving'
 import type { SubtitleResult, SubtitleTrack } from '@shared/facts/text/subtitles'
 import { errorText } from '@shared/backend/common/error-text'
-import { checkFile, isDamagedInside, type Expected, type FileProblem } from './check-file'
+import {
+  checkFile,
+  isDamagedInside,
+  type Expected,
+  type FileProblem,
+} from '@shared/backend/engines/check-file'
 import type { DownloadRequest } from './download-video'
 import { moveExtras, type MadeExtra } from '@shared/backend/files/extra-files'
 import { dateOf, placeOf } from '@shared/backend/files/list-folder'

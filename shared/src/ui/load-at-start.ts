@@ -1,4 +1,4 @@
-import { useAppUpdateStore } from './app-update-store'
+import { useAppUpdateStore } from '@shared/ui/app/app-update-store'
 import { useKeptStore } from '@shared/ui/lists/kept-store'
 import { useOutageStore } from '@shared/ui/problems/outage-store'
 import { useQueueStore } from '@shared/ui/queue/queue-store'

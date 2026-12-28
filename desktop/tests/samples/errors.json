@@ -161,22 +161,22 @@
   },
   {
     "kind": "story-ended",
-    "source": "engines/read-stories.ts",
+    "source": "additions/read-stories.ts",
     "output": "ERROR: [instagram:story] kites: This story has ended"
   },
   {
     "kind": "account-check",
-    "source": "engines/read-stories.ts",
+    "source": "additions/read-stories.ts",
     "output": "ERROR: [instagram:story] kites: Instagram wants a check of this account"
   },
   {
     "kind": "private",
-    "source": "engines/read-stories.ts",
+    "source": "additions/read-stories.ts",
     "output": "ERROR: [instagram:story] kites: This account is private"
   },
   {
     "kind": "extraction",
-    "source": "engines/read-stories.ts",
+    "source": "additions/read-stories.ts",
     "output": "ERROR: [instagram:story] kites: Unable to extract the stories from their page"
   },
   {
@@ -186,7 +186,7 @@
   },
   {
     "kind": "refused",
-    "source": "files/save-files.ts",
+    "source": "downloads/save-files.ts",
     "output": "The site did not send the photo"
   },
   {

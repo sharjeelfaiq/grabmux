@@ -5,7 +5,7 @@ import { APP_NAME } from '@shared/app-info'
 import { decodeText } from '@shared/facts/saved/link-file'
 import type { SettingsStore } from '@shared/backend/database/settings'
 import type { ChosenFile } from '@shared/backend/options'
-import { answerOf, closeQuestion, type CloseAnswer } from '../window/close-guard'
+import { answerOf, closeQuestion, type CloseAnswer } from './close-guard'
 
 const KINDS = {
   json: { title: 'Choose a copy from Grabmux', filter: 'Copy from Grabmux' },

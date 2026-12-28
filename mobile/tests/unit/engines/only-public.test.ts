@@ -1,4 +1,4 @@
-import { ONLY_PUBLIC } from '@shared/backend/engines/only-public'
+import { ONLY_PUBLIC } from '@shared/backend/engines/additions/only-public'
 import { hasYtDlp, withYtDlp } from '../../yt-dlp-code'
 
 // The real yt-dlp of the phone with a server in this test, which plays a device at home. Nothing on the

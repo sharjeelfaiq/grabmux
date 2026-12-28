@@ -22,7 +22,7 @@ gone through for everything that changed. `npm test` in `shared/` checks that th
 | The decisions of the user        | A title that gives orders to an AI app                          | Off at first, five small tools, limits for each hour, titles marked as words of strangers                          | `desktop/tests/unit/ai/ai-saves.test.ts`, `desktop/tests/window/ai.spec.ts`                                                                                                         |
 | The decisions of the user        | A video whose words give orders to an AI app                    | The words are marked as those of strangers, come in small parts, and the tools stay the same few                   | `desktop/tests/unit/ai/ai-texts.test.ts`, `desktop/tests/window/ai.spec.ts`                                                                                                         |
 | The terminal                     | A title with characters that command it                         | They are taken out before a title is shown                                                                         | `desktop/tests/unit/terminal/terminal.test.ts`, `desktop/tests/window/terminal.spec.ts`                                                                                             |
-| The window                       | A page or text that wants more than it may                      | Sandbox, strict content policy, every message is checked, no raw HTML                                              | `desktop/tests/unit/app/security.test.ts`, `desktop/tests/unit/answer-request.test.ts`                                                                                              |
+| The window                       | A page or text that wants more than it may                      | Sandbox, strict content policy, every message is checked, no raw HTML                                              | `desktop/tests/unit/window/security.test.ts`, `desktop/tests/unit/answer-request.test.ts`                                                                                           |
 | The disk and the connection      | A channel that is followed and publishes far too much           | 30 videos and 20 GB a day, no sign-in, only the lists that the user added                                          | `desktop/tests/engine/followed.test.ts`, `desktop/tests/unit/lists/followed-lists.test.ts`                                                                                          |
 | The files of the user            | Somebody in the same network, while sending is open             | Nothing listens otherwise. TLS 1.3, six digits on both devices, three tries, a yes for each transfer               | `desktop/tests/unit/send/door.test.ts`, `desktop/tests/unit/send/strangers.test.ts`, `desktop/tests/unit/send/sending.test.ts`                                                      |
 | The files of the user            | A paired device that was taken over                             | It sees only what was chosen now. Names, sizes and checksums are checked, and nothing is replaced                  | `desktop/tests/unit/send/strangers.test.ts`, `desktop/tests/unit/send/certificate.test.ts`                                                                                          |
@@ -49,7 +49,7 @@ with a right checksum. Another program that already runs as the same Windows use
 - yt-dlp ignores its settings files, plugins and shared cache on the PC. It starts Deno
   itself, without access to files or the network. The QuickJS of the phone has no such switch. As its makers publish it, a
   script can read files and start programs, so `mobile/scripts/engine/build.sh` leaves these parts out (GM-297).
-- The only plugin is Grabmux's own, from `shared/src/backend/engines/keep-player.ts` (GM-227). While a
+- The only plugin is Grabmux's own, from `shared/src/backend/engines/additions/keep-player.ts` (GM-227). While a
   video is read, it keeps YouTube's player script in a folder of Grabmux. It keeps no sign-in, cookie,
   link or video address, and refuses to keep anything for other sites, where it could be a token.
 - Another file of that plugin helps with parts of a video (GM-191). FFmpeg then reads the piece from the address
@@ -198,7 +198,7 @@ device at home or to a program on this device.
 
 - `shared/src/facts/sites/untested-link.ts` accepts only a name on the public internet, with `https`, without a port, a name
   or a password. The page has to say that the user saw the notice, and the backend looks at the setting again.
-- `shared/src/backend/engines/only-public.ts` is a file of Grabmux's own plugin that runs inside yt-dlp for these
+- `shared/src/backend/engines/additions/only-public.ts` is a file of Grabmux's own plugin that runs inside yt-dlp for these
   sites. It looks at every connection at the last moment, when the name has become a number, and stops those
   that are not public. So a forward, an address in the page and a public name with the number of a home device
   do not work either.

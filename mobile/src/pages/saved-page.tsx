@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ComponentRef } from 'react'
 import { ScrollView, View } from 'react-native'
-import { useBarSpace } from '../features/app/bottom-bar'
+import { useBarSpace } from './bottom-bar'
 import { Notices } from '../features/app/notices'
 import { Saved } from '../features/saved/saved'
 import { PartTitle } from '../features/app/top-bar'

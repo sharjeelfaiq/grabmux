@@ -1,5 +1,5 @@
-import { RECORD_LIVE } from '@shared/backend/engines/record-live'
-import { SAY_PUBLIC } from '@shared/backend/engines/say-public'
+import { RECORD_LIVE } from '@shared/backend/engines/additions/record-live'
+import { SAY_PUBLIC } from '@shared/backend/engines/additions/say-public'
 import { hasYtDlp, withYtDlp } from '../../yt-dlp-code'
 
 // The real yt-dlp with made-up answers of the sites. None of them is contacted.

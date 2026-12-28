@@ -4,7 +4,7 @@ import { formatDuration } from '@shared/common/format-duration'
 import type { PlacedEntry } from '@shared/facts/lists/list-filter'
 import { hasPicture, listProblem } from '@shared/ui/lists/list-texts'
 import { useSavedMark } from '@shared/ui/saved/saved-before'
-import { useSavedPicture } from '@/features/video/picture'
+import { useSavedPicture } from '@/ui/picture'
 import { SoftPicture } from '@/ui/soft-picture'
 import { Tick } from '@/ui/tick'
 

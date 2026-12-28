@@ -9,7 +9,7 @@ import { Dialog } from '../../ui/dialog'
 import { Notice, Wrap } from '../../ui/layout'
 import { Switch } from '../../ui/switch'
 import { Alert, Text } from '../../ui/text'
-import { AllowButton, NOT_EXACT, useExactStart } from './exact-start'
+import { AllowButton, NOT_EXACT, useExactStart } from '../app/exact-start'
 import { Time } from './time'
 
 /** When the queue starts or pauses by itself, or why it did not. */

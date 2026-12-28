@@ -7,10 +7,10 @@ import { errorText } from '@shared/backend/common/error-text'
 import type { Chapter } from '@shared/backend/files/chapters'
 import { cutOut } from './cut-part'
 import { withCuts, type Cut } from './cuts'
-import { COPY_ALL, argsForEnding } from '@shared/backend/downloads/ffmpeg-args'
+import { COPY_ALL, argsForEnding } from '@shared/backend/engines/ffmpeg-args'
 import type { MergedVideo } from '@shared/backend/downloads/finish-video'
-import { probe } from '@shared/backend/downloads/probe'
-import { remakeFile } from '@shared/backend/downloads/remake-file'
+import { probe } from '@shared/backend/engines/probe'
+import { remakeFile } from '@shared/backend/engines/remake-file'
 
 /** What happens with the parts that viewers have marked. */
 export interface SponsorPlan {

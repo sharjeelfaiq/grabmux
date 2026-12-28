@@ -1,4 +1,4 @@
-import { useAppStore, type HomePart } from './app-store'
+import { useAppStore, type HomePart } from '@shared/ui/app/app-store'
 import { useDownloadStore, type DownloadState } from '@shared/ui/downloads/download-store'
 import { useHistoryStore } from '@shared/ui/saved/history-store'
 import { useKeptStore } from '@shared/ui/lists/kept-store'

@@ -1,5 +1,5 @@
-import { useAppStore } from './app-store'
-import { useAppUpdateStore } from './app-update-store'
+import { useAppStore } from '@shared/ui/app/app-store'
+import { useAppUpdateStore } from '@shared/ui/app/app-update-store'
 import { useOutageStore } from '@shared/ui/problems/outage-store'
 
 const STORES = [useOutageStore, useAppUpdateStore, useAppStore]

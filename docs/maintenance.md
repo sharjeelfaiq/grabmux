@@ -53,7 +53,7 @@ the app, without a new version of Grabmux.
    - On Android, a preview may need a newer Python than the app has. Grabmux then refuses it and says
      so. Only a new version of the app brings another Python.
 4. If yt-dlp has a new error text, add it to `desktop/tests/samples/errors.json` and to
-   `shared/src/backend/downloads/classify-failure.ts`, so that users see the right message.
+   `shared/src/backend/engines/classify-failure.ts`, so that users see the right message.
 
 Never put a log with a cookie or a stream address in a public issue.
 
@@ -235,7 +235,7 @@ answers:
 
 ### The kept player of YouTube
 
-`shared/src/backend/engines/keep-player.ts` holds a small plugin for yt-dlp, which Grabmux writes
+`shared/src/backend/engines/additions/keep-player.ts` holds a small plugin for yt-dlp, which Grabmux writes
 beside each version of yt-dlp. yt-dlp's own file is not changed. While a video is read, it does this:
 
 - It switches on `_ENABLE_PREPROCESSED_PLAYER_CACHE`, with which yt-dlp keeps the prepared player.
@@ -253,7 +253,7 @@ names above in yt-dlp's `extractor/youtube/`. When yt-dlp keeps the player by it
 
 ### Parts of a video
 
-`shared/src/backend/engines/cut-parts.ts` is another file of that plugin. yt-dlp lets FFmpeg read a part, but picture and
+`shared/src/backend/engines/additions/cut-parts.ts` is another file of that plugin. yt-dlp lets FFmpeg read a part, but picture and
 sound then begin at different times. The file changes `FFmpegFD._call_downloader`, so that both begin with the last full
 picture before the chosen time. After an update of yt-dlp or FFmpeg, `desktop/tests/engine/parts.test.ts` must pass.
 
@@ -261,7 +261,7 @@ With a speed limit, the same file lets FFmpeg read slower with `-readrate`, see 
 
 For a video in pieces, yt-dlp adds each piece to the file and writes its number into the `.ytdl` file beside it. With
 several pieces at once this number can be too high, and after a break pieces would be missing. So
-`shared/src/backend/engines/keep-pieces.ts`, also a file of that plugin, writes the right number and the length of the
+`shared/src/backend/engines/additions/keep-pieces.ts`, also a file of that plugin, writes the right number and the length of the
 file, and `work-folder.ts` cuts the file to this length before yt-dlp goes on. It changes
 `FragmentFD._write_ytdl_file`. After an update of yt-dlp, `keep-pieces.test.ts` and `long-recording.test.ts` must pass.
 
@@ -273,7 +273,7 @@ changes its address or its answer, the app says that it cannot be reached and sa
 
 ### Live streams
 
-`shared/src/backend/engines/record-live.ts` is another file of that plugin. yt-dlp lets FFmpeg record a stream, and that
+`shared/src/backend/engines/additions/record-live.ts` is another file of that plugin. yt-dlp lets FFmpeg record a stream, and that
 ends at the first break of the connection. The file fetches the pieces of the stream itself, writes each one at once,
 asks the site again when an address is used up, and prints lines that begin with `@live`. It also reads from the page of
 Facebook whether a stream still runs, which yt-dlp does not say. After an update of yt-dlp,
@@ -282,19 +282,19 @@ tried by hand: record a minute of a public stream on each one.
 
 ### Clips of YouTube
 
-yt-dlp gives a clip its own name and length, although it reads the whole video. `shared/src/backend/engines/clips.ts`
+yt-dlp gives a clip its own name and length, although it reads the whole video. `shared/src/backend/engines/additions/clips.ts`
 changes `YoutubeClipIE._real_extract`, so that Grabmux gets the whole video and the times of the clip.
 `desktop/tests/engine/keep-player.test.ts` checks it. If it fails, look at yt-dlp's `extractor/youtube/_clip.py`.
 
 ### Videos with an age limit
 
-`shared/src/backend/engines/age-limit.ts` stops yt-dlp from asking YouTube again as players that do not check the
+`shared/src/backend/engines/additions/age-limit.ts` stops yt-dlp from asking YouTube again as players that do not check the
 age. `mobile/tests/unit/engines/age-limit.test.ts` runs the real yt-dlp with made-up answers. If it fails after an update, look
 for `_is_agegated` in yt-dlp's `extractor/youtube/_video.py`. The function must have no other use there.
 
 ### Stories of Instagram
 
-`shared/src/backend/engines/read-stories.ts` stands in for yt-dlp's own reader (GM-324), because the request of that one
+`shared/src/backend/engines/additions/read-stories.ts` stands in for yt-dlp's own reader (GM-324), because the request of that one
 fails: https://github.com/yt-dlp/yt-dlp/issues/17755. After each update of yt-dlp:
 
 1. Look whether `_real_extract` of `InstagramStoryIE` in `yt_dlp/extractor/instagram.py` still has
@@ -459,7 +459,7 @@ broken: { since: '2027-01-05', what: 'most videos cannot be read.' },
 
 If many people have the problem, also [tell them in the apps](#tell-everyone-about-a-problem). If the
 error text is new, add it to `desktop/tests/samples/errors.json` and to
-`shared/src/backend/downloads/classify-failure.ts`. Take the mark away when the site works again.
+`shared/src/backend/engines/classify-failure.ts`. Take the mark away when the site works again.
 
 Update curl_cffi and the other Python packages of the Android app when a site refuses the phone and not
 the PC, and otherwise with every second release. [The engine of the Android
@@ -488,7 +488,7 @@ can be tried like those of every other site ([requirements](requirements.md#webs
    into `desktop/tests/samples`, and look at which qualities belong together (`video/site-formats.ts`).
 3. Add its error texts to the samples and to `classify-failure.ts`.
 4. If it can need a sign-in, add its cookies to `sign-in/session-sites.ts` and what it says about who can
-   see a video to `engines/say-public.ts`.
+   see a video to `additions/say-public.ts`.
 5. Write what works and what does not into `shared/src/facts/sites/site-list.ts`, and the site into the form
    `.github/ISSUE_TEMPLATE/feedback.yml`.
 6. Tests: the links, right and wrong (`shared/tests/sites/video-link.test.ts`), the qualities and the names
@@ -499,7 +499,7 @@ can be tried like those of every other site ([requirements](requirements.md#webs
 
 ## When yt-dlp changes how it connects
 
-`shared/src/backend/engines/only-public.ts` changes some functions inside yt-dlp, so that pages of untested sites
+`shared/src/backend/engines/additions/only-public.ts` changes some functions inside yt-dlp, so that pages of untested sites
 cannot reach a device at home. If a new yt-dlp renames one of them, links of untested sites fail with "Part of
 Grabmux is missing or damaged", and the other sites work as before. Look at the log and correct the file. Never leave
 out a check to make it work. A new way to connect, such as another request handler, stays off until its name is

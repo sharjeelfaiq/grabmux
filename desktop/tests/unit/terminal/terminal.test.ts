@@ -2,7 +2,7 @@ import { resolve } from 'node:path'
 import { expect, it } from 'vitest'
 import { FIRST_PRESETS } from '@shared/facts/video/preset'
 import { terminalIn } from '../../../src/main/terminal/connection'
-import { plain, toJson } from '../../../src/main/terminal/plain'
+import { plain, toJson } from '../../../src/main/outside/plain'
 import { HELP, readTyped } from '../../../src/main/terminal/typed'
 
 const link = 'https://www.youtube.com/watch?v=aqz-KE-bpKQ'

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { SITES } from '@shared/facts/sites/sites'
-import { Note, Problem, Row, SettingLine } from './line'
+import { Note, Problem, Row, SettingLine } from '../../ui/line'
 import { Button } from '@/ui/button'
 import { createSavedSessions, SIGN_INS_NOTE } from '@shared/ui/sign-in/sign-in'
 

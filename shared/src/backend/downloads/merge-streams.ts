@@ -1,7 +1,7 @@
 import { basename, join } from 'node:path'
 import { runWatched } from '@shared/backend/common/run-watched'
 import { openFile } from '@shared/backend/engines/file-formats'
-import { argsForEnding } from './ffmpeg-args'
+import { argsForEnding } from '@shared/backend/engines/ffmpeg-args'
 import { findWorkFiles, type FetchOptions, type FetchRun } from './fetch-streams'
 import { readPlan } from '@shared/backend/video/stream-plan'
 

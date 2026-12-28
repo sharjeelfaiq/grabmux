@@ -1,7 +1,7 @@
 import type { QueueState } from '@shared/api'
 import { blockedTexts, stopOffer } from '@shared/ui/sign-in/blocked'
 import { useChangeStore } from '@shared/ui/queue/change-store'
-import { useAdded } from '@shared/ui/video/download-page'
+import { useAdded } from '@shared/ui/download-page'
 import { ALLOW_DATA, holdTexts } from '@shared/ui/queue/hold'
 import { useQueueStore } from '@shared/ui/queue/queue-store'
 import { SHOWN_ROWS, useNextList } from '@shared/ui/queue/queue-view'

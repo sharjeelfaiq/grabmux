@@ -1,4 +1,4 @@
-import { NAME_LISTS } from '@shared/backend/engines/name-lists'
+import { NAME_LISTS } from '@shared/backend/engines/additions/name-lists'
 import { hasYtDlp, withYtDlp } from '../../yt-dlp-code'
 
 // The real yt-dlp with made-up answers of the sites. None of them is contacted.

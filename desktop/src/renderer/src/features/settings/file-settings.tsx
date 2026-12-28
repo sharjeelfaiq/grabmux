@@ -1,5 +1,5 @@
 import type { Settings } from '@shared/api'
-import { Note, Row, SettingLine, SwitchRow } from './line'
+import { Note, Row, SettingLine, SwitchRow } from '../../ui/line'
 import { PickOne } from './pick-one'
 import { useAppStore } from '@shared/ui/app/app-store'
 import {

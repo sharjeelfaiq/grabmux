@@ -11,7 +11,7 @@ import { downloadSettings } from '@shared/backend/video/download-settings'
 import { downloadVideo, type DownloadRequest } from '@shared/backend/downloads/download-video'
 import { failureKind } from '@shared/backend/downloads/failure-kind'
 import type { Picture } from '@shared/backend/files/fetch-picture'
-import { saveFiles } from '@shared/backend/files/save-files'
+import { saveFiles } from '@shared/backend/downloads/save-files'
 import { ffprobe, makeMedia, serveLocalVideo, type LocalVideo } from './local-video'
 
 let root: string

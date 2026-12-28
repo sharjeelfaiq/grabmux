@@ -1,14 +1,14 @@
 import type { Post, Video } from '@shared/api'
 import { useDownloadStore } from '@shared/ui/downloads/download-store'
-import { hasNothing, isAlone } from './extra-choices'
+import { hasNothing, isAlone } from '@shared/ui/video/extra-choices'
 import { countParts, ofPart, partsIn, timesOfLongest } from '@shared/ui/parts/part-choices'
-import { withWishes } from './picture-choices'
+import { withWishes } from '@shared/ui/video/picture-choices'
 import { asOne, countItems, postTitle, restText } from '@shared/ui/sites/post'
 import { useQueueStore } from '@shared/ui/queue/queue-store'
-import { estimatedBytes, extraSoundBytes, sizeText } from './size-text'
+import { estimatedBytes, extraSoundBytes, sizeText } from '@shared/ui/video/size-text'
 import { countFiles } from '@shared/facts/parts/split'
 import { splitIn } from '@shared/ui/parts/split-choices'
-import { currentChoice, useVideoStore, videosOf } from './video-store'
+import { currentChoice, useVideoStore, videosOf } from '@shared/ui/video/video-store'
 
 /** While something is being downloaded, another video can only wait for its turn. */
 export function useDownloadButtons() {

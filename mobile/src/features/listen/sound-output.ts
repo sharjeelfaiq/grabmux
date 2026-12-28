@@ -5,7 +5,7 @@ import {
   useListenStore,
   type SoundOutput,
 } from '@shared/ui/listen/listen-store'
-import { loadPicture } from '@shared/ui/video/picture'
+import { loadPicture } from '@shared/ui/common/picture'
 import type { Watched } from '@shared/ui/watch/watch-store'
 import listening, { type SoundFile } from '../../../modules/grabmux-engine/listening'
 import { savedFile } from '../../platform/saving'

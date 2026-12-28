@@ -4,7 +4,7 @@ import { Animated, Pressable, View } from 'react-native'
 import { ON_PICTURE, TAG } from '../../ui/colours'
 import { Icon } from '../../ui/icon'
 import { hasMotion, timing } from '../../ui/motion'
-import { FILL } from '../video/picture'
+import { FILL } from '../../ui/picture'
 
 interface FavouriteButtonProps {
   /** The number of the saved video. */

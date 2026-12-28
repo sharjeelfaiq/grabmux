@@ -1,4 +1,4 @@
-import '@shared/ui/common/grabmux'
+import './grabmux'
 
 /** The lists work just as well without a picture. */
 export const loadPicture = (videoId: string): Promise<string | null> =>

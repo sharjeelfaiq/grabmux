@@ -7,11 +7,11 @@ import { linkTo } from '@shared/facts/sites/video-link'
 import { openFile } from '@shared/backend/engines/file-formats'
 import { errorText } from '@shared/backend/common/error-text'
 import { chaptersFile, type Chapter } from './chapters'
-import { COPY_ALL, argsForEnding } from '@shared/backend/downloads/ffmpeg-args'
+import { COPY_ALL, argsForEnding } from '@shared/backend/engines/ffmpeg-args'
 import type { MergedVideo } from '@shared/backend/downloads/finish-video'
 import type { ListPlace } from './list-folder'
 import type { VideoDetails } from '@shared/backend/video/parse-details'
-import { remakeFile } from '@shared/backend/downloads/remake-file'
+import { remakeFile } from '@shared/backend/engines/remake-file'
 import { trackOf } from './song'
 
 /** What players show about a file. Nothing else that a site tells about a video is written. */

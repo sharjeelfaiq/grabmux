@@ -7,7 +7,7 @@ import { engineLine } from '@shared/backend/engines/version'
 import type { Logs } from '@shared/backend/problems/logs'
 import type { BackendOptions } from '@shared/backend/options'
 import type { RunningProgram } from '@shared/backend/common/running'
-import { classifyFailure } from '@shared/backend/downloads/classify-failure'
+import { classifyFailure } from '@shared/backend/engines/classify-failure'
 import { readList, type ListFacts } from './read-list'
 import { asGuest, isNotShown, lacksTab, namesOf } from './list-answers'
 

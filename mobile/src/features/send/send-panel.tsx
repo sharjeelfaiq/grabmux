@@ -9,7 +9,7 @@ import { Wrap } from '../../ui/layout'
 import { ProgressBar, WaitingLine } from '../../ui/progress'
 import { Sheet, SheetTitle } from '../../ui/sheet'
 import { Alert, Status, Text } from '../../ui/text'
-import { SavedPicture } from '../video/picture'
+import { SavedPicture } from '../../ui/picture'
 
 /** Sends saved videos to a PC in the same home network, and gets some from there. */
 export function SendPanel() {

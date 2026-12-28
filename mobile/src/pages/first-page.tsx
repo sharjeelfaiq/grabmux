@@ -1,9 +1,9 @@
 import { MAIN_SITES } from '@shared/facts/sites/sites'
 import { ScrollView, useWindowDimensions, View } from 'react-native'
-import { useBarSpace } from '../features/app/bottom-bar'
+import { useBarSpace } from './bottom-bar'
 import { Notices } from '../features/app/notices'
 import { PartButtons } from '../features/app/top-bar'
-import { LargeLines } from '../ui/logo'
+import { LargeLines } from '../features/app/logo'
 import { Heading, Text } from '../ui/text'
 
 /** Nothing was saved yet, so there is only one thing to do. */

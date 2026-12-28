@@ -2,7 +2,7 @@ import { dirname } from 'node:path'
 import { z } from 'zod'
 import { runProgram } from '@platform/run-program'
 import { runWatched } from '@shared/backend/common/run-watched'
-import { openFile } from '@shared/backend/engines/file-formats'
+import { openFile } from './file-formats'
 import type { JobLog } from '@platform/job-log'
 
 const probeSchema = z.object({

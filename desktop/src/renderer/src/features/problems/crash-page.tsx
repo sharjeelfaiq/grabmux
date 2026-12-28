@@ -1,5 +1,5 @@
 import { Component, useState, type ReactNode } from 'react'
-import { FeedbackButton } from '@/features/app/feedback-button'
+import { FeedbackButton } from './feedback-button'
 import { Button } from '@/ui/button'
 import { CRASH, noteCrash } from '@shared/ui/problems/crash'
 

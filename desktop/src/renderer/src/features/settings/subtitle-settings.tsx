@@ -6,7 +6,7 @@ import {
   usualLanguages,
   usualPlace,
 } from '@shared/ui/text/subtitle-choices'
-import { Row, SettingLine } from './line'
+import { Row, SettingLine } from '../../ui/line'
 import { Button } from '@/ui/button'
 import { PickOne } from './pick-one'
 

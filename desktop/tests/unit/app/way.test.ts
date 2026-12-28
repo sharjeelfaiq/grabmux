@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import type { Page } from '@shared/ui/app/app-store'
-import { depthOf, wayFrom } from '@shared/ui/common/way'
+import { depthOf, wayFrom } from '@shared/ui/app/way'
 
 it.each<[Page, Page, string | undefined]>([
   ['home', 'settings', 'deeper'],

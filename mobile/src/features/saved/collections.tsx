@@ -19,7 +19,7 @@ import { Sheet, SheetTitle } from '../../ui/sheet'
 import { Alert, Status, Text } from '../../ui/text'
 import { TextField } from '../../ui/text-field'
 import { WordTabs } from '../../ui/word-tabs'
-import { SavedPicture } from '../video/picture'
+import { SavedPicture } from '../../ui/picture'
 
 /** How many videos are drawn at first, and with each press. */
 const STEP = 30

@@ -8,7 +8,7 @@ import { goBack } from '../app/place-store'
 import { ON_PICTURE, TAG } from '../../ui/colours'
 import { IconButton } from '../../ui/icon'
 import { Status, Text } from '../../ui/text'
-import { Tag } from '../video/picture'
+import { Tag } from '../../ui/picture'
 import { PositionLine } from './position-line'
 import { SideButtons } from './side-buttons'
 

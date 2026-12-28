@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { AiSetup } from '@shared/api'
 import { useAppStore } from '@shared/ui/app/app-store'
-import { Row, SettingLine, SwitchRow } from './line'
+import { Row, SettingLine, SwitchRow } from '../../ui/line'
 import { Button } from '@/ui/button'
 
 const APPS: { app: keyof AiSetup; name: string; how: string }[] = [

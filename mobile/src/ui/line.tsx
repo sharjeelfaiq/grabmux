@@ -1,9 +1,9 @@
 import { useState, type ReactNode } from 'react'
 import { Pressable, View } from 'react-native'
-import { LineButton } from '../../ui/line-button'
-import { Sheet, SheetTitle } from '../../ui/sheet'
-import { Switch } from '../../ui/switch'
-import { Text } from '../../ui/text'
+import { LineButton } from './line-button'
+import { Sheet, SheetTitle } from './sheet'
+import { Switch } from './switch'
+import { Text } from './text'
 
 interface GroupProps {
   title: string

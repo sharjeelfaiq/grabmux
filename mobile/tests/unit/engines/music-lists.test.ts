@@ -1,4 +1,4 @@
-import { MUSIC_LISTS } from '@shared/backend/engines/music-lists'
+import { MUSIC_LISTS } from '@shared/backend/engines/additions/music-lists'
 import { hasYtDlp, withYtDlp } from '../../yt-dlp-code'
 
 // The real yt-dlp with made-up answers. None of the sites is contacted.

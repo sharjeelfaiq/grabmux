@@ -1,5 +1,5 @@
 import { useHistoryStore } from '@shared/ui/saved/history-store'
-import { useHome } from '@shared/ui/app/home'
+import { useHome } from '@shared/ui/home'
 import { useEffect } from 'react'
 import { AppState } from 'react-native'
 import { MovingPage } from '../ui/moving-page'

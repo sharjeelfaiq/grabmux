@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Row } from '@/features/settings/line'
+import { Row } from '@/ui/line'
 import { Button } from '@/ui/button'
 import { RadioChoices } from '@/ui/radio-choices'
 import {

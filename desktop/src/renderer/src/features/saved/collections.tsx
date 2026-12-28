@@ -10,7 +10,7 @@ import {
 } from '@shared/ui/saved/collection-store'
 import { shortFacts } from '@shared/ui/saved/history-list'
 import type { SavedVideo } from '@shared/ui/saved/history-view'
-import { SavedPicture } from '@/features/video/picture'
+import { SavedPicture } from '@/ui/picture'
 import { Button } from '@/ui/button'
 import { LineButton } from '@/ui/line-button'
 import { Panel, PanelTitle } from '@/ui/panel'

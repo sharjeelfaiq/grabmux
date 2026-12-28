@@ -1,5 +1,5 @@
 import type { ComponentProps, ReactNode } from 'react'
-import { SavedPicture } from '@/features/video/picture'
+import { SavedPicture } from '@/ui/picture'
 import { Icon } from '@/ui/icon'
 import { wordsIn } from '@shared/facts/search/search'
 import { useAppStore } from '@shared/ui/app/app-store'

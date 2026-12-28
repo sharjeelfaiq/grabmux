@@ -1,4 +1,4 @@
-import { POST_SITES } from '@shared/backend/engines/post-sites'
+import { POST_SITES } from '@shared/backend/engines/additions/post-sites'
 import { hasYtDlp, withYtDlp } from '../../yt-dlp-code'
 
 // The real yt-dlp with made-up pages. None of the sites is contacted.

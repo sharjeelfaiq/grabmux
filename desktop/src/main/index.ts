@@ -28,7 +28,7 @@ import { connectBackend } from './app/connect'
 import { watchCrashes } from './problems/crash-watch'
 import { Connection } from './internet/connection'
 import { deleteFile, filesBeside, renameFile } from './saved/saved-file'
-import { createDialogs } from './app/dialogs'
+import { createDialogs } from './window/dialogs'
 import type { Database } from 'better-sqlite3'
 import { openOrAsk } from './database/open-or-ask'
 import { DeviceStore } from '@shared/backend/database/devices'
@@ -63,7 +63,7 @@ import {
   contentSecurityPolicy,
   denyPermissions,
   disableSpellChecker,
-} from './app/security'
+} from './window/security'
 import { createPcSending } from './send/pc-sending'
 import { showOnTaskbar } from './window/taskbar'
 import { Outside } from './outside/outside'

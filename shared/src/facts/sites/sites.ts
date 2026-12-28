@@ -76,7 +76,7 @@ export const videoIdFor = (site: KnownSite, id: string): string =>
 
 /**
  * A video whose address a stranger can choose. Every page can do that, and on Bluesky each account can
- * have a server of its own. See backend/engines/only-public.ts.
+ * have a server of its own. See backend/engines/additions/only-public.ts.
  */
 export const isAnywhere = (videoId: string): boolean =>
   isUntested(videoId) || siteOf(videoId) === 'bluesky'

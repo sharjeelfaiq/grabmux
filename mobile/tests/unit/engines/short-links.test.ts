@@ -1,11 +1,11 @@
 import { mkdtempSync, readdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { keepPlayers } from '@shared/backend/engines/keep-player'
+import { keepPlayers } from '@shared/backend/engines/additions/keep-player'
 import type { Programs } from '@shared/backend/engines/programs'
-import { classifyFailure } from '@shared/backend/downloads/classify-failure'
+import { classifyFailure } from '@shared/backend/engines/classify-failure'
 import { readersFor } from '@shared/backend/video/readers'
-import { commonArgs, isMessage } from '@shared/backend/downloads/yt-dlp'
+import { commonArgs, isMessage } from '@shared/backend/engines/yt-dlp'
 import { checkVideoLink } from '@shared/facts/sites/video-link'
 import {
   badLink,

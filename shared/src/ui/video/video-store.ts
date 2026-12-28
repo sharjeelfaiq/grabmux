@@ -9,7 +9,7 @@ import { isStory, isUntested, siteOf } from '@shared/facts/sites/sites'
 import { create } from 'zustand'
 import { useAppStore } from '@shared/ui/app/app-store'
 import { installFix } from '@shared/ui/problems/failure-step'
-import { loadPicture } from './picture'
+import { loadPicture } from '@shared/ui/common/picture'
 import { asOne } from '@shared/ui/sites/post'
 import { choicesAgain } from './choices-again'
 import {

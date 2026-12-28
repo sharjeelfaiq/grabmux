@@ -12,7 +12,7 @@ interface PageJson {
 /** So many videos of one page are read. */
 export const MOST_ON_PAGE = 10
 
-/** What yt-dlp can fetch by itself, so that engines/only-public.ts sees each connection. */
+/** What yt-dlp can fetch by itself, so that additions/only-public.ts sees each connection. */
 const CHECKED = /^(https?|m3u8|m3u8_native|http_dash_segments)$/
 
 const withoutUnchecked = (page: PageJson): PageJson => ({

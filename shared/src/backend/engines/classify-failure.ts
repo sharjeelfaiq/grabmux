@@ -5,7 +5,7 @@ import type { FailureKind } from '@shared/facts/problems/failures'
  * issue" to many errors, and "not available" is part of more precise messages.
  */
 const PATTERNS: [FailureKind, RegExp][] = [
-  // From engines/only-public.ts, which stops the connection.
+  // From additions/only-public.ts, which stops the connection.
   ['home-address', /Grabmux opens only public addresses/],
   // First, because earlier lines may tell of other problems that were over.
   ['stuck', /^ERROR: This program stopped working twice/m],
@@ -35,7 +35,7 @@ const PATTERNS: [FailureKind, RegExp][] = [
     'no-video',
     /There is no video in this post|This file has no format of a video|No video could be found in this post|Unsupported URL: https?:\/\/\S*instagram\.com\/p\//i,
   ],
-  // From engines/read-stories.ts.
+  // From additions/read-stories.ts.
   ['account-check', /wants a check of this account/],
   ['story-ended', /This story has ended/],
   // Facebook and Instagram often do not say whether a video is gone or only for people signed in.

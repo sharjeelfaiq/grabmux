@@ -28,7 +28,7 @@ import { Wrap } from '../../ui/layout'
 import { moveNext } from '../../ui/motion'
 import { useGlide } from '../../ui/progress'
 import { Heading, Status, Text } from '../../ui/text'
-import { FILL, Frame, LargeImage, Tag, useLargePicture, useSavedPicture } from '../video/picture'
+import { FILL, Frame, LargeImage, Tag, useLargePicture, useSavedPicture } from '../../ui/picture'
 import { DiscardDialog, StopDialog } from './stop-dialog'
 
 /** The video that is being saved now, whether from the queue or not. */

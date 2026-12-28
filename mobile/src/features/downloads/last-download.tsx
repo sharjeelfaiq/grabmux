@@ -21,7 +21,7 @@ import { Notice, Stack, Wrap } from '../../ui/layout'
 import { MenuButton, MenuNote, MoreMenu } from '../../ui/more-menu'
 import { Alert, Status, Text } from '../../ui/text'
 import { FailureMessage } from '../problems/failure-message'
-import { Frame, LargeImage, useLargePicture } from '../video/picture'
+import { Frame, LargeImage, useLargePicture } from '../../ui/picture'
 import { share } from '../saved/share'
 
 /** How the download ended that the user started, until it is closed or the next one starts. */

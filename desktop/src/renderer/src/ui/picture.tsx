@@ -1,8 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { showPicture } from '@shared/ui/video/picture'
+import { showPicture } from '@shared/ui/common/picture'
 import { largePicture } from '@shared/ui/video/video-facts'
 import { cn } from '@/lib/utils'
-import { SoftPicture } from '../../ui/soft-picture'
+import { SoftPicture } from './soft-picture'
 
 /** What YouTube sends in place of a picture that it does not have is this wide. */
 const NONE_WIDTH = 120

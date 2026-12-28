@@ -5,7 +5,7 @@ import { useColours } from '../../ui/colours'
 import { Button } from '../../ui/button'
 import { Stack, Wrap } from '../../ui/layout'
 import { Heading, Status, Text } from '../../ui/text'
-import { FeedbackButton } from '../app/feedback-button'
+import { FeedbackButton } from './feedback-button'
 
 /** Shows a calm page in place of one with an error, which would close the whole app. */
 export class CrashGate extends Component<{ children: ReactNode }, { isBroken: boolean }> {

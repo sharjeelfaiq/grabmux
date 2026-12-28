@@ -8,7 +8,7 @@ import { PageLayout } from '../features/app/page-layout'
 import { Row } from '../ui/rows'
 import { Button } from '../ui/button'
 import { LineButton } from '../ui/line-button'
-import { Logo } from '../ui/logo'
+import { Logo } from '../features/app/logo'
 import { Alert, Text } from '../ui/text'
 
 export function AboutPage() {
