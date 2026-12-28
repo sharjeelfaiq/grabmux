@@ -1,15 +1,15 @@
 import type { ReactNode } from 'react'
 import { View, type PressableProps, type ViewStyle } from 'react-native'
-import { FADED, RADIUS, useColours } from './colours'
+import { FADED, RADIUS, useColours, useRaised } from './colours'
 import { Answer, Ground, Pressable } from './pressable'
 import { Text } from './text'
 
 interface ButtonProps extends Omit<PressableProps, 'children' | 'style'> {
   /**
    * "default" is the one main button, "plain" has only its words, "row" is an entry of a menu, and
-   * "link" is for what is seldom needed. "raised" stands on a grey ground.
+   * "link" is for what is seldom needed.
    */
-  variant?: 'default' | 'quiet' | 'raised' | 'plain' | 'row' | 'link'
+  variant?: 'default' | 'quiet' | 'plain' | 'row' | 'link'
   /** Lower, for a button beside a heading or in a row. A finger still has the usual room. */
   isSmall?: boolean
   /** Higher, for the main button of a panel. */
@@ -33,7 +33,8 @@ export function Button(props: ButtonProps) {
   const colours = useColours()
   const isBare = variant === 'link' || variant === 'plain' || variant === 'row'
   const isMain = variant === 'default' && !disabled
-  const ground = isOn ? 'foreground' : isMain ? 'primary' : variant === 'raised' ? 'row' : 'muted'
+  const raised = useRaised()
+  const ground = isOn ? colours.foreground : isMain ? colours.primary : raised
   const { radius, pressedRadius, ...room } = SIZES[isLarge ? 'large' : isSmall ? 'small' : 'usual']
   const words = (
     <Text
@@ -85,7 +86,7 @@ export function Button(props: ButtonProps) {
           style={{
             ...inside,
             paddingHorizontal: room.paddingHorizontal,
-            backgroundColor: disabled ? colours.foreground + FADED.ground : colours[ground],
+            backgroundColor: disabled ? colours.foreground + FADED.ground : ground,
           }}
         >
           {words}

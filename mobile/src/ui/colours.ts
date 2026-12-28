@@ -1,3 +1,4 @@
+import { createContext, use } from 'react'
 import { useColorScheme } from 'react-native'
 
 /** The colours of docs/design/README.md. A test compares them with those of the desktop app. */
@@ -34,6 +35,23 @@ export const FADED = { ground: '1a', words: '61' } as const
 
 /** Follows the phone, or the choice in Settings, which the backend applies. */
 export const useColours = (): Colours => (useColorScheme() === 'dark' ? DARK : LIGHT)
+
+/** On what something stands: the plain page or a panel, the toned ground of a page with groups, or a row in one. */
+export const Beneath = createContext<'plain' | 'toned' | 'row'>('plain')
+
+/** The ground of the page. */
+export function useGround(): string {
+  const { background, ground } = useColours()
+  return use(Beneath) === 'toned' ? ground : background
+}
+
+/** The ground of a row, a second button or a list to choose from, so that it is seen where it stands. */
+export function useRaised(): string {
+  const { muted, row, foreground } = useColours()
+  return { plain: muted, toned: row, row: foreground + SECOND }[use(Beneath)]
+}
+/** 8% of the text colour. */
+const SECOND = '14'
 
 /** Between rows, words on pictures, what can be pressed, pictures and groups, and what lies above the page. */
 export const RADIUS = { inner: 4, small: 8, medium: 12, large: 16, sheet: 28 } as const

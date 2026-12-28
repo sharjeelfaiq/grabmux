@@ -105,7 +105,7 @@ export function Ground({ radius, pressedRadius, style, children, ...answer }: Gr
   return (
     <Animated.View style={[style, { borderRadius: shape }]}>
       {children}
-      <Drawn hasGround {...answer} radius={radius} shape={shape} />
+      <Drawn hasGround {...answer} {...{ radius, pressedRadius, shape }} />
     </Animated.View>
   )
 }
@@ -117,7 +117,8 @@ export function Answer(props: AnswerProps) {
 }
 
 function Drawn(props: AnswerProps & { radius: number; shape: Animated.Value }) {
-  const { radius, shape, ground = 'page', inset = 0, hasGround = false } = props
+  const { radius, pressedRadius = radius, shape, ground = 'page' } = props
+  const { inset = 0, hasGround = false } = props
   const { isPressed, isFocused, isQuiet } = use(PressState)
   const colours = useColours()
   const { x = 0, y = 0 } = typeof inset === 'number' ? { x: inset, y: inset } : inset
@@ -129,6 +130,8 @@ function Drawn(props: AnswerProps & { radius: number; shape: Animated.Value }) {
   }[ground]
   const isOnPicture = ground === 'picture'
   const gap = hasGround ? RING * 2 : 0
+  // A row has small corners, and its group may cut them rounder.
+  const outline = hasGround ? radius && radius + gap : Math.max(radius, pressedRadius)
   return (
     <>
       {!isQuiet && (
@@ -154,7 +157,7 @@ function Drawn(props: AnswerProps & { radius: number; shape: Animated.Value }) {
               bottom: y - gap,
             },
             borderWidth: RING,
-            borderRadius: radius && radius + gap,
+            borderRadius: outline,
             borderColor: isOnPicture
               ? ON_PICTURE
               : ground === 'dark'
@@ -168,7 +171,7 @@ function Drawn(props: AnswerProps & { radius: number; shape: Animated.Value }) {
               style={{
                 flex: 1,
                 borderWidth: RING,
-                borderRadius: Math.max(0, radius - RING),
+                borderRadius: Math.max(0, outline - RING),
                 borderColor: TAG,
               }}
             />

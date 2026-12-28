@@ -29,6 +29,7 @@ async function touch({ webContents }, what) {
     const place = await webContents.executeJavaScript(`{
       const isIt = (one) => [one.getAttribute('aria-label'), one.textContent].includes(${JSON.stringify(value)})
       const found = [...document.querySelectorAll('[role], [tabindex]')].filter(isIt).at(-1)
+      found?.scrollIntoView({ block: 'center' })
       const box = found?.getBoundingClientRect()
       box && { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2) }
     }`)

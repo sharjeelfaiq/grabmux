@@ -1,27 +1,11 @@
 import { createContext, useContext, useState, type ReactNode } from 'react'
 import { View } from 'react-native'
-import { RADIUS } from './colours'
-import { Icon } from './icon'
+import { RowButton, RowPair, RowWords } from './group'
+import { Icon } from '../icon'
 import { LineButton } from './line-button'
-import { Pressable } from './pressable'
-import { Sheet, SheetTitle } from './sheet'
-import { Switch } from './switch'
-import { Text } from './text'
-
-interface GroupProps {
-  title: string
-  children: ReactNode
-}
-
-/** What belongs together, below a small heading. */
-export const Group = ({ title, children }: GroupProps) => (
-  <View style={{ paddingBottom: 20 }}>
-    <Text size="small" isBold tone="muted" accessibilityRole="header">
-      {title}
-    </Text>
-    {children}
-  </View>
-)
+import { Sheet, SheetTitle } from '../sheet'
+import { Switch, SwitchMark } from '../switch'
+import { Text } from '../text'
 
 export const Note = ({ children }: { children: ReactNode }) => (
   <Text size="small" tone="muted">
@@ -58,13 +42,15 @@ export function SettingLine({ name, value, children }: SettingLineProps) {
 
 interface SwitchLineProps {
   name: string
-  /** What it means. It opens with a press on the name. */
+  /** What it means. A single sentence stands below the name, and more opens with a press on the name. */
   note: string
   isOn: boolean
   onChange: (isOn: boolean) => void
   /** Stands below what it means. */
   children?: ReactNode
 }
+/** About three lines on a phone. */
+const ONE_SENTENCE = 120
 
 /** A setting that is on or off, with its switch in the line itself. */
 export function SwitchLine({ name, note, isOn, onChange, children }: SwitchLineProps) {
@@ -73,22 +59,30 @@ export function SwitchLine({ name, note, isOn, onChange, children }: SwitchLineP
   const control = <Switch label={name} isOn={isOn} onChange={onChange} />
   return (
     <>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 56 }}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`What it means: ${name}`}
-          onPress={() => setIsOpen(true)}
-          radius={RADIUS.medium}
-          inset={{ x: -8 }}
-          style={{ flex: 1, minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 6 }}
+      {children || note.length > ONE_SENTENCE ? (
+        <RowPair control={control}>
+          <RowButton
+            accessibilityRole="button"
+            accessibilityLabel={`What it means: ${name}`}
+            onPress={() => setIsOpen(true)}
+            isPart
+          >
+            <RowWords name={name} />
+            <Icon name="next" size={18} colour="muted-foreground" />
+          </RowButton>
+        </RowPair>
+      ) : (
+        <RowButton
+          accessibilityRole="switch"
+          accessibilityLabel={name}
+          accessibilityHint={note}
+          accessibilityState={{ checked: isOn }}
+          onPress={() => onChange(!isOn)}
         >
-          <Text isBold style={{ flexShrink: 1 }}>
-            {name}
-          </Text>
-          <Icon name="next" size={18} colour="muted-foreground" />
-        </Pressable>
-        {control}
-      </View>
+          <RowWords name={name} note={note} />
+          <SwitchMark isOn={isOn} />
+        </RowButton>
+      )}
       {isOpen && (
         <Sheet label={name} onClose={close}>
           <SheetTitle title={name} onClose={close} />

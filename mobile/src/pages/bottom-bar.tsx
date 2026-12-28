@@ -18,6 +18,7 @@ import {
 } from '../features/app/place-store'
 import { useStatusStore } from '../features/statuses/status-store'
 import { RADIUS, useColours } from '../ui/colours'
+import { Fade } from '../ui/fade'
 import { Icon } from '../ui/icon'
 import { Answer, Ground, Pressable } from '../ui/pressable'
 import { ProgressBar } from '../ui/progress'
@@ -56,7 +57,7 @@ export function BottomBar({ place }: { place: BarPlace }) {
   const { mark, place: placeOf } = useBarMark()
   return (
     <>
-      <Fade />
+      <Fade height={BAR_SPACE} solidAt="40%" />
       <View
         pointerEvents="box-none"
         style={{
@@ -116,21 +117,6 @@ export function BottomBar({ place }: { place: BarPlace }) {
         </View>
       </View>
     </>
-  )
-}
-
-/** The page ends in its own colour, so that no half line of it stands beside the bar. */
-function Fade() {
-  const { background } = useColours()
-  return (
-    <View
-      testID="fade"
-      pointerEvents="none"
-      style={{
-        ...{ position: 'absolute', left: 0, right: 0, bottom: 0, height: BAR_SPACE },
-        backgroundImage: `linear-gradient(${background}00, ${background} 40%)`,
-      }}
-    />
   )
 }
 

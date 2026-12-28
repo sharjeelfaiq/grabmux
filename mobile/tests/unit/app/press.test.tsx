@@ -14,8 +14,6 @@ import { COLOURS, ON_PICTURE, PRESSED_PICTURE } from '@/ui/colours'
 import { DarkButton } from '@/ui/dark-line'
 import { Backdrop } from '@/ui/dialog'
 import { CloseOnPicture, IconButton } from '@/ui/icon'
-import { SwitchLine } from '@/ui/line'
-import { LineButton } from '@/ui/line-button'
 import { useMotionStore, watchMotion } from '@/ui/motion'
 import { Pressable } from '@/ui/pressable'
 import { Select } from '@/ui/select'
@@ -56,7 +54,6 @@ const parts: [name: string, part: ReactElement, layer: string][] = [
   ['a second button', <Button>Go</Button>, COLOURS.foreground[0]],
   ['a word', <Button variant="link">Go</Button>, COLOURS.foreground[0]],
   ['a button that is on', <Button isOn>Go</Button>, COLOURS.background[0]],
-  ['a line', <LineButton name="Go" onPress={nothing} />, COLOURS.foreground[0]],
   ['an icon', <IconButton name="search" label="Go" />, COLOURS.foreground[0]],
   ['an icon on a video', <IconButton name="up" label="Go" colour={ON_PICTURE} />, PRESSED_PICTURE],
   ['Close on a picture', <CloseOnPicture onPress={nothing} />, PRESSED_PICTURE],
@@ -64,11 +61,6 @@ const parts: [name: string, part: ReactElement, layer: string][] = [
 ]
 const controls: typeof parts = [
   ['a switch', <Switch label="Go" isOn onChange={nothing} />, COLOURS.foreground[0]],
-  [
-    'the name of a switch',
-    <SwitchLine name="Go" note="It goes." isOn onChange={nothing} />,
-    COLOURS.foreground[0],
-  ],
   [
     'a list to choose from',
     <Select label="Go" options={choices} value={1} onChange={nothing} />,

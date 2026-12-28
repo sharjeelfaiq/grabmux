@@ -18,8 +18,8 @@ import { Stack } from '../../ui/layout'
 import { Select } from '../../ui/select'
 import { Switch } from '../../ui/switch'
 import { Text } from '../../ui/text'
-import { Row } from '../../ui/rows'
-import { Note, SettingLine } from '../../ui/line'
+import { Row } from '../../ui/rows/row'
+import { Note, SettingLine } from '../../ui/rows/line'
 
 interface SwitchRowProps {
   name: string

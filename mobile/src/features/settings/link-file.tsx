@@ -2,7 +2,7 @@ import { LINK_FILE, useLinkFileStore } from '@shared/ui/saved/link-file-store'
 import { Button } from '../../ui/button'
 import { Wrap } from '../../ui/layout'
 import { Alert, Status, Text } from '../../ui/text'
-import { SettingLine } from '../../ui/line'
+import { SettingLine } from '../../ui/rows/line'
 
 /** Long lists of links, from a file and into one. */
 export function LinkFileLine() {

@@ -4,7 +4,7 @@ import type { Watched } from '@shared/ui/watch/watch-store'
 import { use, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Animated, View, type GestureResponderEvent } from 'react-native'
 import engine from '../../../modules/grabmux-engine'
-import { RADIUS, useColours } from '../../ui/colours'
+import { RADIUS, useColours, useRaised } from '../../ui/colours'
 import { IconButton } from '../../ui/icon'
 import { hasMotion, PULL, timing } from '../../ui/motion'
 import { IsCovered } from '../../ui/moving-page'
@@ -32,6 +32,7 @@ export function ListenLine({ isCard }: { isCard?: boolean }) {
 
 function Line({ isCard, now }: { isCard: boolean | undefined; now: Watched }) {
   const colours = useColours()
+  const raised = useRaised()
   const { list, at, isPaused, turn, close, showLarge } = useListenStore()
   const { x, base, width, isSwiping, setWidth, touches } = useLineTouches(now.key)
   const shown = isSwiping ? [at - 1, at, at + 1] : [at]
@@ -46,11 +47,20 @@ function Line({ isCard, now }: { isCard: boolean | undefined; now: Watched }) {
         flexDirection: 'row',
         alignItems: 'center',
         minHeight: LINE_HEIGHT,
-        paddingLeft: isCard ? 8 : 16,
-        borderTopWidth: 1,
-        borderColor: colours.border,
-        backgroundColor: isCard ? colours.card : undefined,
-        ...(isCard && { borderWidth: 1, borderRadius: RADIUS.sheet }),
+        paddingLeft: 8,
+        ...(isCard
+          ? {
+              borderWidth: 1,
+              borderColor: colours.border,
+              borderRadius: RADIUS.sheet,
+              backgroundColor: colours.card,
+            }
+          : {
+              marginHorizontal: 16,
+              marginBottom: 8,
+              borderRadius: RADIUS.large,
+              backgroundColor: raised,
+            }),
       }}
     >
       <Pressable

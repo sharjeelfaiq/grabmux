@@ -1,0 +1,127 @@
+import { createContext, use, type ReactNode } from 'react'
+import { View, type PressableProps, type ViewStyle } from 'react-native'
+import { Beneath, RADIUS, useColours, useRaised } from '../colours'
+import { Ground, Pressable } from '../pressable'
+import { Text } from '../text'
+
+/** Whether something is one of several rows. A row that stands alone is a group of one. */
+const InRows = createContext(false)
+const useCorners = (): number => (use(InRows) ? RADIUS.inner : RADIUS.large)
+
+/** For a window. It stands on its own ground, whatever it was opened from. */
+export const Apart = ({ children }: { children: ReactNode }) => (
+  <Beneath value="plain">
+    <InRows value={false}>{children}</InRows>
+  </Beneath>
+)
+
+/** Rows that belong together: a small gap between them, and rounder corners around them all. */
+export const Rows = ({ children }: { children: ReactNode }) => (
+  <InRows value>
+    <View style={{ gap: 2, borderRadius: RADIUS.large, overflow: 'hidden' }}>{children}</View>
+  </InRows>
+)
+
+interface GroupProps {
+  title: string
+  children: ReactNode
+}
+
+/** What belongs together, below a small heading. */
+export const Group = ({ title, children }: GroupProps) => (
+  <View style={{ gap: 8, paddingBottom: 10 }}>
+    <Text
+      size="small"
+      isBold
+      tone="muted"
+      accessibilityRole="header"
+      style={{ paddingHorizontal: ROW.paddingHorizontal }}
+    >
+      {title}
+    </Text>
+    <Rows>{children}</Rows>
+  </View>
+)
+
+/** With a second line it is 72 high. */
+const ROW = { minHeight: 56, paddingHorizontal: 16, paddingVertical: 15 }
+
+/** A row with something in it that is no button itself, like a problem or what has unfolded. */
+export const RowBox = ({ children, style }: { children: ReactNode; style?: ViewStyle }) => (
+  <View
+    style={[
+      { ...ROW, gap: 10, justifyContent: 'center' },
+      { borderRadius: useCorners(), backgroundColor: useRaised() },
+      style,
+    ]}
+  >
+    <Beneath value="row">{children}</Beneath>
+  </View>
+)
+
+interface RowButtonProps extends Omit<PressableProps, 'children' | 'style'> {
+  children: ReactNode
+  /** Another part of the same row stands beside it and has the ground for both. */
+  isPart?: boolean
+}
+
+/** A row that can be pressed. Then its corners get rounder. */
+export function RowButton({ children, isPart, ...others }: RowButtonProps) {
+  const raised = useRaised()
+  return (
+    <Pressable
+      {...others}
+      isDrawnInside
+      // Every page with rows scrolls.
+      isInList
+      style={{ flexGrow: 1, flexShrink: 1, minHeight: ROW.minHeight }}
+    >
+      <Ground
+        radius={useCorners()}
+        pressedRadius={RADIUS.large}
+        hasGround={false}
+        style={{
+          ...ROW,
+          flexGrow: 1,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 12,
+          backgroundColor: isPart ? undefined : raised,
+        }}
+      >
+        {children}
+      </Ground>
+    </Pressable>
+  )
+}
+
+/** The name of a row, and below it what is chosen or what it means. */
+export const RowWords = ({ name, note }: { name: string; note?: string | undefined }) => (
+  <View style={{ flex: 1 }}>
+    <Text isBold>{name}</Text>
+    {note !== undefined && note !== '' && (
+      <Text size="small" tone="muted">
+        {note}
+      </Text>
+    )}
+  </View>
+)
+
+/** A row of two parts with a line between them: the first opens a page, and the other works at once. */
+export function RowPair({ children, control }: { children: ReactNode; control: ReactNode }) {
+  const colours = useColours()
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        borderRadius: useCorners(),
+        backgroundColor: useRaised(),
+      }}
+    >
+      {children}
+      <View style={{ width: 1, height: 32, backgroundColor: colours.border }} />
+      <View style={{ paddingHorizontal: ROW.paddingHorizontal }}>{control}</View>
+    </View>
+  )
+}

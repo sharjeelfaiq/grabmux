@@ -3,8 +3,8 @@ import { createSavedSessions, SIGN_INS_NOTE } from '@shared/ui/sign-in/sign-in'
 import { useEffect, useState } from 'react'
 import { Button } from '../../ui/button'
 import { Alert, Text } from '../../ui/text'
-import { Row } from '../../ui/rows'
-import { SettingLine } from '../../ui/line'
+import { Row } from '../../ui/rows/row'
+import { SettingLine } from '../../ui/rows/line'
 
 /** Only the sites with a sign-in that can be deleted. */
 export function SignInSettings() {

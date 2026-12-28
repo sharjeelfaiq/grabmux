@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { View } from 'react-native'
 import Svg, { Path } from 'react-native-svg'
 import { Choice } from './choice'
-import { RADIUS, useColours } from './colours'
+import { RADIUS, useColours, useRaised } from './colours'
 import { Dialog } from './dialog'
 import { Pressable } from './pressable'
 import { Text } from './text'
@@ -18,6 +18,7 @@ interface SelectProps<T> {
 export function Select<T extends string | number>(props: SelectProps<T>) {
   const { label, options, value, onChange } = props
   const colours = useColours()
+  const raised = useRaised()
   const [isOpen, setIsOpen] = useState(false)
   const chosen = options.find((option) => option.value === value)?.label ?? ''
   return (
@@ -38,7 +39,7 @@ export function Select<T extends string | number>(props: SelectProps<T>) {
           borderWidth: 1,
           borderRadius: RADIUS.medium,
           borderColor: colours.input,
-          backgroundColor: colours.muted,
+          backgroundColor: raised,
         }}
       >
         <Text isBold style={{ flexShrink: 1, flexGrow: 1 }}>

@@ -15,7 +15,7 @@ import { Select } from '../../ui/select'
 import { Switch } from '../../ui/switch'
 import { Alert, Text } from '../../ui/text'
 import { TextField } from '../../ui/text-field'
-import { Row } from '../../ui/rows'
+import { Row } from '../../ui/rows/row'
 
 /** Android would correct these words, or offer to keep them. */
 const EXACTLY: TextInputProps = {

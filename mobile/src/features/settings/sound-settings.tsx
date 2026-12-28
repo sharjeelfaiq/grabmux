@@ -4,7 +4,7 @@ import engine from '../../../modules/grabmux-engine'
 import { playSound } from '../listen/play-sound'
 import { Button } from '../../ui/button'
 import { Wrap } from '../../ui/layout'
-import { SwitchLine } from '../../ui/line'
+import { SwitchLine } from '../../ui/rows/line'
 
 export function SoundSettings({ isOn }: { isOn: boolean }) {
   const setSounds = useAppStore((state) => state.setSounds)

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
-import { Text } from './text'
+import { Text } from '../text'
 
 interface RowProps {
   name: string

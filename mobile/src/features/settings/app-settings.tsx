@@ -12,7 +12,7 @@ import { askForNotifications, canNotify } from '../app/notification-permission'
 import { Button } from '../../ui/button'
 import { Choice } from '../../ui/choice'
 import { Wrap } from '../../ui/layout'
-import { LineButton } from '../../ui/line-button'
+import { LineButton } from '../../ui/rows/line-button'
 import { Alert, Text } from '../../ui/text'
 import { AppVersion } from '../app/app-update'
 import { EngineVersions } from '../engines/engine-versions'
@@ -21,7 +21,8 @@ import { HealthReport } from './health-report'
 import { FeedbackButton } from '../problems/feedback-button'
 import { BackupLine } from './backup'
 import { DevicesLine } from './devices'
-import { Group, SettingLine, SwitchLine } from '../../ui/line'
+import { Group, RowBox } from '../../ui/rows/group'
+import { SettingLine, SwitchLine } from '../../ui/rows/line'
 import { LinkFileLine } from './link-file'
 import { SignInSettings } from './sign-in-settings'
 import { SoundSettings } from './sound-settings'
@@ -91,7 +92,7 @@ function Notifications({ isOn }: { isOn: boolean }) {
         onChange={(isOn) => void change(isOn)}
       />
       {isOn && !isAllowed && (
-        <View style={{ paddingBottom: 8 }}>
+        <RowBox>
           <Text>Android does not allow Grabmux to show notifications.</Text>
           <Button
             variant="plain"
@@ -100,7 +101,7 @@ function Notifications({ isOn }: { isOn: boolean }) {
           >
             Open Android's settings
           </Button>
-        </View>
+        </RowBox>
       )}
     </>
   )
@@ -147,7 +148,11 @@ export function HelpSettings() {
         value="In your browser"
         onPress={() => void openHelp()}
       />
-      {problem && <Alert>{problem}</Alert>}
+      {problem && (
+        <RowBox>
+          <Alert>{problem}</Alert>
+        </RowBox>
+      )}
       <SettingLine name="Feedback">
         <Text>Report a problem, suggest a change or say what worked. {reportWords.inSettings}</Text>
         <Wrap>

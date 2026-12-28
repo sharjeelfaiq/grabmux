@@ -5,12 +5,12 @@ import { usePresetStore } from '@shared/ui/video/preset-store'
 import { View } from 'react-native'
 import { Button } from '../../ui/button'
 import { Wrap } from '../../ui/layout'
-import { LineButton } from '../../ui/line-button'
+import { LineButton } from '../../ui/rows/line-button'
 import { Sheet, SheetTitle } from '../../ui/sheet'
 import { Alert } from '../../ui/text'
 import { GeneralQuality } from '../video/general-quality'
 import { PresetName } from '../video/preset-bar'
-import { Note, SettingLine } from '../../ui/line'
+import { Note, SettingLine } from '../../ui/rows/line'
 
 /** The presets in Settings, where they get another name and are deleted. */
 export function PresetsLine() {
