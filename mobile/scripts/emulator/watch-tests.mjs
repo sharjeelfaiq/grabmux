@@ -1,4 +1,5 @@
 // The page Watch on a real Android: its player, its touches, and what stops it.
+import { pinch } from './fingers.mjs'
 import {
   adb,
   api,
@@ -26,7 +27,6 @@ import {
   waitStill,
 } from './phone.mjs'
 import { filmed, isPlaying, isSilent, plays, swipe } from './playing.mjs'
-import { pinch } from './swiping.mjs'
 
 /** Touches the picture at a part of its width, or holds it there. */
 function touchPicture(share = 0.5, ms = 60) {
@@ -202,10 +202,10 @@ test('goes to the end and to the beginning with a double tap, and to no other vi
 })
 
 test('shows the picture while the line is dragged', async () => {
-  const { left, right, top, bottom } = (await waitFor('Position')).box
+  const { left, right, top, bottom } = (await waitFor(/^Position(,|$)/)).box
   const y = (top + bottom) >> 1
   const at = (part) => Math.round(left + (right - left) * part)
-  filmed('watch-drag', `swipe ${at(0.1)} ${y} ${at(0.6)} ${y} 6000`)
+  filmed('watch-drag', `input swipe ${at(0.1)} ${y} ${at(0.6)} ${y} 6000`)
   await sleep(1500)
   check(!isPlaying(), 'It plays, although it was paused')
   const { now, all } = await position()
@@ -219,7 +219,7 @@ test('fills the screen with two fingers, and shows the picture whole again', asy
     const { isOn } = look().find(
       ({ words, type }) => words.includes('Fill the screen') && !type.endsWith('TextView'),
     )
-    await closeOptions()
+    await touch('Close')
     return isOn
   }
   const before = await isFilled()
