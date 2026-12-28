@@ -15,6 +15,7 @@ const fromWindows = async () => {
   return writeBackup({
     ...{ madeAt: 1e12, system: 'Windows', settings, remembered: [], collections: ['Study'] },
     endedHints: [],
+    texts: [],
     history: [
       { ...entry, videoId: 'kites_00001', title: 'Kites', place: 'YouTube/Kites.mp4' },
       {
@@ -37,11 +38,11 @@ it('adds the copy of a PC, and makes one that knows as much', async () => {
   expect(await client.openBackup()).toMatchObject({
     ...{ status: 'ok', system: 'Windows', videos: 2, known: 0, settings: { idInName: false } },
   })
-  expect(await client.addBackupVideos()).toEqual({ added: 2, missing: 2 })
+  expect(await client.addBackupVideos()).toEqual({ added: 2, missing: 2, texts: 0 })
   const items = await client.getHistory()
   expect(byTitle(items, 'Kites')).toMatchObject({ bytes: null, finishedAt: 1e12 })
 
-  await client.saveBackup()
+  await client.saveBackup({ withTexts: false })
   const { name, text: own } = phone.texts.at(-1)!
   expect(name).toMatch(/^Grabmux copy \d{4}-\d\d-\d\d\.json$/)
   const { content } = JSON.parse(own) as {

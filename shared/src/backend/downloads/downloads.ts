@@ -9,7 +9,7 @@ import type { Logs } from '@shared/backend/problems/logs'
 import type { BackendOptions } from '@shared/backend/options'
 import type { KnownVideo } from '@shared/backend/video/readings'
 import type { DownloadRun } from './download-video'
-import { afterLoss, endOfJob, type EndedJobs, type RunningJob } from './end-of-job'
+import { afterLoss, endOfJob, type EndedJobs, type EndOptions, type RunningJob } from './end-of-job'
 import { busy, notInQueue, refused, type DownloadChoice, type Job, type Launched } from './job'
 import { listPlaced, notePlaced } from './placed'
 import { coverOf, prepareJob, prepareMerge } from './prepare-job'
@@ -20,18 +20,15 @@ import { discard } from './unfinished-files'
 type DownloadOptions = Pick<
   BackendOptions,
   | 'programs'
-  | 'settings'
-  | 'history'
   | 'queue'
-  | 'pictures'
   | 'fetchCover'
   | 'sponsorBlock'
-  | 'unfinished'
   | 'ownFolders'
   | 'retrySleep'
   | 'renewal'
   | 'send'
->
+> &
+  EndOptions
 
 interface ActiveDownload extends RunningJob {
   run: DownloadRun

@@ -212,4 +212,9 @@ export const migrations: readonly Migration[] = [
       ALTER TABLE downloads ADD COLUMN channel_link TEXT;
     `,
   },
+  {
+    // Which pieces of the video each file has, to find a sentence in it. Older ones do not say it.
+    version: 20,
+    sql: 'ALTER TABLE downloads ADD COLUMN cuts TEXT;',
+  },
 ]

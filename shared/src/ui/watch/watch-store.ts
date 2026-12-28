@@ -70,7 +70,7 @@ interface WatchStore {
   /** What was left out, and why. */
   note: string | null
   /** From this second. Without it, a long video goes on where the user stopped it. */
-  open: (item: SavedVideo, seconds?: number) => void
+  open: (item: SavedVideo, seconds?: number, index?: number) => void
   /** Shows files that are not in the history. The function says why one of them cannot be shown. */
   openOthers: (list: Shown[], key: string, whyNot: WhyNot) => void
   /** Takes out what is gone. The note is for the user who was looking at one of them. */
@@ -196,7 +196,7 @@ export const useWatchStore = create<WatchStore>((set, get) => {
   return {
     ...START,
     last: null,
-    open: (item, seconds) => {
+    open: (item, seconds, index) => {
       const { items, view, filter } = useHistoryStore.getState()
       const listOf = (filter: HistoryFilter) =>
         historyEntries(items ?? [], [], filter, view).flatMap((entry) =>
@@ -208,8 +208,8 @@ export const useWatchStore = create<WatchStore>((set, get) => {
       const all = [listOf(filter), whole].find(hasIt) ?? [...lookAt(item), ...whole]
       const first = all.findIndex((one) => one.item.id === item.id)
       if (first === -1) return
-      const place = seconds === undefined ? placeOf(item) : null
-      const goesOn = (one: Watched) => one.item.id === item.id && one.index === place?.index
+      const wanted = seconds === undefined ? placeOf(item)?.index : index
+      const goesOn = (one: Watched) => one.item.id === item.id && one.index === wanted
       const at = Math.max(all.findIndex(goesOn), first)
       asked = all[at]!.key
       leave()
@@ -315,6 +315,3 @@ export function isWatching(): boolean {
   const { list, at, isPaused } = useWatchStore.getState()
   return list?.[at]?.kind === 'video' && !isPaused
 }
-
-/** The outer parts of the picture, where holding plays it fast. In the middle it opens the options. */
-export const isEdge = (x: number, width: number): boolean => x < width * 0.28 || x > width * 0.72

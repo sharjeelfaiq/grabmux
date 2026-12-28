@@ -59,7 +59,7 @@ export const OPEN: OpenFiles = {
       'untested-page',
       'vimeo',
     ],
-    text: ['list-subtitles', 'subtitles'],
+    text: ['keep-texts', 'list-subtitles', 'paragraphs', 'search-texts', 'subtitles'],
     video: [
       'details-schema',
       'download-settings',
@@ -108,7 +108,7 @@ export const OPEN: OpenFiles = {
     settings: ['settings-choices', 'settings-in-turn'],
     'sign-in': ['blocked', 'bot-check', 'held-back', 'sign-in'],
     sites: ['copied-link', 'link-offer', 'post', 'untested'],
-    text: ['subtitle-choices', 'video-text-store'],
+    text: ['kept-texts', 'subtitle-choices', 'video-text-store'],
     video: [
       'choices',
       'choices-again',
@@ -144,7 +144,7 @@ export const OPEN: OpenFiles = {
     saved: ['drag-out', 'favourite', 'found-below'],
     'sign-in': ['bot-check', 'password-form', 'sign-in-dialog'],
     sites: ['several-links'],
-    text: ['subtitle-picker'],
+    text: ['subtitle-picker', 'text-matches'],
     video: ['choice-panel', 'extra-picker', 'general-quality', 'panel-parts', 'preset-bar'],
     watch: ['ways-list', 'whole-screen'],
   },

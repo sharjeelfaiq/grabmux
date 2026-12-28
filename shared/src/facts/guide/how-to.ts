@@ -122,6 +122,16 @@ export const HOW_TO: Partial<Record<FunctionId, HowTo | Both>> = {
   },
   collections: [MENU, 'Press Collections.', 'Choose one, or type a name for a new one.'],
   readText: [MENU, 'Press Read the text.'],
+  searchTexts: {
+    windows: [
+      'Type words into the field where you paste links.',
+      'Press a sentence below In the text. The video plays from there.',
+    ],
+    phone: [
+      'Press Search, and type the words.',
+      'Press a sentence below In the text. The video plays from there.',
+    ],
+  },
   send: {
     windows: [
       'Connect both to the same Wi-Fi.',

@@ -1,5 +1,6 @@
 import type { Database, Statement } from '@shared/backend/database/database'
 import type { DatabaseFiles } from '@shared/backend/database/good-copies'
+import type { TextFile } from '@shared/backend/database/texts'
 import { openSafely } from '@shared/backend/database/open-safely'
 import { openDatabaseSync, type SQLiteBindParams, type SQLiteDatabase } from 'expo-sqlite'
 import engine from '../../modules/grabmux-engine'
@@ -55,6 +56,12 @@ export const databaseFiles: DatabaseFiles<PhoneDatabase> = {
   remove: (file) =>
     ['', '-wal', '-shm', '-journal'].forEach((part) => engine.removeNow(file + part)),
 }
+
+/** What is said in the saved videos has a file of its own. */
+export const textsIn = (file: string): TextFile => ({
+  open: () => databaseFiles.open(file),
+  remove: () => databaseFiles.remove(file),
+})
 
 /** Opens the database file, creating or upgrading it first if needed. */
 export const openDatabase = (name: string, folder: string): Database =>

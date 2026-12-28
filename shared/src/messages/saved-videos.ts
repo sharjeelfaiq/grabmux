@@ -3,6 +3,7 @@ import { failureSchema } from '@shared/facts/problems/failures'
 import { qualityChoiceSchema } from '@shared/facts/video/quality'
 import { MAX_VIDEO_NAME } from '@shared/facts/files/video-name'
 import { saidLineSchema, savedTrackSchema } from '@shared/facts/text/said-lines'
+import { fileCutsSchema } from '@shared/facts/parts/place-in-file'
 import { videoIdSchema } from './video-id'
 
 const historyId = z.number().int().positive()
@@ -39,6 +40,8 @@ const historyList = z.array(
     /** The numbers of its collections. */
     collections: z.array(z.number()).optional(),
     place: placeSchema.optional(),
+    /** Which pieces of the video each file has. Older ones do not say it. */
+    cuts: fileCutsSchema.optional(),
   }),
 )
 export type HistoryList = z.infer<typeof historyList>

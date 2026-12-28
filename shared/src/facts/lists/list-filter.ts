@@ -1,4 +1,5 @@
 import type { ListEntry } from '@shared/messages/lists'
+import { textHas } from '@shared/facts/search/find-words'
 
 /** Which videos of a list the user wants to see and save, as it was typed. */
 export interface ListFilter {
@@ -34,26 +35,13 @@ function firstAndLast(period: Period, now: number): [first: string, last: string
   return [`${period}-01-01`, `${period}-12-31`]
 }
 
-/** Accents and capital letters make no difference. */
-const plain = (text: string) => text.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase()
-
-/** Whether a title has all of these words, in any order and also as parts of others. */
-export function titleHas(words: string): (title: string) => boolean {
-  const wanted = plain(words).split(/\s+/).filter(Boolean)
-  if (wanted.length === 0) return () => true
-  return (title) => {
-    const name = plain(title)
-    return wanted.every((word) => name.includes(word))
-  }
-}
-
 /** Undefined when the list does not say what the filter needs to know. */
 export function filterFor(
   filter: ListFilter,
   now: number,
 ): (entry: ListEntry) => boolean | undefined {
   const { words, shortest, longest, period } = filter
-  const hasWords = titleHas(words)
+  const hasWords = textHas(words)
   const from = readLength(shortest) ?? 0
   const to = readLength(longest) ?? Infinity
   const [first, last] = firstAndLast(period, now)

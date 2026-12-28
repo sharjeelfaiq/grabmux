@@ -1,5 +1,6 @@
 import { SKIPS, skipTo } from '@shared/ui/watch/skip'
-import { isEdge, useWatchStore } from '@shared/ui/watch/watch-store'
+import { useWatchStore } from '@shared/ui/watch/watch-store'
+import { isEdge } from '@shared/ui/watch/watch-ways'
 import type { VideoPlayer } from 'expo-video'
 import { useEffect, useRef, useState } from 'react'
 

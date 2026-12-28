@@ -7,6 +7,9 @@ interface Ways {
 
 const NEXT = 'Next or previous one'
 
+/** The outer parts of the picture, where holding plays it fast. In the middle it opens the options. */
+export const isEdge = (x: number, width: number): boolean => x < width * 0.28 || x > width * 0.72
+
 export const KEYS_AND_MOUSE: Ways = {
   name: 'Keys and mouse',
   ways: [

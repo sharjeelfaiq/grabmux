@@ -3,18 +3,20 @@ import { extname, join } from 'node:path'
 import { deleteSaved, workBase } from '@platform/saving'
 import type { SavedNote } from '@shared/api'
 import { canSplit, wantedChapters, type Split } from '@shared/facts/parts/split'
-import type { SubtitleResult } from '@shared/facts/text/subtitles'
+import type { FileCuts } from '@shared/facts/parts/place-in-file'
 import { errorText } from '@shared/backend/common/error-text'
 import { moveExtras } from '@shared/backend/files/extra-files'
 import type { Chapter } from '@shared/backend/files/chapters'
 import { cutOut } from './cut-part'
 import {
   checkMerged,
+  cutsOf,
   deleteParts,
   deleteWorkFolder,
   moveVideo,
   type AddedSubtitles,
   type MergedVideo,
+  type SavedFiles,
 } from '@shared/backend/downloads/finish-video'
 import { addFacts, addRest } from '@shared/backend/downloads/improve-video'
 import { folderOfChapters, nameOfChapter, placeOf } from '@shared/backend/files/list-folder'
@@ -178,13 +180,14 @@ export async function saveSplit(
   { pieces, subtitles: all }: Pieces,
   whole: { video: MergedVideo; added: AddedSubtitles },
   keepsWhole: boolean,
-): Promise<{ file: string; files: SavedPiece[]; subtitles?: SubtitleResult }> {
+): Promise<SavedFiles> {
   const { request, workFolder, parts } = whole.video
   const { subtitles: wanted, saveFolder } = request
   if (workBase(saveFolder) !== saveFolder) await deleteParts(parts)
   const room = longestSuffix(wanted?.tracks ?? [])
   const folder = await folderOfChapters(request)
   const files: SavedPiece[] = []
+  const cuts: FileCuts = []
   const moved: string[] = []
   const saved = new Set<string>()
   let isInside = true
@@ -195,6 +198,7 @@ export async function saveSplit(
     const one = await moveVideo(video, added, { folder, name })
     moved.push(one.file, ...one.beside.map(({ file }) => file))
     files.push({ title, file: one.file })
+    cuts.push(cutsOf(video))
     one.tracks.forEach(({ id }) => saved.add(id))
     if (one.beside.length > 0) isInside = false
   }
@@ -213,6 +217,7 @@ export async function saveSplit(
   return {
     file: files[0]!.file,
     files,
+    cuts,
     ...(wanted && {
       subtitles: subtitleResult(
         wanted,

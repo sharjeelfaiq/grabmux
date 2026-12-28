@@ -1,4 +1,6 @@
 import { BACKUP_NOTE, backupTexts, useBackupStore } from '@shared/ui/settings/backup-store'
+import { useTextsForCopy, watchKeptTexts } from '@shared/ui/text/kept-texts'
+import { useEffect } from 'react'
 import { View } from 'react-native'
 import { Button } from '../../ui/button'
 import { Choice } from '../../ui/choice'
@@ -9,10 +11,19 @@ import { SettingLine } from '../../ui/line'
 
 /** One file with the history and the settings, for another phone or PC. */
 export function BackupLine() {
-  const { isBusy, message, problem, save, open } = useBackupStore()
+  const { isBusy, message, problem, withTexts, choose, save, open } = useBackupStore()
+  const texts = useTextsForCopy()
+  useEffect(watchKeptTexts, [])
   return (
     <SettingLine name="Move to another device">
       <Text>{BACKUP_NOTE}</Text>
+      {texts && (
+        <TickLine
+          name={texts}
+          isChosen={withTexts}
+          onChange={(withTexts) => choose({ withTexts })}
+        />
+      )}
       <Wrap>
         <Button disabled={isBusy} onPress={() => void save()}>
           Save a copy

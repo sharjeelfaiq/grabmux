@@ -4,11 +4,12 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, expect, it, vi } from 'vitest'
 import { HistoryStore } from '@shared/backend/database/history'
+import { TextStore } from '@shared/backend/database/texts'
 import { SettingsStore } from '@shared/backend/database/settings'
 import { Backups } from '@shared/backend/settings/backups'
 import { FAVOURITES, requests } from '@shared/api'
 import { FIRST_PRESETS, withOthers } from '@shared/facts/video/preset'
-import { openDatabase } from '../../../src/main/database/open-database'
+import { openDatabase, textsIn } from '../../../src/main/database/open-database'
 
 const root = mkdtempSync(join(tmpdir(), 'grabmux-backup-'))
 afterAll(() => rmSync(root, { recursive: true, force: true }))
@@ -24,14 +25,16 @@ function device(name: string) {
   const database = openDatabase(':memory:')
   const settings = new SettingsStore(database, saveFolder)
   const history = new HistoryStore(database)
+  const texts = new TextStore(textsIn(':memory:'))
   const backups = new Backups({
     settings,
     history,
+    texts,
     saveText: async (_name, text) => ((file = text), true),
     pickText: async () => (file === null ? null : { name: 'copy.json', text: file }),
   })
   const put = (place: string) => writeFileSync(join(saveFolder, place), 'video')
-  return { saveFolder, settings, history, backups, put }
+  return { saveFolder, settings, history, texts, backups, put }
 }
 const video = (id: string, title: string) => ({ id, title, durationSeconds: 60 })
 
@@ -56,7 +59,7 @@ it('brings the history and the settings to another device, and deletes nothing t
   old.history.add(video('removed_001', 'Removed'), best, join(old.saveFolder, 'Removed.mp4'))
   old.history.remove(old.history.list().find(({ title }) => title === 'Removed')!.id)
   old.settings.set({ theme: 'dark', noticeRead: true, idInName: false, sounds: false })
-  expect(await old.backups.save()).toEqual({ status: 'ok', videos: 3 })
+  expect(await old.backups.save({ withTexts: false })).toEqual({ status: 'ok', videos: 3 })
   expect(file).not.toContain(JSON.stringify(old.saveFolder).slice(1, -1))
   expect(file).not.toContain('Elsewhere')
 
@@ -87,7 +90,7 @@ it('brings the history and the settings to another device, and deletes nothing t
   expect(fresh.history.list()).toHaveLength(1)
   expect(fresh.settings.get()).toEqual(before)
 
-  expect(await fresh.backups.addVideos()).toEqual({ added: 3, missing: 1 })
+  expect(await fresh.backups.addVideos()).toEqual({ added: 3, missing: 1, texts: 0 })
   const files = Object.fromEntries(fresh.history.list().map((one) => [one.title, one]))
   expect(files['Mine']).toMatchObject({ isCopied: false })
   expect(files['Kites']).toMatchObject({ file: join(fresh.saveFolder, NAME), isCopied: true })
@@ -103,27 +106,27 @@ it('brings the history and the settings to another device, and deletes nothing t
 
   // Once more adds nothing.
   expect(await fresh.backups.open()).toMatchObject({ videos: 3, known: 3 })
-  expect(await fresh.backups.addVideos()).toEqual({ added: 0, missing: 0 })
-  expect(await fresh.backups.addVideos()).toEqual({ added: 0, missing: 0 })
+  expect(await fresh.backups.addVideos()).toEqual({ added: 0, missing: 0, texts: 0 })
+  expect(await fresh.backups.addVideos()).toEqual({ added: 0, missing: 0, texts: 0 })
   expect(fresh.history.list()).toHaveLength(4)
 })
 
 it('finds a file that the phone had in another folder', async () => {
   const phone = device('phone')
   phone.history.add(video('kites_00001', 'Kites'), best, join(phone.saveFolder, 'YouTube', NAME))
-  await phone.backups.save()
+  await phone.backups.save({ withTexts: false })
   forge((content) => (content['system'] = 'Android'))
   const pc = device('pc')
   pc.put(NAME)
   expect(await pc.backups.open()).toMatchObject({ status: 'ok', system: 'Android' })
-  expect(await pc.backups.addVideos()).toEqual({ added: 1, missing: 0 })
+  expect(await pc.backups.addVideos()).toEqual({ added: 1, missing: 0, texts: 0 })
   expect(pc.history.list()[0]?.file).toBe(join(pc.saveFolder, NAME))
 })
 
 it('refuses a damaged, a changed and a newer file, and a file of something else', async () => {
   const pc = device('refusing')
   pc.history.add(video('kites_00001', 'Kites'), best, join(pc.saveFolder, NAME))
-  await pc.backups.save()
+  await pc.backups.save({ withTexts: false })
   const good = file!
   for (const bad of [
     good.slice(0, -20),
@@ -138,7 +141,7 @@ it('refuses a damaged, a changed and a newer file, and a file of something else'
       status: 'refused',
       message: expect.stringContaining('damaged. Nothing was changed.') as string,
     })
-    expect(await pc.backups.addVideos()).toEqual({ added: 0, missing: 0 })
+    expect(await pc.backups.addVideos()).toEqual({ added: 0, missing: 0, texts: 0 })
   }
   file = good
   forge(() => undefined, { format: 2 })
@@ -155,7 +158,7 @@ it('never lets a harmful file lead out of the save folder or to a program', asyn
   writeFileSync(join(root, 'secret.mp4'), 'video')
   pc.put('tool.exe')
   pc.history.add(video('kites_00001', 'Kites'), best, join(pc.saveFolder, NAME))
-  await pc.backups.save()
+  await pc.backups.save({ withTexts: false })
   const places = [
     '../secret.mp4',
     '..\\secret.mp4',
@@ -188,6 +191,7 @@ it('never lets a harmful file lead out of the save folder or to a program', asyn
   expect(await pc.backups.addVideos()).toEqual({
     added: places.length + 1,
     missing: places.length + 1,
+    texts: 0,
   })
   const added = pc.history.list().filter(({ isCopied }) => isCopied)
   const future = added.find(({ title }) => title === 'From the future')
@@ -198,15 +202,61 @@ it('never lets a harmful file lead out of the save folder or to a program', asyn
 })
 
 it('says when the copy could not be written, and when the user closed the picker', async () => {
-  const { settings, history } = device('closing')
+  const { settings, history, texts } = device('closing')
   const saveText = vi.fn().mockResolvedValueOnce(false).mockRejectedValueOnce(new Error('EACCES'))
   const backups = new Backups({
-    ...{ settings, history, saveText },
+    ...{ settings, history, texts, saveText },
     pickText: () => Promise.reject(new Error('EIO')),
   })
-  expect(await backups.save()).toEqual({ status: 'closed' })
-  expect(await backups.save()).toMatchObject({ status: 'failed' })
+  expect(await backups.save({ withTexts: false })).toEqual({ status: 'closed' })
+  expect(await backups.save({ withTexts: false })).toMatchObject({ status: 'failed' })
   expect(await backups.open()).toMatchObject({ status: 'refused' })
+})
+
+it('takes the texts along when the user wants that, and says how many', async () => {
+  const old = device('said')
+  const place = join(old.saveFolder, NAME)
+  old.history.add(video('kites_00001', 'Kites'), best, place, undefined, new Date(1e12), [null])
+  old.history.add(video('boats_00001', 'Boats'), best, join(old.saveFolder, 'Boats.mp4'))
+  const track = { id: 'ur', name: 'Urdu', isAutomatic: true }
+  const text = (words: string) => ({
+    ...{ title: 'Kites', tracks: [track], track },
+    paragraphs: [{ seconds: 1.5, text: words, lines: [{ at: 0, seconds: 1.5 }] }],
+  })
+  const urdu = text('پتنگیں واپس آ گئیں')
+  old.texts.put('kites_00001', urdu)
+  old.texts.put('boats_00001')
+  await old.backups.save({ withTexts: false })
+  expect(file).not.toContain('پتنگیں')
+  await old.backups.save({ withTexts: true })
+  expect(file).toContain('پتنگیں')
+  expect(new TextEncoder().encode(file!).length).toBeGreaterThan(old.texts.forCopy().bytes)
+
+  const fresh = device('said-too')
+  expect(await fresh.backups.open()).toMatchObject({ videos: 2, known: 0, texts: 1 })
+  expect(await fresh.backups.addVideos()).toEqual({ added: 2, missing: 2, texts: 1 })
+  expect(fresh.texts.get('kites_00001')).toEqual(urdu)
+  const cuts = fresh.history.list().map(({ title, cuts }) => [title, cuts])
+  expect(Object.fromEntries(cuts)).toEqual({ Kites: [null], Boats: undefined })
+  expect(await fresh.backups.open()).toMatchObject({ known: 2, texts: 0 })
+
+  // What makes no sense, and the text of a video that is in no list, are left out.
+  forge((content) => {
+    const [good] = content['texts'] as object[]
+    content['texts'] = [
+      ...[{ ...good, videoId: '../x' }, { ...good, paragraphs: 'none' }, null],
+      ...[
+        { ...good, videoId: 'nobody_0001' },
+        { ...good, videoId: 'boats_00001' },
+      ],
+    ]
+  })
+  const third = device('said-badly')
+  third.texts.put('boats_00001', text('my own'))
+  expect(await third.backups.open()).toMatchObject({ videos: 2, texts: 0 })
+  expect(await third.backups.addVideos()).toMatchObject({ added: 2, texts: 0 })
+  expect(third.texts.get('boats_00001')?.paragraphs[0]?.text).toBe('my own')
+  expect(third.texts.known().size).toBe(1)
 })
 
 it('puts the presets of two devices together', () => {
@@ -237,7 +287,7 @@ it('puts the presets of two devices together', () => {
 it('brings the collections along, also for videos that are there already', async () => {
   const old = device('sorted')
   const kites = old.history.add(video('kites_00001', 'Kites'), best, join(old.saveFolder, NAME))
-  await old.backups.save()
+  await old.backups.save({ withTexts: false })
   const fresh = device('sorted-too')
   await fresh.backups.open()
   await fresh.backups.addVideos()
@@ -247,7 +297,7 @@ it('brings the collections along, also for videos that are there already', async
   const boats = old.history.add(video('boats_00001', 'Boats'), best, 'C:\\Boats.mp4')
   old.history.collections.change({ do: 'add', name: 'Recipes', videos: [] })
   old.history.collections.change({ do: 'add', name: 'Study', videos: [kites, boats] })
-  await old.backups.save()
+  await old.backups.save({ withTexts: false })
   expect(await fresh.backups.open()).toMatchObject({ videos: 2, known: 1, collections: 2 })
   expect(await fresh.backups.addVideos()).toMatchObject({ added: 1 })
   const all = fresh.history.collections.list()
@@ -259,7 +309,7 @@ it('brings the collections along, also for videos that are there already', async
 it('reads a copy of an older version, and leaves out names that make no sense', async () => {
   const old = device('older')
   old.history.add(video('kites_00001', 'Kites'), best, join(old.saveFolder, NAME))
-  await old.backups.save()
+  await old.backups.save({ withTexts: false })
   forge((content) => delete content['collections'])
   const pc = device('newer')
   expect(await pc.backups.open()).toMatchObject({ status: 'ok', videos: 1, collections: 0 })
@@ -268,7 +318,7 @@ it('reads a copy of an older version, and leaves out names that make no sense', 
     Object.assign((content['history'] as object[])[0]!, { collections: 'no list' })
   })
   expect(await pc.backups.open()).toMatchObject({ videos: 1, collections: 1 })
-  expect(await pc.backups.addVideos()).toEqual({ added: 1, missing: 1 })
+  expect(await pc.backups.addVideos()).toEqual({ added: 1, missing: 1, texts: 0 })
   expect(pc.history.collections.list()).toMatchObject([{ name: 'Good' }])
 })
 
@@ -279,7 +329,7 @@ it('brings the favourites along, and keeps them apart from a collection with the
   ) as [number, number]
   old.history.collections.put(FAVOURITES.id, [kites])
   old.history.collections.change({ do: 'add', name: FAVOURITES.name, videos: [boats] })
-  await old.backups.save()
+  await old.backups.save({ withTexts: false })
   const fresh = device('loved-too')
   expect(await fresh.backups.open()).toMatchObject({ videos: 2, collections: 1 })
   await fresh.backups.addVideos()

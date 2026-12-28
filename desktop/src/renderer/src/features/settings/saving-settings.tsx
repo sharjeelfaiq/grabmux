@@ -2,6 +2,7 @@ import { ChangeFolderButton, FolderWarning } from '@/features/files/save-folder'
 import { FileNames, InTheFile } from './file-settings'
 import { Row, SettingLine } from '../../ui/line'
 import { PickOne } from './pick-one'
+import { KeptTexts } from './kept-texts'
 import { PresetsLine } from './preset-settings'
 import { SponsorSettings } from './sponsor-settings'
 import { SubtitleSettings } from './subtitle-settings'
@@ -56,6 +57,7 @@ export function SavingSettings() {
       <FileNames settings={settings} />
       <InTheFile settings={settings} />
       <SubtitleSettings settings={settings} />
+      <KeptTexts settings={settings} />
       <SponsorSettings settings={settings} />
     </>
   )

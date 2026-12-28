@@ -17,6 +17,7 @@ import { HistoryStore } from '@shared/backend/database/history'
 import { KeptListStore } from '@shared/backend/database/kept-lists'
 import { PictureStore } from '@shared/backend/database/pictures'
 import { SettingsStore } from '@shared/backend/database/settings'
+import { TextStore } from '@shared/backend/database/texts'
 import { UnfinishedStore } from '@shared/backend/database/unfinished'
 import { keepPrograms, type Programs } from '@shared/backend/engines/programs'
 import { latestRelease, previewOf, type Fetch } from '@shared/backend/engines/releases'
@@ -36,7 +37,7 @@ import * as Clipboard from 'expo-clipboard'
 import { join } from 'node:path'
 import { Appearance, AppState, Linking } from 'react-native'
 import engine, { type Opened } from '../../modules/grabmux-engine'
-import { databaseFiles, openDatabase } from './open-database'
+import { databaseFiles, openDatabase, textsIn } from './open-database'
 import { EngineStore, YT_DLP } from './engine-store'
 import { selfTest } from './self-test'
 import { DOWNLOADS, filesBeside, readBeside, renameFile, savedFile } from '../platform/saving'
@@ -185,6 +186,7 @@ export function startBackend(options: StartOptions) {
     queue: new QueueStore(database),
     unfinished: new UnfinishedStore(database),
     history,
+    texts: new TextStore(textsIn(`${files}/texts-of-${name}`)),
     failed: new FailedStore(database),
     kept: new KeptListStore(database),
     pictures,

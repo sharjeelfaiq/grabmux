@@ -27,7 +27,7 @@ const functions = table('What each one offers')
 const names = table('Names in the code')
 const website = table('What the website names')
 const inCode = {
-  actions: ['api.ts', 'saved-api.ts'].flatMap((file) =>
+  actions: ['api.ts', 'saved-api.ts', 'text-api.ts'].flatMap((file) =>
     all(read(`shared/src/${file}`).split(/interface \w+Api\b/)[1]!, /^ {2}(\w+)\(/gm),
   ),
   settings: all(

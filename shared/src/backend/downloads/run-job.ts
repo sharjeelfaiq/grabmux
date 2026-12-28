@@ -15,6 +15,7 @@ import {
   type DownloadRun,
 } from './download-video'
 import { titled } from '@shared/backend/files/file-details'
+import type { KeepTexts } from '@shared/backend/text/keep-texts'
 import { saveFiles } from './save-files'
 import { REPORT_EVERY_MS } from '@shared/facts/downloads/pace'
 import type { SpeedLimit } from './fetch-streams'
@@ -43,6 +44,7 @@ interface JobRun {
     renewal: Pick<Renewal, 'instead'>
     /** Replaces the waiting times after a lost connection in tests. */
     retrySleep?: string
+    keeping: KeepTexts
   }
   log: JobLog
   speedLimit: SpeedLimit | undefined
@@ -100,6 +102,7 @@ export function runJob(
       subtitles: job.subtitles && {
         ...findTracks(job.details, job.subtitles),
         format: job.subtitles.format,
+        onFetched: options.keeping.hearing(job),
         // A file with only sound has no picture to show them on.
         embed: job.subtitles.embed && job.quality.kind !== 'audio',
       },

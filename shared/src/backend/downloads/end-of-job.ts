@@ -13,8 +13,14 @@ import { failureKind } from './failure-kind'
 import { findWorkFiles } from './fetch-streams'
 import type { Job } from './job'
 import { discard } from './unfinished-files'
+import type { KeepTexts } from '@shared/backend/text/keep-texts'
 
-type EndOptions = Pick<BackendOptions, 'settings' | 'history' | 'pictures' | 'unfinished'>
+export type EndOptions = Pick<
+  BackendOptions,
+  'settings' | 'history' | 'pictures' | 'unfinished'
+> & {
+  keeping: KeepTexts
+}
 type Result<S extends DownloadResult['status']> = Extract<DownloadResult, { status: S }>
 
 /** A download that is running. */
@@ -77,10 +83,10 @@ export function afterLoss(
 }
 
 async function saved(
-  { settings, history, pictures, unfinished }: EndOptions,
+  { settings, history, pictures, unfinished, keeping }: EndOptions,
   { jobId, job, log, workFolder }: RunningJob,
   { savedFiles }: EndedJobs,
-  { file, files, subtitles, notes, recordedSeconds }: Result<'saved'>,
+  { file, files, cuts, subtitles, notes, recordedSeconds }: Result<'saved'>,
 ): Promise<DownloadEvent> {
   savedFiles.set(jobId, file)
   const finishedAt = new Date()
@@ -94,7 +100,7 @@ async function saved(
   const isSplit = job.split !== undefined && !notes.includes('not-split')
   const usedQuality = isSplit ? quality : withSplit(quality, undefined)
   const list = () => {
-    const id = history.add(details, usedQuality, file, files, finishedAt)
+    const id = history.add(details, usedQuality, file, files, finishedAt, cuts)
     history.collections.put(job.place?.collection ?? null, [id])
     void pictures.save(job.details.id)
   }
@@ -111,6 +117,7 @@ async function saved(
       notes.push(classifyFailure(reason) === 'disk-full' ? 'not-listed-full' : 'not-listed')
     }
   }
+  keeping.saved(job)
   const missing = (job.quality.extras ?? []).filter(
     (one) => !files?.some(({ title }) => title === EXTRA_NAMES[one]),
   )

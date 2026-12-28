@@ -1,5 +1,5 @@
 import type { FailedList, HistoryList } from '@shared/api'
-import { titleHas } from '@shared/facts/lists/list-filter'
+import { textHas } from '@shared/facts/search/find-words'
 import { isKnown, SITE_IDS, siteOf, SITES, type KnownSite } from '@shared/facts/sites/sites'
 import { isStatus, STATUS_NAME } from '@shared/facts/statuses/status'
 
@@ -83,7 +83,7 @@ export function historyEntries(
   filter: HistoryFilter,
   { words, place, order, collection }: HistoryView,
 ): HistoryEntry[] {
-  const hasWords = titleHas(words)
+  const hasWords = textHas(words)
   // Also with the title of the site, if the user has changed it.
   const isWanted = (item: { videoId: string; title: string; siteTitle?: string | undefined }) =>
     (place === 'all' || place === placeOf(item)) &&

@@ -79,7 +79,7 @@ describe('saving the sound as MP3', () => {
     const wanted = request(level, mp3(level), { onConverting: (done) => reports.push(done) })
     const result = await downloadVideo(wanted).result
     const file = join(wanted.saveFolder, 'Local clip [localvid_01].mp3')
-    expect(result).toEqual({ status: 'saved', file, notes: [] })
+    expect(result).toEqual({ status: 'saved', file, cuts: [null], notes: [] })
     expect(soundOf(file)).toBe(sound)
     // The original is gone, and so is the folder for the work.
     expect(readdirSync(wanted.saveFolder)).toEqual(['Local clip [localvid_01].mp3'])
@@ -114,7 +114,7 @@ describe('saving the sound as MP3', () => {
     const settings = { ...wanted.settings, makes: { format: 'mp3' as const, kbps: -1 } }
     const result = await downloadVideo({ ...wanted, settings }).result
     const file = join(wanted.saveFolder, 'Local clip [localvid_01].webm')
-    expect(result).toEqual({ status: 'saved', file, notes: ['original-sound'] })
+    expect(result).toEqual({ status: 'saved', file, cuts: [null], notes: ['original-sound'] })
     expect(readdirSync(wanted.saveFolder)).toEqual(['Local clip [localvid_01].webm'])
     expect(soundOf(file)).toMatch(/^opus/)
   })
@@ -131,7 +131,7 @@ describe('saving the sound in another format', () => {
     const wanted = request(format, { kind: 'audio', format }, { fileDetails })
     const result = await downloadVideo(wanted).result
     const file = join(wanted.saveFolder, `Local clip [localvid_01].${ending}`)
-    expect(result).toEqual({ status: 'saved', file, notes: [] })
+    expect(result).toEqual({ status: 'saved', file, cuts: [null], notes: [] })
     expect(soundOf(file)).toMatch(sound)
     expect(tagsOf(file)).toContain('A song')
     expect(readdirSync(wanted.saveFolder)).toEqual([`Local clip [localvid_01].${ending}`])

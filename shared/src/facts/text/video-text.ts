@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { formatDuration } from '@shared/common/format-duration'
+import { placesIn, wantedIn } from '@shared/facts/search/find-words'
 import { subtitleTrackSchema, usualTracks, type SubtitleTrack } from './subtitles'
 import { isInLanguage } from './language-codes'
 
@@ -20,19 +21,14 @@ export const videoTextSchema = z.object({
   paragraphs: z.array(paragraphSchema),
 })
 
-/** Finds the words as they are written, whatever the size of their letters. */
-const search = (words: string) =>
-  new RegExp(`(${words.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'iu')
-
 /** The paragraphs with these words, or all of them without words. */
 export function paragraphsWith(paragraphs: readonly Paragraph[], words: string): Paragraph[] {
-  const wanted = search(words)
-  return paragraphs.filter(({ text }) => wanted.test(text))
+  const wanted = wantedIn(words)
+  return paragraphs.filter(
+    ({ text }, index) =>
+      wanted.length === 0 || placesIn(wanted, text, paragraphs[index + 1]?.text).length > 0,
+  )
 }
-
-/** Every second part is what was searched for. */
-export const splitAtWords = (text: string, words: string): string[] =>
-  words.trim() ? text.split(search(words)) : [text]
 
 /** As a player shows it, where a second counts only when it is over. */
 export const timeOf = (seconds: number): string => formatDuration(Math.floor(seconds))

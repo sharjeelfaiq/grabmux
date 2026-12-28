@@ -189,3 +189,19 @@ in which the download went on by 1 % twice a second, on a computer without a gra
 - This is the worst case, because the processor had to draw everything itself. A graphics chip takes most of it.
 - A step of less than 0.4 % is not animated, so a long video costs almost nothing.
 - Nothing is animated while the window is hidden, and the download itself runs in other processes.
+
+## Search in what is said
+
+Measured on 2026-12-28 for GM-331 on the owner's PC, with made-up texts of 2,000 videos of 15 minutes each, which is 31 MB of
+text:
+
+| What                                   | Result                               |
+| -------------------------------------- | ------------------------------------ |
+| Size of `texts.db`                     | 55 MB, so about 28 KB for each video |
+| A search, from one letter to two words | 3 to 71 ms, also the first one       |
+| Adding a text, behind the download     | 11 ms on average, 660 ms at the most |
+
+- The ticket allows half a second for a search. `desktop/tests/unit/text/kept-texts.test.ts` checks this with 2,000 videos, and
+  `mobile/tests/device/texts.ts` does it on virtual phones.
+- The app looks 150 ms after the last letter, so somebody who types fast causes one search.
+- The slowest adding was on a hard disk, when SQLite tidied its file.

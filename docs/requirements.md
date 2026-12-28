@@ -104,6 +104,7 @@ is left out.
 | F65 | Go on where a long video was stopped, also when it is only listened to                                        | GM-341                                     |
 | F66 | Choose several saved videos at once, and share, sort, send, remove or delete all of them                      | GM-308                                     |
 | F67 | Drag waiting videos and whole lists into another order                                                        | GM-311                                     |
+| F68 | Find words that are said in the saved videos, and play the video from there                                   | GM-331                                     |
 
 These rules hold for all of them:
 
@@ -180,11 +181,41 @@ start a program there. They are off at first, and the user allows them in Settin
 - It begins with a language from Settings, or else with the one that is spoken, where real subtitles come before automatic
   captions. The other languages can be chosen, and automatic captions are marked.
 - A search shows only the paragraphs with these words. Copying and saving take what is shown then.
-- A press on a time plays the saved video from there. A part, a video that was split and one without its sponsor parts have other
-  times, so there the times are only shown.
-- The text stays in memory until Grabmux is closed or six others were read. It goes nowhere unless the user copies or saves it, or
-  asks for it in an AI app.
+- Several words are found in any order, and words in quotation marks only as they stand there, like in the search for titles.
+- A press on a time plays the saved video from there, also in a part, a split video and one without its sponsor parts. Files that
+  were cut before version 1.7.0 of the Windows app and 1.2.0 of the Android app do not say how, so there the times are only shown.
+- The text of a saved video is read from this device, also without internet, if it is kept (see below). Any other text stays in
+  memory until Grabmux is closed or six others were read. It goes nowhere unless the user copies or saves it, or asks for it in an
+  AI app.
 - The terminal prints it with `--text`, and AI apps have the tool `read_text`.
+
+### Search in what is said
+
+- When a video with subtitles is saved, Grabmux keeps its text. It takes a language from Settings, or else the one that is spoken,
+  and real subtitles before automatic captions. If these subtitles are saved too, nothing more is asked. Otherwise the site is
+  asked once more, behind the downloads.
+- The videos matter more. If a text cannot be loaded, the download says nothing about it, and Grabmux does not ask again by itself.
+  After a bot check it asks that site for no text.
+- "Keep the text of saved videos" in Settings is on at first. Whoever switches it off can delete the texts there. The same line
+  says how many there are and how much room they take up.
+- The texts of older videos come with one press, which first says how often the sites are asked. It is one video after the other
+  with 5 seconds between them and a minute after each 20, can be stopped, and ends by itself at the first sign that a site had
+  enough. A video without subtitles or one that is gone is not asked for again.
+- The one search shows titles first, and below them "In the text": the video, the time and the sentence with the words marked. Up to
+  20 videos are shown, each with its first 3 places and the number of the others. Automatic captions are marked, because they can
+  be wrong.
+- Several words may stand in any order and be parts of others. Capital letters and accents make no difference, also in Arabic,
+  Urdu and Hindi. Words in quotation marks have to stand like this. A sentence may go on in the next paragraph.
+- A press plays the video 3 seconds before the sentence. If the file is missing, or does not say how it was cut, the text opens
+  with these words. "More places" opens it too.
+- Removing a video from the list removes its text, as soon as that cannot be undone any more.
+- The copy for another device takes the texts along only if the user ticks that. The line says how many and how large they are, at
+  most 24 MB of the newest ones.
+- The texts have a file of their own, `texts.db` (`texts-of-grabmux.db` on Android). The database with the settings and the list is checked at each start and copied
+  each week, and would become many times as large. A damaged index is made again from the texts. A damaged file is begun again,
+  and the button for older videos fills it.
+- The terminal prints what it finds with `--find`. AI apps get this with GM-333.
+- Left out: texts made from the sound, a search by meaning, and texts of videos that are not saved.
 
 ### Collections
 

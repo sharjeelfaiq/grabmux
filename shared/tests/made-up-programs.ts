@@ -131,6 +131,11 @@ function planFor({ file, args, cwd, links }: RunOptions): Plan {
     const out = JSON.stringify({ ...world.details, id, title: `Video ${id}`, duration: 3 })
     return fault() ?? { ms: 2000, code: 0, out }
   }
+  if (args.includes('--skip-download')) {
+    const text = '1\n00:00:01,000 --> 00:00:02,000\nhello there\n'
+    const write = { name: join(cwd!, `subs.${args[args.indexOf('--sub-langs') + 1]}.srt`), text }
+    return fault() ?? { ms: 1000, code: 0, write }
+  }
   const isBroken = world.hasFaults && chance() < 0.03
   if (isBroken) note('file broken')
   const write = { name: join(cwd!, 'video.mp4'), text: isBroken ? 'broken' : `whole ${cwd}` }

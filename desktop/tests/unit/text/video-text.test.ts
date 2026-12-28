@@ -1,11 +1,7 @@
 import { expect, it } from 'vitest'
 import { paragraphsIn } from '@shared/backend/text/paragraphs'
-import {
-  firstTrack,
-  paragraphsWith,
-  plainTextOf,
-  splitAtWords,
-} from '@shared/facts/text/video-text'
+import { markWords } from '@shared/facts/search/find-words'
+import { firstTrack, paragraphsWith, plainTextOf } from '@shared/facts/text/video-text'
 
 const real = (id: string) => ({ id, name: id, isAutomatic: false })
 const automatic = (id: string) => ({ id, name: id, isAutomatic: true })
@@ -34,8 +30,15 @@ it('begins with the language of the user, or with the one that is spoken', () =>
 it('joins lines to paragraphs that know when they begin', () => {
   const text = srt([1, 3, 'The kites'], [3, 5, 'are back.'], [12, 14, 'They nest\nin oaks.'])
   expect(paragraphsIn(text, false)).toEqual([
-    { seconds: 1, text: 'The kites are back.' },
-    { seconds: 12, text: 'They nest in oaks.' },
+    {
+      seconds: 1,
+      text: 'The kites are back.',
+      lines: [
+        { at: 0, seconds: 1 },
+        { at: 10, seconds: 3 },
+      ],
+    },
+    { seconds: 12, text: 'They nest in oaks.', lines: [{ at: 0, seconds: 12 }] },
   ])
 })
 
@@ -62,13 +65,13 @@ it('says each line of automatic captions once', () => {
     [2, 2.01, 'red kites'],
     [2.01, 4, 'red kites\ncame back'],
   )
-  expect(paragraphsIn(rolling, true)).toEqual([{ seconds: 0, text: 'red kites came back' }])
+  expect(paragraphsIn(rolling, true)).toMatchObject([{ seconds: 0, text: 'red kites came back' }])
 })
 
 it('puts no spaces into languages without them', () => {
-  expect(paragraphsIn(srt([0, 1, '你好'], [1, 2, '世界 one'], [2, 3, 'two 你']), false)).toEqual([
-    { seconds: 0, text: '你好世界 one two 你' },
-  ])
+  expect(
+    paragraphsIn(srt([0, 1, '你好'], [1, 2, '世界 one'], [2, 3, 'two 你']), false),
+  ).toMatchObject([{ seconds: 0, text: '你好世界 one two 你' }])
   // Korean has them.
   expect(paragraphsIn(srt([0, 1, '안녕'], [1, 2, '세계']), false)[0]!.text).toBe('안녕 세계')
 })
@@ -97,13 +100,35 @@ it('finds words as they are written, whatever the size of their letters', () => 
   expect(paragraphsWith(all, '(milvus)')).toEqual([all[0]])
   expect(paragraphsWith(all, '.*')).toEqual([])
   expect(paragraphsWith(all, '  ')).toEqual(all)
-  expect(splitAtWords('Red kites, one kite', 'kite')).toEqual([
-    'Red ',
-    'kite',
-    's, one ',
-    'kite',
-    '',
-  ])
-  expect(splitAtWords('Red kites', ' ')).toEqual(['Red kites'])
+  expect(markWords('Red kites, one kite', 'kite')).toEqual(['Red ', 'kite', 's, one ', 'kite', ''])
+  expect(markWords('Red kites', ' ')).toEqual(['Red kites'])
   expect(plainTextOf(all)).toBe('Red kites (Milvus) nest here.\n\nÜBER the hills, a kite.\n')
+})
+
+it('finds several words in any order, and what stands in quotation marks only like this', () => {
+  const all = [
+    { seconds: 0, text: 'The café opens' },
+    { seconds: 9, text: 'at eight in the morning. The café is small.' },
+    { seconds: 20, text: 'It closes at six.' },
+  ]
+  expect(paragraphsWith(all, 'small CAFE')).toEqual([all[1]])
+  // A sentence can go on in the next paragraph.
+  expect(paragraphsWith(all, '"opens at eight"')).toEqual([all[0]])
+  expect(paragraphsWith(all, '"eight opens"')).toEqual([])
+  expect(markWords(all[1]!.text, 'small cafe')).toEqual([
+    'at eight in the morning. The ',
+    'café',
+    ' is ',
+    'small',
+    '.',
+  ])
+  expect(markWords('kitekite', 'kite ekit')).toEqual(['', 'kitekite', ''])
+  // Letters that become longer or shorter without their signs keep their places.
+  expect(markWords('ﬁne ﬁre, مَرْحَبًا بِكُمْ', 'fire مرحبا')).toEqual([
+    'ﬁne ',
+    'ﬁre',
+    ', ',
+    'مَرْحَبًا',
+    ' بِكُمْ',
+  ])
 })

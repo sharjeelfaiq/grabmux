@@ -1,8 +1,9 @@
 import '@shared/ui/common/grabmux'
 import type { TextOutcome } from '@shared/api'
-import { siteOf } from '@shared/facts/sites/sites'
+import { placeInFile } from '@shared/facts/parts/place-in-file'
+import { markWords } from '@shared/facts/search/find-words'
 import { trackName, type SubtitleTrack } from '@shared/facts/text/subtitles'
-import { paragraphsWith, splitAtWords, timeOf, type Paragraph } from '@shared/facts/text/video-text'
+import { paragraphsWith, timeOf, type Paragraph } from '@shared/facts/text/video-text'
 import { create } from 'zustand'
 import { useAppStore } from '@shared/ui/app/app-store'
 import { useCollectionStore } from '@shared/ui/saved/collection-store'
@@ -10,8 +11,8 @@ import { useHistoryStore } from '@shared/ui/saved/history-store'
 import type { SavedVideo } from '@shared/ui/saved/history-view'
 import { AUTOMATIC_NOTE } from './subtitle-choices'
 import { useVideoStore } from '@shared/ui/video/video-store'
-import { canListen, useListenStore } from '@shared/ui/listen/listen-store'
-import { canWatch, useWatchStore } from '@shared/ui/watch/watch-store'
+import { useListenStore } from '@shared/ui/listen/listen-store'
+import { filesOf, isFromHistory, useWatchStore } from '@shared/ui/watch/watch-store'
 
 /** What the user presses to see it. */
 export const READ_TEXT = 'Read the text'
@@ -37,7 +38,8 @@ interface VideoTextStore {
   words: string
   /** What became of copying or saving. */
   note: string | null
-  show: (shown: Shown) => void
+  /** With these words in the field for a search. */
+  show: (shown: Shown, words?: string) => void
   /** Loads it in this language, or once more. */
   load: (language?: string) => Promise<void>
   search: (words: string) => void
@@ -64,8 +66,8 @@ export const useVideoTextStore = create<VideoTextStore>((set, get) => {
   return {
     shown: null,
     ...EMPTY,
-    show: (shown) => {
-      set({ shown, ...EMPTY })
+    show: (shown, words = '') => {
+      set({ shown, ...EMPTY, words })
       void get().load()
     },
     load: async (wanted) => {
@@ -107,8 +109,20 @@ useVideoStore.subscribe(({ link }, before) => {
   if (link !== before.link && shown && !shown.item) close()
 })
 
-export const showTextOf = (item: SavedVideo): void =>
-  useVideoTextStore.getState().show({ videoId: item.videoId, title: item.title, item })
+export const showTextOf = (item: SavedVideo, words?: string): void =>
+  useVideoTextStore.getState().show({ videoId: item.videoId, title: item.title, item }, words)
+
+/** Plays one of its files from this second. False if that file is not there, or is of another kind. */
+export function playFrom(item: SavedVideo, seconds: number, index: number): boolean {
+  const file = filesOf(item, 'video', 'sound').find((one) => one.index === index)
+  if (!file) return false
+  const { list, at, jump, open } = useWatchStore.getState()
+  const now = list?.[at]
+  if (now && isFromHistory(now) && now.key === file.key) jump(seconds)
+  else if (file.kind === 'video') open(item, seconds, index)
+  else useListenStore.getState().open(item, seconds, index)
+  return true
+}
 
 /** The text of a pasted link is one step further than the video. */
 export const useIsTextStep = (): boolean =>
@@ -126,20 +140,23 @@ export function useIsHeld(): boolean {
   return isAsked || isRead || isSorted
 }
 
-/** The file has the whole video in one piece, so the times of the text are right in it. */
-function hasSameTimes({ videoId, files, quality }: SavedVideo): boolean {
+/** Plays the video from this second of the text. Nothing if that is not in a saved file. */
+function jumpTo(item: SavedVideo | undefined, seconds: number): (() => void) | null {
+  if (!item) return null
   const { settings } = useAppStore.getState()
-  const losesSponsors =
-    settings?.sponsorParts === 'remove' && siteOf(videoId) === 'youtube' && !quality.keepsSponsors
-  return !files && !quality.part && !losesSponsors
+  const place = placeInFile(item, seconds, settings?.sponsorParts ?? 'off')
+  if (typeof place === 'string') return null
+  if (!filesOf(item, 'video', 'sound').some(({ index }) => index === place.index)) return null
+  return () => {
+    useVideoTextStore.getState().close()
+    playFrom(item, place.seconds, place.index)
+  }
 }
 
 /** Everything that both apps show of a text. */
 export function useVideoText() {
   const store = useVideoTextStore()
-  const { shown, tracks, track, paragraphs, problem, words, note, close } = store
-  const { list, jump, open } = useWatchStore()
-  const listen = useListenStore((state) => state.open)
+  const { shown, tracks, track, paragraphs, problem, words, note } = store
   if (!shown) return null
   const { item, title } = shown
   const found = paragraphs ? paragraphsWith(paragraphs, words) : []
@@ -164,21 +181,12 @@ export function useVideoText() {
       seconds,
       time: timeOf(seconds),
       /** Every second one is what was searched for. */
-      parts: splitAtWords(text, words),
+      parts: markWords(text, words),
+      jump: jumpTo(item, seconds),
     })),
     /** Read out while somebody searches. */
     status: note ?? (isSearch && paragraphs ? counted : null),
     copyLabel: isSearch ? `Copy ${places}` : 'Copy text',
     saveLabel: isSearch ? `Save ${places}` : 'Save as text file',
-    /** Plays the video from there. Nothing if no saved file has the same times. */
-    jump:
-      item && canListen(item) && hasSameTimes(item)
-        ? (seconds: number) => {
-            close()
-            if (list) jump(seconds)
-            else if (canWatch(item)) open(item, seconds)
-            else listen(item, seconds)
-          }
-        : null,
   }
 }
