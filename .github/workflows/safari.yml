@@ -29,5 +29,7 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps webkit
       - if: matrix.address == 'localhost'
-        run: sed -i 's#http://${TEST_HOST}#http://localhost#' scripts/test-server.ts && grep localhost: scripts/test-server.ts
+        run: |
+          sed -i 's#http://${TEST_HOST}#http://localhost#' scripts/test-server.ts
+          grep 'http://localhost' scripts/test-server.ts
       - run: npx playwright test pages.spec.ts --project=webkit --repeat-each=8
