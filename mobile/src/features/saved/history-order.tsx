@@ -7,6 +7,7 @@ import { Choice } from '../../ui/choice'
 import { IconButton } from '../../ui/icon'
 import { Sheet, SheetTitle } from '../../ui/sheet'
 import { Text } from '../../ui/text'
+import { Rows } from '../../ui/rows/group'
 
 /** Which of many saved videos are shown, and in which order. */
 export function OrderButton({ search }: { search: HistorySearch }) {
@@ -35,7 +36,7 @@ export function OrderButton({ search }: { search: HistorySearch }) {
           }
         >
           <SheetTitle title="Order" onClose={close} />
-          <View accessibilityRole="radiogroup" accessibilityLabel="Order">
+          <Rows accessibilityRole="radiogroup" accessibilityLabel="Order">
             {orders.map(({ value, label }) => (
               <Choice
                 key={value}
@@ -45,21 +46,23 @@ export function OrderButton({ search }: { search: HistorySearch }) {
                 <Text>{label}</Text>
               </Choice>
             ))}
-          </View>
+          </Rows>
           {places.length > 0 && (
-            <View accessibilityRole="radiogroup" accessibilityLabel="Site">
+            <View style={{ gap: 8 }}>
               <Text isBold accessibilityRole="header">
                 Site
               </Text>
-              {places.map(({ value, label }) => (
-                <Choice
-                  key={value}
-                  isChosen={value === view.place}
-                  onChoose={() => change({ place: value })}
-                >
-                  <Text>{label}</Text>
-                </Choice>
-              ))}
+              <Rows accessibilityRole="radiogroup" accessibilityLabel="Site">
+                {places.map(({ value, label }) => (
+                  <Choice
+                    key={value}
+                    isChosen={value === view.place}
+                    onChoose={() => change({ place: value })}
+                  >
+                    <Text>{label}</Text>
+                  </Choice>
+                ))}
+              </Rows>
             </View>
           )}
         </Sheet>

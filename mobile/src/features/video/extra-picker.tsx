@@ -7,16 +7,20 @@ import { Named, Stack } from '../../ui/layout'
 import { Select } from '../../ui/select'
 import { Status, Text } from '../../ui/text'
 import { useUnfolded } from '../../ui/unfolded'
+import { Rows } from '../../ui/rows/group'
 
 const choicesFor = (props: ExtrasFor) => extraChoices({ ...props, isPhone: true })
 
 /** Small files that are saved beside the video, or without it. */
-export const ExtraPicker = (props: ExtrasFor) =>
-  choicesFor(props).rows.map(({ name, isChosen, toggle }) => (
-    <Choice key={name} isMany isChosen={isChosen} onChoose={toggle}>
-      <Text style={{ flex: 1 }}>{name}</Text>
-    </Choice>
-  ))
+export const ExtraPicker = (props: ExtrasFor) => (
+  <Rows>
+    {choicesFor(props).rows.map(({ name, isChosen, toggle }) => (
+      <Choice key={name} isMany isChosen={isChosen} onChoose={toggle}>
+        <Text style={{ flex: 1 }}>{name}</Text>
+      </Choice>
+    ))}
+  </Rows>
+)
 
 /** Stands where the qualities are, while no video is saved. */
 export function OnlyExtras(props: ExtrasFor) {

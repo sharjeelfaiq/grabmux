@@ -14,7 +14,7 @@ import { Button } from '../../ui/button'
 import { RadioChoices } from '../../ui/choice'
 import { Status, Text } from '../../ui/text'
 import { Row } from '../../ui/rows/row'
-import { Switch } from '../../ui/switch'
+import { SwitchRow } from '../../ui/rows/line'
 
 export function EngineVersions() {
   const [useEngineVersions] = useState(createEngineVersions)
@@ -26,16 +26,11 @@ export function EngineVersions() {
   const { name } = FUNCTIONS.renewal
   return (
     <>
-      <Row
+      <SwitchRow
         name={name}
         note={renewalNote(status)}
-        control={
-          <Switch
-            label={name}
-            isOn={settings?.renewsItself ?? false}
-            onChange={(isOn) => void engine.changeRenewal(isOn)}
-          />
-        }
+        isOn={settings?.renewsItself ?? false}
+        onChange={(isOn) => void engine.changeRenewal(isOn)}
       />
       <Row name="Download engine">
         <View>

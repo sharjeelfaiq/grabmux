@@ -3,6 +3,7 @@ import { View, type ViewStyle } from 'react-native'
 import Svg, { Path } from 'react-native-svg'
 import { RADIUS, useColours } from './colours'
 import { Pressable } from './pressable'
+import { RowButton, useInRows } from './rows/group'
 import { Text } from './text'
 
 /** Only a drawing. The row around it is the control. */
@@ -85,14 +86,25 @@ interface ChoiceProps {
   style?: ViewStyle
 }
 
-/** A radio button or a checkbox together with its text. All of it can be touched. */
+/** A radio button or a checkbox together with its text. All of it can be touched. In a group it is a row. */
 export function Choice({ isChosen, onChoose, label, isMany, children, style }: ChoiceProps) {
+  const control = {
+    accessibilityRole: isMany ? 'checkbox' : 'radio',
+    accessibilityState: { checked: isChosen },
+    accessibilityLabel: label,
+    onPress: onChoose,
+  } as const
+  if (useInRows()) {
+    return (
+      <RowButton {...control}>
+        <Mark isChosen={isChosen} isRound={!isMany} />
+        {children}
+      </RowButton>
+    )
+  }
   return (
     <Pressable
-      accessibilityRole={isMany ? 'checkbox' : 'radio'}
-      accessibilityState={{ checked: isChosen }}
-      accessibilityLabel={label}
-      onPress={onChoose}
+      {...control}
       radius={RADIUS.medium}
       inset={{ x: -8 }}
       style={[

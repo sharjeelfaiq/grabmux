@@ -3,7 +3,7 @@ import { View } from 'react-native'
 import { findUntested, UNTESTED_SEARCH } from '@shared/ui/search/untested-search'
 import { Text } from '../../ui/text'
 import { TextField } from '../../ui/text-field'
-import { Row } from '../../ui/rows/row'
+import { RowBox } from '../../ui/rows/group'
 
 /** Finds a site that yt-dlp knows and nobody tested. */
 export function UntestedSearch() {
@@ -11,7 +11,10 @@ export function UntestedSearch() {
   const found = findUntested(words)
   const { title, text, label, placeholder } = UNTESTED_SEARCH
   return (
-    <Row name={title}>
+    <RowBox>
+      <Text isBold accessibilityRole="header">
+        {title}
+      </Text>
       <Text>{text}</Text>
       <TextField
         accessibilityLabel={label}
@@ -25,6 +28,6 @@ export function UntestedSearch() {
         {found && <Text tone="muted">{found.note}</Text>}
         {found && found.names.length > 0 && <Text>{found.names.join(', ')}</Text>}
       </View>
-    </Row>
+    </RowBox>
   )
 }

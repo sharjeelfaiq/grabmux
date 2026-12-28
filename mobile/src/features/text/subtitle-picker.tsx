@@ -11,12 +11,12 @@ import {
   translationsFor,
 } from '@shared/ui/text/subtitle-choices'
 import { useState } from 'react'
-import { View } from 'react-native'
 import { Button } from '../../ui/button'
 import { Choice, RadioChoices } from '../../ui/choice'
 import { Text } from '../../ui/text'
 import { TextField } from '../../ui/text-field'
 import { useUnfolded } from '../../ui/unfolded'
+import { Rows } from '../../ui/rows/group'
 
 interface SubtitlePickerProps {
   video: Video
@@ -96,7 +96,7 @@ interface LanguagesProps {
 }
 
 const Languages = ({ label, tracks, choices }: LanguagesProps) => (
-  <View accessibilityLabel={label}>
+  <Rows accessibilityLabel={label}>
     {tracks.map((track) => {
       const isChosen = choices.languages.includes(track.id)
       return (
@@ -110,5 +110,5 @@ const Languages = ({ label, tracks, choices }: LanguagesProps) => (
         </Choice>
       )
     })}
-  </View>
+  </Rows>
 )

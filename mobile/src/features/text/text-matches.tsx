@@ -1,10 +1,8 @@
 import { useTextMatches } from '@shared/ui/text/text-search'
-import type { ReactNode } from 'react'
-import { View } from 'react-native'
 import { RADIUS } from '../../ui/colours'
 import { Stack } from '../../ui/layout'
 import { SavedPicture } from '../../ui/picture'
-import { Pressable } from '../../ui/pressable'
+import { RowBox, RowButton, Rows, RowWords } from '../../ui/rows/group'
 import { Text } from '../../ui/text'
 import { Marked } from './marked'
 
@@ -12,72 +10,46 @@ type Match = ReturnType<typeof useTextMatches>[number]
 
 /** The videos in which the words of the field are said. */
 export const TextMatches = ({ matches }: { matches: Match[] }) => (
-  <Stack gap={20}>
+  <Stack gap={12}>
     {matches.map(({ item, note, places, more, showAll }) => (
-      <View key={item.id} style={{ gap: 4 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+      <Rows key={item.id}>
+        <RowBox
+          style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start' }}
+        >
           <SavedPicture
             videoId={item.videoId}
             isSmall
             style={{ width: 96, borderRadius: RADIUS.medium }}
           />
-          <View style={{ flex: 1 }}>
-            <Text isBold numberOfLines={2}>
-              {item.title}
+          <RowWords name={item.title} note={note} lines={2} />
+        </RowBox>
+        {places.map(({ seconds, time, label, parts, open }) => (
+          <RowButton
+            key={seconds}
+            accessibilityRole="button"
+            accessibilityLabel={label}
+            onPress={open}
+          >
+            <Text isBold size="small" style={{ minWidth: 48, textDecorationLine: 'underline' }}>
+              {time}
             </Text>
-            {note && (
-              <Text size="small" tone="muted">
-                {note}
-              </Text>
-            )}
-          </View>
-        </View>
-        {places.map((place) => (
-          <Place key={place.seconds} {...place} />
+            <Text numberOfLines={4} style={{ flex: 1 }}>
+              <Marked parts={parts} />
+            </Text>
+          </RowButton>
         ))}
         {more && (
-          <Line label={`${more} in ${item.title}`} onPress={showAll}>
+          <RowButton
+            accessibilityRole="button"
+            accessibilityLabel={`${more} in ${item.title}`}
+            onPress={showAll}
+          >
             <Text isBold size="small" style={{ textDecorationLine: 'underline' }}>
               {more}
             </Text>
-          </Line>
+          </RowButton>
         )}
-      </View>
+      </Rows>
     ))}
   </Stack>
 )
-
-const Place = ({ time, label, parts, open }: Match['places'][number]) => (
-  <Line label={label} onPress={open}>
-    <Text isBold size="small" style={{ minWidth: 48, textDecorationLine: 'underline' }}>
-      {time}
-    </Text>
-    <Text numberOfLines={4} style={{ flex: 1 }}>
-      <Marked parts={parts} />
-    </Text>
-  </Line>
-)
-
-interface LineProps {
-  label: string
-  onPress: () => void
-  children: ReactNode
-}
-
-function Line({ label, onPress, children }: LineProps) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={onPress}
-      radius={RADIUS.medium}
-      isInList
-      style={{
-        ...{ flexDirection: 'row', alignItems: 'baseline', gap: 12 },
-        ...{ minHeight: 48, paddingVertical: 12, marginHorizontal: -8, paddingHorizontal: 8 },
-      }}
-    >
-      {children}
-    </Pressable>
-  )
-}

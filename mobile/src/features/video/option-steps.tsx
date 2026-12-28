@@ -4,11 +4,11 @@ import { partChoices } from '@shared/ui/parts/part-choices'
 import type { ChoicesFor } from '@shared/ui/video/preset-choices'
 import { OPTION_TITLES, type OptionStep, type videoOptions } from '@shared/ui/video/video-options'
 import type { ReactNode } from 'react'
-import { View } from 'react-native'
 import { Button } from '../../ui/button'
+import { RowBox, Rows, RowWords } from '../../ui/rows/group'
 import { LineButton } from '../../ui/rows/line-button'
 import { Sheet, SheetTitle } from '../../ui/sheet'
-import { Status, Text } from '../../ui/text'
+import { Status } from '../../ui/text'
 import { ExtraPicker } from './extra-picker'
 import { NameForm } from '../files/name-form'
 import { PartPicker } from '../parts/part-picker'
@@ -71,23 +71,17 @@ interface OptionsPageProps {
 /** Everything that is seldom chosen, one line each. */
 export const OptionsPage = ({ rows, open, onBack, onClose }: OptionsPageProps) => (
   <OptionPage title="Options" depth={1} onBack={onBack} onClose={onClose}>
-    <View>
+    <Rows>
       {rows.map(({ step, name, value, isFixed }) =>
         isFixed ? (
-          <View
-            key={step}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56 }}
-          >
-            <Text isBold>{name}</Text>
-            <Text tone="muted" style={{ flex: 1, textAlign: 'right' }}>
-              {value}
-            </Text>
-          </View>
+          <RowBox key={step}>
+            <RowWords name={name} note={value} />
+          </RowBox>
         ) : (
           <LineButton key={step} name={name} value={value} onPress={() => open(step)} />
         ),
       )}
-    </View>
+    </Rows>
   </OptionPage>
 )
 
@@ -124,11 +118,7 @@ export function OptionStepPage(props: OptionStepPageProps) {
       {step === 'type' && <TypePicker {...about} />}
       {step === 'size' && <LimitPicker {...about} />}
       {step === 'split' && <SplitPicker {...about} />}
-      {step === 'extras' && (
-        <View>
-          <ExtraPicker {...about} />
-        </View>
-      )}
+      {step === 'extras' && <ExtraPicker {...about} />}
     </OptionPage>
   )
 }

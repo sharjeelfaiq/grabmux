@@ -18,6 +18,7 @@ import { closeSearch } from '../features/app/place-store'
 import { RADIUS } from '../ui/colours'
 import { Icon, IconButton } from '../ui/icon'
 import { Stack } from '../ui/layout'
+import { Rows } from '../ui/rows/group'
 import { LineButton } from '../ui/rows/line-button'
 import { Pressable } from '../ui/pressable'
 import { Alert, Status, Text } from '../ui/text'
@@ -61,7 +62,7 @@ export function SearchPage() {
         {words && <OnYouTube words={words} />}
         {!words && (
           <Part title="Other ways to add videos">
-            <View>
+            <Rows>
               <LineButton name={FUNCTIONS.linkFile.name} onPress={() => void open()} />
               <LineButton name={WHAT_IT_CAN_DO} onPress={() => showFunctions('videos')} />
               <LineButton
@@ -69,7 +70,7 @@ export function SearchPage() {
                 value={`${SITE_IDS.length}`}
                 onPress={() => openPage('sites')}
               />
-            </View>
+            </Rows>
             {message && <Status>{message}</Status>}
             {problem && <Alert>{problem}</Alert>}
           </Part>

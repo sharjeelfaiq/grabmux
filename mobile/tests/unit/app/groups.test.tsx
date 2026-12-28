@@ -3,11 +3,14 @@ import type { ReactElement } from 'react'
 import { Animated, StyleSheet, type ViewStyle } from 'react-native'
 import { isToned } from '@/pages/page-ground'
 import { Button } from '@/ui/button'
+import { Choice } from '@/ui/choice'
 import { Beneath, COLOURS } from '@/ui/colours'
+import { Entry } from '@/ui/rows/entry'
 import { Group, RowBox, Rows } from '@/ui/rows/group'
 import { SwitchLine } from '@/ui/rows/line'
 import { LineButton } from '@/ui/rows/line-button'
 import { useMotionStore } from '@/ui/motion'
+import { Text } from '@/ui/text'
 
 const nothing = () => undefined
 const styleOf = (part: { props: Record<string, unknown> }): ViewStyle =>
@@ -108,8 +111,41 @@ it('shows a second button on every ground', async () => {
   expect(await seen(<RowBox>{button}</RowBox>)).toBe(`${COLOURS.foreground[0]}14`)
 })
 
+it('keeps two buttons of an entry in view, and the others one press further', async () => {
+  const run = jest.fn()
+  const deeds = ['Look', 'Pause', 'Change'].map((name) => ({ name, run: () => void run(name) }))
+  await render(<Entry title="Boats" deeds={[null, ...deeds]} children={null} />)
+  expect(screen.getByRole('button', { name: 'Look: Boats' })).toBeOnTheScreen()
+  expect(screen.getByRole('button', { name: 'Pause: Boats' })).toBeOnTheScreen()
+  expect(screen.queryByRole('button', { name: 'Change: Boats' })).toBeNull()
+  await fireEvent.press(screen.getByRole('button', { name: 'More: Boats' }))
+  await fireEvent.press(screen.getByRole('button', { name: 'Change: Boats' }))
+  expect(run.mock.calls).toEqual([['Change']])
+  await screen.rerender(<Entry title="Boats" deeds={deeds.slice(1)} children={null} />)
+  expect(screen.queryByRole('button', { name: 'More: Boats' })).toBeNull()
+})
+
+it('makes ticks and radio buttons rows of their group', async () => {
+  const choose = jest.fn()
+  const choice = (
+    <Choice isMany isChosen onChoose={choose}>
+      <Text>Subtitles</Text>
+    </Choice>
+  )
+  await render(<Rows>{choice}</Rows>)
+  const row = screen.getByRole('checkbox', { name: 'Subtitles' })
+  expect(row).toBeChecked()
+  expect(styleOf(row).minHeight).toBe(56)
+  await fireEvent.press(row)
+  expect(choose).toHaveBeenCalledTimes(1)
+  // Alone it stands on the ground of the page.
+  await screen.rerender(choice)
+  expect(corners()).toEqual([4])
+})
+
 it('gives the toned ground to the pages that have groups', () => {
   expect(isToned('settings')).toBe(true)
+  expect(isToned('lists')).toBe(true)
   expect(isToned('parts')).toBe(false)
   expect(isToned('text')).toBe(false)
 })

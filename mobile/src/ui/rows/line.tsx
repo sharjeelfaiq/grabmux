@@ -52,6 +52,25 @@ interface SwitchLineProps {
 /** About three lines on a phone. */
 const ONE_SENTENCE = 120
 
+interface SwitchRowProps extends Pick<SwitchLineProps, 'name' | 'isOn'> {
+  note?: string | undefined
+  onChange: (isOn: boolean) => unknown
+}
+
+/** A row that is the switch as a whole. */
+export const SwitchRow = ({ name, note, isOn, onChange }: SwitchRowProps) => (
+  <RowButton
+    accessibilityRole="switch"
+    accessibilityLabel={name}
+    accessibilityHint={note}
+    accessibilityState={{ checked: isOn }}
+    onPress={() => onChange(!isOn)}
+  >
+    <RowWords name={name} note={note} />
+    <SwitchMark isOn={isOn} />
+  </RowButton>
+)
+
 /** A setting that is on or off, with its switch in the line itself. */
 export function SwitchLine({ name, note, isOn, onChange, children }: SwitchLineProps) {
   const [isOpen, setIsOpen] = useState(useContext(OpenedLine) === name)
@@ -72,16 +91,7 @@ export function SwitchLine({ name, note, isOn, onChange, children }: SwitchLineP
           </RowButton>
         </RowPair>
       ) : (
-        <RowButton
-          accessibilityRole="switch"
-          accessibilityLabel={name}
-          accessibilityHint={note}
-          accessibilityState={{ checked: isOn }}
-          onPress={() => onChange(!isOn)}
-        >
-          <RowWords name={name} note={note} />
-          <SwitchMark isOn={isOn} />
-        </RowButton>
+        <SwitchRow {...{ name, note, isOn, onChange }} />
       )}
       {isOpen && (
         <Sheet label={name} onClose={close}>

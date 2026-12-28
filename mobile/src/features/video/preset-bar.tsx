@@ -1,12 +1,12 @@
 import { PRESET_NAME_LENGTH } from '@shared/facts/video/preset'
 import type { Choices } from '@shared/ui/video/choices'
 import { usePresets, type ChoicesFor, type NameForm } from '@shared/ui/video/preset-choices'
-import { View } from 'react-native'
 import { Button } from '../../ui/button'
 import { Choice } from '../../ui/choice'
 import { Stack, Wrap } from '../../ui/layout'
 import { Alert, Status, Text } from '../../ui/text'
 import { TextField } from '../../ui/text-field'
+import { Rows } from '../../ui/rows/group'
 
 /** The choices that the user has saved under a name, each one press away. */
 export function PresetBar({ choices, ...about }: ChoicesFor & { choices: Choices }) {
@@ -47,7 +47,7 @@ export function PresetPicker({ choices, ...about }: ChoicesFor & { choices: Choi
   const { rows, none, notes, canSave, beginNaming, form } = usePresets(choices, about)
   return (
     <>
-      <View accessibilityRole="radiogroup" accessibilityLabel="Preset">
+      <Rows accessibilityRole="radiogroup" accessibilityLabel="Preset">
         {none && (
           <Choice isChosen={none.isChosen} onChoose={none.choose}>
             <Text>None</Text>
@@ -58,7 +58,7 @@ export function PresetPicker({ choices, ...about }: ChoicesFor & { choices: Choi
             <Text style={{ flex: 1 }}>{name}</Text>
           </Choice>
         ))}
-      </View>
+      </Rows>
       {canSave && <Button onPress={beginNaming}>Save as preset</Button>}
       {form && <Naming form={form} />}
       {notes.map((note) => (

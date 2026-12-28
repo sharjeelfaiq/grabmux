@@ -10,8 +10,8 @@ import { openExtra } from '../features/app/place-store'
 const ExtraPage = ({ title, children }: { title: string; children: ReactNode }) => (
   <>
     <TitleLine title={title} onBack={() => openExtra(null)} />
-    <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 8, paddingBottom: 28 }}>
-      <View style={{ width: '100%', maxWidth: 640 }}>{children}</View>
+    <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 8, paddingBottom: 28 }}>
+      <View style={{ width: '100%', maxWidth: 680 }}>{children}</View>
     </ScrollView>
   </>
 )
