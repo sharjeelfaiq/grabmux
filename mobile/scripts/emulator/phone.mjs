@@ -313,9 +313,11 @@ export const addToQueue = () => touch(/^(Later: )?Add to queue$/)
 /** Takes out every video that waits, also those of earlier tests. */
 export async function emptyQueue() {
   await openDownloads()
-  for (let i = 0; i < 8 && find('Next'); i++) {
+  // Those that failed stand above the others.
+  const heading = /^(Not saved|Next)$/
+  for (let i = 0; i < 8 && find(heading); i++) {
     const screen = look()
-    const next = screen.find(({ words }) => words.includes('Next'))
+    const next = screen.find(({ words }) => words.some(matches(heading)))
     // What was just saved stands above it and has a menu too.
     const more = screen.find(
       ({ words, box }) =>
@@ -330,7 +332,7 @@ export async function emptyQueue() {
     if (more) await touch(/^Remove( all)?: /)
     await sleep(500)
   }
-  check(!find('Next'), 'Something is still waiting')
+  check(!find(heading), 'Something is still in the queue')
 }
 /** Opens Settings, and one of its lines. */
 export async function openSettings(line) {

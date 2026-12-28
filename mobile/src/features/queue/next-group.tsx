@@ -1,18 +1,23 @@
 import type { QueueState } from '@shared/api'
 import { canMove, keyOf } from '@shared/ui/queue/order'
-import { SHOWN_VIDEOS, useGroupRow, type GroupRow } from '@shared/ui/queue/queue-view'
-import { useState } from 'react'
+import {
+  SHOWN_VIDEOS,
+  useGroupRow,
+  type GroupRow,
+  type StateWord,
+} from '@shared/ui/queue/queue-view'
+import { useState, type ReactNode } from 'react'
 import { View } from 'react-native'
 import { askForNotifications } from '../app/notification-permission'
 import { Button } from '../../ui/button'
-import { RADIUS, useColours } from '../../ui/colours'
+import { Beneath, RADIUS, useRaised } from '../../ui/colours'
 import { Stack, Wrap } from '../../ui/layout'
 import { MenuButton, MenuGroup, MoreMenu } from '../../ui/above/more-menu'
 import { moveNext } from '../../ui/motion'
 import { Text } from '../../ui/text'
 import { useTravelPlace } from '../downloads/travelling-picture'
 import { MoveButtons } from './move-buttons'
-import { NextRow } from './next-row'
+import { NextRow, paleness, StateWords } from './next-row'
 import { Movable, useReorder } from './reorder'
 import { SavedPicture } from '../../ui/picture'
 
@@ -23,7 +28,6 @@ interface NextGroupProps {
 
 /** Videos of a playlist, which went to the queue together. */
 export function NextGroup({ row, queue }: NextGroupProps) {
-  const colours = useColours()
   const list = useGroupRow(row, queue)
   const { name, change } = list
   const { place, opacity } = useTravelPlace(list.picture, 'row')
@@ -40,18 +44,19 @@ export function NextGroup({ row, queue }: NextGroupProps) {
     </Button>
   )
   return (
-    <Stack gap={4}>
+    <Card>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
         <SavedPicture
           videoId={list.picture}
           place={place}
-          style={{ width: 112, borderRadius: RADIUS.medium, opacity }}
+          style={{ width: 112, borderRadius: RADIUS.medium, opacity: opacity * paleness(row.word) }}
         />
         <View style={{ flex: 1 }}>
           <Text isBold numberOfLines={2} size="tile">
             {name}
           </Text>
           <Text size="small" tone="muted">
+            {row.word && !SAID_BY_COUNTS.includes(row.word) && <StateWords word={row.word} />}
             {list.counts}
           </Text>
         </View>
@@ -105,7 +110,7 @@ export function NextGroup({ row, queue }: NextGroupProps) {
         </Button>
       </Wrap>
       {isOpen && (
-        <Stack style={{ borderLeftWidth: 1, borderLeftColor: colours.border, paddingLeft: 12 }}>
+        <Stack style={{ paddingTop: 8 }}>
           <View
             ref={videos}
             collapsable={false}
@@ -126,6 +131,21 @@ export function NextGroup({ row, queue }: NextGroupProps) {
           )}
         </Stack>
       )}
-    </Stack>
+    </Card>
   )
 }
+
+/** So many of these stand beside the word already. */
+const SAID_BY_COUNTS: readonly StateWord[] = ['Next', 'Waiting']
+
+/** The list, what can be done with it and its videos stand on one ground. */
+const Card = ({ children }: { children: ReactNode }) => (
+  <View
+    style={{
+      ...{ gap: 8, padding: 12, borderRadius: RADIUS.large },
+      backgroundColor: useRaised(),
+    }}
+  >
+    <Beneath value="row">{children}</Beneath>
+  </View>
+)

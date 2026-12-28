@@ -8,7 +8,7 @@ import { SAVED_LOW } from '@shared/ui/sign-in/held-back'
 import { SAVED_NOTES } from '@shared/ui/downloads/progress-text'
 import { useQueueStore } from '@shared/ui/queue/queue-store'
 import { canMove } from '@shared/ui/queue/order'
-import type { VideoRow } from '@shared/ui/queue/queue-view'
+import type { StateWord, VideoRow } from '@shared/ui/queue/queue-view'
 import { View } from 'react-native'
 import { Button } from '../../ui/button'
 import { RADIUS } from '../../ui/colours'
@@ -23,17 +23,17 @@ type Item = QueueState['items'][number]
 
 /** A video in the list, with everything that can be done with it in its menu. */
 export function NextRow({ row }: { row: VideoRow }) {
-  const { item, isNext } = row
+  const { item, isNext, word } = row
   const { videoId, title, quality, subtitles, state, missingSubtitles } = item
   const { place, opacity } = useTravelPlace(videoId, 'row')
   return (
-    <View style={{ flexDirection: 'row', gap: 14 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
       {/* A video from a list has its title and its picture only after it was read. */}
       <SavedPicture
         key={title}
         videoId={videoId}
         place={place}
-        style={{ width: 112, borderRadius: RADIUS.medium, opacity }}
+        style={{ width: 112, borderRadius: RADIUS.medium, opacity: opacity * paleness(word) }}
       />
       <View style={{ flex: 1, minHeight: 63, justifyContent: 'center' }}>
         <Text isBold numberOfLines={2} size="tile">
@@ -41,12 +41,16 @@ export function NextRow({ row }: { row: VideoRow }) {
         </Text>
         {state === 'failed' ? (
           <Text size="small" tone="error">
-            {explain(item.failure ?? 'unknown', siteOf(videoId)).title}
+            <Text isBold size="small">
+              {word}
+            </Text>
+            {`: ${explain(item.failure ?? 'unknown', siteOf(videoId)).title}`}
           </Text>
         ) : (
           <Text size="small" tone="muted">
+            <StateWords word={word} />
             {nameWithSubtitles(quality, subtitles !== undefined)}
-            {state === 'done' ? ', saved' : isNext ? ', next' : ''}
+            {isNext && word !== 'Next' && ', next'}
           </Text>
         )}
         {missingSubtitles.length > 0 && (
@@ -67,13 +71,26 @@ export function NextRow({ row }: { row: VideoRow }) {
   )
 }
 
+/** A video that needs somebody to start it is pale. */
+export const paleness = (word: StateWord | null): number => (word === 'Paused' ? 0.5 : 1)
+
+/** At the beginning of the facts. It is said and read, so its look alone means nothing. */
+export const StateWords = ({ word }: { word: StateWord }) => (
+  <>
+    <Text isBold size="small" tone="normal">
+      {word}
+    </Text>
+    {', '}
+  </>
+)
+
 function TryAgain({ item: { id, title, failure } }: { item: Item }) {
   const retry = useQueueStore((store) => store.retry)
   if (!canTryAgain(failure ?? 'unknown')) return null
   return (
     <Button
-      variant="plain"
-      style={{ alignSelf: 'flex-start', marginLeft: -8 }}
+      isSmall
+      style={{ alignSelf: 'flex-start', marginTop: 4 }}
       accessibilityLabel={`Try again: ${title}`}
       onPress={() => void retry(id)}
     >

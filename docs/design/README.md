@@ -461,6 +461,19 @@ follow with GM-483.
 - With large text, the size of a file goes below its name.
 - `mobile/src/pages/reading-panel.tsx` and `mobile/src/features/lists/reading-list.tsx` draw the quiet shapes.
 
+### Downloading on the phone
+
+Since GM-466. The words come from `shared/src/ui/queue/queue-view.ts`.
+
+- The facts of each video begin with a bold word: Next, Waiting, Paused, Planned, Waits for Wi-Fi, Waits for a connection,
+  Being saved, Failed or Saved. So a state is read and said, and is never told by a colour alone. There are no badges.
+- The picture of a paused video or list is half as strong, because somebody has to start it.
+- What needs the user comes first: single videos that failed stand under "Not saved", above "Next", with "Try again" where
+  that can help. A failed video of a list stays with its list. Only what waits can be moved.
+- A list from a channel or playlist is one card with its name, its counts, its buttons and its videos.
+- The last download offers Watch, Play or Open, and Share as grey buttons. Hide is a plain word, because nobody has to press
+  it. Cancel and Details below the running download are grey too.
+
 ### Menus on the phone
 
 - The three dots open a menu with groups and a gap of 8 between them, always in this order: open and share, change, remove, and last

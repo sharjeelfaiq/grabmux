@@ -111,15 +111,15 @@ it('shows a playlist, and adds the ticked videos to the queue', async () => {
   await waitFor(() => expect(screen.queryByText('Sample channel, 8 videos')).toBeNull())
 
   // The list is one row, which opens.
-  expect(await screen.findByText('2 waiting')).toBeOnTheScreen()
+  expect(await screen.findByText('Paused, 2 waiting')).toBeOnTheScreen()
   expect(screen.queryByText('Kites 8')).toBeNull()
   await press('Show 2 videos')
   expect(screen.getByText('Kites 8')).toBeOnTheScreen()
   await press('More: Kites')
   await press('Remove all: Kites')
-  await waitFor(() => expect(screen.queryByText('2 waiting')).toBeNull())
+  await waitFor(() => expect(screen.queryByText('Paused, 2 waiting')).toBeNull())
   await press('Undo')
-  expect(await screen.findByText('2 waiting')).toBeOnTheScreen()
+  expect(await screen.findByText('Paused, 2 waiting')).toBeOnTheScreen()
   await grabmux.changeGroup({ groupId: (await grabmux.getQueue()).groups[0]!.id, action: 'remove' })
 })
 

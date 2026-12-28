@@ -69,16 +69,15 @@ const App = () => {
   return queue && <NextList queue={queue} />
 }
 const titles = () => screen.getAllByText(/^Kites \d$/).map((one) => one.props['children'] as string)
-/** The view with the place of a row, and in it the one that is held. */
+/** The view with the place of a row, and in it the one that is held. A video that failed has none. */
 function rowOf(title: string) {
-  let view = screen.getByText(title).parent!
-  while (!view.props['onLayout']) view = view.parent!
+  let view = screen.getByText(title).parent
+  while (view && !view.props['onLayout']) view = view.parent
   return view
 }
 const offsetOf = (title: string) => {
-  const { transform } = StyleSheet.flatten(rowOf(title).props['style'] as object) as {
-    transform?: [{ translateY: number }]
-  }
+  const style = StyleSheet.flatten(rowOf(title)?.props['style'] as object | undefined)
+  const { transform } = (style ?? {}) as { transform?: [{ translateY: number }] }
   return transform?.[0].translateY ?? 0
 }
 const at = (pageY: number, ...others: number[]) => ({
@@ -95,10 +94,10 @@ async function show(...items: Item[]) {
   await lay()
 }
 async function lay() {
-  const shown = titles()
+  const shown = titles().filter((title) => rowOf(title))
   for (const [index, title] of shown.entries()) {
     const layout = { x: 0, y: index * 76, width: 300, height: 60 }
-    await fireEvent(rowOf(title), 'layout', { nativeEvent: { layout } })
+    await fireEvent(rowOf(title)!, 'layout', { nativeEvent: { layout } })
   }
 }
 beforeEach(() => {
@@ -175,7 +174,7 @@ it('picks up nothing that failed, and moves a video of a list inside it', async 
   await fireEvent.press(screen.getByRole('button', { name: 'Show 2 videos' }))
   for (const [index, title] of ['Kites 2', 'Kites 3'].entries()) {
     const layout = { x: 0, y: index * 72, width: 300, height: 60 }
-    await fireEvent(rowOf(title), 'layout', { nativeEvent: { layout } })
+    await fireEvent(rowOf(title)!, 'layout', { nativeEvent: { layout } })
   }
   const inside = screen.getByLabelText('Videos of Birds')
   await hold('Kites 2', 30)

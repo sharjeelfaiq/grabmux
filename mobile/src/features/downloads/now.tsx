@@ -109,14 +109,13 @@ function Running(props: RunningCard) {
           <Amount progress={progress} />
         </View>
         <Line {...props} />
-        <Wrap style={{ marginLeft: -8 }}>
+        <Wrap>
           {canFinish(props) && (
-            <Button variant="default" onPress={onFinish} style={{ marginLeft: 8 }}>
+            <Button variant="default" onPress={onFinish}>
               Stop and save
             </Button>
           )}
           <Button
-            variant="plain"
             accessibilityLabel={isStopping ? undefined : `Cancel: ${title}`}
             disabled={isStopping}
             onPress={() => (hasFiles ? setIsAsking(true) : onStop(false))}
@@ -124,7 +123,6 @@ function Running(props: RunningCard) {
             Cancel
           </Button>
           <Button
-            variant="plain"
             accessibilityState={{ expanded: isOpen }}
             onPress={() => {
               moveNext()
@@ -211,7 +209,11 @@ function Line({ progress, isStopping }: RunningCard) {
   // Of a stream nobody knows the end.
   const percent = progress?.recorded ? null : (percentOf(progress) ?? 0)
   return (
-    <View aria-hidden importantForAccessibility="no-hide-descendants" style={{ marginVertical: 6 }}>
+    <View
+      aria-hidden
+      importantForAccessibility="no-hide-descendants"
+      style={{ marginTop: 6, marginBottom: 10 }}
+    >
       <ProgressBar isLarge percent={percent} isAlive={!isStill} />
     </View>
   )
