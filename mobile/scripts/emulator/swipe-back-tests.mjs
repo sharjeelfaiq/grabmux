@@ -87,6 +87,26 @@ test('keeps a half-typed search', async () => {
   await goHome()
 })
 
+test('still shows the page after the letters became larger, and goes back from it', async () => {
+  await openDownloads()
+  await touch('Settings')
+  await waitFor(/^Save to/)
+  try {
+    // Android then makes the window again, with both pages at once.
+    shell('settings put system font_scale 1.3')
+    await sleep(3000)
+    const { width } = size()
+    await until(() => (find(/^Save to/)?.box.left ?? width) < width >> 1, 'the page again', 60)
+    picture('page-with-larger-letters')
+    swipeAside('right')
+    await isPart('Downloading')
+  } finally {
+    shell('settings put system font_scale 1.0')
+    await sleep(3000)
+  }
+  await goHome()
+})
+
 test('goes one step with the back gesture of Android, from both edges', async () => {
   const gestures = 'com.android.internal.systemui.navbar.gestural'
   const buttons = 'com.android.internal.systemui.navbar.threebutton'

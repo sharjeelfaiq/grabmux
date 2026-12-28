@@ -23,10 +23,10 @@ import {
   waitStill,
 } from './phone.mjs'
 
-/** From the title of the panel, or from another place on it. Both are parts of the way to the lower edge. */
-async function pull(share, ms, { begin = 0 } = {}) {
+/** From the title of the panel, which has a button beside it, or from another place on it. Both are parts of the way to the lower edge. */
+async function pull(share, ms, { begin = 0, title: name = 'Close' } = {}) {
   const { width, height } = size()
-  const { top, bottom } = (await waitFor('Close')).box
+  const { top, bottom } = (await waitFor(name)).box
   const title = (top + bottom) >> 1
   const at = (part) => Math.round(title + (height - title) * part)
   shell(`input swipe ${width >> 1} ${at(begin)} ${width >> 1} ${at(begin + share)} ${ms}`)
@@ -100,8 +100,7 @@ test('closes the whole panel from its second step', async () => {
   await showClip()
   await touchBelow(/^Options: /)
   await waitStill('Options')
-  await waitFor('Back')
-  await pull(0.6, 700)
+  await pull(0.6, 700, { title: 'Back' })
   await isGone('Back')
   await isGone('Audio only')
 })
