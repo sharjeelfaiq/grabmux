@@ -5,7 +5,8 @@ import { startBackend } from '@/backend/start-backend'
 import { openDatabase } from '@/backend/open-database'
 import { MENU_GROUPS, MenuButton, MenuGroup, MoreMenu } from '@/ui/above/more-menu'
 import { WIDTHS } from '@/ui/above/at-button'
-import { COLOURS, RADIUS } from '@/ui/colours'
+import { COLOURS } from '@/ui/colours'
+import { Select } from '@/ui/select'
 import { Text } from '@/ui/text'
 import engine from '../../native/engine'
 
@@ -99,34 +100,98 @@ const menu = (onPress = () => undefined as void) => (
   </MoreMenu>
 )
 
-it('opens beside its button where there is room, and across the screen where there is none', async () => {
-  const place = [700, 60, 48, 48] as const
-  // The type of a view does not name what the app calls.
-  const prototype = View.prototype as unknown as {
-    measureInWindow: (tell: (...place: number[]) => void) => void
+describe('beside its button', () => {
+  let place: number[]
+  const window = async (width: number, height = 900) => {
+    const size = { width, height, scale: 1, fontScale: 1 }
+    jest.spyOn(Dimensions, 'get').mockReturnValue(size)
+    await act(() => Dimensions.set({ window: size, screen: size }))
   }
-  jest.spyOn(prototype, 'measureInWindow').mockImplementation((tell) => tell(...place))
-  const size = jest.spyOn(Dimensions, 'get')
-  for (const width of [390, 800]) {
-    size.mockReturnValue({ width, height: 900, scale: 1, fontScale: 1 })
-    await act(() =>
-      Dimensions.set({ window: Dimensions.get('window'), screen: Dimensions.get('window') }),
-    )
-    const press = jest.fn()
-    const { unmount } = await render(menu(press))
-    await open('Kites')
-    expect(screen.getByText('5 MB')).toBeOnTheScreen()
-    // An empty group is not there.
-    expect(expectOrder()).toEqual(['Change'])
-    const isPanel = width === 390
-    expect(screen.queryAllByRole('button', { name: 'Close' })).toHaveLength(isPanel ? 1 : 0)
-    if (!isPanel) {
-      const about = { ...WIDTHS, top: 60 + 48 + 4, right: 800 - 748, borderRadius: RADIUS.large }
-      expect(screen.getAllByLabelText('More: Kites').at(-1)).toHaveStyle(about)
+  beforeEach(() => {
+    // The type of a view does not name what the app calls.
+    const prototype = View.prototype as unknown as {
+      measureInWindow: (tell: (...place: number[]) => void) => void
     }
-    await fireEvent.press(screen.getByRole('button', { name: 'Collections' }))
-    expect(press).toHaveBeenCalledTimes(1)
-    expect(screen.queryByText('5 MB')).toBeNull()
-    await unmount()
-  }
+    jest.spyOn(prototype, 'measureInWindow').mockImplementation((tell) => tell(...place))
+  })
+
+  it('opens where there is room, and across the screen where there is none', async () => {
+    place = [700, 60, 48, 48]
+    for (const width of [390, 800]) {
+      await window(width)
+      const press = jest.fn()
+      const { unmount } = await render(menu(press))
+      await open('Kites')
+      expect(screen.getByText('5 MB')).toBeOnTheScreen()
+      // An empty group is not there.
+      expect(expectOrder()).toEqual(['Change'])
+      const isPanel = width === 390
+      expect(screen.queryAllByRole('button', { name: 'Close' })).toHaveLength(isPanel ? 1 : 0)
+      if (!isPanel) {
+        expect(screen.getByTestId('menu')).toHaveStyle({ ...WIDTHS, top: 112, right: 52 })
+      }
+      await fireEvent.press(screen.getByRole('button', { name: 'Collections' }))
+      expect(press).toHaveBeenCalledTimes(1)
+      expect(screen.queryByText('5 MB')).toBeNull()
+      await unmount()
+    }
+  })
+
+  const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+  const select = (labels: string[], onChange = jest.fn()) => (
+    <Select
+      label="Day"
+      options={labels.map((label) => ({ value: label, label }))}
+      value="Friday"
+      onChange={onChange}
+    />
+  )
+  const field = () => screen.getByRole('combobox', { name: 'Day: Friday' })
+
+  it('has up to seven values with a tick at the chosen one, and more in a panel', async () => {
+    place = [20, 300, 350, 48]
+    await window(390)
+    for (const labels of [days, [...days, 'No day']]) {
+      const change = jest.fn()
+      const { unmount } = await render(select(labels, change))
+      await fireEvent.press(field())
+      expect(field().props['accessibilityState']).toEqual({ expanded: true })
+      const isPanel = labels.length > 7
+      expect(screen.queryAllByTestId('menu')).toHaveLength(isPanel ? 0 : 1)
+      expect(screen.queryAllByRole('button', { name: 'Close' })).toHaveLength(isPanel ? 1 : 0)
+      const rows = screen.getAllByRole('radio')
+      const chosen = rows.filter((row) => row.props['accessibilityState'].checked === true)
+      expect(rows).toHaveLength(labels.length)
+      expect(chosen).toHaveLength(1)
+      expect(within(chosen[0]!).getByText('Friday')).toBeOnTheScreen()
+      await fireEvent.press(screen.getByRole('radio', { name: 'Sunday' }))
+      expect(change.mock.calls).toEqual([['Sunday']])
+      expect(screen.queryByRole('radio')).toBeNull()
+      await unmount()
+    }
+  })
+
+  it('is as wide as its field, and stays inside the window', async () => {
+    place = [20, 300, 160, 48]
+    await window(200)
+    await render(select(days))
+    await fireEvent.press(field())
+    const about = { minWidth: 160, maxWidth: 172, left: 20, top: 352 }
+    expect(screen.getByTestId('menu')).toHaveStyle(about)
+  })
+
+  it('changes nothing when it is closed without a choice', async () => {
+    place = [20, 300, 350, 48]
+    await window(390)
+    for (const labels of [days, [...days, 'No day']]) {
+      const change = jest.fn()
+      const { unmount } = await render(select(labels, change))
+      await fireEvent.press(field())
+      // The back button of the phone.
+      await fireEvent(screen.getAllByRole('radio')[0]!, 'requestClose')
+      expect(screen.queryByRole('radio')).toBeNull()
+      expect(change).not.toHaveBeenCalled()
+      await unmount()
+    }
+  })
 })

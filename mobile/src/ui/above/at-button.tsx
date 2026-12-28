@@ -6,7 +6,7 @@ import {
   type ComponentRef,
   type ReactNode,
 } from 'react'
-import { Animated, useWindowDimensions, View, type HostInstance } from 'react-native'
+import { Animated, ScrollView, useWindowDimensions, View, type HostInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { RADIUS, useColours } from '../colours'
 import { hasMotion, springing } from '../motion'
@@ -34,17 +34,21 @@ export const WIDTHS = { minWidth: 112, maxWidth: 280 }
 /** Between it and its button, and between it and the edge of the window. */
 const AWAY = 4
 const EDGE = 8
+/** Of its ground around the rows, so that it is seen on a white page too. */
+const AROUND = 4
 
 interface AtButtonProps {
   /** Where its button was when it was pressed. */
   place: Place
   label: string
+  /** For a field: at least as wide. */
+  isAsWide?: boolean
   onClose: () => void
   children: ReactNode
 }
 
 /** Opens beside its button. The page around it stays as it is. The back button and a touch beside it close it. */
-export function AtButton({ place, label, onClose, children }: AtButtonProps) {
+export function AtButton({ place, label, isAsWide, onClose, children }: AtButtonProps) {
   const colours = useColours()
   const insets = useSafeAreaInsets()
   const { width, height } = useWindowDimensions()
@@ -67,30 +71,40 @@ export function AtButton({ place, label, onClose, children }: AtButtonProps) {
   const below = place.y + place.height + AWAY
   const isBelow = below + own <= top + room || place.y - AWAY - own < top
   const isAtRight = place.x + place.width / 2 > width / 2
+  const side = Math.max(EDGE, isAtRight ? width - place.x - place.width : place.x)
   return (
     <AboveWindow onBack={onClose}>
       <Backdrop isClear onPress={onClose} />
       <Animated.View
         ref={menu}
+        testID="menu"
         accessibilityViewIsModal
         accessibilityLabel={label}
         style={{
           position: 'absolute',
           // Where there is room neither below nor above, it covers its button.
           top: isBelow ? Math.max(top, Math.min(below, top + room - own)) : place.y - AWAY - own,
-          ...(isAtRight
-            ? { right: Math.max(EDGE, width - place.x - place.width) }
-            : { left: Math.max(EDGE, place.x) }),
-          ...WIDTHS,
+          ...(isAtRight ? { right: side } : { left: side }),
+          minWidth: isAsWide ? place.width : WIDTHS.minWidth,
+          maxWidth: Math.min(
+            isAsWide ? Math.max(WIDTHS.maxWidth, place.width) : WIDTHS.maxWidth,
+            width - side - EDGE,
+          ),
           maxHeight: room,
-          borderRadius: RADIUS.large,
+          padding: AROUND,
+          borderRadius: RADIUS.large + AROUND,
           backgroundColor: colours.ground,
           elevation: 3,
           transform: [{ scale }],
           transformOrigin: `${isAtRight ? 'right' : 'left'} ${isBelow ? 'top' : 'bottom'}`,
         }}
       >
-        {children}
+        <ScrollView
+          style={{ flexGrow: 0, borderRadius: RADIUS.large }}
+          contentContainerStyle={{ gap: 8 }}
+        >
+          {children}
+        </ScrollView>
       </Animated.View>
     </AboveWindow>
   )

@@ -86,6 +86,13 @@ describe('the source code', () => {
     ])
   })
 
+  it('gives the clock of Android the colours of the app', () => {
+    const clocks = files.filter(({ text }) => text.includes('name="GrabmuxClock"'))
+    const colours = clocks.map(({ text }) => /colorAccent">(#\w+)</.exec(text)?.[1])
+    // The folder for the dark theme comes after the other one.
+    expect(colours).toEqual(COLOURS.foreground)
+  })
+
   it('takes every size of type from one table', () => {
     expect(filesWith(/fontSize: ?[\d(]/)).toEqual(['text.tsx'])
   })

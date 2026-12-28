@@ -1,5 +1,19 @@
+let hourCycle: 'h12' | 'h23' | null = null
+
+/** For a device on which this is a setting of its own. Otherwise the language decides it. */
+export const setClock = (has24Hours: boolean): void => void (hourCycle = has24Hours ? 'h23' : 'h12')
+
 const timeText = (time: number): string =>
-  new Date(time).toLocaleTimeString([], { timeStyle: 'short' })
+  new Date(time).toLocaleTimeString(
+    [],
+    hourCycle ? { hour: 'numeric', minute: '2-digit', hourCycle } : { timeStyle: 'short' },
+  )
+
+/** A time of the day like "02:30", as the clock of the device shows it. */
+export function timeOfDayText(time: string): string {
+  const [hour, minute] = time.split(':').map(Number)
+  return timeText(new Date(2026, 0, 1, hour, minute).getTime())
+}
 
 /** Today, Yesterday or the date. */
 export function dayText(time: number, now = new Date()): string {

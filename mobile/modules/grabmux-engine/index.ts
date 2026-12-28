@@ -178,6 +178,10 @@ declare class GrabmuxEngine extends NativeModule<Events> {
   ): Promise<{ uri: string; name: string }>
   /** False for a folder that is not of this app, and null when the user chose none. */
   pickStatusFolder(app: StatusApp): Promise<boolean | null>
+  /** Android's own clock for a time of the day, which is written like "02:30". Null when the user chose none. */
+  pickTime(name: string, time: string): Promise<string | null>
+  /** Whether the clock of this phone has 24 hours. */
+  has24Hours(): boolean
   /** "path" is a copy, and "uri" is the file itself. */
   pickFile(): Promise<{ path: string; uri: string; name: string } | null>
   /** The text of a file that the user chooses. It fails with "too large" beyond this many bytes. */

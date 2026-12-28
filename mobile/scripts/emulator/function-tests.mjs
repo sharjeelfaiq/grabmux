@@ -13,11 +13,13 @@ import {
   find,
   alarms,
   isWorking,
+  look,
   open,
   openDownloads,
   openOption,
   openSettings,
   picture,
+  press,
   pressDownload,
   restart,
   runTests,
@@ -41,9 +43,6 @@ const appInfo = readFileSync(new URL('../../../shared/src/app-info.ts', import.m
 const GITHUB_FORM = /REPORT_PAGE: string = ''/.test(appInfo)
   ? 'Open the feedback form'
   : 'Use GitHub instead'
-
-/** As the list writes it on a phone with American English. */
-const hourName = (hour) => new RegExp(`^${hour % 12 || 12}\\s${hour < 12 ? 'AM' : 'PM'}$`)
 
 test('saves only the sound', async () => {
   await restart()
@@ -243,25 +242,44 @@ test('adds a video to the queue, changes the order and removes one', async () =>
   await emptyQueue()
 })
 
+/** Writes into Android's own clock, which opens when the field with this name is pressed. */
+async function setClock(name, time) {
+  await touch(new RegExp(`^${name}: `))
+  await touch(/^Switch to text input/)
+  for (const [index, part] of time.split(':').entries()) {
+    const fields = look().filter(({ type }) => type === 'android.widget.EditText')
+    press(fields[index].box)
+    shell('input keyevent KEYCODE_MOVE_END KEYCODE_DEL KEYCODE_DEL')
+    shell(`input text ${part}`)
+  }
+  picture('clock')
+  await touch(/^ok$/i)
+}
+
 test('starts the queue at a chosen time, although Android has ended the app', async () => {
   // Before Android 12, every app may set an alarm.
   if (api >= 31) shell(`appops set ${APP} SCHEDULE_EXACT_ALARM allow`)
+  shell('settings put system time_12_24 24')
   await restart()
   const before = saved().length
   await showClip()
   await addToQueue()
   await touchInMenu('All waiting videos', 'Start later')
-  // The next time that the list offers. Android needs a moment to end the app before.
+  // Closed without a choice, nothing changes.
+  await touch('Start at: 02:00')
+  picture('clock-opened')
+  await touch(/^cancel$/i)
+  await waitFor('Start at: 02:00')
+  // Writing the time takes a while, and Android needs a moment to end the app before it comes.
   const [hour, minute, second] = shell('date +%H:%M:%S').trim().split(':').map(Number)
   const now = hour * 60 + minute + second / 60
-  const at = Math.ceil((now + 1) / 5) * 5
-  await touch(/^Start at, hour: /)
-  await touchBelow(hourName(Math.floor(at / 60) % 24))
-  await touch(/^Start at, minute: /)
-  await touchBelow(String(at % 60).padStart(2, '0'))
+  const at = Math.ceil(now + 2)
+  const time = [Math.floor(at / 60) % 24, at % 60].map((part) => String(part).padStart(2, '0'))
+  await setClock('Start at', time.join(':'))
+  await waitFor(`Start at: ${time.join(':')}`)
   picture('start-later')
   await touch('Set time')
-  await waitFor(/^The queue starts /)
+  await waitFor(new RegExp(`^The queue starts .* at ${time.join(':')}`))
   picture('start-planned')
   shell('input keyevent KEYCODE_HOME')
   await sleep(3000)
@@ -271,6 +289,7 @@ test('starts the queue at a chosen time, although Android has ended the app', as
   await until(() => saved().length === before + 1, 'the video', (at - now) * 60 + 90)
   await until(() => !isWorking(), 'the end of the work', 30)
   check(!/ERROR/.test(shell(`dumpsys activity services ${APP}`)), 'The service has an error')
+  shell('settings delete system time_12_24')
 })
 
 test('still knows the chosen time after the phone was restarted', async () => {

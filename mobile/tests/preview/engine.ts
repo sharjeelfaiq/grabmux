@@ -1,5 +1,7 @@
 export default {
   feel: () => undefined,
+  has24Hours: () => location.search.includes('24'),
+  pickTime: () => Promise.resolve('07:45'),
   canStartOnTime: () => Promise.resolve(!location.search.includes('refused')),
   addListener: () => ({ remove: () => undefined }),
   folders: () => ({ files: '/files', work: '/work', cache: '/cache', programs: '/programs' }),

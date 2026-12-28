@@ -49,6 +49,7 @@ export const phone = {
   isWoken: false,
   lastEnd: null as { at: number; by: 'system' | 'crash' | 'unknown' } | null,
   canStartOnTime: true,
+  has24Hours: false,
   opened: [] as string[],
   shared: [] as string[],
   picks: [] as (string | null)[],
@@ -277,6 +278,8 @@ const engine = {
     void phone.shared.push(`${uris.join(' ')} ${type}`),
   showFolder: async (folder: string | null) => void phone.opened.push(folder ?? 'Downloads'),
   pickFolder: async () => phone.picks.shift() ?? null,
+  pickTime: async () => phone.picks.shift() ?? null,
+  has24Hours: () => phone.has24Hours,
   pickFile: async () => {
     const file = phone.picks.shift()
     if (!file) return null

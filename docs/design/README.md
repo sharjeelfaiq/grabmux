@@ -436,10 +436,14 @@ follow with GM-483.
   delete. A screen reader says these names. What deletes a file is alone in the last group, in the colour of a problem.
 - The title and the facts stand above the groups. An entry is 48 high, and the menu closes when it is pressed. Moving up and down
   keeps it open, because it often takes several steps.
-- Below a width of 600 the menu is a panel. From there on it opens at its button, 112 to 280 wide, with corners of 16
-  ([source](https://m3.material.io/components/menus/specs)), and the page around it stays as light as it is. Then a touch beside it or
-  Back closes it.
-- `mobile/src/ui/above/more-menu.tsx` draws all of them, and a test reads the order.
+- Below a width of 600 the menu is a panel. From there on it opens at its button, 112 to 280 wide, with corners of 16 and 4 of its
+  ground around them ([source](https://m3.material.io/components/menus/specs)). The page around it stays as light as it is, and a touch
+  beside it or Back closes it.
+- A field with up to seven values opens them as such a menu on every phone, as wide as the field, with a tick at the chosen one. More
+  values are a panel.
+- A time of the day is chosen with Android's own clock, with 12 or 24 hours as the phone is set. Its colour is that of the words, because
+  Android writes white on it, and white on the yellow cannot be read.
+- `mobile/src/ui/above/more-menu.tsx` draws the menus and `mobile/src/ui/select.tsx` the values, and tests read their order.
 
 ### Hints
 
