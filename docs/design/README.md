@@ -229,6 +229,7 @@ and there is always a second way with a button or a key, for people who cannot d
 | The window                     | -                             | Drop a text file                     | Shows the links in it                              | Open a file with links                                           | `desktop/src/renderer/src/features/sites/drop-file.tsx`   |
 | A status                       | Hold                          | -                                    | Chooses it, or takes it out                        | The tick on its picture                                          | `mobile/src/features/statuses/status-tiles.tsx`           |
 | A video while watching         | Tap                           | Click                                | Pauses and plays                                   | The space bar, and the button of a headset or a screen reader    | `mobile/src/features/watch/saved-video.tsx`               |
+| Its edges, while it plays      | Tap                           | -                                    | Brings the title and the buttons back              | A pause, the arrow keys of a keyboard, a swipe to another one    | `mobile/src/features/watch/saved-video.tsx`               |
 | Its left or right side         | Hold                          | Hold                                 | Plays twice as fast until let go                   | Speed in Options                                                 | `mobile/src/features/watch/saved-video.tsx`               |
 | Its left or right side         | Tap twice                     | -                                    | Goes back or on by 10 seconds                      | Back and Forward 10 seconds in Options, arrow keys               | `mobile/src/features/watch/saved-video.tsx`               |
 | A video while watching         | Two fingers apart or together | -                                    | Fills the screen, or shows the whole picture       | Fill the screen in Options                                       | `mobile/src/features/watch/pinch.tsx`                     |
@@ -475,6 +476,17 @@ Since GM-471. Play and pause differ in their shape, as in the media player of An
 - The speed is a row of buttons that touch each other. Order and Stop playing are rows of a group with what is chosen below the name.
 - The small line above the bar has corners of 16. At its lower edge, a line of 3 shows the place in the sound.
 - The picture in the large view takes no more than 30% of the height, so that the buttons are in view on a phone on its side.
+
+### Watching on the phone
+
+- After 3 seconds of playing, the title, the line and the buttons fade away, and the video is seen whole (GM-472). They come back with a
+  pause, with a touch where they were, with another video and with an arrow key. A touch anywhere else pauses as before.
+- They stay for as long as the video is paused, a panel is open, a finger or a keyboard is on them, or a screen reader is on.
+  Whoever has asked Android for more time to act gets that time.
+- Words above a video stand on a dark ground of 60% (`SHADE`), so that white words can be read on a white picture.
+- The sign in the middle is round for play. When the video goes on, it gets the corners of the one for pause and leaves.
+- With less motion, all of it is there or gone at once.
+- `mobile/src/features/watch/leaving.tsx` does this.
 
 ### Panels, questions and notices on the phone
 

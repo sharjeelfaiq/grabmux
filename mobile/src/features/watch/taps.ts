@@ -3,6 +3,7 @@ import { useWatchStore } from '@shared/ui/watch/watch-store'
 import { isEdge } from '@shared/ui/watch/watch-ways'
 import type { VideoPlayer } from 'expo-video'
 import { useEffect, useRef, useState } from 'react'
+import { bringBack, isWhereTheyWere } from './leaving'
 
 /** So long a tap at the side waits for a second one, in milliseconds. */
 const WAIT_MS = 250
@@ -17,7 +18,7 @@ interface Skipped {
   y: number
 }
 
-/** A tap pauses and plays. Two at the left or right side go back or on, and each further one goes further. */
+/** A tap pauses and plays, or brings back the buttons that were there. Two at the left or right side go back or on, and each further one goes further. */
 export function useTaps(player: VideoPlayer, width: number, isShown: boolean) {
   const [skipped, setSkipped] = useState<Skipped | null>(null)
   const last = useRef<{ side: number; from: number; seconds: number } | null>(null)
@@ -30,7 +31,8 @@ export function useTaps(player: VideoPlayer, width: number, isShown: boolean) {
   // Another video has come, and what was meant for this one is over.
   useEffect(() => () => (clearTimeout(timer.current), void (last.current = null)), [isShown])
 
-  const turn = () => {
+  const turn = (x: number, y: number) => {
+    if (isWhereTheyWere(x, y)) return bringBack()
     const { isPaused, change } = useWatchStore.getState()
     change({ isPaused: !isPaused })
   }
@@ -39,12 +41,12 @@ export function useTaps(player: VideoPlayer, width: number, isShown: boolean) {
     rest()
     // What a screen reader presses has no place, and pauses at once.
     const side = isEdge(x, width) ? Math.sign(x - width / 2) : 0
-    if (side === 0 || !(player.duration > 0)) return turn()
+    if (side === 0 || !(player.duration > 0)) return turn(x, y)
     if (before?.side !== side) {
       last.current = { side, from: player.currentTime, seconds: 0 }
       timer.current = setTimeout(() => {
         rest()
-        turn()
+        turn(x, y)
       }, WAIT_MS)
       return
     }

@@ -742,6 +742,7 @@ if (is('watched')) {
     void useWatchStore.getState().open(useHistoryStore.getState().items![1]!)
     if (is('choose')) useWatchStore.getState().change({ areOptionsOpen: true })
     if (is('bare')) useWatchStore.getState().change({ isBare: true })
+    if (is('silent')) useWatchStore.getState().change({ isPaused: true })
     if (is('filled')) useWatchStore.getState().change({ fills: true })
   }, 300)
 }

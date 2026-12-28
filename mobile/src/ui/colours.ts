@@ -64,8 +64,13 @@ const SECOND = '14'
 /** Between rows, words on pictures, what can be pressed, pictures and groups, and what lies above the page. */
 export const RADIUS = { inner: 4, small: 8, medium: 12, large: 16, sheet: 28 } as const
 
+/** Play is round and pause has corners, so that the shape says which one it is. */
+export const PLAY_SIGN = { size: 72, play: 36, pause: 20 } as const
+
 /** The ground of words on a picture, and what darkens the page below a sheet. */
 export const TAG = 'rgba(10, 12, 11, 0.86)'
+/** The same for a whole line above a video. White words can still be read on a white picture. */
+export const SHADE = 'rgba(10, 12, 11, 0.6)'
 /** What is drawn on a video, in both designs. */
 export const ON_PICTURE = '#ffffff'
 /** A grey over a pressed picture: a bright one gets darker, and a dark one brighter. */

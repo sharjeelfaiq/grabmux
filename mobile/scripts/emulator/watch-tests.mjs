@@ -171,6 +171,27 @@ test('opens the options with a hold, and plays fast at an edge', async () => {
   await pausedOn('Local: second clip')
 })
 
+test('lets the title and the buttons leave, and brings them back with a touch at the top', async () => {
+  const wait = (ms) => shell(`settings put secure accessibility_interactive_ui_timeout_ms ${ms}`)
+  try {
+    wait(0)
+    touchPicture()
+    await plays()
+    await sleep(6000)
+    picture('watch-alone')
+    // The film moves all the time, so what is in view is read only after a pause. A touch at the top does not pause.
+    wait(600_000)
+    const { width, height } = size()
+    shell(`input tap ${width >> 1} ${Math.round(height * 0.06)}`)
+    await sleep(1500)
+    check(isPlaying(), 'The touch has paused the video')
+    picture('watch-back')
+  } finally {
+    wait(600_000)
+  }
+  await pausedOn('Local: second clip')
+})
+
 /** Where the video is and how long it is, in seconds. Both are shorter than ten here. */
 async function position() {
   const { words } = await waitFor(/^0:0\d \/ 0:0\d$/)
