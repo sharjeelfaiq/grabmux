@@ -15,11 +15,12 @@ import { RunningNow } from '../features/app/top-bar'
 import { ListenLine } from '../features/listen/listening'
 import { useColours } from '../ui/colours'
 import { pulling } from '../ui/motion'
-import { IsCovered, MovingPage, useWay, WayContext } from '../ui/moving-page'
+import { IsCovered, MovingPage, PageName, useWay, WayContext } from '../ui/moving-page'
 import { AboutPage } from './about-page'
 import { BarParts } from './bar-parts'
 import { BottomBar } from './bottom-bar'
 import { ListsPage, PlannedPage, UnfinishedPage } from './extra-pages'
+import { ClosingPicture, KeptProgress, OpeningContext, useVideoTurn } from './growing-picture'
 import { FunctionsPage } from './functions-page'
 import { SearchPage } from './search-page'
 import { SettingsPage } from './settings-page'
@@ -51,7 +52,7 @@ interface PageStackProps {
 /** The pages through which Back leads, each above the one before it. A swipe takes the upper one away. */
 export function PageStack({ path, text }: PageStackProps) {
   const line = useAppStore((state) => state.settingsLine)
-  // A video plays alone, so nothing waits below it.
+  // A log or a licence above a video is alone.
   const places = text && path.includes('watch') ? [] : path
   // The parts of the bar are one page.
   const names: string[] = places.map((place) => (isInBar(place) ? 'parts' : place))
@@ -60,43 +61,62 @@ export function PageStack({ path, text }: PageStackProps) {
   const way = useWay(top, text ? TEXT_DEPTH : depthOfPlace(path.at(-1)!))
   // Whoever swipes has seen the page come already.
   const swipedTo = useSwipedTo(top)
+  const turn = useVideoTurn(top)
+  const isWatch = top === 'watch'
+  const opening = turn.moves === 'opens' ? { from: names.at(-2) ?? '', end: turn.end } : null
   return (
-    <SwipeAway
-      testID="pages"
-      style={{ flex: 1 }}
-      isOn={names.length > 1}
-      {...pulling()}
-      onAway={() => swipeBack(names.at(-2)!)}
-    >
-      {names.map((name, index) => {
-        const isTop = name === top
-        const place = places[index]
-        return (
-          <WayContext
-            // Settings that open at one line begin anew.
-            key={name === 'settings' ? `settings ${line}` : name}
-            value={isTop && swipedTo !== top ? way : undefined}
-          >
-            <Layer isTop={isTop}>
-              {place ? (
-                <PlacePage place={place} />
-              ) : (
-                text && (
-                  <Page foot={<Foot />}>
-                    <TextPage shown={text} />
-                  </Page>
-                )
-              )}
-            </Layer>
-          </WayContext>
-        )
-      })}
-    </SwipeAway>
+    <>
+      <SwipeAway
+        testID="pages"
+        style={{ flex: 1 }}
+        // A video has swipes of its own.
+        isOn={names.length > 1 && !isWatch}
+        isClear={opening !== null}
+        {...pulling()}
+        onAway={() => swipeBack(names.at(-2)!)}
+      >
+        {names.map((name, index) => {
+          const isTop = name === top
+          const place = places[index]
+          return (
+            <WayContext
+              // Settings that open at one line begin anew.
+              key={name === 'settings' ? `settings ${line}` : name}
+              value={isTop && swipedTo !== top && !turn.isByVideo ? way : undefined}
+            >
+              <Layer name={name} isTop={isTop} isClear={isTop && opening !== null}>
+                {place ? (
+                  <OpeningContext value={place === 'watch' ? opening : null}>
+                    <PlacePage place={place} />
+                  </OpeningContext>
+                ) : (
+                  text && (
+                    <Page foot={<Foot />}>
+                      <TextPage shown={text} />
+                    </Page>
+                  )
+                )}
+              </Layer>
+            </WayContext>
+          )
+        })}
+      </SwipeAway>
+      <KeptProgress />
+      {turn.moves === 'closes' && <ClosingPicture key={top} page={top} onEnd={turn.end} />}
+    </>
   )
 }
 
+interface LayerProps {
+  name: string
+  isTop: boolean
+  /** What lies below it is still seen. */
+  isClear: boolean
+  children: ReactNode
+}
+
 /** One page over the whole room. It stays as it is while another one lies above it. */
-function Layer({ isTop, children }: { isTop: boolean; children: ReactNode }) {
+function Layer({ name, isTop, isClear, children }: LayerProps) {
   const colours = useColours()
   // Its field would keep the keyboard open.
   useLayoutEffect(() => {
@@ -113,10 +133,12 @@ function Layer({ isTop, children }: { isTop: boolean; children: ReactNode }) {
         left: 0,
         right: 0,
         bottom: 0,
-        backgroundColor: colours.background,
+        backgroundColor: isClear ? undefined : colours.background,
       }}
     >
-      <IsCovered value={!isTop}>{children}</IsCovered>
+      <PageName value={name}>
+        <IsCovered value={!isTop}>{children}</IsCovered>
+      </PageName>
     </View>
   )
 }

@@ -27,7 +27,7 @@ export const openExtra = (extra: Extra | null): void => usePlaceStore.setState({
 const isBelowVideos = (page: Page, extra: Extra | null, isFromVideos: boolean): boolean =>
   extra !== null || (page === 'functions' && isFromVideos)
 
-/** The places through which Back leads, with the shown one last. Nothing waits below a video. */
+/** The places through which Back leads, with the shown one last. */
 export function usePath(): readonly Place[] {
   const { page, part } = useAppStore()
   const isStatuses = useStatusStore((state) => state.isOpen)
@@ -35,7 +35,6 @@ export function usePath(): readonly Place[] {
   const isFromVideos = useGuideStore((state) => state.isFromVideos)
   // What is wrong with a link is said beside the field.
   const isRejected = useVideoStore(({ state }) => state.status === 'rejected')
-  if (page === 'watch') return [page]
   const path: Place[] = [isStatuses ? 'statuses' : part]
   const above = isRejected ? 'search' : extra
   if (above && !isStatuses) path.push(above)

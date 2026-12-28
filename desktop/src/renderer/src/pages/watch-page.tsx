@@ -3,7 +3,7 @@ import { formatDuration } from '@shared/common/format-duration'
 import { useIsHeld } from '@shared/ui/text/video-text-store'
 import { isEdge, isFromHistory, useWatched, useWatchStore } from '@shared/ui/watch/watch-store'
 import { DeleteDialog } from '@/features/saved/delete-dialog'
-import { Tag } from '@/ui/picture'
+import { Tag, useSavedPicture } from '@/ui/picture'
 import { Button } from '@/ui/button'
 import { Icon, IconButton } from '@/ui/icon'
 import { Position } from '@/ui/position'
@@ -26,6 +26,7 @@ export function WatchPage() {
   const { now, hasBefore, hasNext, beforeLabel, nextLabel } = useWatched()
   const isPhoto = now?.kind === 'photo'
   const isHeld = useIsHeld()
+  const picture = useSavedPicture(now && isFromHistory(now) ? now.item.videoId : null)
   const page = useRef<HTMLElement>(null)
   const video = useRef<HTMLVideoElement>(null)
   const [time, setTime] = useState({ now: 0, all: 0 })
@@ -100,6 +101,7 @@ export function WatchPage() {
         ref={page}
         tabIndex={-1}
         aria-label="Watch"
+        data-picture={picture ?? undefined}
         onWheel={turn}
         className="relative min-h-0 flex-1 overflow-hidden bg-stage text-foreground scheme-dark outline-none"
       >
@@ -135,6 +137,8 @@ export function WatchPage() {
             </span>
           )}
         </div>
+        {/* Only for growing-picture.ts, which puts the picture from the list here. */}
+        <div data-grow className="pointer-events-none absolute inset-0" />
         {!isBare && buttons}
         {isFast && <Tag className="top-18 left-1/2 -translate-x-1/2">2x</Tag>}
         <div

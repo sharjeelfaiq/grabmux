@@ -37,13 +37,16 @@ export function LargeImage({ picture, className }: { picture: LargePicture; clas
 
 interface FrameProps {
   hasPicture: boolean
+  /** The number of the saved video, whose picture can grow into it. */
+  saved?: number | undefined
   className?: string
   children: ReactNode
 }
 
-export function Frame({ hasPicture, className, children }: FrameProps) {
+export function Frame({ hasPicture, saved, className, children }: FrameProps) {
   return (
     <div
+      data-saved={saved}
       className={cn(
         'relative grid aspect-video place-items-center overflow-hidden rounded-lg bg-muted text-[13px] text-muted-foreground',
         className,
@@ -78,15 +81,17 @@ export function useSavedPicture(videoId: string | null): string | null {
 
 interface SavedPictureProps {
   videoId: string
+  saved?: number
   className?: string
   imageClassName?: string
   children?: ReactNode
 }
 
-export function SavedPicture({ videoId, className, imageClassName, children }: SavedPictureProps) {
+export function SavedPicture(props: SavedPictureProps) {
+  const { videoId, saved, className, imageClassName, children } = props
   const address = useSavedPicture(videoId)
   return (
-    <Frame hasPicture={address !== null} className={className}>
+    <Frame hasPicture={address !== null} saved={saved} className={className}>
       {address && (
         <SoftPicture
           src={address}

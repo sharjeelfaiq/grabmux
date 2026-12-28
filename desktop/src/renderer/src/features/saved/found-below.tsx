@@ -43,7 +43,11 @@ export function FoundBelow({ onDone }: { onDone: () => void }) {
           {videos.slice(0, SHOWN).map((item) => (
             <li key={item.id}>
               <FoundLine item={item} onDone={onDone}>
-                <SavedPicture videoId={item.videoId} className="w-18 shrink-0 rounded-md" />
+                <SavedPicture
+                  videoId={item.videoId}
+                  saved={item.id}
+                  className="w-18 shrink-0 rounded-md"
+                />
                 <span className="min-w-0 flex-1 leading-snug">
                   <span className="block truncate font-semibold">{item.title}</span>
                   <span className="block text-sm text-muted-foreground tabular-nums">

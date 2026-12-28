@@ -33,6 +33,7 @@ import { MenuButton, MenuNote, MoreMenu } from '../../ui/more-menu'
 import { Status, Text } from '../../ui/text'
 import { LogButtons } from '../problems/failure-message'
 import { FavouriteMark } from './favourite'
+import { useIsAway, usePicturePlace } from './picture-places'
 import { SavedFiles } from './saved-files'
 import { SavedPicture, Tag } from '../../ui/picture'
 import { share } from './share'
@@ -52,6 +53,8 @@ export function SavedTile({ item, isLarge, isRow }: SavedTileProps) {
   const note = useCopied(item)
   const isFavourite = useIsFavourite(item.id)
   const watched = useWatchedPart(item)
+  const place = usePicturePlace(item.id)
+  const isAway = useIsAway(item.id)
   const { videoId, title, durationSeconds, bytes } = item
   const isMissing = bytes === null
   const shape = isLarge ? 'large' : isRow ? 'row' : 'tile'
@@ -70,7 +73,12 @@ export function SavedTile({ item, isLarge, isRow }: SavedTileProps) {
           onPress={press.run}
           style={{ minHeight: 48 }}
         >
-          <SavedPicture videoId={videoId} isPale={isMissing} style={CORNERS[shape]}>
+          <SavedPicture
+            videoId={videoId}
+            isPale={isMissing}
+            place={place}
+            style={{ ...CORNERS[shape], opacity: isAway ? 0 : 1 }}
+          >
             {isLarge && press.isPlayed && <Tag style={{ left: 16, bottom: 12 }}>{press.name}</Tag>}
             {durationSeconds !== null && (
               <Tag style={isLarge ? { right: 16, bottom: 12 } : { right: 6, bottom: 6 }}>

@@ -13,6 +13,7 @@ export function SavedPhoto({ one, isShown }: { one: Watched; isShown: boolean })
   return (
     <img
       data-way={isShown ? way : undefined}
+      data-shown={isShown || undefined}
       src={watchAddress(one.item.id, one.index)}
       alt={isShown ? one.title : ''}
       decoding="async"

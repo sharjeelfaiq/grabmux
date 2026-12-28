@@ -19,6 +19,13 @@ export const shell = (command) => adb('shell', command)
 export const sleep = (ms) => new Promise((done) => setTimeout(done, ms))
 export const api = Number(shell('getprop ro.build.version.sdk'))
 
+/** The animations of Android. The emulator starts without them. */
+export function setMotion(isOn) {
+  for (const kind of ['window_animation', 'transition_animation', 'animator_duration']) {
+    shell(`settings put global ${kind}_scale ${isOn ? 1 : 0}`)
+  }
+}
+
 export const picture = (name) =>
   writeFileSync(
     join(pictures, `${name}.png`),
@@ -261,12 +268,9 @@ export async function goHome() {
     if (screen.length > 0) shell('input keyevent KEYCODE_BACK')
     await sleep(1000)
   }
-  // The versions before 1.2.0 have only one page. While something new is there, the bar says how much.
-  const saved = /^Saved(, \d+ new)?$/
-  // One look can still find nothing, and then the part would stay as it is.
-  let screen = []
-  await until(() => (screen = look()).some(({ words }) => words.includes(MAIN_PAGE)), 'the bar', 60)
-  if (screen.some(({ words }) => words.some(matches(saved)))) await touch(saved)
+  await waitFor(MAIN_PAGE, 60)
+  // The versions before 1.2.0 have only one page.
+  if (find('Saved')) await touch('Saved')
   for (let i = 0; i < 4; i++) scroll('up')
   await sleep(1000)
 }

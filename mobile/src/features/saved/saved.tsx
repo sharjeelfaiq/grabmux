@@ -4,6 +4,7 @@ import { useHistoryStore } from '@shared/ui/saved/history-store'
 import { STILL_KNOWN } from '@shared/ui/saved/saved-before'
 import { useSendStore } from '@shared/ui/send/send-store'
 import { sendName } from '@shared/ui/send/send-view'
+import { useShownCount } from '@shared/ui/watch/last-watched'
 import { useState } from 'react'
 import { useWindowDimensions, View } from 'react-native'
 import { Button } from '../../ui/button'
@@ -28,10 +29,11 @@ export function Saved() {
   const { problem, show } = useHistoryStore()
   const { entries, search, nothing, filter, filters, total, isEmpty, emptyCollection } =
     useHistoryList()
-  const [count, setCount] = useState(STEP)
+  const [wanted, setWanted] = useState(STEP)
+  const count = useShownCount(entries, wanted, STEP)
   const more = () => {
     moveNext()
-    setCount(count + STEP)
+    setWanted(count + STEP)
   }
   const [isAsking, setIsAsking] = useState(false)
   const { width } = useWindowDimensions()

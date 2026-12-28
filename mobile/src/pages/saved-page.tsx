@@ -12,7 +12,7 @@ const savedPlace = { y: 0 }
 /** Everything that was saved, with its pictures. */
 export function SavedPage() {
   const barSpace = useBarSpace()
-  const scroll = useScrollPlace(savedPlace)
+  const scroll = useScrollPlace(savedPlace, barSpace)
   return (
     <ScrollView
       {...scroll}

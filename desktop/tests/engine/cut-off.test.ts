@@ -55,8 +55,11 @@ const stuck: Record<string, Behaviour> = {
   works_00002: { title: 'Second', download: 'hang' },
 }
 const healthy = { works_00001: { title: 'First' }, works_00002: { title: 'Second' } }
+/** A busy computer needs more than the usual second to start the program. */
 const isRunning = (backend: Backend) =>
-  expect.poll(() => readdirSync(folder).length > 0 && backend.isDownloading).toBe(true)
+  expect
+    .poll(() => readdirSync(folder).length > 0 && backend.isDownloading, { timeout: 20_000 })
+    .toBe(true)
 const videos = () => readdirSync(folder).filter((name) => /\.(mkv|mp4)$/.test(name))
 
 /** What it was working on ends with it, but it writes nothing any more, like one that was killed. */

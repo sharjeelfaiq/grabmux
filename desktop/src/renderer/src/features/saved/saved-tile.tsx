@@ -57,6 +57,7 @@ export function SavedTile({ item, isLead }: SavedTileProps) {
   const picture = (
     <SavedPicture
       videoId={videoId}
+      saved={item.id}
       className={isLead ? 'size-full' : undefined}
       imageClassName={isMissing ? PALE : undefined}
     >

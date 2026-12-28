@@ -4,6 +4,8 @@ import type { ViewProps } from 'react-native'
 
 export interface SwipeAwayProps extends ViewProps {
   isOn: boolean
+  /** The view below the upper one is seen too. */
+  isClear?: boolean
   /** It is a panel at the lower edge, which goes down together with the darkness around it. */
   isDown?: boolean
   /** With another number, it comes back to its place. */
