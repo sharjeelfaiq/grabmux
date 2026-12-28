@@ -1,5 +1,5 @@
 import type { QueueState } from '@shared/api'
-import { clockText } from '@shared/ui/date-text'
+import { clockText } from '@shared/ui/common/date-text'
 import engine from '../../modules/grabmux-engine'
 
 /** Shows in a notification that Grabmux waits for a stream, also while it is not open. */

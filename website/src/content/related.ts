@@ -1,4 +1,4 @@
-import type { FailureKind } from '@app/failures'
+import type { FailureKind } from '@app/facts/problems/failures'
 import { PROBLEMS, textOf } from '@/content/problems'
 
 /** The names are the headings of these pages. */

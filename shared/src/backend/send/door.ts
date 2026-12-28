@@ -1,4 +1,4 @@
-import type { Target } from '@shared/send-address'
+import type { Target } from '@shared/facts/send/send-address'
 
 /** Why a call is not answered. The number is that of HTTP. */
 export class Refused extends Error {

@@ -1,6 +1,6 @@
 import { join } from 'node:path'
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
-import { FAILURES } from '../../../shared/src/failures'
+import { FAILURES } from '../../../shared/src/facts/problems/failures'
 import errors from '../samples/errors.json' with { type: 'json' }
 import { fakeEngine, sampleText } from './fake-engine'
 import { listen } from './heard'

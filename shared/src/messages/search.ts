@@ -1,6 +1,6 @@
 import { z } from 'zod'
-import { failureSchema } from '../failures'
-import { MOST_LETTERS } from '../search'
+import { failureSchema } from '@shared/facts/problems/failures'
+import { MOST_LETTERS } from '@shared/facts/search/search'
 import { listEntry } from './lists'
 
 const searchReply = z.discriminatedUnion('status', [

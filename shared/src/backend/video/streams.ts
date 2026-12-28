@@ -1,5 +1,5 @@
-import { idOnSite } from '@shared/sites'
-import { checkVideoLink } from '@shared/video-link'
+import { idOnSite } from '@shared/facts/sites/sites'
+import { checkVideoLink } from '@shared/facts/sites/video-link'
 
 interface StreamJson {
   id?: string

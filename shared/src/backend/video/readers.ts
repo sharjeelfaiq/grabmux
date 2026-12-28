@@ -1,5 +1,5 @@
-import { isKnown, siteOf, type KnownSite } from '@shared/sites'
-import { isShortLink, SHORT_LINKS_READER } from '../engines/short-links'
+import { isKnown, siteOf, type KnownSite } from '@shared/facts/sites/sites'
+import { isShortLink, SHORT_LINKS_READER } from '@shared/backend/engines/additions/short-links'
 
 /** The parts of yt-dlp that read a video of a site. Its posts can show something of another one. */
 const READERS: Record<KnownSite, string> = {
@@ -14,7 +14,7 @@ const READERS: Record<KnownSite, string> = {
   twitch: 'twitch.*',
   kick: 'kick.*',
   pinterest: 'pinterest',
-  // The first ones are Grabmux's own, see engines/post-sites.ts.
+  // The first ones are Grabmux's own, see additions/post-sites.ts.
   snapchat: 'snapchat:spotlight,snapchatspotlight',
   linkedin: 'linkedin:post,linkedin',
   bluesky: 'bluesky',

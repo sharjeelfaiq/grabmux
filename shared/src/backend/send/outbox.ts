@@ -1,9 +1,9 @@
 import { placeOf, savedSizes } from '@platform/saving'
-import { toBase64 } from '../base64'
-import { isSafeName } from '../safe-name'
+import { toBase64 } from '@shared/backend/common/base64'
+import { isSafeName } from './safe-name'
 import type { SendOptions } from './sending'
 import { MOST_PICTURES, type Offered } from './wire'
-import { shownTitle } from '@shared/video-name'
+import { shownTitle } from '@shared/facts/files/video-name'
 
 interface Going {
   offered: Offered

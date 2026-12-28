@@ -9,7 +9,7 @@ export const LINK = 'https://youtu.be/localvid_01'
 /** The button beside the bar, which only the main pages have. */
 export const MAIN_PAGE = 'Paste'
 export const results = join(import.meta.dirname, '../../test-results')
-export const pictures = join(results, 'pictures')
+const pictures = join(results, 'pictures')
 mkdirSync(pictures, { recursive: true })
 
 // Android has stopped answering when one command takes this long.
@@ -71,7 +71,7 @@ export function look() {
     }
   })
 }
-export const matches = (wanted) => (words) =>
+const matches = (wanted) => (words) =>
   wanted instanceof RegExp ? wanted.test(words) : wanted === words
 export const find = (wanted) => look().find(({ words }) => words.some(matches(wanted)))
 
@@ -351,7 +351,8 @@ export async function waitStill(wanted, seconds) {
     box = find(wanted)?.box
     return box && last && box.top === last.top && box.left === last.left
   }
-  await until(isStill, `${wanted} stands still`, 20)
+  // On a busy computer, one look at the screen can take half a minute.
+  await until(isStill, `${wanted} stands still`, 90)
 }
 export async function until(is, text, seconds = 60) {
   const end = Date.now() + seconds * 1000

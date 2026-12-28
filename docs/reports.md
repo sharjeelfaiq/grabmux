@@ -71,7 +71,7 @@ This was done on 2026-12-26. It is needed again only for a new form.
 
 With this one address, both apps show "Report a problem" first and "Use GitHub instead" second, in Settings
 and beside the log of a failure. The website does the same in its help and its footer, and its privacy
-page gets a part about the form. The texts are in `shared/src/reports.ts`,
+page gets a part about the form. The texts are in `shared/src/facts/problems/reports.ts`,
 `website/src/components/tell-us.tsx` and `website/src/app/privacy/page.tsx`. Read them before you
 paste the address, because pasting it is your approval of them.
 

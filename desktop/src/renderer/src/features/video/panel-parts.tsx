@@ -1,0 +1,60 @@
+import type { ReactNode } from 'react'
+import { PermissionNotice } from '@/features/app/permission-notice'
+import { SaveFolderLine } from '@/features/files/save-folder'
+import { Button } from '@/ui/button'
+import { Panel, PanelTitle } from '@/ui/panel'
+import { WaitingLine } from '@/ui/progress'
+import { useQueueStore } from '@shared/ui/queue/queue-store'
+import { useBackToResults } from '@shared/ui/search/search-store'
+import { useVideoStore } from '@shared/ui/video/video-store'
+
+/** Also forgets the link that opened it. */
+export const closePanel = () => useVideoStore.getState().changeLink('', true)
+
+/** For a result of a search that the user has opened. */
+export function BackToResults() {
+  const back = useBackToResults()
+  if (!back) return null
+  return (
+    <div>
+      <Button onClick={back}>Back to the results</Button>
+    </div>
+  )
+}
+
+interface SimpleProps {
+  title: string
+  /** Grabmux is still reading what belongs here. */
+  isWaiting?: boolean
+  children: ReactNode
+  footer?: ReactNode
+}
+
+export function Simple({ title, isWaiting, children, footer }: SimpleProps) {
+  return (
+    <Panel label={title} onClose={closePanel} footer={footer}>
+      <PanelTitle title={title} onClose={closePanel} />
+      {isWaiting && <WaitingLine />}
+      <BackToResults />
+      {children}
+    </Panel>
+  )
+}
+
+/** Where the file goes, and the step that saves it. */
+export function Footer({ note, children }: { note?: ReactNode; children: ReactNode }) {
+  const problem = useQueueStore((state) => state.problem)
+  return (
+    <>
+      <PermissionNotice isSmall />
+      {problem && (
+        <p role="alert" className="text-destructive">
+          {problem}
+        </p>
+      )}
+      {note}
+      <div className="flex flex-wrap items-center gap-2">{children}</div>
+      <SaveFolderLine />
+    </>
+  )
+}

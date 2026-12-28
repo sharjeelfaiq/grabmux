@@ -14,6 +14,8 @@
   "include": [
     "src/renderer/src",
     "../shared/src/*.ts",
+    "../shared/src/common",
+    "../shared/src/facts",
     "../shared/src/messages",
     "../shared/src/ui"
   ]

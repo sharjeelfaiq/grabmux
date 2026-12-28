@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react'
-import { Notices } from '@/components/notices'
-import { Saved } from '@/components/saved'
-import { Moving } from '@/components/ui/moving'
-import { PAGE } from '@/components/ui/page'
+import { Notices } from '@/features/app/notices'
+import { Saved } from '@/features/saved/saved'
+import { Moving } from '@/ui/moving'
+import { PAGE } from '@/ui/page'
 
 /** How far down the user was before they opened another part. */
 let lastPlace = 0

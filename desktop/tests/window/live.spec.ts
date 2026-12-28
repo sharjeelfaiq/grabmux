@@ -1,7 +1,7 @@
 import { mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
-import { keepPlayers } from '@shared/backend/engines/keep-player'
+import { keepPlayers } from '@shared/backend/engines/additions/keep-player'
 import { look } from '../engine/local-minute'
 import { serveStreams, type LocalStreams } from '../engine/local-stream'
 import { ffmpeg, ffprobe } from '../engine/local-video'
@@ -143,7 +143,7 @@ test('saves what was recorded before a crash', async () => {
 
 test('saves the recording before Grabmux closes', async () => {
   await app.evaluate(({ dialog }) => {
-    // What the question says is in tests/unit/close-guard.test.ts.
+    // What the question says is in tests/unit/window/close-guard.test.ts.
     dialog.showMessageBox = () => Promise.resolve({ response: 1, checkboxChecked: false })
   })
   await record()

@@ -1,5 +1,5 @@
 import engine from '../../modules/grabmux-engine'
-import type { RunOptions } from '@shared/backend/running'
+import type { RunOptions } from '@shared/backend/common/running'
 import { runProgram } from '../../src/platform/run-program'
 import { check, pause, same, test, until } from './harness'
 

@@ -3,6 +3,9 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 import { findDoubles, findUnused, findUnusedMembers, parse, type SourceFile } from './code-rules.ts'
+import { CIRCLES, OPEN } from './features.ts'
+import { featuresIn, findCircles, findFull, findPast, findUnknown } from './folder-rules.ts'
+import { findUnsent } from './message-rules.ts'
 
 const ROOT = resolve(import.meta.dirname, '../..')
 /** These are checked. */
@@ -14,6 +17,8 @@ const CODE = [
   'mobile/src',
   'mobile/modules',
 ]
+/** Here only code without a use is looked for. */
+const ALSO = ['scripts', '.github/scripts', 'mobile/scripts']
 /** These only show what is used. */
 const USERS = [
   'shared/platform',
@@ -25,10 +30,15 @@ const USERS = [
   'mobile/app.config.ts',
   'website/src',
 ]
+/** Code of the apps that stands in folders of features, and the tests in the same folders. */
+const FOLDERS = ['shared/src', 'desktop/src', 'mobile/src']
+const TEST_FOLDERS = ['shared/tests', 'desktop/tests/unit', 'mobile/tests/unit']
+/** What the user sees of the apps. Only these send requests to the backend. */
+const SCREENS = ['shared/src/ui/', 'desktop/src/renderer/', 'mobile/src/']
 function findFiles(place: string): string[] {
   if (/\.\w+$/.test(place)) return [place]
   return readdirSync(join(ROOT, place), { withFileTypes: true, recursive: true })
-    .filter((entry) => entry.isFile() && /\.tsx?$/.test(entry.name))
+    .filter((entry) => entry.isFile() && /\.([cm]js|tsx?)$/.test(entry.name))
     .map((entry) => relative(ROOT, join(entry.parentPath, entry.name)).replaceAll('\\', '/'))
     .filter((path) => !path.includes('node_modules'))
 }
@@ -45,15 +55,32 @@ function readLimits() {
     if (!value) throw new Error(`AGENTS.md has no limit for "${name}"`)
     return Number(value.replace(',', ''))
   }
-  return { fileLength: limit('Length of a file'), sameTokens: limit('The same code twice') }
+  return {
+    fileLength: limit('Length of a file'),
+    sameTokens: limit('The same code twice'),
+    filesInFolder: limit('Files side by side'),
+  }
 }
 
 const limits = readLimits()
 const code = CODE.flatMap(read)
-const all = [...code, ...USERS.flatMap(read)]
+const watched = [...code, ...ALSO.flatMap(read)]
+const inFolders = code.filter(({ path }) => FOLDERS.some((folder) => path.startsWith(`${folder}/`)))
+const sorted = [...inFolders.map(({ path }) => path), ...TEST_FOLDERS.flatMap(findFiles)]
+const codePage = readFileSync(join(ROOT, 'docs/code.md'), 'utf8').replaceAll('\r\n', '\n')
+const all = [...watched, ...USERS.flatMap(read)]
 const problems = [
-  ...findUnused(code, all),
-  ...findUnusedMembers(code, all),
+  ...findUnused(watched, all),
+  ...findUnusedMembers(watched, all),
+  ...findUnsent(
+    code.filter(({ path }) => path.startsWith('shared/src/messages/')),
+    code.find(({ path }) => path === 'shared/src/client.ts')!,
+    code.filter(({ path }) => SCREENS.some((folder) => path.startsWith(folder))),
+  ),
+  ...findUnknown(sorted, featuresIn(codePage)),
+  ...findFull(sorted, limits.filesInFolder),
+  ...findPast(inFolders, OPEN),
+  ...findCircles(inFolders, CIRCLES),
   ...findDoubles(code, limits.sameTokens),
   // The scripts are not part of the apps, and each does one thing from start to end.
   ...code.flatMap(({ path, text }) =>
@@ -67,5 +94,5 @@ if (problems.length > 0) {
   console.error(`\n${problems.length} to clean up. AGENTS.md explains the limits.`)
   process.exitCode = 1
 } else {
-  console.log(`${code.length} files are fine.`)
+  console.log(`${watched.length} files are fine.`)
 }

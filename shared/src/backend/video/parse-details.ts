@@ -1,73 +1,25 @@
+import { dayOf } from '@shared/backend/common/day-of'
 import { z } from 'zod'
-import { withCaptionsApart } from './dailymotion'
-import { listSubtitles, listTranslations, subtitlesSchema } from './list-subtitles'
-import { chaptersOf, chaptersSchema, type Chapter } from './chapters'
-import type { Failure, FailureKind } from '@shared/failures'
-import { isKnown, isMusic, partFor, videoIdFor, type Site } from '@shared/sites'
-import type { SubtitleTrack } from '@shared/subtitles'
+import { withCaptionsApart } from '@shared/backend/sites/dailymotion'
+import { listSubtitles, listTranslations } from '@shared/backend/text/list-subtitles'
+import { chaptersOf, type Chapter } from '@shared/backend/files/chapters'
+import type { Failure, FailureKind } from '@shared/facts/problems/failures'
+import { isKnown, isMusic, partFor, videoIdFor, type Site } from '@shared/facts/sites/sites'
+import type { SubtitleTrack } from '@shared/facts/text/subtitles'
+import { detailsSchema, type VideoFormat } from './details-schema'
 import { usableFormats } from './site-formats'
-import { complete, recordable, withLiveNames } from './live-streams'
-import { listBehind, problemOfTrack, withTrackFacts } from './music'
-import { coversOf, pictureOf } from './pictures'
-import { problemOfPost, withPostNames } from './post-names'
-import { postSchema } from './post-schema'
-import { withStoryNames } from './stories'
-import { storyPhoto } from './story-photo'
-import { songIn, type SongFacts } from './song'
+import { complete, recordable, withLiveNames } from '@shared/backend/live/live-streams'
+import { listBehind, problemOfTrack, withTrackFacts } from '@shared/backend/sites/music'
+import { coversOf, pictureOf } from '@shared/backend/files/pictures'
+import { problemOfPost, withPostNames } from '@shared/backend/sites/post-names'
+import { postSchema } from '@shared/backend/sites/post-schema'
+import { withStoryNames } from '@shared/backend/sites/stories'
+import { storyPhoto } from '@shared/backend/sites/story-photo'
+import { songIn, type SongFacts } from '@shared/backend/files/song'
 import { withStreamNames } from './streams'
-import { isPostSite, withPostLink } from './social-posts'
-import { knownBehind, withPageName } from './untested-page'
-import { withVimeoFacts } from './vimeo'
-
-const formatSchema = z.object({
-  format_id: z.string(),
-  ext: z.string(),
-  /** How it is downloaded. */
-  protocol: z.string().nullish(),
-  width: z.number().nullish(),
-  height: z.number().nullish(),
-  fps: z.number().nullish(),
-  vcodec: z.string().nullish(),
-  acodec: z.string().nullish(),
-  audio_channels: z.number().nullish(),
-  tbr: z.number().nullish(),
-  filesize: z.number().nullish(),
-  filesize_approx: z.number().nullish(),
-  dynamic_range: z.string().nullish(),
-  language: z.string().nullish(),
-  language_preference: z.number().nullish(),
-  format_note: z.string().nullish(),
-  /** True, or 'maybe' if yt-dlp is not sure. */
-  has_drm: z.union([z.boolean(), z.string()]).nullish(),
-})
-export type VideoFormat = z.infer<typeof formatSchema>
-
-const detailsSchema = z.object({
-  id: z.string().min(1),
-  title: z.string().min(1),
-  channel: z.string().nullish(),
-  uploader: z.string().nullish(),
-  duration: z.number().nullish(),
-  upload_date: z.string().nullish().catch(null),
-  thumbnail: z.string().nullish(),
-  thumbnails: z
-    .array(z.object({ url: z.string(), width: z.number().nullish(), height: z.number().nullish() }))
-    .nullish()
-    .catch(null),
-  live_status: z.string().nullish(),
-  age_limit: z.number().nullish().catch(null),
-  availability: z.string().nullish(),
-  formats: z.array(formatSchema).default([]),
-  /** yt-dlp has already left out streams that are certainly protected. */
-  _has_drm: z.boolean().nullish().catch(null),
-  chapters: chaptersSchema,
-  subtitles: subtitlesSchema,
-  automatic_captions: subtitlesSchema,
-  /** From engines/clips.ts. */
-  grabmux_clip: z.object({ id: z.string(), start: z.number(), end: z.number() }).nullish(),
-  /** From engines/say-public.ts. */
-  grabmux_photo: z.literal(true).nullish(),
-})
+import { isPostSite, withPostLink } from '@shared/backend/sites/social-posts'
+import { knownBehind, withPageName } from '@shared/backend/sites/untested-page'
+import { withVimeoFacts } from '@shared/backend/sites/vimeo'
 
 export interface VideoDetails {
   /** With the site, see sites.ts. */
@@ -290,11 +242,6 @@ function parseVideo(value: unknown, json: string | undefined, site: Site): Detai
       ...(video.grabmux_clip && { clip: video.grabmux_clip }),
     },
   }
-}
-
-export function dayOf(date: string | null | undefined): string | null {
-  const [, year, month, day] = /^(\d{4})(\d\d)(\d\d)$/.exec(date ?? '') ?? []
-  return year ? `${year}-${month}-${day}` : null
 }
 
 /** yt-dlp gets this back for the download, so it cannot choose a stream that was left out. */

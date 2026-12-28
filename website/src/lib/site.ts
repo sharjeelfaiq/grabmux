@@ -1,7 +1,7 @@
 import { APP_NAME, FEEDBACK_PAGE, REPORT_PAGE, WEBSITE } from '@app/app-info'
 import type { Metadata } from 'next'
 import saved from '@/generated/releases.json'
-import { SITE_IDS, type KnownSite } from '@app/sites'
+import { SITE_IDS, type KnownSite } from '@app/facts/sites/sites'
 import { isSinceMoreSites, isSinceSites, type Releases } from '@/lib/releases'
 import { visits, visitsId } from '@/lib/visits'
 

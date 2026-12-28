@@ -5,7 +5,7 @@ import { fakeEngine } from './fake-engine'
 import { launchApp, newProfile } from './launch'
 import { button, download, openSettings, panel, queueRows, savedTiles, saveTo } from './screen'
 
-// How a file is read is tested in shared/tests/link-file.test.ts.
+// How a file is read is tested in shared/tests/saved/link-file.test.ts.
 let app: ElectronApplication
 let page: Page
 let folder: string

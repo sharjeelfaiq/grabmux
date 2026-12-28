@@ -3,11 +3,11 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSyn
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import type { QualityChoice } from '@shared/quality'
-import { addCover, type Cover } from '@shared/backend/video/cover'
+import type { QualityChoice } from '@shared/facts/video/quality'
+import { addCover, type Cover } from '@shared/backend/files/cover'
 import { downloadSettings } from '@shared/backend/video/download-settings'
-import { downloadVideo, type DownloadRequest } from '@shared/backend/video/download-video'
-import type { Picture } from '@shared/backend/video/fetch-picture'
+import { downloadVideo, type DownloadRequest } from '@shared/backend/downloads/download-video'
+import type { Picture } from '@shared/backend/files/fetch-picture'
 import {
   AUDIO_INPUT,
   ffmpeg,

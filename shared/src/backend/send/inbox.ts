@@ -7,13 +7,13 @@ import {
   takesLargeFiles,
   workBase,
 } from '@platform/saving'
-import { checkFileSize } from '../video/space'
+import { checkFileSize } from '@shared/backend/downloads/space'
 import { nameLength, nameRoom } from '@platform/system'
-import { fromBase64 } from '../base64'
-import { safeFolderName, shortName } from '../video/file-name'
+import { fromBase64 } from '@shared/backend/common/base64'
+import { safeFolderName, shortName } from '@shared/backend/files/file-name'
 import type { SendOptions } from './sending'
 import type { Offered } from './wire'
-import { shownTitle } from '@shared/video-name'
+import { shownTitle } from '@shared/facts/files/video-name'
 
 /** Room for " (99)" and the ending. */
 const REST_OF_NAME = 12

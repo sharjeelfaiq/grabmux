@@ -1,4 +1,4 @@
-import type { Way } from '@shared/ui/way'
+import type { Way } from '@shared/ui/common/way'
 import { AccessibilityInfo, Easing, LayoutAnimation } from 'react-native'
 import { create } from 'zustand'
 

@@ -1,6 +1,6 @@
 import { z } from 'zod'
-import { failureSchema, type FailureKind } from '@shared/failures'
-import type { DownloadChoice } from '../downloads/job'
+import { failureSchema, type FailureKind } from '@shared/facts/problems/failures'
+import type { DownloadChoice } from '@shared/backend/downloads/job'
 import type { Database } from './database'
 import { clearGoodCopies } from './good-copies'
 import { letGoOfCopy } from './migrate'

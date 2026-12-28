@@ -1,9 +1,9 @@
 import { join } from 'node:path'
 import { BrowserWindow, nativeTheme, screen } from 'electron'
 import { APP_NAME } from '@shared/app-info'
-import { blockNavigation, secureWebPreferences } from '../security'
-import { windowColours } from '../window-colours'
-import { MIN_SIZE, startSize } from '../window-size'
+import { blockNavigation, secureWebPreferences } from './security'
+import { windowColours } from './window-colours'
+import { MIN_SIZE, startSize } from './window-size'
 
 /** Makes the window, which appears once the page has something to show. */
 export function openWindow(address: string): BrowserWindow {

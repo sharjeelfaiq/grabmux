@@ -1,7 +1,23 @@
 import type { QueueState, SavedNote } from '@shared/api'
-import type { Failure } from '@shared/failures'
-import type { Site } from '@shared/sites'
+import type { Failure } from '@shared/facts/problems/failures'
+import type { Site } from '@shared/facts/sites/sites'
+import type { BackendOptions } from '@shared/backend/options'
 import type { SavedQueueItem } from './queue-store'
+
+/** What the queue needs of what the app gives to the backend. */
+export type QueueOptions = Pick<
+  BackendOptions,
+  | 'queue'
+  | 'unfinished'
+  | 'howEnded'
+  | 'settings'
+  | 'pictures'
+  | 'kept'
+  | 'queuePauseMs'
+  | 'mayStartQueue'
+  | 'isWoken'
+  | 'remindsWhenClosed'
+>
 
 export type QueueOutcome =
   | { result: 'saved'; missingSubtitles?: string[]; isHeldBack?: boolean; notes?: SavedNote[] }

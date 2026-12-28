@@ -1,4 +1,4 @@
-import type { FailureKind } from '@app/failures'
+import type { FailureKind } from '@app/facts/problems/failures'
 
 /**
  * What a search result says below the name of each page about a message (GM-376): the answer first,

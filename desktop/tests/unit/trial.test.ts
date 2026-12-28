@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, it } from 'vitest'
-import { FAILURES, type FailureKind } from '@shared/failures'
-import { SITE_IDS, SITES } from '@shared/sites'
+import { FAILURES, type FailureKind } from '@shared/facts/problems/failures'
+import { SITE_IDS, SITES } from '@shared/facts/sites/sites'
 import { resultOf, table } from '../../scripts/check-sites'
 import { errorsIn, report } from '../../scripts/trial'
 

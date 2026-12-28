@@ -1,17 +1,17 @@
 import type { DownloadEvent, StartReply } from '@shared/api'
-import type { Naming } from '@shared/naming'
-import type { Part } from '@shared/part'
-import type { QualityChoice } from '@shared/quality'
-import type { SubtitleChoice } from '@shared/subtitles'
-import type { Chapter } from '../video/chapters'
-import type { Cover } from '../video/cover'
-import type { DownloadRequest } from '../video/download-video'
-import type { DownloadSettings } from '../video/download-settings'
-import type { FileDetails } from '../video/file-details'
-import type { ListPlace } from '../video/list-folder'
-import type { VideoDetails } from '../video/parse-details'
-import type { SplitPlan } from '../video/split-video'
-import type { SponsorPlan } from '../video/sponsor-parts'
+import type { Naming } from '@shared/facts/files/naming'
+import type { Part } from '@shared/facts/parts/part'
+import type { QualityChoice } from '@shared/facts/video/quality'
+import type { SubtitleChoice } from '@shared/facts/text/subtitles'
+import type { Chapter } from '@shared/backend/files/chapters'
+import type { Cover } from '@shared/backend/files/cover'
+import type { DownloadRequest } from './download-video'
+import type { DownloadSettings } from '@shared/backend/video/download-settings'
+import type { FileDetails } from '@shared/backend/files/file-details'
+import type { ListPlace } from '@shared/backend/files/list-folder'
+import type { VideoDetails } from '@shared/backend/video/parse-details'
+import type { SplitPlan } from '@shared/backend/parts/split-video'
+import type { SponsorPlan } from '@shared/backend/parts/sponsor-parts'
 
 /** What the user chose for one video. */
 export interface DownloadChoice {
@@ -53,3 +53,10 @@ export const refused = (reply: Extract<StartReply, { ok: false }>): Launched => 
 
 export const busy = (): Launched =>
   refused({ ok: false, problem: 'busy', message: 'Another download is still running.' })
+
+export const notInQueue = (): Launched =>
+  refused({
+    ok: false,
+    problem: 'cannot-record',
+    message: 'This is a live stream. Open its link on its own to record it.',
+  })

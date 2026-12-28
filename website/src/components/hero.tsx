@@ -4,7 +4,7 @@ import { DownloadCount } from '@/components/download-count'
 import { LinesFromAbove, LinesInto } from '@/components/joining-lines'
 import { OpenField } from '@/components/open-field'
 import { PermissionRule } from '@/components/parts'
-import { formatBytes } from '@app/format-bytes'
+import { formatBytes } from '@app/common/format-bytes'
 import { outage } from '@/lib/outage'
 import {
   android,

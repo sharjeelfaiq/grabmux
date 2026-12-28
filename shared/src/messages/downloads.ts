@@ -1,8 +1,8 @@
 import { z } from 'zod'
-import { failureSchema } from '../failures'
+import { failureSchema } from '@shared/facts/problems/failures'
 import { videoIdSchema } from './video-id'
-import { qualityChoiceSchema } from '../quality'
-import { subtitleChoiceSchema, subtitleResultSchema } from '../subtitles'
+import { qualityChoiceSchema } from '@shared/facts/video/quality'
+import { subtitleChoiceSchema, subtitleResultSchema } from '@shared/facts/text/subtitles'
 
 export const jobId = z.string().min(1).max(64)
 

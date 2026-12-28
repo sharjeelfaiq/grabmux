@@ -1,4 +1,4 @@
-import { REPORT_FACTS } from '@app/reports'
+import { REPORT_FACTS } from '@app/facts/problems/reports'
 import { LegalPage } from '@/components/legal-page'
 import { Bullets, Row, TextLink } from '@/components/parts'
 import { VisitsRow } from '@/components/visits-row'

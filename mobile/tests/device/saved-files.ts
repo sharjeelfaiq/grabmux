@@ -3,7 +3,7 @@ import { DOWNLOADS, filesBeside, savedFile, takesLargeFiles } from '../../src/pl
 import { check, same, test } from './harness'
 import { saveClip } from './save-clip'
 
-// The questions and answers around it are tested in desktop/tests/unit/saved-file.test.ts and names.test.ts.
+// The questions and answers around it are tested in desktop/tests/unit/saved/saved-file.test.ts and names.test.ts.
 test('knows the sizes of many files at once, and deletes a saved one for good', async () => {
   const { event, client } = await saveClip({ kind: 'best', container: 'mp4' })
   const { address } = savedFile(event.file)

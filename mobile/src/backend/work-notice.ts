@@ -1,7 +1,7 @@
 import type { DownloadEvent, Progress } from '@shared/api'
-import { formatBytes } from '@shared/format-bytes'
-import { formatDuration } from '@shared/format-duration'
-import { formatTimeLeft } from '@shared/format-time-left'
+import { formatBytes } from '@shared/common/format-bytes'
+import { formatDuration } from '@shared/common/format-duration'
+import { formatTimeLeft } from '@shared/facts/downloads/format-time-left'
 import { AppRegistry } from 'react-native'
 import engine from '../../modules/grabmux-engine'
 

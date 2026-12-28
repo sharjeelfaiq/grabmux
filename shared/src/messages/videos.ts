@@ -1,11 +1,11 @@
 import { z } from 'zod'
 import { videoIdSchema } from './video-id'
-import { failureSchema } from '../failures'
-import { versionSchema } from '../picture'
-import { songSchema } from '../song'
-import { soundTrackSchema } from '../sound-languages'
-import { subtitleTrackSchema } from '../subtitles'
-import { MAX_VIDEO_NAME } from '../video-name'
+import { failureSchema } from '@shared/facts/problems/failures'
+import { versionSchema } from '@shared/facts/video/picture'
+import { songSchema } from '@shared/facts/files/song'
+import { soundTrackSchema } from '@shared/facts/video/sound-languages'
+import { subtitleTrackSchema } from '@shared/facts/text/subtitles'
+import { MAX_VIDEO_NAME } from '@shared/facts/files/video-name'
 
 const pastedText = z.string().max(4000)
 
@@ -73,11 +73,6 @@ export const videoSchema = z.object({
 })
 export type Video = z.infer<typeof videoSchema>
 
-const linkReply = z.discriminatedUnion('ok', [
-  z.object({ ok: z.literal(true), id: z.string(), url: z.string() }),
-  z.object({ ok: z.literal(false), problem: z.string(), message: z.string() }),
-])
-
 const detailsReply = z.discriminatedUnion('status', [
   z.object({
     status: z.literal('ok'),
@@ -105,7 +100,6 @@ export type Post = NonNullable<Extract<DetailsReply, { status: 'ok' }>['post']>
 export type DetailsReply = z.infer<typeof detailsReply>
 
 export const videoRequests = {
-  'link:check': { input: z.strictObject({ text: pastedText }), output: linkReply },
   /** How the file of a video would be called with this name, or without one with its title. */
   'video:file-name': {
     input: z.strictObject({ videoId: videoIdSchema, name: z.string().max(MAX_VIDEO_NAME) }),

@@ -1,7 +1,7 @@
 import * as Clipboard from 'expo-clipboard'
 import { useMemo, useState } from 'react'
 import { FlatList, View } from 'react-native'
-import { showText, type ShownText } from '../store/text-store'
+import { showText, type ShownText } from '../features/app/text-store'
 import { Button } from '../ui/button'
 import { useColours } from '../ui/colours'
 import { Heading, Text } from '../ui/text'

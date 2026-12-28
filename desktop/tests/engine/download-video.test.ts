@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { downloadSettings } from '@shared/backend/video/download-settings'
-import { downloadVideo } from '@shared/backend/video/download-video'
+import { downloadVideo } from '@shared/backend/downloads/download-video'
 import { ffmpeg, ffprobe, serveLocalVideo, type LocalVideo } from './local-video'
 
 const video = { id: 'localvid_01', title: 'Local: clip', durationSeconds: 3 }

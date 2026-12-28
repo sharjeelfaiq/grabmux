@@ -1,5 +1,5 @@
-import { OLD_AFTER_DAYS } from '@app/reliability/age'
-import { triedOf } from '@app/reliability/result'
+import { OLD_AFTER_DAYS } from '@app/facts/engines/age'
+import { triedOf } from '@app/facts/engines/result'
 import { Page } from '@/components/page'
 import { Bullets, Row, Rows, TextLink, TextPage } from '@/components/parts'
 import { TestResultFacts } from '@/components/test-result'

@@ -1,4 +1,4 @@
-import type { Part } from '@shared/part'
+import type { Part } from '@shared/facts/parts/part'
 import { savedFile } from '../../src/platform/saving'
 import engine from '../../modules/grabmux-engine'
 import { check, same, test } from './harness'

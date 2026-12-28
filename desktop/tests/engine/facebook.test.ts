@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, expect, it, vi } from 'vitest'
-import { keepPlayers } from '@shared/backend/engines/keep-player'
+import { keepPlayers } from '@shared/backend/engines/additions/keep-player'
 import type { Programs } from '@shared/backend/engines/programs'
 import { readDetails } from '@shared/backend/video/read-details'
 

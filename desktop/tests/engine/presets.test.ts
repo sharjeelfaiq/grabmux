@@ -5,7 +5,7 @@ import { afterAll, expect, it } from 'vitest'
 import { Backend } from '@shared/backend/backend'
 import { SettingsStore } from '@shared/backend/database/settings'
 import { QueueStore } from '@shared/backend/queue/queue-store'
-import type { Preset } from '@shared/preset'
+import type { Preset } from '@shared/facts/video/preset'
 import { openDatabase } from '../../src/main/database/open-database'
 import { testOptions } from './backend-options'
 

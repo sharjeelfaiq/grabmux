@@ -130,7 +130,7 @@ phone runs the same shared code, but nobody has tried it on a phone. That counts
 
 ### Survived
 
-Before a version is published, its line is written here, and `shared/tests/faults.test.ts` counts again. A version
+Before a version is published, its line is written here, and `shared/tests/problems/faults.test.ts` counts again. A version
 comes out only when no number got worse. The versions before this table were not counted.
 
 | Version | Windows  | Android  | Terminal and AI apps |

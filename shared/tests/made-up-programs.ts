@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { writeFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
-import type { RunningProgram, RunOptions, RunResult } from '@shared/backend/running'
+import type { RunningProgram, RunOptions, RunResult } from '@shared/backend/common/running'
 
 // Programs, an internet and a drive that are made up, for the long runs of both apps. Chance decides what
 // goes wrong.

@@ -15,7 +15,7 @@ import android.provider.Settings
  * choose another sound for each category in Android's settings, or none, and Grabmux follows that.
  */
 internal object Sounds {
-  /** The id is the name of the sound in shared/src/sounds.ts. */
+  /** The id is the name of the sound in shared/src/facts/app/sounds.ts. */
   private class Category(val id: String, val name: String, val about: String, val file: String?)
 
   private val SILENT = Category("news", "Other news", "What needs nobody, without a sound", null)

@@ -1,10 +1,10 @@
-import type { Handlers } from '../answer-request'
-import type { Downloads } from '../downloads/downloads'
-import { ListRequests } from '../reading/list-requests'
-import type { Readings } from '../reading/readings'
-import { videoForPage } from '../reading/video-for-page'
-import { titled } from '../video/file-details'
-import { nameIn } from '../video/list-folder'
+import type { Handlers } from '@shared/backend/answer-request'
+import type { Downloads } from '@shared/backend/downloads/downloads'
+import { ListRequests } from '@shared/backend/lists/list-requests'
+import type { Readings } from '@shared/backend/video/readings'
+import { videoForPage } from '@shared/backend/video/video-for-page'
+import { titled } from '@shared/backend/files/file-details'
+import { nameIn } from '@shared/backend/files/list-folder'
 import type { VideoQueue } from './video-queue'
 
 type Answer<N extends keyof Handlers> = Handlers[N]

@@ -1,5 +1,5 @@
 import type { QueueSchedule } from '@shared/api'
-import type { SettingsStore } from '../database/settings'
+import type { SettingsStore } from '@shared/backend/database/settings'
 
 /** The system can be slow, or busy with waking up. After this, the user is asked. */
 const LATE_MS = 5 * 60 * 1000

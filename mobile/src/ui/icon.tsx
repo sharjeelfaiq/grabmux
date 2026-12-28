@@ -1,4 +1,4 @@
-import { ICONS, type IconName } from '@shared/ui/icons'
+import { ICONS, type IconName } from '@shared/ui/common/icons'
 import { Pressable, type PressableProps, type ViewStyle } from 'react-native'
 import Svg, { Path } from 'react-native-svg'
 import { ON_PICTURE, TAG, useColours, type ColourName } from './colours'

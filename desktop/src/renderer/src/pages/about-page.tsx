@@ -1,9 +1,10 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { APP_NAME } from '@shared/app-info'
-import { SITE_NAMES } from '@shared/sites'
-import { Row, Rows, TextPage } from '@/components/rows'
-import { LineButton } from '@/components/ui/line-button'
-import { createAbout } from '@shared/ui/about'
+import { SITE_NAMES } from '@shared/facts/sites/sites'
+import { Row, Rows } from '@/ui/rows'
+import { TextPage } from './text-page'
+import { LineButton } from '@/ui/line-button'
+import { createAbout } from '@shared/ui/app/about'
 
 export function AboutPage() {
   const [useAbout] = useState(createAbout)

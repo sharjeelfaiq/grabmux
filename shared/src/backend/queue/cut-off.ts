@@ -1,6 +1,6 @@
 import { cutOffSchema, type CutOff } from '@shared/messages/cut-off'
-import type { Downloads } from '../downloads/downloads'
-import type { BackendOptions } from '../options'
+import type { Downloads } from '@shared/backend/downloads/downloads'
+import type { BackendOptions } from '@shared/backend/options'
 import type { DownloadQueue } from './download-queue'
 
 const NOTE_EVERY_MS = 60_000

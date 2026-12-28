@@ -1,4 +1,4 @@
-import { isOver, noticeFileSchema } from '@app/outage'
+import { isOver, noticeFileSchema } from '@app/facts/problems/outage'
 import file from '../../../notice.json'
 
 const { notice } = noticeFileSchema.parse(file)

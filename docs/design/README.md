@@ -93,7 +93,7 @@ Grabmux follows the light or dark setting of the device. Settings can choose one
 | Ring        | `#0a5bd3` | `#8bbcff` | Outline of the control in keyboard use |
 
 - The colours are in `desktop/src/renderer/src/styles.css`. The ones that Windows needs for the title
-  bar are also in `desktop/src/main/window-colours.ts`, and those of the phone in
+  bar are also in `desktop/src/main/window/window-colours.ts`, and those of the phone in
   `mobile/src/ui/colours.ts`. Tests compare them.
 - Text has a contrast of at least 4.5 to 1 in both themes, and borders of fields 3 to 1. A
   test checks this.
@@ -167,7 +167,7 @@ Both apps have the same two, about as loud as the usual sound of the system.
 - These are silent too: pressing, typing, pasting, opening pages, starting, progress, going through saved
   videos, and news about versions. The notification that Android shows while Grabmux works is silent.
 - A sound never says something that is not also written on the screen.
-- The table is also in `shared/src/sounds.ts`, and a new message has to name its line there. A test compares
+- The table is also in `shared/src/facts/app/sounds.ts`, and a new message has to name its line there. A test compares
   both.
 - Settings have one switch for both, below Notifications, and no volume of their own (GM-280). Both can be
   heard there. Without them, the notifications stay.
@@ -222,7 +222,7 @@ without a border. It follows the light or dark setting of the visitor.
   main button of a panel, 20 px for panels.
 - Icons only for what everybody knows: search, settings, back, close, more, the parts in the bar and the four
   buttons on a video. They
-  are Grabmux's own, in `shared/src/ui/icons.ts`, and each has a name for screen readers. Everywhere
+  are Grabmux's own, in `shared/src/ui/common/icons.ts`, and each has a name for screen readers. Everywhere
   else a word is better. Nothing moves, grows or glows when pointed at. Only colours change. What
   moves otherwise is under [Motion](#motion).
 - Grey boxes are for a few choices beside each other and for a second button. A button beside a video or

@@ -6,7 +6,7 @@ import org.json.JSONObject
 
 /**
  * Notes a crash of the Kotlin code or of Android's own code in the app, in the file that
- * shared/src/backend/crashes.ts reads. Only the kind of the error and the places in the code are kept,
+ * shared/src/backend/problems/crashes.ts reads. Only the kind of the error and the places in the code are kept,
  * because a message can name a file or a folder.
  */
 internal object Crashes {

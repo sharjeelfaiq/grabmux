@@ -1,8 +1,8 @@
 // The monthly look at every site (GM-208): tries two links of each with the code of the app.
 // docs/maintenance.md says what to do with each result. It is never automatic, because it asks the
 // sites, and they refuse the computers of GitHub.
-import type { FailureKind } from '@shared/failures'
-import { SITE_IDS, SITES, siteOf } from '@shared/sites'
+import type { FailureKind } from '@shared/facts/problems/failures'
+import { SITE_IDS, SITES, siteOf } from '@shared/facts/sites/sites'
 import { tryLinks, type Trial, type Tried } from './trial'
 
 /** Longer than this for the details is worth a look. A person would think that nothing happens. */

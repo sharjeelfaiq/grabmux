@@ -97,7 +97,7 @@ A new action, setting, option or tool needs a place here.
 
 | Function                                        | Names                                                                                                                                                              |
 | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Paste a link and see what it leads to           | `checkLink`, `readDetails`, `getPicture`, `--info`, `read_video`                                                                                                   |
+| Paste a link and see what it leads to           | `readDetails`, `getPicture`, `--info`, `read_video`                                                                                                                |
 | Open a link from another program                | `takeLink`, `onLinkWaiting`, `onOpenPage`                                                                                                                          |
 | Use a copied link                               | `readClipboard`, `takeCopiedLink`, `copiedLinks`                                                                                                                   |
 | Several links, also from a text file            | `addLinksToQueue`, `openLinkFile`, `takeLinkFile`, `saveLinks`                                                                                                     |

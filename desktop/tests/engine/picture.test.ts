@@ -9,7 +9,7 @@ import { SettingsStore } from '@shared/backend/database/settings'
 import { UnfinishedStore } from '@shared/backend/database/unfinished'
 import { QueueStore } from '@shared/backend/queue/queue-store'
 import type { DownloadEvent } from '../../../shared/src/api'
-import type { QualityChoice } from '../../../shared/src/quality'
+import type { QualityChoice } from '../../../shared/src/facts/video/quality'
 import { testOptions } from './backend-options'
 import { ffprobe, makeMedia, serveLocalVideo, type LocalVideo } from './local-video'
 

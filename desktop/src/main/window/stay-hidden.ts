@@ -1,7 +1,7 @@
 import type { BrowserWindow } from 'electron'
 import { APP_NAME } from '@shared/app-info'
 import type { SettingsStore } from '@shared/backend/database/settings'
-import type { Notify, WindowsNotice } from '../notifications'
+import type { Notify, WindowsNotice } from '../app/notifications'
 
 export const HIDDEN_NOTICE: WindowsNotice = {
   title: `${APP_NAME} is still open`,

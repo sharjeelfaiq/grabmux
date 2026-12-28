@@ -1,4 +1,4 @@
-import { glideMs } from '@shared/pace'
+import { glideMs } from '@shared/facts/downloads/pace'
 import { useEffect, useRef, useState } from 'react'
 import { Animated, AppState, Easing, View } from 'react-native'
 import { useColours } from './colours'

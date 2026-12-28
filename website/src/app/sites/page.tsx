@@ -1,5 +1,5 @@
-import { SITES, type KnownSite } from '@app/sites'
-import { brokenText, triedText } from '@app/site-list'
+import { SITES, type KnownSite } from '@app/facts/sites/sites'
+import { brokenText, triedText } from '@app/facts/sites/site-list'
 import { Page } from '@/components/page'
 import { Bullets, Row, Rows, TextLink, TextPage } from '@/components/parts'
 import { SiteTiles } from '@/components/site-tiles'

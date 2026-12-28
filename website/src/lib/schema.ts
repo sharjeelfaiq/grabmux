@@ -1,4 +1,4 @@
-import { formatBytes } from '@app/format-bytes'
+import { formatBytes } from '@app/common/format-bytes'
 import type { AppFile } from '@/lib/releases'
 import {
   addressOf,

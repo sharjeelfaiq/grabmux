@@ -1,0 +1,173 @@
+import type { Video } from '@shared/api'
+import { formatBytes } from '@shared/common/format-bytes'
+import { qualityName } from '@shared/facts/video/quality'
+import { countFiles } from '@shared/facts/parts/split'
+import { subtitleTexts, type SubtitleResult } from '@shared/facts/text/subtitles'
+import {
+  titleOf,
+  useDownloadStore,
+  type FailedDownload,
+  type FinishedDownload,
+} from '@shared/ui/downloads/download-store'
+import { keepVideo } from '@shared/ui/sign-in/bot-check'
+import { SAVED_NOTES } from '@shared/ui/downloads/progress-text'
+import { useVideoStore } from '@shared/ui/video/video-store'
+import { useState } from 'react'
+import { View } from 'react-native'
+import { savedFile } from '../../platform/saving'
+import { Button } from '../../ui/button'
+import { RADIUS } from '../../ui/colours'
+import { Notice, Stack, Wrap } from '../../ui/layout'
+import { MenuButton, MenuNote, MoreMenu } from '../../ui/more-menu'
+import { Alert, Status, Text } from '../../ui/text'
+import { FailureMessage } from '../problems/failure-message'
+import { Frame, LargeImage, useLargePicture } from '../../ui/picture'
+import { share } from '../saved/share'
+
+/** How the download ended that the user started, until it is closed or the next one starts. */
+export function LastDownload() {
+  const { download, goBack, close } = useDownloadStore()
+  if (download.status === 'finished') return <Finished download={download} />
+  if (download.status === 'failed') return <Failed download={download} />
+  if (download.status !== 'idle' || !download.note) return null
+  return (
+    <Notice
+      action={
+        <>
+          {download.stopped && <Button onPress={goBack}>Show the video again</Button>}
+          <Button onPress={close}>Close</Button>
+        </>
+      }
+    >
+      <Status>{download.note}</Status>
+    </Notice>
+  )
+}
+
+const CANNOT_OPEN = 'No app on this phone could open this file. Try Show in folder.'
+
+function Finished({ download }: { download: FinishedDownload }) {
+  const close = useDownloadStore((state) => state.close)
+  const [problem, setProblem] = useState<string | null>(null)
+  const { jobId, video, choice, file, bytes, files, subtitles, notes } = download
+  const open = async (action: 'open' | 'show') =>
+    setProblem(await grabmux.openDownload({ jobId, action }).catch(() => CANNOT_OPEN))
+  const title = titleOf(download)
+  return (
+    <Stack gap={4} accessibilityLabel="Last download">
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, marginRight: -12 }}>
+        <SmallPicture video={video} />
+        <View style={{ flex: 1 }}>
+          <Text isBold numberOfLines={2} style={{ fontSize: 15, lineHeight: 20 }}>
+            {title}
+          </Text>
+          <Status size="small" tone="success">
+            Saved and checked
+          </Status>
+        </View>
+        <MoreMenu title={title}>
+          <MenuButton onPress={() => void open('show')}>Show in folder</MenuButton>
+          <MenuNote>
+            <Text size="small" tone="muted">
+              {[qualityName(choice.quality), files && countFiles(files), formatBytes(bytes)]
+                .filter(Boolean)
+                .join(', ')}
+            </Text>
+            <Text size="small" tone="muted">
+              {savedFile(file).name}
+            </Text>
+          </MenuNote>
+        </MoreMenu>
+      </View>
+      {notes?.map((note) => (
+        <Text key={note} size="small">
+          {SAVED_NOTES[note]}
+        </Text>
+      ))}
+      {subtitles && <Subtitles result={subtitles} />}
+      <Wrap style={{ marginLeft: -8 }}>
+        <Button variant="plain" onPress={() => void open('open')}>
+          Open file
+        </Button>
+        {!files && (
+          <Button variant="plain" onPress={() => void share(file).then(setProblem)}>
+            Share
+          </Button>
+        )}
+        <Button variant="plain" accessibilityLabel="Close" onPress={close}>
+          Hide
+        </Button>
+      </Wrap>
+      {problem && <Alert>{problem}</Alert>}
+    </Stack>
+  )
+}
+
+function Subtitles({ result }: { result: SubtitleResult }) {
+  const { saved, missing } = subtitleTexts(result)
+  return (
+    <>
+      {saved && <Text size="small">{saved}</Text>}
+      {missing && (
+        <Text size="small" tone="error">
+          {missing}
+        </Text>
+      )}
+    </>
+  )
+}
+
+function Failed({ download }: { download: FailedDownload }) {
+  const { tryAgain, goBack, close, mergeAgain, deleteFiles } = useDownloadStore()
+  const { changeLink, readAgain, updateAndRead } = useVideoStore()
+  const { video, failure, canMergeAgain, canResume } = download
+  return (
+    <Stack accessibilityLabel="Last download">
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+        <SmallPicture video={video} />
+        <Text isBold numberOfLines={2} style={{ flex: 1, fontSize: 15, lineHeight: 20 }}>
+          {titleOf(download)}
+        </Text>
+      </View>
+      <FailureMessage
+        failure={failure}
+        onUpdate={() => {
+          goBack()
+          void updateAndRead(failure)
+        }}
+        onTryAgain={() => void tryAgain()}
+        onReadAgain={() => {
+          goBack()
+          readAgain()
+        }}
+        onAnotherLink={() => {
+          close()
+          changeLink('', true)
+        }}
+        keep={() => keepVideo(video.id, download.choice)}
+        onMergeAgain={canMergeAgain ? () => void mergeAgain() : undefined}
+        onDeleteFiles={canMergeAgain ? () => void deleteFiles() : undefined}
+      />
+      {canResume && (
+        <Text>The unfinished files are kept, so the download can go on from where it stopped.</Text>
+      )}
+      <Wrap style={{ marginLeft: -8 }}>
+        <Button variant="plain" onPress={goBack}>
+          Choose another quality
+        </Button>
+        <Button variant="plain" onPress={close}>
+          Close
+        </Button>
+      </Wrap>
+    </Stack>
+  )
+}
+
+function SmallPicture({ video }: { video: Video }) {
+  const picture = useLargePicture(video.id, video.thumbnailUrl)
+  return (
+    <Frame hasPicture={picture.url !== null} style={{ width: 112, borderRadius: RADIUS.medium }}>
+      <LargeImage picture={picture} />
+    </Frame>
+  )
+}

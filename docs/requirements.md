@@ -705,7 +705,7 @@ Some public videos are shown only to adults who are signed in (GM-206):
 - Without a sign-in, the message explains the age limit and offers the optional sign-in with its
   warnings. With the sign-in of an account that may watch the video, Grabmux saves it.
 - If the site still refuses, Grabmux says so and tries nothing else. yt-dlp would ask YouTube again as
-  other players that do not check the age. Grabmux switches that off (`engines/age-limit.ts`).
+  other players that do not check the age. Grabmux switches that off (`additions/age-limit.ts`).
 - Videos that are private, for members only or paid stay refused, also with a sign-in.
 
 ## Legal limits and risks

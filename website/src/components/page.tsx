@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { reportWords } from '@app/reports'
+import { reportWords } from '@app/facts/problems/reports'
 import { KnownProblem } from '@/components/known-problem'
 import { Logo } from '@/components/logo'
 import { outage } from '@/lib/outage'

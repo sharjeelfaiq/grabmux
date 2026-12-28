@@ -1,6 +1,6 @@
 import type { QueueState, RequestInput } from '@shared/api'
-import { withOwnPieces, type QualityChoice } from '@shared/quality'
-import { isMusic, siteOf } from '@shared/sites'
+import { withOwnPieces, type QualityChoice } from '@shared/facts/video/quality'
+import { isMusic, siteOf } from '@shared/facts/sites/sites'
 
 type Item = QueueState['items'][number]
 

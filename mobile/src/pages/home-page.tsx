@@ -1,4 +1,4 @@
-import { useHistoryStore } from '@shared/ui/history-store'
+import { useHistoryStore } from '@shared/ui/saved/history-store'
 import { useHome } from '@shared/ui/home'
 import { useEffect } from 'react'
 import { AppState } from 'react-native'

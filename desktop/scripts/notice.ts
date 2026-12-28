@@ -2,14 +2,14 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
-import { FAILURES } from '@shared/failures'
+import { FAILURES } from '@shared/facts/problems/failures'
 import {
   MAX_NOTICE_DAYS,
   noticeFileSchema,
   outageText,
   outageTitle,
   type Outage,
-} from '@shared/outage'
+} from '@shared/facts/problems/outage'
 
 const USAGE = `Usage, in desktop/:
   npm run notice                                        shows the present notice

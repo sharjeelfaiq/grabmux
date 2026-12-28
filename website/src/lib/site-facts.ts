@@ -1,5 +1,5 @@
-import { SITE_FACTS } from '@app/site-list'
-import type { KnownSite } from '@app/sites'
+import { SITE_FACTS } from '@app/facts/sites/site-list'
+import type { KnownSite } from '@app/facts/sites/sites'
 import { hasMoreSites, isPcAhead } from '@/lib/site'
 
 const SOUND = 'Only the sound of a video'

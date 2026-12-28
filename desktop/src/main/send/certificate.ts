@@ -1,6 +1,6 @@
 import { createHash, generateKeyPairSync, randomBytes, sign, X509Certificate } from 'node:crypto'
 import { z } from 'zod'
-import type { SecretFiles } from '@shared/backend/session/session-store'
+import type { SecretFiles } from '@shared/backend/sign-in/session-store'
 
 // The certificate only carries the key of this PC. Nobody signs it but the PC itself, because a phone
 // knows it by its fingerprint. The encryption is that of TLS.

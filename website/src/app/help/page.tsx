@@ -1,4 +1,4 @@
-import { MAX_LINKS } from '@app/video-link'
+import { MAX_LINKS } from '@app/facts/sites/video-link'
 import { FileTypes } from '@/components/file-types'
 import { Page } from '@/components/page'
 import { Bullets, Row, Rows, Steps, TextLink, TextPage } from '@/components/parts'

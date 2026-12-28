@@ -11,12 +11,12 @@ import {
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { USUAL_NAMING } from '@shared/naming'
-import type { QualityChoice } from '@shared/quality'
+import { USUAL_NAMING } from '@shared/facts/files/naming'
+import type { QualityChoice } from '@shared/facts/video/quality'
 import { downloadSettings } from '@shared/backend/video/download-settings'
-import { downloadVideo, type DownloadRequest } from '@shared/backend/video/download-video'
-import { writeDetails } from '@shared/backend/video/file-details'
-import type { MergedVideo } from '@shared/backend/video/finish-video'
+import { downloadVideo, type DownloadRequest } from '@shared/backend/downloads/download-video'
+import { writeDetails } from '@shared/backend/files/file-details'
+import type { MergedVideo } from '@shared/backend/downloads/finish-video'
 import {
   AUDIO_INPUT,
   ffmpeg,

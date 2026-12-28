@@ -1,7 +1,7 @@
 import { HistoryStore } from '@shared/backend/database/history'
 import engine from '../../modules/grabmux-engine'
 import { DATABASE_NAME } from '../../src/backend/start-backend'
-import { openDatabase } from '../../src/database/open-database'
+import { openDatabase } from '../../src/backend/open-database'
 
 /** So many bytes are one second of the plainest sound there is. */
 const RATE = 8000

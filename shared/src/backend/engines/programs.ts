@@ -1,8 +1,8 @@
 import { stat } from 'node:fs/promises'
 import { basename } from 'node:path'
 import type { EngineStatus } from '@shared/api'
-import { classifyFailure } from '../video/classify-failure'
-import type { KeptPlayers } from './keep-player'
+import { classifyFailure } from './classify-failure'
+import type { KeptPlayers } from '@shared/backend/engines/additions/keep-player'
 
 /** Programs that can be replaced without a new version of Grabmux. */
 export type UpdatableEngine = EngineStatus['engines'][number]['name']

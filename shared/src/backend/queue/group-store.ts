@@ -1,6 +1,6 @@
 import { z } from 'zod'
-import type { Database } from '../database/database'
-import type { ListPlace } from '../video/list-folder'
+import type { Database } from '@shared/backend/database/database'
+import type { ListPlace } from '@shared/backend/files/list-folder'
 import type { SavedQueueItem } from './queue-store'
 
 const groupSchema = z.object({

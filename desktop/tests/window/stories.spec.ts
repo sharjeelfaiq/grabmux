@@ -5,7 +5,7 @@ import { launchApp, newProfile } from './launch'
 import { pasteLink } from './paste'
 import { button, downloadButton, panel } from './screen'
 
-// How the photos and videos of a story are read is in mobile/tests/unit/read-stories.test.ts.
+// How the photos and videos of a story are read is in mobile/tests/unit/engines/read-stories.test.ts.
 const LINK = 'https://www.instagram.com/stories/kites/'
 const idOf = (end: string) => `instagram:stories/kites/3570766765028588${end}`
 const photo = (end: string): Video => ({

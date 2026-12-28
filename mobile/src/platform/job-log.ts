@@ -1,4 +1,4 @@
-import { hidePrivateText } from '@shared/backend/private-text'
+import { hidePrivateText } from '@shared/backend/common/private-text'
 import { dirname } from 'node:path'
 import engine from '../../modules/grabmux-engine'
 

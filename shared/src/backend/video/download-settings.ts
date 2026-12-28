@@ -1,5 +1,5 @@
-import { sizeProblem, versionFor } from '@shared/choose-version'
-import type { Version } from '@shared/picture'
+import { sizeProblem, versionFor } from '@shared/facts/video/choose-version'
+import type { Version } from '@shared/facts/video/picture'
 import {
   CONTAINER_NAMES,
   isVideoChoice,
@@ -8,9 +8,14 @@ import {
   withPicture,
   type Container,
   type QualityChoice,
-} from '@shared/quality'
-import { madeSoundOf, type MadeFormat, type MadeSound } from '@shared/sound-format'
-import { languagesText, usualSound, wantedSounds, type SoundTrack } from '@shared/sound-languages'
+} from '@shared/facts/video/quality'
+import { madeSoundOf, type MadeFormat, type MadeSound } from '@shared/facts/files/sound-format'
+import {
+  languagesText,
+  usualSound,
+  wantedSounds,
+  type SoundTrack,
+} from '@shared/facts/video/sound-languages'
 
 export interface DownloadSettings {
   /** yt-dlp options that pick the streams and the file type. */

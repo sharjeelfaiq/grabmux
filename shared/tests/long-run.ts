@@ -1,6 +1,6 @@
 import { setImmediate as realImmediate } from 'node:timers'
 import type { Backend } from '@shared/backend/backend'
-import { linkTo } from '@shared/video-link'
+import { linkTo } from '@shared/facts/sites/video-link'
 import { beginWith, chance, isPrivate, note, world } from './made-up-programs'
 
 // Eight hours of downloads in half a minute, for both apps. Programs, internet and clock are made up.

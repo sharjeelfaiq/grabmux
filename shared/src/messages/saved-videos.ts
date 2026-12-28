@@ -1,7 +1,7 @@
 import { z } from 'zod'
-import { failureSchema } from '../failures'
-import { qualityChoiceSchema } from '../quality'
-import { MAX_VIDEO_NAME } from '../video-name'
+import { failureSchema } from '@shared/facts/problems/failures'
+import { qualityChoiceSchema } from '@shared/facts/video/quality'
+import { MAX_VIDEO_NAME } from '@shared/facts/files/video-name'
 import { videoIdSchema } from './video-id'
 
 const historyId = z.number().int().positive()

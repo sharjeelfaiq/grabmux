@@ -1,27 +1,26 @@
 import { MAX_CLIPBOARD } from '@shared/api'
-import { checkVideoLink } from '@shared/video-link'
-import { describeApp, openLicence } from './about'
+import { describeApp, openLicence } from '@shared/backend/app/about'
 import type { Handlers } from './answer-request'
-import { Backups } from './backup/backups'
-import { forgetBotCheck } from './bot-checks'
-import { getHealth, healthReport } from './health'
-import { openLinkFile, saveLinks, takeLinkFile } from './link-files'
-import { openPage } from './open-page'
+import { Backups } from '@shared/backend/settings/backups'
+import { forgetBotCheck } from '@shared/backend/sign-in/bot-checks'
+import { getHealth, healthReport } from '@shared/backend/problems/health'
+import { openLinkFile, saveLinks, takeLinkFile } from '@shared/backend/saved/link-files'
+import { openPage } from '@shared/backend/app/open-page'
 import type { BackendOptions, ChosenFile } from './options'
-import { renameSaved } from './rename-saved'
+import { renameSaved } from '@shared/backend/saved/rename-saved'
 import {
   addSession,
   deleteChosenFile,
   deleteSession,
   sessionState,
-} from './session/session-requests'
+} from '@shared/backend/sign-in/session-requests'
 import {
   chooseSaveFolder,
   copyLink,
   spaceProblem,
   resetSaveFolder,
   withFolderState,
-} from './user-settings'
+} from '@shared/backend/settings/user-settings'
 
 type Answer<N extends keyof Handlers> = Handlers[N]
 
@@ -35,7 +34,6 @@ export class AppRequests {
     this.backups = new Backups(options)
   }
 
-  'link:check': Answer<'link:check'> = async ({ text }) => checkVideoLink(text)
   'link:take': Answer<'link:take'> = async () => this.options.takeLink()
   'link:copy': Answer<'link:copy'> = ({ videoId }) => copyLink(this.options, videoId)
   'links:open': Answer<'links:open'> = () => openLinkFile(this.options)

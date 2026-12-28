@@ -68,9 +68,9 @@ it('offers every action and setting in both apps', () => {
     (name) => !(name in ONLY_ONE) && !both.has(name) && usedByOne(name),
   )
   expect(missing).toEqual([])
+  // What no screen uses is found by check-code.
   expect([...actions, ...settings].filter((name) => !both.has(name) && !windows.has(name))).toEqual(
-    // Only the tests ask for it, to look at the rules for links.
-    ['checkLink'],
+    [],
   )
 })
 
