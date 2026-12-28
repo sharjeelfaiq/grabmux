@@ -85,10 +85,8 @@ test('check looks only at what changed, also before a commit', () => {
     mkdirSync(path.dirname(path.join(cwd, name)), { recursive: true })
     writeFileSync(path.join(cwd, name), 'x')
   }
+  // The documents are checked with every change, by the Prettier of shared/.
   change('website/public/a.txt')
-  assert.match(run('check.mjs').text, /Run this first: npm run setup -- website\n/)
-  // The tests of shared/ compare the pages with the list of functions.
-  change('website/src/a.ts')
   assert.match(run('check.mjs').text, /Run this first: npm run setup -- shared website\n/)
   // It is in both apps and in the website.
   change('shared/src/a.ts')
