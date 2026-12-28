@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
+import { expect, test, type ElectronApplication, type Locator, type Page } from '@playwright/test'
 import { fakeEngine } from './fake-engine'
 import { launchApp, newProfile } from './launch'
 import {
@@ -103,6 +103,19 @@ test('marks in the menu, and has a place of its own among the collections', asyn
   await expect(button(page, 'Watch: Kites, favourite')).toBeVisible()
 })
 
+/** Where it is once the page has slid in. On a slow PC the slide may not have begun yet. */
+async function stillBox(one: Locator) {
+  const place = () => one.evaluate((element) => element.getBoundingClientRect().x)
+  await expect
+    .poll(async () => {
+      const before = await place()
+      await page.waitForTimeout(300)
+      return (await place()) === before && page.evaluate(() => document.getAnimations().length === 0)
+    })
+    .toBe(true)
+  return (await one.boundingBox())!
+}
+
 test('plays fast beside the buttons, and loses a favourite whose file is deleted', async () => {
   await button(page, 'Watch: Hills').click()
   await expect.poll(isPlaying).toBe(true)
@@ -110,9 +123,7 @@ test('plays fast beside the buttons, and loses a favourite whose file is deleted
     watch()
       .locator('video:not([aria-hidden=true])')
       .evaluate((video: HTMLVideoElement) => video.playbackRate)
-  // The page still slides in for a moment, and its buttons with it.
-  await expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0)
-  const options = (await button(page, 'Options').boundingBox())!
+  const options = await stillBox(button(page, 'Options'))
   await page.mouse.move(options.x + options.width + 10, options.y + options.height / 2)
   await page.mouse.down()
   await expect.poll(rate).toBe(2)
