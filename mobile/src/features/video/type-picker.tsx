@@ -2,7 +2,7 @@ import type { Video } from '@shared/api'
 import type { Choices } from '@shared/ui/video/choices'
 import { CODEC_NOTE, moreChoices, VERSIONS_NOTE } from '@shared/ui/video/picture-choices'
 import { Button } from '../../ui/button'
-import { Choice } from '../../ui/choice'
+import { Choice, ChoiceWords } from '../../ui/choice'
 import { Connected } from '../../ui/connected'
 import { Select } from '../../ui/select'
 import { Status, Text } from '../../ui/text'
@@ -64,10 +64,7 @@ export function TypePicker({ video, choices }: TypePickerProps) {
           <Rows accessibilityLabel="All versions">
             {versions.map(({ id, name, size, isChosen, choose }) => (
               <Choice key={id} isChosen={isChosen} onChoose={choose}>
-                <Text style={{ flex: 1 }}>{name}</Text>
-                <Text size="small" tone="muted">
-                  {size}
-                </Text>
+                <ChoiceWords name={name} end={size} />
               </Choice>
             ))}
           </Rows>

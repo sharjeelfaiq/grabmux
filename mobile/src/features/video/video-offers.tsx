@@ -6,20 +6,37 @@ import { READ_TEXT, TEXT_OFFER, useVideoTextStore } from '@shared/ui/text/video-
 import { useEffect } from 'react'
 import { Button } from '../../ui/button'
 import { Wrap } from '../../ui/layout'
-import { Status, Text } from '../../ui/text'
+import { RowBox } from '../../ui/rows/group'
+import { LineButton } from '../../ui/rows/line-button'
+import { Status } from '../../ui/text'
+
+interface OfferProps {
+  children: string
+  action?: string | undefined
+  onPress: () => void
+}
+
+/** One sentence, and the button for it. With large text it goes below. */
+export const Offer = ({ children, action, onPress }: OfferProps) => (
+  <Wrap>
+    <Status style={{ flexGrow: 1, flexShrink: 1, flexBasis: 180 }}>{children}</Status>
+    {action && (
+      <Button variant="plain" onPress={onPress}>
+        {action}
+      </Button>
+    )}
+  </Wrap>
+)
 
 /** The link says which part of the video it means. */
-function OfferPart({ video }: { video: Video }) {
+export function OfferPart({ video }: { video: Video }) {
   const store = useVideoStore()
   const offer = linkOffer(store.link, video, store)
   if (!offer) return null
   return (
-    <Wrap>
-      <Text style={{ flex: 1 }}>{offer.text}</Text>
-      <Button variant="plain" onPress={offer.choose}>
-        {offer.action}
-      </Button>
-    </Wrap>
+    <Offer action={offer.action} onPress={offer.choose}>
+      {offer.text}
+    </Offer>
   )
 }
 
@@ -29,14 +46,11 @@ function OfferSponsors({ video }: { video: Video }) {
   useEffect(look)
   if (!line) return null
   return (
-    <Wrap>
-      <Status style={{ flex: 1 }}>{line.text}</Status>
-      {line.action && (
-        <Button variant="plain" onPress={line.choose}>
-          {line.action}
-        </Button>
-      )}
-    </Wrap>
+    <RowBox>
+      <Offer action={line.action} onPress={line.choose}>
+        {line.text}
+      </Offer>
+    </RowBox>
   )
 }
 
@@ -45,20 +59,19 @@ function OfferText({ video: { id, title, subtitles } }: { video: Video }) {
   const show = useVideoTextStore((state) => state.show)
   if (subtitles.length === 0) return null
   return (
-    <Wrap>
-      <Text style={{ flex: 1 }}>{TEXT_OFFER}</Text>
-      <Button variant="plain" onPress={() => show({ videoId: id, title })}>
-        {READ_TEXT}
-      </Button>
-    </Wrap>
+    <LineButton
+      name={READ_TEXT}
+      value={TEXT_OFFER}
+      label={READ_TEXT}
+      onPress={() => show({ videoId: id, title })}
+    />
   )
 }
 
-/** Below a video: what else can be done with this one. */
+/** Rows below Options: what else can be done with this video. Their answers come later, and move nothing above them. */
 export const VideoOffers = ({ video }: { video: Video }) => (
   <>
-    <OfferPart video={video} />
-    <OfferSponsors video={video} />
     <OfferText video={video} />
+    <OfferSponsors video={video} />
   </>
 )

@@ -1,6 +1,5 @@
 import { wayFrom } from '@shared/ui/common/way'
 import {
-  createContext,
   use,
   useEffect,
   useEffectEvent,
@@ -11,37 +10,29 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react'
-import {
-  Animated,
-  ScrollView,
-  StyleSheet,
-  useWindowDimensions,
-  View,
-  type LayoutChangeEvent,
-} from 'react-native'
+import { Animated, ScrollView, View, type LayoutChangeEvent } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { SwipeAway } from '../../../modules/grabmux-engine/swipe-away'
 import { RADIUS, useColours } from '../colours'
-import { AboveWindow, Backdrop } from './dialog'
 import { IconButton } from '../icon'
-import { hasMotion, pulling, sideOf, springing } from '../motion'
+import { hasMotion, sideOf, springing } from '../motion'
 import { Heading } from '../text'
 import { PullLine, SHEET_PADDING } from './pull-line'
+import {
+  depthOf,
+  RoomContext,
+  SHEET_WIDTH,
+  SheetRoom,
+  type Leave,
+  type Room,
+  type SheetRise,
+} from './sheet-room'
 
 /** Around what a sheet has in it. Above it is the line for pulling. */
 export const SHEET_CONTENT = { padding: SHEET_PADDING, paddingTop: 4 } as const
-export const SHEET_WIDTH = 640
-/** So much of the page stays in view above a sheet, and at both sides of one that is not as wide as the screen. */
-const FREE = 56
 
-interface SheetProps {
+interface SheetProps extends Leave {
   /** Names it for screen readers. */
   label: string
-  onClose: () => void
-  /** What the back button of the phone does, when that is not closing. */
-  onBack?: () => void
-  /** How many steps lead to it from the first sheet. */
-  depth?: number
   children?: ReactNode
   /** Scrolls by itself, in place of the children. For a list that can be very long. */
   list?: ReactElement
@@ -50,89 +41,6 @@ interface SheetProps {
   /** The children begin with a <TopPicture>. */
   hasTopPicture?: boolean
   rise?: SheetRise
-}
-
-/** For a sheet that comes up under a finger. Its page says how far. */
-interface SheetRise {
-  /** From 0 below the edge to 1 at its place. */
-  way: Animated.Value
-  /** The way counts. Without it, the sheet is at its place. */
-  isMoving: boolean
-  /** Its place in the window. */
-  onRest: (box: { x: number; y: number; width: number; height: number }) => void
-  /** Android moves it down under a finger, or back. So much of it has gone. */
-  onPull: (gone: number) => void
-  /** Lies over the sheet and goes along with it. What is in the sheet comes only in the second half of the way. */
-  cover?: ReactNode
-}
-
-type Leave = Pick<SheetProps, 'onClose' | 'onBack' | 'depth'>
-
-/** The window of a sheet. It knows the sheet that is in it now, and how high the last one was. */
-class Room {
-  private now: Leave | null = null
-  private height = 0
-  readonly enter = (now: Leave) => void (this.now = now)
-  readonly keepHeight = (height: number) => void (this.height = height)
-  /** Null before the first sheet. */
-  readonly last = () => this.now && { height: this.height, depth: depthOf(this.now) }
-  readonly close = () => this.now?.onClose()
-  readonly back = () => (this.now?.onBack ?? this.close)()
-}
-/** A sheet that goes back to another one is a step. */
-const depthOf = ({ onBack, depth = onBack ? 1 : 0 }: Leave) => depth
-const RoomContext = createContext<Room | null>(null)
-
-/** Keeps one window open while the sheets in it take each other's place. */
-export function SheetRoom({ children, rise }: { children: ReactNode; rise?: SheetRise }) {
-  const [room] = useState(() => new Room())
-  const insets = useSafeAreaInsets()
-  const side = useWindowDimensions().width > SHEET_WIDTH ? FREE : 0
-  const [round, setRound] = useState(0)
-  const pullAway = () => {
-    room.close()
-    // Something that is still open has to be seen again.
-    setRound(round + 1)
-  }
-  return (
-    <AboveWindow onBack={room.back}>
-      <SwipeAway
-        testID="room"
-        style={{ flex: 1 }}
-        isOn
-        isDown
-        round={round}
-        {...pulling()}
-        onAway={pullAway}
-        {...(rise && {
-          tellsPull: true,
-          onPull: ({ nativeEvent }) => rise.onPull(nativeEvent.gone),
-        })}
-      >
-        <View collapsable={false} style={StyleSheet.absoluteFill}>
-          <Animated.View style={[StyleSheet.absoluteFill, rise?.isMoving && { opacity: rise.way }]}>
-            <Backdrop onPress={room.close} />
-          </Animated.View>
-        </View>
-        <View
-          collapsable={false}
-          pointerEvents="box-none"
-          style={[
-            StyleSheet.absoluteFill,
-            {
-              justifyContent: 'flex-end',
-              alignItems: 'center',
-              paddingTop: Math.max(insets.top + 24, FREE),
-              paddingLeft: insets.left + side,
-              paddingRight: insets.right + side,
-            },
-          ]}
-        >
-          <RoomContext value={room}>{children}</RoomContext>
-        </View>
-      </SwipeAway>
-    </AboveWindow>
-  )
 }
 
 /** Comes from the bottom, above the page that stays as it is. */
@@ -155,11 +63,12 @@ interface SheetMotion {
  * the height and the content seem to change.
  */
 function useSheetMotion(room: Room, leave: Leave, rise: SheetRise | undefined) {
-  const { onClose, onBack } = leave
+  const { onClose, onBack, isWaiting } = leave
   const sheet = useRef<ComponentRef<typeof View>>(null)
   const [motion, setMotion] = useState<SheetMotion | null>(null)
   const depth = depthOf(leave)
   const [height, setHeight] = useState(0)
+  const [kept] = useState(room.kept)
   const isRising = rise !== undefined
   const rest = (box: Parameters<SheetRise['onRest']>[0]) => {
     setHeight(box.height)
@@ -175,12 +84,15 @@ function useSheetMotion(room: Room, leave: Leave, rise: SheetRise | undefined) {
       if (!height || !hasMotion()) return
       setMotion({
         translateY: new Animated.Value(last ? height - last.height : height),
-        progress: new Animated.Value(last ? 0 : 1),
+        progress: new Animated.Value(last && !last.isWaiting ? 0 : 1),
         from: last ? sideOf(wayFrom(last.depth, depth)) : 0,
       })
     })
   }, [room, depth, isRising])
-  useLayoutEffect(() => room.enter({ onClose, onBack, depth }), [room, onClose, onBack, depth])
+  useLayoutEffect(
+    () => room.enter({ onClose, onBack, depth, isWaiting }),
+    [room, onClose, onBack, depth, isWaiting],
+  )
   useEffect(() => {
     if (!motion) return
     Animated.spring(motion.translateY, { toValue: 0, ...springing('page') }).start()
@@ -188,6 +100,7 @@ function useSheetMotion(room: Room, leave: Leave, rise: SheetRise | undefined) {
   }, [motion])
   return {
     sheet,
+    kept,
     /** The phone was turned, or Android had no answer before. On its way it is not at its place. */
     onLayout: ({ nativeEvent: { layout } }: LayoutChangeEvent) => {
       room.keepHeight(layout.height)
@@ -221,7 +134,9 @@ function SheetInRoom(props: SheetProps) {
   const colours = useColours()
   const insets = useSafeAreaInsets()
   const room = use(RoomContext)!
-  const { sheet, onLayout, translateY, content } = useSheetMotion(room, props, rise)
+  const { sheet, kept, onLayout, translateY, content } = useSheetMotion(room, props, rise)
+  // With a height of its own, what is inside goes down to the footer.
+  const grows = { flexGrow: kept ? 1 : 0, flexShrink: 1 }
   // The line above the footer is there only while something is behind it.
   const [sizes, setSizes] = useState({ content: 0, shown: 0 })
   const isLong = sizes.content > sizes.shown + 1
@@ -235,6 +150,7 @@ function SheetInRoom(props: SheetProps) {
         width: '100%',
         maxWidth: SHEET_WIDTH,
         maxHeight: '100%',
+        height: kept,
         transform: [{ translateY }],
       }}
     >
@@ -252,7 +168,7 @@ function SheetInRoom(props: SheetProps) {
       />
       <View
         style={{
-          flexShrink: 1,
+          ...grows,
           overflow: 'hidden',
           borderTopLeftRadius: RADIUS.sheet,
           borderTopRightRadius: RADIUS.sheet,
@@ -260,12 +176,12 @@ function SheetInRoom(props: SheetProps) {
         }}
       >
         {!hasTopPicture && <PullLine />}
-        <Animated.View style={[{ flexShrink: 1 }, content]}>
+        <Animated.View style={[grows, content]}>
           {/* A menu or a question that opens from this sheet has a window of its own. */}
           <RoomContext value={null}>
             {list ?? (
               <ScrollView
-                style={{ flexGrow: 0, flexShrink: 1 }}
+                style={grows}
                 onLayout={({ nativeEvent }) => {
                   const shown = nativeEvent.layout.height
                   setSizes((before) => ({ ...before, shown }))

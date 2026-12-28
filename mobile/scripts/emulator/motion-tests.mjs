@@ -40,7 +40,7 @@ function lineStart() {
   const pixels = shot.subarray(shot.length - width * height * 4)
   const isYellow = (at) => pixels[at] === 255 && pixels[at + 1] === 198 && pixels[at + 2] === 41
   // It runs on a grey one, on which it never covers both ends. A button that a panel has half covered has none.
-  const isGrey = (at) => pixels[at] === 239 && pixels[at + 1] === 241 && pixels[at + 2] === 237
+  const isGrey = (at) => pixels[at] === 223 && pixels[at + 1] === 227 && pixels[at + 2] === 220
   const isOnGrey = (from, y) => {
     let end = from
     while (end < width && isYellow((y * width + end) * 4)) end++

@@ -11,10 +11,11 @@ const NONE_WIDTH = 120
 export const FILL = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 } as const
 
 /** The large picture of a video, or the small one where there is no other. */
-export function useLargePicture(videoId: string, small: string | null) {
+export function useLargePicture(videoId: string | null, small: string | null) {
   const [broken, setBroken] = useState<string[]>([])
   const [isHigh, setIsHigh] = useState(false)
-  const url = [largePicture(videoId), small].find((one) => one && !broken.includes(one)) ?? null
+  const large = videoId === null ? null : largePicture(videoId)
+  const url = [large, small].find((one) => one && !broken.includes(one)) ?? null
   return {
     url,
     /** A high one is not cut off. */

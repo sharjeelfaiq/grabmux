@@ -1,7 +1,7 @@
 import type { Video } from '@shared/api'
 import type { Choices } from '@shared/ui/video/choices'
 import { SPLIT_LABEL, splitChoices, WHOLE_LABEL } from '@shared/ui/parts/split-choices'
-import { Choice } from '../../ui/choice'
+import { Choice, ChoiceWords } from '../../ui/choice'
 import { Rows } from '../../ui/rows/group'
 import { SwitchRow } from '../../ui/rows/line'
 import { Alert, Status, Text } from '../../ui/text'
@@ -18,10 +18,7 @@ export function SplitPicker({ video, choices }: { video: Video; choices: Choices
           <Rows accessibilityLabel="Chapters">
             {split.chapters.map(({ key, title, length, isChosen, toggle }) => (
               <Choice key={key} isMany isChosen={isChosen} onChoose={toggle}>
-                <Text style={{ flex: 1 }}>{title}</Text>
-                <Text size="small" tone="muted">
-                  {length}
-                </Text>
+                <ChoiceWords name={title} end={length} />
               </Choice>
             ))}
           </Rows>

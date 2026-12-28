@@ -59,7 +59,7 @@ export function SaveFolderLine() {
         onPress={() => void chooseSaveFolder()}
         style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44 }}
       >
-        <Text size="small" tone="muted">
+        <Text size="small" tone="muted" style={{ flexShrink: 0 }}>
           Goes to{' '}
         </Text>
         <Text

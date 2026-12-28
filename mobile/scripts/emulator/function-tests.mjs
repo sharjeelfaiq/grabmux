@@ -36,6 +36,7 @@ import {
   touchInMenu,
   until,
   waitFor,
+  waitStill,
 } from './phone.mjs'
 
 const appInfo = readFileSync(new URL('../../../shared/src/app-info.ts', import.meta.url), 'utf8')
@@ -185,6 +186,29 @@ test('saves a shared video before its details are read', async () => {
   await until(() => saved().length === before + 1, 'the saved video', 90)
   picture('save-now')
   await until(() => !isWorking(), 'the end of the work', 30)
+})
+
+test('keeps every button in its place when the details of a video come', async () => {
+  await restart('?unhurried')
+  share(LINK)
+  await waitStill('Save now', 20)
+  /** Where Close, the large button and the folder are. */
+  const places = () => {
+    const screen = look()
+    return ['Close', /^(Save now|Download)$/, /^Goes to /].map((name) => {
+      const is = (words) => (name instanceof RegExp ? name.test(words) : name === words)
+      const { left, top, bottom } = screen.find(({ words }) => words.some(is)).box
+      return { left, middle: (top + bottom) >> 1 }
+    })
+  }
+  const before = places()
+  picture('reading')
+  await waitStill('Audio only', 60)
+  const [close, download, folder] = places()
+  const isSame = (one, other) => Math.abs(one.middle - other.middle) <= 2
+  check(isSame(before[0], close) && before[0].left === close.left, 'Close has moved')
+  check(isSame(before[1], download), 'The large button has moved')
+  check(isSame(before[2], folder), 'The folder has moved')
 })
 
 test('fills in a video link that was copied, once, and saves nothing by itself', async () => {

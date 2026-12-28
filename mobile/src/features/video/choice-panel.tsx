@@ -5,6 +5,7 @@ import { hasWishes, moreChoices, withWishes } from '@shared/ui/video/picture-cho
 import { usePresets } from '@shared/ui/video/preset-choices'
 import { videoOptions, type OptionStep } from '@shared/ui/video/video-options'
 import { useState, type ReactNode } from 'react'
+import { Rows } from '../../ui/rows/group'
 import { LineButton } from '../../ui/rows/line-button'
 import { Sheet } from '../../ui/above/sheet'
 import { Status } from '../../ui/text'
@@ -29,13 +30,15 @@ interface ChoicePanelProps {
   hasTopPicture?: boolean
   /** Below the choices. */
   children?: ReactNode
+  /** Rows below Options. */
+  offers?: ReactNode
   footer: ReactNode
 }
 
 /** The quality of one video. Everything else is behind Options, in the same place. */
 export function ChoicePanel(props: ChoicePanelProps) {
   const { label, video, choices, hasSubtitles, hasSeveralParts = false } = props
-  const { isGeneral, onClose, head, hasTopPicture, children, footer } = props
+  const { isGeneral, onClose, head, hasTopPicture, children, offers, footer } = props
   const { quality, chooseQuality } = choices
   const [step, setStep] = useState<OptionStep | 'options' | null>(null)
   const { rows, text } = videoOptions(video, choices, { hasSubtitles, hasSeveralParts })
@@ -80,7 +83,10 @@ export function ChoicePanel(props: ChoicePanelProps) {
       )}
       {children}
       {!video.isPhoto && (
-        <LineButton name="Options" value={text} onPress={() => setStep('options')} />
+        <Rows>
+          <LineButton name="Options" value={text} onPress={() => setStep('options')} />
+          {offers}
+        </Rows>
       )}
     </Sheet>
   )

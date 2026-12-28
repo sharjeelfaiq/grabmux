@@ -16,9 +16,8 @@ interface ConnectedProps<T> {
 
 /** More than so many are always rows below each other. */
 const MOST = 5
-const HEIGHT = 40
 /** With more room the buttons would only get further apart. */
-const WIDEST = 480
+export const CONNECTED = { height: 40, maxWidth: 480 } as const
 
 /** One of a few short choices, as buttons that touch each other. What does not fit on one line is a row for each. */
 export function Connected<T>(props: ConnectedProps<T>) {
@@ -59,7 +58,7 @@ function Measured<T>({ label, choices, chosen, onChange }: ConnectedProps<T>) {
       ref={line}
       onLayout={measure}
       {...group}
-      style={{ flexDirection: 'row', gap: 2, maxWidth: WIDEST }}
+      style={{ flexDirection: 'row', gap: 2, maxWidth: CONNECTED.maxWidth }}
     >
       {choices.map(({ value, label: words }, index) => (
         <OneOf
@@ -89,7 +88,7 @@ interface OneOfProps {
 function OneOf({ ref, words, isFirst, isLast, isChosen, onChoose }: OneOfProps) {
   const colours = useColours()
   const raised = useRaised()
-  const round = HEIGHT / 2
+  const round = CONNECTED.height / 2
   const ends = (inner: number) => ({
     start: isFirst ? round : inner,
     end: isLast ? round : inner,
@@ -108,7 +107,7 @@ function OneOf({ ref, words, isFirst, isLast, isChosen, onChoose }: OneOfProps) 
         pressedEnds={ends(RADIUS.inner)}
         ground={isChosen ? 'dark' : 'page'}
         style={{
-          minHeight: HEIGHT,
+          minHeight: CONNECTED.height,
           alignItems: 'center',
           justifyContent: 'center',
           // The room that is left is shared between them.
