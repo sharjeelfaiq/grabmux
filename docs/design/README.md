@@ -401,10 +401,20 @@ follow with GM-483.
   page. Its shape changes with the spring Press, and the others stay where they are.
 - They never go into a second line. Where the words do not fit, also with large text, each choice is a row with a radio mark, and more
   than five always are. `mobile/src/ui/connected.tsx` measures this.
-- Collections, the filters of Statuses and presets are chips ([source](https://m3.material.io/components/chips/specs)): 32 high in a target of 48, with a line around them and corners of 12. The chosen one is round, has the colour Chosen and a tick.
+- Collections, the filters of Statuses and presets are chips ([source](https://m3.material.io/components/chips/specs)): 32 high in a
+  target of 48, with a line around them and corners of 12. The chosen one is round, has the colour Chosen and a tick.
 - Chips go into a second line. What needs a third one is behind a chip that says how many more there are, and the chosen one is always in
   view.
 - What only does something, like All and None in a list, is a small button and no chip.
+
+### Switches, ticks and radio buttons on the phone
+
+- A switch is 52 by 32 ([source](https://m3.material.io/components/switch/specs)). When it is off, it has a line around it and
+  its knob is 16. When it is on, it is filled and its knob is 24. Below a finger the knob is 28. So on and off can be told apart
+  without colours.
+- Ticks and radio buttons are 24, larger than the 20 of Google, because they are easier to see. What is chosen grows from the middle.
+- A row that is chosen has the colour Chosen and corners of 16, so that the whole row says it.
+- The place and the size of the knob, the mark and the corners move with the spring Press. With less motion they are there at once.
 
 ### Hints
 

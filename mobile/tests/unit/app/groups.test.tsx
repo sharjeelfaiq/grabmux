@@ -140,7 +140,7 @@ it('makes ticks and radio buttons rows of their group', async () => {
   expect(choose).toHaveBeenCalledTimes(1)
   // Alone it stands on the ground of the page.
   await screen.rerender(choice)
-  expect(corners()).toEqual([4])
+  expect(corners()).toEqual([4, 4])
 })
 
 it('gives the toned ground to the pages that have groups', () => {

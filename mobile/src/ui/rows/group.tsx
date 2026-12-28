@@ -66,11 +66,15 @@ interface RowButtonProps extends Omit<PressableProps, 'children' | 'style'> {
   children: ReactNode
   /** Another part of the same row stands beside it and has the ground for both. */
   isPart?: boolean
+  /** The choice is seen on the whole row, and not only on its mark. */
+  isChosen?: boolean
 }
 
 /** A row that can be pressed. Then its corners get rounder. */
-export function RowButton({ children, isPart, ...others }: RowButtonProps) {
+export function RowButton({ children, isPart, isChosen, ...others }: RowButtonProps) {
   const raised = useRaised()
+  const { chosen } = useColours()
+  const corners = useCorners()
   return (
     <Pressable
       {...others}
@@ -80,7 +84,7 @@ export function RowButton({ children, isPart, ...others }: RowButtonProps) {
       style={{ flexGrow: 1, flexShrink: 1, minHeight: ROW.minHeight }}
     >
       <Ground
-        radius={useCorners()}
+        radius={isChosen ? RADIUS.large : corners}
         pressedRadius={RADIUS.large}
         hasGround={false}
         style={{
@@ -89,7 +93,7 @@ export function RowButton({ children, isPart, ...others }: RowButtonProps) {
           flexDirection: 'row',
           alignItems: 'center',
           gap: 12,
-          backgroundColor: isPart ? undefined : raised,
+          backgroundColor: isPart ? undefined : isChosen ? chosen : raised,
         }}
       >
         {children}

@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState, type ReactNode, type Ref } from 'react'
 import { useWindowDimensions, View, type HostInstance, type PressableProps } from 'react-native'
-import Svg, { Path } from 'react-native-svg'
 import { CHIP_GAP, chipsThatFit } from './chips-that-fit'
+import { Tick } from './choice'
 import { RADIUS, useColours } from './colours'
 import { Ground, Pressable } from './pressable'
 import { Text } from './text'
@@ -120,18 +120,7 @@ function Chip({ isOn, children, ...others }: ChipProps) {
           backgroundColor: isOn ? colours.chosen : undefined,
         }}
       >
-        {isOn && (
-          <Svg width={TICK.width} height={11} viewBox="0 0 14 11">
-            <Path
-              d="M1.5 5.5 5 9l7.5-7.5"
-              fill="none"
-              stroke={colours.foreground}
-              strokeWidth={2.5}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </Svg>
-        )}
+        {isOn && <Tick colour={colours.foreground} />}
         <Text isBold size="small" style={{ flexShrink: 1 }}>
           {children}
         </Text>

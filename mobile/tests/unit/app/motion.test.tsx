@@ -180,11 +180,17 @@ describe.each([
     await screen.rerender(<Switch label="Sound" isOn onChange={() => undefined} />)
     expect(screen.getByRole('switch', { checked: true })).toBeTruthy()
     if (hasMotion) {
-      const wanted = expect.objectContaining({ toValue: 1, stiffness: 800 }) as object
-      expect(glide).toHaveBeenLastCalledWith(expect.anything(), wanted)
+      const calls = glide.mock.calls
+        .slice(start)
+        .map(([, { toValue, stiffness }]) => [toValue, stiffness])
+      // Its place, and its size.
+      expect(calls).toEqual([
+        [1, 800],
+        [24, 800],
+      ])
     } else {
       expect(glide).toHaveBeenCalledTimes(start)
-      expect(put).toHaveBeenLastCalledWith(1)
+      expect(put.mock.calls.slice(-2)).toEqual([[1], [24]])
     }
   })
 
