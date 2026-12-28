@@ -8,8 +8,8 @@ import {
 import { useEffect, type ReactNode } from 'react'
 import { Button } from '../../ui/button'
 import { Wrap } from '../../ui/layout'
-import { SettingLine } from '../../ui/line'
-import { Row } from '../../ui/rows'
+import { SettingLine } from '../../ui/rows/line'
+import { Row } from '../../ui/rows/row'
 import { Switch } from '../../ui/switch'
 import { Alert, Status } from '../../ui/text'
 

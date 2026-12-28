@@ -7,7 +7,7 @@ import { installProblem } from './install-problem'
 import { Button } from '../../ui/button'
 import { Notice } from '../../ui/layout'
 import { Status, Text } from '../../ui/text'
-import { Row } from '../../ui/rows'
+import { Row } from '../../ui/rows/row'
 
 /** Tells above the videos that a newer Grabmux exists. Silent in every other case. */
 export function AppUpdateNotice() {

@@ -18,7 +18,7 @@ import { closeSearch } from '../features/app/place-store'
 import { RADIUS } from '../ui/colours'
 import { Icon, IconButton } from '../ui/icon'
 import { Stack } from '../ui/layout'
-import { LineButton } from '../ui/line-button'
+import { LineButton } from '../ui/rows/line-button'
 import { Pressable } from '../ui/pressable'
 import { Alert, Status, Text } from '../ui/text'
 

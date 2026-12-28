@@ -28,6 +28,7 @@ import { PresetPanel } from './features/settings/preset-settings'
 import { SendPanel } from './features/send/send-panel'
 import { VideoPanel } from './pages/video-panel'
 import { SavedText } from './features/text/video-text'
+import { usePageGround } from './pages/page-ground'
 import { PageStack } from './pages/page-stack'
 import { goBack, openExtra, showHome, showPart, usePath } from './features/app/place-store'
 import { tellBySound } from './features/listen/play-sound'
@@ -35,7 +36,6 @@ import { followPlayer, soundOutput } from './features/listen/sound-output'
 import { followShortcuts } from './features/app/shortcuts'
 import { useStatusStore } from './features/statuses/status-store'
 import { useTextStore } from './features/app/text-store'
-import { useColours } from './ui/colours'
 import { useIsTyping } from './ui/keyboard'
 import { watchMotion } from './ui/motion'
 
@@ -118,24 +118,21 @@ function useConnections(): void {
 
 function Frame() {
   useConnections()
-  const colours = useColours()
   const insets = useSafeAreaInsets()
   const isTyping = useIsTyping()
   const path = usePath()
   const shown = useTextStore((state) => state.shown)
+  const ground = usePageGround(shown ? 'text' : path.at(-1)!)
   // A video fills the whole screen, on black.
   const isWatching = path.includes('watch') && !shown
   const isDark = useColorScheme() === 'dark' || isWatching
   useEffect(() => {
-    void setBackgroundColorAsync(colours.background)
+    void setBackgroundColorAsync(ground)
     void engine.setButtonsForDark(isDark)
-  }, [colours.background, isDark])
+  }, [ground, isDark])
 
   return (
-    <KeyboardAvoidingView
-      behavior="padding"
-      style={{ flex: 1, backgroundColor: colours.background }}
-    >
+    <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: ground }}>
       <View
         style={{
           flex: 1,

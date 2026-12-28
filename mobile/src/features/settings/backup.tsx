@@ -7,7 +7,7 @@ import { Choice } from '../../ui/choice'
 import { Dialog } from '../../ui/dialog'
 import { Wrap } from '../../ui/layout'
 import { Alert, Status, Text } from '../../ui/text'
-import { SettingLine } from '../../ui/line'
+import { SettingLine } from '../../ui/rows/line'
 
 /** One file with the history and the settings, for another phone or PC. */
 export function BackupLine() {

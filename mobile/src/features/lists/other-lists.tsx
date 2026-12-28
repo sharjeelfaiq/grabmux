@@ -4,7 +4,7 @@ import { usePlannedList } from '@shared/ui/live/planned-list'
 import { useUnfinishedStore } from '@shared/ui/downloads/unfinished-store'
 import { View } from 'react-native'
 import { openExtra } from '../app/place-store'
-import { LineButton } from '../../ui/line-button'
+import { LineButton } from '../../ui/rows/line-button'
 
 /** Lists that are seldom looked at. Each has one line here and a page of its own. */
 export function OtherLists() {

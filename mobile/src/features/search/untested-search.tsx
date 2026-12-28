@@ -3,7 +3,7 @@ import { View } from 'react-native'
 import { findUntested, UNTESTED_SEARCH } from '@shared/ui/search/untested-search'
 import { Text } from '../../ui/text'
 import { TextField } from '../../ui/text-field'
-import { Row } from '../../ui/rows'
+import { Row } from '../../ui/rows/row'
 
 /** Finds a site that yt-dlp knows and nobody tested. */
 export function UntestedSearch() {

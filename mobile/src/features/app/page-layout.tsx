@@ -16,7 +16,7 @@ export const PageLayout = ({ title, scroll, children }: PageLayoutProps) => (
     <ScrollView
       ref={scroll}
       style={{ flex: 1 }}
-      contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 28 }}
+      contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 28 }}
       keyboardShouldPersistTaps="handled"
     >
       <View style={{ width: '100%', maxWidth: 680, gap: 14 }}>{children}</View>

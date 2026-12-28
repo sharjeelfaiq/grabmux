@@ -3,9 +3,8 @@ import { percentOf, shortProgressText } from '@shared/ui/downloads/progress-text
 import { useRunningNow } from '@shared/ui/downloads/running-now'
 import { View } from 'react-native'
 import { leavePage, openSearch, showPart } from './place-store'
-import { useColours } from '../../ui/colours'
+import { RowButton } from '../../ui/rows/group'
 import { IconButton } from '../../ui/icon'
-import { Pressable } from '../../ui/pressable'
 import { ProgressBar } from '../../ui/progress'
 import { Heading, Text } from '../../ui/text'
 
@@ -64,36 +63,29 @@ export const TitleLine = ({ title, onBack }: { title: string; onBack: () => void
 
 /** Follows a download from the pages that do not show it themselves. */
 export function RunningNow() {
-  const colours = useColours()
   const running = useRunningNow()
   if (!running) return null
   const { title, progress } = running
   const text = shortProgressText(progress)
   return (
-    <Pressable
-      radius={0}
-      accessibilityRole="button"
-      accessibilityLabel={`Now downloading: ${title}, ${text}`}
-      onPress={() => showPart('downloading')}
-      style={{
-        minHeight: 48,
-        justifyContent: 'center',
-        paddingHorizontal: 16,
-        paddingVertical: 10,
-        gap: 6,
-        borderTopWidth: 1,
-        borderTopColor: colours.border,
-      }}
-    >
-      <View style={{ flexDirection: 'row', gap: 10 }}>
-        <Text size="small" isBold numberOfLines={1} style={{ flex: 1 }}>
-          {title}
-        </Text>
-        <Text size="small" tone="muted">
-          {text}
-        </Text>
-      </View>
-      <ProgressBar percent={percentOf(progress) ?? 0} />
-    </Pressable>
+    <View style={{ paddingHorizontal: 16, paddingBottom: 8 }}>
+      <RowButton
+        accessibilityRole="button"
+        accessibilityLabel={`Now downloading: ${title}, ${text}`}
+        onPress={() => showPart('downloading')}
+      >
+        <View style={{ flex: 1, gap: 6 }}>
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <Text size="small" isBold numberOfLines={1} style={{ flex: 1 }}>
+              {title}
+            </Text>
+            <Text size="small" tone="muted">
+              {text}
+            </Text>
+          </View>
+          <ProgressBar percent={percentOf(progress) ?? 0} />
+        </View>
+      </RowButton>
+    </View>
   )
 }

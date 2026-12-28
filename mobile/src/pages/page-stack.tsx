@@ -13,7 +13,8 @@ import {
 import type { ShownText } from '../features/app/text-store'
 import { RunningNow } from '../features/app/top-bar'
 import { ListenLine } from '../features/listen/listen-line'
-import { useColours } from '../ui/colours'
+import { Beneath } from '../ui/colours'
+import { Fade } from '../ui/fade'
 import { pulling } from '../ui/motion'
 import { IsCovered, MovingPage, PageName, useWay, WayContext } from '../ui/moving-page'
 import { AboutPage } from './about-page'
@@ -22,6 +23,7 @@ import { BottomBar } from './bottom-bar'
 import { ListsPage, PlannedPage, UnfinishedPage } from './extra-pages'
 import { ClosingPicture, KeptProgress, OpeningContext, useVideoTurn } from './growing-picture'
 import { FunctionsPage } from './functions-page'
+import { isToned, usePageGround } from './page-ground'
 import { SearchPage } from './search-page'
 import { SettingsPage } from './settings-page'
 import { SitesPage } from './sites-page'
@@ -117,7 +119,7 @@ interface LayerProps {
 
 /** One page over the whole room. It stays as it is while another one lies above it. */
 function Layer({ name, isTop, isClear, children }: LayerProps) {
-  const colours = useColours()
+  const ground = usePageGround(name)
   // Its field would keep the keyboard open.
   useLayoutEffect(() => {
     if (!isTop) Keyboard.dismiss()
@@ -133,11 +135,13 @@ function Layer({ name, isTop, isClear, children }: LayerProps) {
         left: 0,
         right: 0,
         bottom: 0,
-        backgroundColor: isClear ? undefined : colours.background,
+        backgroundColor: isClear ? undefined : ground,
       }}
     >
       <PageName value={name}>
-        <IsCovered value={!isTop}>{children}</IsCovered>
+        <Beneath value={isToned(name) ? 'toned' : 'plain'}>
+          <IsCovered value={!isTop}>{children}</IsCovered>
+        </Beneath>
       </PageName>
     </View>
   )
@@ -152,10 +156,14 @@ const Page = ({ foot, children }: { foot?: ReactNode; children: ReactNode }) => 
 
 /** What goes on, on the pages that do not show it themselves. */
 const Foot = () => (
-  <>
-    <RunningNow />
-    <ListenLine />
-  </>
+  <View>
+    <Fade height={24} bottom="100%" solidAt="70%" />
+    {/* As wide as the rows of Settings and what is beside them. */}
+    <View style={{ width: '100%', maxWidth: 712 }}>
+      <RunningNow />
+      <ListenLine />
+    </View>
+  </View>
 )
 
 function PlacePage({ place }: { place: Place }) {

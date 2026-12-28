@@ -6,7 +6,7 @@ import { OPTION_TITLES, type OptionStep, type videoOptions } from '@shared/ui/vi
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
 import { Button } from '../../ui/button'
-import { LineButton } from '../../ui/line-button'
+import { LineButton } from '../../ui/rows/line-button'
 import { Sheet, SheetTitle } from '../../ui/sheet'
 import { Status, Text } from '../../ui/text'
 import { ExtraPicker } from './extra-picker'

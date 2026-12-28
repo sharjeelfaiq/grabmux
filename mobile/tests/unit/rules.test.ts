@@ -99,8 +99,9 @@ describe('the source code', () => {
     expect(inside.map(({ name }) => basename(name)).sort()).toEqual([
       'bottom-bar.tsx',
       'button.tsx',
+      'group.tsx',
     ])
-    expect(inside.every(({ text }) => text.includes('<Answer'))).toBe(true)
+    expect(inside.every(({ text }) => /<(Answer|Ground)\b/.test(text))).toBe(true)
   })
 
   it('opens web pages in one reviewed place', () => {

@@ -2,6 +2,7 @@ import { use, useEffect, useState, type ReactNode } from 'react'
 import { Animated, Modal, ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { BACKDROP, RADIUS, useColours } from './colours'
+import { Apart } from './rows/group'
 import { AboveKeyboard } from './keyboard'
 import { hasMotion, springing } from './motion'
 import { IsCovered } from './moving-page'
@@ -51,7 +52,9 @@ export function AboveWindow({ onBack, children }: WindowProps) {
       animationType={animationType}
       onRequestClose={onBack}
     >
-      <AboveKeyboard>{children}</AboveKeyboard>
+      <Apart>
+        <AboveKeyboard>{children}</AboveKeyboard>
+      </Apart>
     </Modal>
   )
 }

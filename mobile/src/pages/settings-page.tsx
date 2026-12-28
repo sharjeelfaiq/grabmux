@@ -1,5 +1,5 @@
 import { useAppStore } from '@shared/ui/app/app-store'
-import { OpenedLine } from '../ui/line'
+import { OpenedLine } from '../ui/rows/line'
 import { PageLayout } from '../features/app/page-layout'
 import { AppSettings, HelpSettings, ListSettings } from '../features/settings/app-settings'
 import { InternetSettings } from '../features/settings/internet-settings'

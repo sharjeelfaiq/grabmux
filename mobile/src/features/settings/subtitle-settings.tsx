@@ -10,8 +10,8 @@ import { View } from 'react-native'
 import { Button } from '../../ui/button'
 import { Select } from '../../ui/select'
 import { Text } from '../../ui/text'
-import { Row } from '../../ui/rows'
-import { Note, SettingLine } from '../../ui/line'
+import { Row } from '../../ui/rows/row'
+import { Note, SettingLine } from '../../ui/rows/line'
 
 /** The languages that the user always wants, and where the subtitles go. */
 export function SubtitleSettings({ settings }: { settings: Settings }) {

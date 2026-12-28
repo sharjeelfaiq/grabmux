@@ -50,8 +50,8 @@ arrangement of its device.
   each choice, and a page behind each line. New choices for one video belong there.
 - A choice that a video or a site does not offer is not shown.
 - Settings has five groups: Saving, Internet, App, Lists and Help. Each setting is one line with its name
-  and what is chosen. A press opens the choices with their explanation, and a switch works in the line
-  itself. What belongs together is behind one line. A new setting goes into one of the groups.
+  and what is chosen, on the phone below the name. A press opens the choices with their explanation, and a switch works in the
+  line itself. What belongs together is behind one line. A new setting goes into one of the groups.
 - The phone has all groups on one page, and a line opens a page. Windows has the groups on the left and
   shows one, and its lines unfold in place, as in the settings of Windows 11. The lists on Downloading,
   like Planned, unfold there in the same way.
@@ -358,6 +358,20 @@ without a border. It follows the light or dark setting of the visitor.
   the app is. After a press it goes there with the spring Page.
 - While a video is downloaded, the other parts show the percentage in place of the arrow, with a line below it. Downloading
   itself shows its arrow, because the page says the same in large letters.
+
+### Groups on the phone
+
+- A page with groups of rows has the toned ground up to the edges of the screen, and each group is a block of rows in Row below its
+  small heading. Between the rows is a gap of 2, the block has corners of 16 and each row has corners of 4, as in Google's apps
+  ([source](https://m3.material.io/components/lists/specs)). A row that stands alone is a group of one, and no group stands in
+  another one.
+- A row is 56 high with its name alone, and 72 with one line below it. A pressed row gets corners of 16.
+- A switch belongs to the whole row if one short text says what it means. That text stands below the name. If there is more to say, a
+  thin line parts the switch from the name, which opens a page.
+- A second button or a list to choose from is a step lighter or darker than what it stands on: Muted on the plain page and in panels, Row
+  on the toned ground, and 8% of the text colour in a row.
+- What stays in view at the foot of such a page is a row of its own, and the page fades out above it.
+- `mobile/src/ui/rows/group.tsx` draws all of them.
 
 ### Buttons on the phone
 

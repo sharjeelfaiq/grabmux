@@ -5,7 +5,7 @@ import { hasWishes, moreChoices, withWishes } from '@shared/ui/video/picture-cho
 import { usePresets } from '@shared/ui/video/preset-choices'
 import { videoOptions, type OptionStep } from '@shared/ui/video/video-options'
 import { useState, type ReactNode } from 'react'
-import { LineButton } from '../../ui/line-button'
+import { LineButton } from '../../ui/rows/line-button'
 import { Sheet } from '../../ui/sheet'
 import { Status } from '../../ui/text'
 import { OnlyExtras } from './extra-picker'

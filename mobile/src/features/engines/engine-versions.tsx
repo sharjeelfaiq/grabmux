@@ -13,7 +13,7 @@ import { View } from 'react-native'
 import { Button } from '../../ui/button'
 import { RadioChoices } from '../../ui/choice'
 import { Status, Text } from '../../ui/text'
-import { Row } from '../../ui/rows'
+import { Row } from '../../ui/rows/row'
 import { Switch } from '../../ui/switch'
 
 export function EngineVersions() {
