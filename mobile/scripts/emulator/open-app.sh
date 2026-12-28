@@ -28,5 +28,7 @@ done
 adb exec-out screencap -p > test-results/start.png
 # Only for people to read. Android sometimes ends this early, which says nothing about the app.
 adb logcat -d > test-results/logcat.txt || echo 'The log of Android is not complete.'
+# The connection to the emulator can break for a moment. An app that has crashed is still missed below.
+timeout 60 adb wait-for-device
 grep -q "$first" test-results/screen.xml || { grep -E 'AndroidRuntime|ReactNative|DEBUG' test-results/logcat.txt | tail -60; exit 1; }
 adb shell pidof "$app"
