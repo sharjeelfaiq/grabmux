@@ -20,7 +20,7 @@ function glass() {
 }
 
 /** The command for fingers on an upright phone. A number is a rest in seconds, everything else the place of each finger. */
-export function touching(steps) {
+function touching(steps) {
   const { path, x, y, press } = glass()
   const { width, height } = size()
   if (height < width) throw new Error('The phone lies on its side')
