@@ -86,7 +86,7 @@ is left out.
 | F46 | Change the quality and format of waiting videos, and undo what was removed                                    | GM-237, GM-238                             |
 | F47 | Failed downloads stay in the history with their reason and log, until the video is saved or the entry removed | GM-239                                     |
 | F48 | Save a video from a terminal, on Windows                                                                      | GM-268                                     |
-| F49 | Let an AI app read, save and stop videos through MCP, on Windows and only if the user allows it               | GM-269                                     |
+| F49 | Let an AI app find, read, save and stop videos through MCP, on Windows and only if the user allows it         | GM-269, GM-333                             |
 | F50 | Watch the saved videos one after the other inside Grabmux                                                     | GM-267                                     |
 | F51 | Keep working in the background, on Windows with an icon beside the clock and a question when closing          | GM-273 to GM-275                           |
 | F53 | Save the new videos of a kept playlist or channel by itself, once a day or once a week                        | GM-282                                     |
@@ -121,12 +121,14 @@ accounts of Grabmux, free command lines and plugins of yt-dlp, and photos, excep
 ### The terminal
 
 [terminal.md](terminal.md) explains the command `grabmux`. It is only for Windows, because phones have no terminal of
-that kind. It has a few options of its own, and passes nothing that is typed on to yt-dlp.
+that kind. It has a few options of its own, and passes nothing that is typed on to yt-dlp. `--file` saves the links of a
+text file one after the other (GM-333).
 
 ### AI apps
 
-[ai-apps.md](ai-apps.md) explains the four tools for AI apps. They are only for Windows, because AI apps on a phone cannot
-start a program there. They are off at first, and the user allows them in Settings.
+[ai-apps.md](ai-apps.md) explains the nine tools for AI apps. They are only for Windows, because AI apps on a phone cannot
+start a program there. They are off at first, and the user allows them in Settings. Two of them look into the saved videos
+and have a switch of their own (GM-333). Settings shows what AI apps did last, and stops all of them with one press.
 
 ### Playlists
 
@@ -214,7 +216,8 @@ start a program there. They are off at first, and the user allows them in Settin
 - The texts have a file of their own, `texts.db` (`texts-of-grabmux.db` on Android). The database with the settings and the list is checked at each start and copied
   each week, and would become many times as large. A damaged index is made again from the texts. A damaged file is begun again,
   and the button for older videos fills it.
-- The terminal prints what it finds with `--find`. AI apps get this with GM-333.
+- The terminal prints what it finds with `--find`. AI apps have the tool `search_saved`, if the user
+  allows it (GM-333).
 - Left out: texts made from the sound, a search by meaning, and texts of videos that are not saved.
 
 ### Collections

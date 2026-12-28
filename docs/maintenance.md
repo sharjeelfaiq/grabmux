@@ -738,6 +738,12 @@ Then look at the website:
     off". In the list of what is contacted: "Asks the site for the subtitles of a video that you save, once, to keep its text".
   - Help page: words that are said are found with the field for links, and `grabmux --find "words"` does it in a terminal.
   - Release notes: "Search what is said".
+- With the first version in which AI apps can search and look into saved videos (GM-333), change these, and then delete this point:
+  - Privacy page, with what is said about AI apps: "If you allow it with a second switch, an AI app can search your saved videos and
+    see single pictures of them. What it finds goes to the AI app and to the company behind it."
+  - Privacy page, in the list of what stays on the device: "the last 20 things that AI apps did".
+  - Help page: the setup file for Claude Desktop, the lines for Claude Code, Cursor and VS Code, and `grabmux --file links.txt`.
+  - Release notes: "AI apps" and "Terminal", by their names in `functions-after.ts`.
 - The pictures still look like the app. New ones go into `docs/design/new`. The website and README.md
   show them.
 

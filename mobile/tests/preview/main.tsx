@@ -42,6 +42,7 @@ const settings: SettingsReply = {
   renewsItself: true,
   renewalOffered: true,
   aiApps: false,
+  aiSavedVideos: false,
   showSubtitles: is('subtitles'),
   watchLanguage: is('urdu') ? 'Urdu' : 'English',
   subtitleSize: is('large') ? 'large' : 'normal',

@@ -158,6 +158,23 @@ test('a silent uninstall asks nothing and keeps the data', async () => {
   expect(existsSync(data)).toBe(true)
 })
 
+/** The program in the setup file for Claude lies somewhere else, and finds the installed Grabmux. */
+async function expectSetupFile() {
+  const unpacked = mkdtempSync(join(tmpdir(), 'grabmux-claude-'))
+  const tar = join(process.env['SystemRoot']!, 'System32', 'tar.exe')
+  execFileSync(tar, ['-xf', join(commandFolder, 'Grabmux.mcpb'), '-C', unpacked])
+  const own = spawn(join(unpacked, 'server', 'grabmux.exe'), ['mcp'], { windowsHide: true })
+  let said = ''
+  own.stdout.on('data', (text: Buffer) => (said += text.toString()))
+  const ai = aiApp(
+    (line) => void own.stdin.write(`${line}\n`),
+    () => said,
+  )
+  expect(await ai.greet()).toMatchObject({ serverInfo: { version: '0.1.1' } })
+  expect(await ai.refusal('search_videos', { words: 'kites' })).toContain('has not allowed')
+  own.stdin.end()
+}
+
 test('adds the command for the terminal only if the user agrees', async () => {
   const before = userPath()
   expect(before).not.toContain(commandFolder)
@@ -191,6 +208,7 @@ test('adds the command for the terminal only if the user agrees', async () => {
   // Off, until the user allows it.
   expect(await ai.refusal('stop_saving', { id: '01234567' })).toContain('has not allowed')
   server.stdin.end()
+  await expectSetupFile()
   // Without a window it ends by itself.
   await expect.poll(isRunning, { timeout: 30_000 }).toBe(false)
 

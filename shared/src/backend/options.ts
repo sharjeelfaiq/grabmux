@@ -149,6 +149,10 @@ export interface BackendOptions {
   pickFolder: (current: string) => Promise<string | null>
   /** What an AI app needs to start Grabmux. Only on Windows. */
   aiSetup?: AiSetup
+  /** The setup file for Claude, which lies beside the app. */
+  aiFile?: string
+  /** What AI apps are saving now. */
+  aiSaves?: { running: () => number; stop: () => Promise<void> }
   /** What Settings says about the command for the terminal. Only on Windows. */
   terminalSetup?: () => Promise<TerminalSetup>
   logFolder: string

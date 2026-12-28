@@ -189,7 +189,7 @@ export const AFTER_SAVING = {
   },
   aiApps: {
     name: 'AI apps',
-    text: 'Let an AI app like Claude save a video for you.',
+    text: 'Let an AI app like Claude find and save videos for you.',
     group: 'ai',
     covers: ['AI apps'],
     ...onlyWindows(LOOK, 'Settings', 'App', 'AI apps'),

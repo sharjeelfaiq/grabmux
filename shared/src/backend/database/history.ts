@@ -252,7 +252,7 @@ export class HistoryStore {
       this.waiting = []
       clearGoodCopies(this.database)
       // Their titles and files are a history too.
-      this.database.prepare("DELETE FROM settings WHERE key = 'aiSaves'").run()
+      this.database.prepare("DELETE FROM settings WHERE key IN ('aiSaves', 'aiDeeds')").run()
     }
     return rows
   }

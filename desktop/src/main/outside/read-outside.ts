@@ -11,6 +11,8 @@ import { stopReading, type KnownVideo } from '@shared/backend/video/readings'
 export interface Problem {
   kind: string
   message: string
+  /** The same without a sign-in or the name of a folder, if the message has one. An AI app must not learn of it. */
+  forAi?: string
 }
 
 type Read = { ok: true; videos: KnownVideo[]; note?: string } | { ok: false; problem: Problem }
@@ -26,7 +28,13 @@ const problem = (kind: string, message: string): { ok: false; problem: Problem }
 export const problemOf = (failure: Failure, message?: string): Problem => ({
   kind: failure.kind,
   message: failureInWords(failure, message),
+  ...((failure.signIn || message !== undefined) && {
+    forAi: failureInWords({ ...failure, signIn: undefined }),
+  }),
 })
+
+export const NOTICE =
+  'Open Grabmux once and paste a link there. It shows a short notice about what you may save, and this works after you have confirmed it.'
 
 /**
  * Reads a link for someone who does not use the window. The page there keeps what it shows. Whatever
@@ -38,12 +46,7 @@ export async function readOutside(
   { mayTryUntested = false, signal }: { mayTryUntested?: boolean; signal: AbortSignal },
 ): Promise<Read> {
   const { noticeRead, storyNoticeRead, untestedSites } = settings.get()
-  if (!noticeRead) {
-    return problem(
-      'notice',
-      'Open Grabmux once and paste a link there. It shows a short notice about what you may save, and this works after you have confirmed it.',
-    )
-  }
+  if (!noticeRead) return problem('notice', NOTICE)
   const checked = checkOutside(link, { mayTryUntested, untestedSites })
   if (!('id' in checked)) return checked
   if (isStory(checked.id) && !storyNoticeRead) {

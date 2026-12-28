@@ -20,6 +20,7 @@ const OPTIONS = {
   text: { type: 'boolean', short: 't' },
   language: { type: 'string', short: 'l' },
   find: { type: 'string' },
+  file: { type: 'string' },
   'untested-site': { type: 'boolean' },
   timeout: { type: 'string' },
   json: { type: 'boolean' },
@@ -40,6 +41,7 @@ type Command =
     }
   | { name: 'find'; words: string; isJson: boolean }
   | { name: 'save'; wish: Wish; isJson: boolean }
+  | { name: 'save-list'; file: string; wish: Omit<Wish, 'link'>; isJson: boolean }
   | { name: 'wrong'; message: string; isJson: boolean }
 
 export const isForPrograms = (args: readonly string[]): boolean => args.includes('--json')
@@ -74,8 +76,15 @@ export function readTyped({ args, folder }: Typed, presets: readonly Preset[]): 
       ? { name: 'find', words, isJson }
       : wrong(`--find needs up to ${MOST_LETTERS} characters, and no link.`)
   }
-  const [link, ...others] = positionals
-  if (link === undefined) return wrong('The link of a video is missing.')
+  const [link = '', ...others] = positionals
+  if (values.file !== undefined) {
+    const { info, text, language, name } = values
+    if (positionals.length > 0 || (info ?? text ?? language ?? name) !== undefined) {
+      return wrong(
+        '--file saves the links of a text file. Leave out the link, and what is for one video.',
+      )
+    }
+  } else if (positionals.length === 0) return wrong('The link of a video is missing.')
   if (others.length > 0) {
     return wrong('Give one link. If it has a & in it, put it into quotation marks.')
   }
@@ -95,7 +104,7 @@ export function readTyped({ args, folder }: Typed, presets: readonly Preset[]): 
     return { name: 'info', link, mayTryUntested, isJson }
   }
 
-  const wish: Wish = { link, mayTryUntested }
+  const wish: Omit<Wish, 'link'> = { mayTryUntested }
   if (values.folder !== undefined) wish.folder = resolve(folder, values.folder)
   if (values.name !== undefined) {
     const name = videoNameSchema.safeParse(values.name)
@@ -130,7 +139,10 @@ export function readTyped({ args, folder }: Typed, presets: readonly Preset[]): 
     }
     wish.preset = preset.id
   }
-  return { name: 'save', wish, isJson }
+  if (values.file !== undefined) {
+    return { name: 'save-list', file: resolve(folder, values.file), wish, isJson }
+  }
+  return { name: 'save', wish: { ...wish, link }, isJson }
 }
 
 function qualityOf(text: string): QualityChoice | undefined {
@@ -157,6 +169,7 @@ Without options it does what your settings in Grabmux say. It prints the path of
   -t, --text               print what is said in the video, from its subtitles, and save nothing
   -l, --language <l>       the language of that text, like en or German
       --find <words>       list your saved videos with these words in the title or in what is said
+      --file <file>        save the links of a text file with one link on each line
       --untested-site      also try a website that nobody has tested with Grabmux
       --timeout <seconds>  stop after so long, if it is not finished
       --json               print an answer for other programs

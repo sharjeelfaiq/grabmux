@@ -97,7 +97,8 @@ export function type(
 /** Somebody who has used the window before, with this folder. */
 export async function usedBefore(
   { profile, programs }: Place,
-  folder: string,
+  /** Without it, the folder stays as it is. */
+  folder: string | null,
   settings: object = {},
 ): Promise<void> {
   const app = await launchApp(profile, [], programs)
@@ -108,6 +109,6 @@ export async function usedBefore(
     }
     return grabmux.setSettings({ noticeRead: true, ...settings })
   }, settings)
-  await saveTo(app, page, folder)
+  if (folder !== null) await saveTo(app, page, folder)
   await app.close()
 }

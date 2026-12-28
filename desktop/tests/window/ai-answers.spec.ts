@@ -38,7 +38,7 @@ test('answers in time about a slow site, and has the details for the next questi
   test.slow()
   const app = await connect()
   const question = { link: linkOf('slowly_0001') }
-  expect(await app.refusal('read_video', question)).toContain('still reading this video')
+  expect(await app.refusal('read_video', question)).toContain('still reading')
   const read = await app.call('read_video', question)
   expect(read.structuredContent).toMatchObject({ videos: [{ title: 'Slow site' }] })
 })

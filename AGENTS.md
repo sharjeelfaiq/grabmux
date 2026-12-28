@@ -155,10 +155,11 @@ The owner wanted this on 2026-12-26 (GM-268). [docs/terminal.md](docs/terminal.m
 The owner wanted this on 2026-12-26 (GM-269). [docs/ai-apps.md](docs/ai-apps.md) explains it.
 
 - It is off at first, runs on the PC only and opens no port.
-- It has four tools: read, save, progress and stop. Never add one that deletes files, changes settings, reads sign-ins
-  or chooses a folder.
+- It has nine tools: read a video, read its text, save, progress, stop, search, list, search the saved ones and look at
+  one of them (GM-333). Never add one that deletes files, changes settings, reads sign-ins or chooses a folder.
+- The last two need a second switch of their own, because they show an AI app what the user has saved.
 - What strangers wrote, like a title, is returned as data and marked as such.
-- The limits in `ai-saves.ts` hold for all AI apps together.
+- The limits in `ai-rules.ts` and `ai-saves.ts` hold for all AI apps together.
 
 ## The Android app
 

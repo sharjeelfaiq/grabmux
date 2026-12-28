@@ -9,6 +9,7 @@ import { getHealth, healthReport } from '@shared/backend/problems/health'
 import { openLinkFile, saveLinks, takeLinkFile } from '@shared/backend/saved/link-files'
 import { openPage } from '@shared/backend/app/open-page'
 import type { BackendOptions, ChosenFile } from './options'
+import { pictureAt } from '@shared/backend/saved/picture-at'
 import { renameSaved } from '@shared/backend/saved/rename-saved'
 import type { KeepTexts } from '@shared/backend/text/keep-texts'
 import { SavedSubtitles } from '@shared/backend/text/saved-subtitles'
@@ -120,7 +121,8 @@ export abstract class AppRequests {
   }
   'text:copy': Answer<'text:copy'> = (input) => this.texts.copy(input)
   'text:save': Answer<'text:save'> = (input) => this.texts.save(input)
-  findSaved = (words: string): FoundVideo[] => searchSaved(this.options, words)
+  findSaved = (words: string, most?: number): FoundVideo[] => searchSaved(this.options, words, most)
+  pictureAt = (videoId: string, seconds: number) => pictureAt(this.options, videoId, seconds)
   'texts:find': Answer<'texts:find'> = async ({ words }) => searchTexts(this.options, words)
   'texts:state': Answer<'texts:state'> = async () => this.keeping.state()
   'texts:add': Answer<'texts:add'> = async () => {
@@ -147,6 +149,21 @@ export abstract class AppRequests {
   'ai:copy-setup': Answer<'ai:copy-setup'> = async ({ app }) => {
     const { aiSetup, writeClipboard } = this.options
     if (aiSetup) await writeClipboard(aiSetup[app])
+    return null
+  }
+
+  'ai:show-file': Answer<'ai:show-file'> = async () => {
+    const { aiFile, showInFolder } = this.options
+    if (aiFile) showInFolder(aiFile)
+    return null
+  }
+  'ai:activity': Answer<'ai:activity'> = async () => {
+    const { settings, aiSaves } = this.options
+    const { aiConnectedAt: connectedAt, aiDeeds: deeds } = settings
+    return { connectedAt, deeds, saving: aiSaves?.running() ?? 0 }
+  }
+  'ai:stop-saves': Answer<'ai:stop-saves'> = async () => {
+    await this.options.aiSaves?.stop()
     return null
   }
 

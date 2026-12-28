@@ -1,6 +1,6 @@
 import { amountText, progressText } from '@shared/ui/downloads/progress-text'
 import type { Outside } from '../outside/outside'
-import type { OutsideSave, Wish } from '../outside/outside-save'
+import type { OutsideSave, SaveResult, Wish } from '../outside/outside-save'
 import type { Terminal } from './connection'
 import { plain, toJson } from '../outside/plain'
 import { refuse, SAVED } from './refuse'
@@ -12,6 +12,18 @@ export async function saveFor(
   { wish, isJson }: { wish: Wish; isJson: boolean },
 ): Promise<number> {
   terminal.showProgress('Reading the video')
+  const { saved, problem } = await saveOne(terminal, outside, wish, isJson)
+  if (isJson && !problem) terminal.print(toJson({ ok: true, videos: saved }))
+  return problem ? refuse(terminal, problem, { isJson, saved }) : SAVED
+}
+
+/** The same without the end, because more links can follow. */
+export async function saveOne(
+  terminal: Terminal,
+  outside: Outside,
+  wish: Wish,
+  isJson: boolean,
+): Promise<SaveResult> {
   let title: string | undefined
   const save = outside.save(wish, (now) => {
     if (now.title !== title && now.title !== undefined) terminal.say(plain(now.title))
@@ -24,12 +36,11 @@ export async function saveFor(
   const result = await save.done
   terminal.closed.removeEventListener('abort', stop)
 
-  const { saved, problem } = result
+  const { saved } = result
   if (!isJson) for (const { file } of saved) terminal.print(file)
-  else if (!problem) terminal.print(toJson({ ok: true, videos: saved }))
   if (save.note) terminal.say(save.note)
   for (const note of saved.flatMap(({ notes }) => notes)) terminal.say(note)
-  return problem ? refuse(terminal, problem, { isJson, saved }) : SAVED
+  return result
 }
 
 const progressOf = ({ progress, waitsFor }: OutsideSave): string =>

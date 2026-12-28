@@ -32,8 +32,8 @@ import { updateRequests, type AppUpdateStatus, type EngineStatus } from './messa
 import { sessionRequests, type SessionReply } from './messages/session'
 import { sponsorRequests, type SponsorReply } from './messages/sponsors'
 import { aboutRequests, type About } from './messages/about'
-import { aiRequests, type AiSetup } from './messages/ai-apps'
-import { terminalRequests, type TerminalSetup } from './messages/terminal'
+import { aiRequests } from './messages/ai-apps'
+import { terminalRequests } from './messages/terminal'
 import { guideRequests } from './messages/guide'
 import { collectionRequests } from './messages/collections'
 import { sendRequests, type SendDevices, type SendState } from './messages/send'
@@ -43,6 +43,7 @@ import type { FunctionId } from '@shared/facts/app/functions'
 import type { Hint } from '@shared/facts/guide/hints'
 import type { ChannelTab } from '@shared/facts/lists/list-link'
 import type { OutageNews } from '@shared/facts/problems/outage'
+import type { ProgramsApi } from './programs-api'
 import type { SavedApi } from './saved-api'
 import type { TextApi } from './text-api'
 import type { Sound } from '@shared/facts/app/sounds'
@@ -105,7 +106,7 @@ export type RequestOutput<N extends RequestName> = z.infer<(typeof requests)[N][
 export type NoticePage = 'download' | 'queue'
 
 /** What is on window.grabmux. */
-export interface GrabmuxApi extends SavedApi, TextApi {
+export interface GrabmuxApi extends SavedApi, TextApi, ProgramsApi {
   takeLink(): Promise<string | null>
   copyLink(input: RequestInput<'link:copy'>): Promise<string | null>
   openLinkFile(): Promise<LinkFileReply>
@@ -173,10 +174,6 @@ export interface GrabmuxApi extends SavedApi, TextApi {
   takeCopiedLink(): Promise<string | null>
   getSettings(): Promise<SettingsReply>
   setSettings(input: RequestInput<'settings:set'>): Promise<SettingsReply>
-  getAiSetup(): Promise<AiSetup | null>
-  copyAiSetup(input: RequestInput<'ai:copy-setup'>): Promise<null>
-  getTerminalSetup(): Promise<TerminalSetup | null>
-  copyTerminalLine(input: RequestInput<'terminal:copy'>): Promise<null>
   /** Says what the user did, as far as a hint depends on it. Answers with the hint that fits now. */
   noteForHints(input: RequestInput<'guide:note'>): Promise<Hint | null>
   getHint(): Promise<Hint | null>
