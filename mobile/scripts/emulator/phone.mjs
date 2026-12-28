@@ -67,6 +67,7 @@ export function look() {
       words: [value('text'), value('content-desc')].filter(Boolean),
       isOn: value('selected') === 'true' || value('checked') === 'true',
       type: value('class'),
+      hasFocus: value('focused') === 'true',
       box,
     }
   })
