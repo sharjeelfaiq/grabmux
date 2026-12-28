@@ -38,10 +38,10 @@ test('saves two videos to open', async () => {
 
 test('opens from the list and goes back to it', async () => {
   await goHome()
-  filmed('grow-open', `tap ${await placeOf(SECOND)}`)
+  filmed('grow-open', `input tap ${await placeOf(SECOND)}`)
   await plays()
   picture('grow-opened')
-  filmed('grow-close', 'keyevent KEYCODE_BACK')
+  filmed('grow-close', 'input keyevent KEYCODE_BACK')
   await isSilent()
   await waitFor(SECOND)
   check(find(FIRST), 'The list is not whole')
@@ -53,7 +53,7 @@ test('goes back to the video that was reached by a swipe', async () => {
   await plays()
   swipe('up')
   await sleep(3000)
-  filmed('grow-close-other', 'keyevent KEYCODE_BACK')
+  filmed('grow-close-other', 'input keyevent KEYCODE_BACK')
   await isSilent()
   await waitFor(FIRST)
 })

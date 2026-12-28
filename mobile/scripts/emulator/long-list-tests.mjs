@@ -86,7 +86,7 @@ test('goes to the oldest one with the handle at the edge', async () => {
   const y = Math.round(top + 34 * dp)
   // It comes with the first move of a finger, and goes when nothing moves for a moment.
   shell(`input swipe ${width >> 1} ${height >> 1} ${width >> 1} ${(height >> 1) - 60} 100`)
-  filmed('scroll-handle', `swipe ${x} ${y} ${x} ${height - 5} 3000`)
+  filmed('scroll-handle', `input swipe ${x} ${y} ${x} ${height - 5} 3000`)
   await until(() => titles().includes(1), 'the oldest one', 20)
   picture('scroll-handle-end')
 })
