@@ -1,4 +1,4 @@
-import { createContext, use, useEffect, useRef, useState, type ReactNode, type Ref } from 'react'
+import { createContext, use, useEffect, useState, type ReactNode, type Ref } from 'react'
 import {
   Animated,
   Pressable as Native,
@@ -9,7 +9,7 @@ import {
   type ViewStyle,
 } from 'react-native'
 import { ON_PICTURE, PRESSED_PICTURE, RADIUS, TAG, useColours } from './colours'
-import { hasMotion, springing, timing } from './motion'
+import { hasMotion, timing, useSprung } from './motion'
 
 /** As much of the colour of the words lies over what is pressed. */
 const SHARE = 0.1
@@ -80,20 +80,12 @@ export function Pressable(props: Props) {
   )
 }
 
+/** What is drawn inside something that can be pressed may answer too. */
+export const useIsPressed = (): boolean => use(PressState).isPressed
+
 /** The corners get smaller at once under a finger, and spring back when it goes. */
-function useShape(radius: number, pressedRadius: number): Animated.Value {
-  const { isPressed } = use(PressState)
-  const wanted = isPressed && hasMotion() ? pressedRadius : radius
-  const last = useRef(wanted)
-  const [shape] = useState(() => new Animated.Value(wanted))
-  useEffect(() => {
-    if (last.current === wanted) return
-    last.current = wanted
-    if (hasMotion()) Animated.spring(shape, { ...springing('press'), toValue: wanted }).start()
-    else shape.setValue(wanted)
-  }, [shape, wanted])
-  return shape
-}
+const useShape = (radius: number, pressedRadius: number): Animated.Value =>
+  useSprung(useIsPressed() && hasMotion() ? pressedRadius : radius)
 
 interface GroundProps extends Omit<AnswerProps, 'inset'> {
   radius: number

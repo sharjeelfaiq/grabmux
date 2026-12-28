@@ -1,46 +1,67 @@
 import type { ReactNode } from 'react'
-import { View, type ViewStyle } from 'react-native'
+import { Animated, View, type ViewStyle } from 'react-native'
 import Svg, { Path } from 'react-native-svg'
 import { RADIUS, useColours } from './colours'
+import { useSprung } from './motion'
 import { Pressable } from './pressable'
 import { RowButton, useInRows } from './rows/group'
 
-/** Only a drawing. The row around it is the control. */
+/** The tick that all marks and chips share. */
+export const Tick = ({ colour }: { colour: string }) => (
+  <Svg width={14} height={11} viewBox="0 0 14 11">
+    <Path
+      d="M1.5 5.5 5 9l7.5-7.5"
+      fill="none"
+      stroke={colour}
+      strokeWidth={2.5}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </Svg>
+)
+
+const MARK = { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' } as const
+
+/** Only a drawing. The row around it is the control. What is chosen grows from the middle. */
 export function Mark({ isChosen, isRound }: { isChosen: boolean; isRound: boolean }) {
   const colours = useColours()
+  const size = useSprung(Number(isChosen))
+  const borderRadius = isRound ? 12 : RADIUS.inner
   return (
     <View
       style={{
-        width: 24,
-        height: 24,
-        borderWidth: isChosen ? 0 : 2,
-        borderRadius: isRound ? 12 : RADIUS.inner,
-        borderColor: colours.input,
-        backgroundColor: isChosen ? colours.mark : undefined,
-        alignItems: 'center',
-        justifyContent: 'center',
+        ...MARK,
+        borderWidth: 2,
+        borderRadius,
+        borderColor: isChosen ? colours.mark : colours.input,
       }}
     >
-      {isChosen && isRound && (
-        <View
-          style={{
-            width: 9,
-            height: 9,
-            borderRadius: 5,
-            backgroundColor: colours['mark-foreground'],
-          }}
-        />
-      )}
-      {isChosen && !isRound && (
-        <Svg width={14} height={11} viewBox="0 0 14 11">
-          <Path
-            d="M1.5 5.5 5 9l7.5-7.5"
-            fill="none"
-            stroke={colours['mark-foreground']}
-            strokeWidth={2.5}
+      <Animated.View
+        testID="mark"
+        style={{
+          ...MARK,
+          position: 'absolute',
+          // Over the line around it.
+          ...{ left: -2, top: -2 },
+          borderRadius,
+          backgroundColor: colours.mark,
+          opacity: size,
+          transform: [{ scale: size }],
+        }}
+      >
+        {isRound ? (
+          <View
+            style={{
+              width: 9,
+              height: 9,
+              borderRadius: 5,
+              backgroundColor: colours['mark-foreground'],
+            }}
           />
-        </Svg>
-      )}
+        ) : (
+          <Tick colour={colours['mark-foreground']} />
+        )}
+      </Animated.View>
     </View>
   )
 }
@@ -61,16 +82,7 @@ export function PictureMark({ isChosen }: { isChosen: boolean }) {
         justifyContent: 'center',
       }}
     >
-      {isChosen && (
-        <Svg width={14} height={11} viewBox="0 0 14 11">
-          <Path
-            d="M1.5 5.5 5 9l7.5-7.5"
-            fill="none"
-            stroke={colours['primary-foreground']}
-            strokeWidth={2.5}
-          />
-        </Svg>
-      )}
+      {isChosen && <Tick colour={colours['primary-foreground']} />}
     </View>
   )
 }
@@ -95,7 +107,7 @@ export function Choice({ isChosen, onChoose, label, isMany, children, style }: C
   } as const
   if (useInRows()) {
     return (
-      <RowButton {...control}>
+      <RowButton {...control} isChosen={isChosen}>
         <Mark isChosen={isChosen} isRound={!isMany} />
         {children}
       </RowButton>

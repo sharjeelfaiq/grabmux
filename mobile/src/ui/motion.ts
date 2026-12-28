@@ -1,5 +1,6 @@
 import type { Way } from '@shared/ui/common/way'
-import { AccessibilityInfo, Easing, LayoutAnimation } from 'react-native'
+import { useEffect, useRef, useState } from 'react'
+import { AccessibilityInfo, Animated, Easing, LayoutAnimation } from 'react-native'
 import { create } from 'zustand'
 
 /** How long things move, in milliseconds, from docs/design. A test compares them with that page. */
@@ -68,6 +69,19 @@ interface MotionStore {
 }
 export const useMotionStore = create<MotionStore>(() => ({ hasMotion: null }))
 export const hasMotion = () => useMotionStore.getState().hasMotion === true
+
+/** A place, a size or a corner of a small part. It springs to what is wanted, or is there at once with less motion. */
+export function useSprung(wanted: number): Animated.Value {
+  const last = useRef(wanted)
+  const [value] = useState(() => new Animated.Value(wanted))
+  useEffect(() => {
+    if (last.current === wanted) return
+    last.current = wanted
+    if (hasMotion()) Animated.spring(value, { ...springing('press'), toValue: wanted }).start()
+    else value.setValue(wanted)
+  }, [value, wanted])
+  return value
+}
 
 let isStill = false
 /** Somebody has put the parts by hand where the next change shows them, so nothing glides once more. */

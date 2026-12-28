@@ -1,10 +1,14 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { Animated, StyleSheet, View, type ViewStyle } from 'react-native'
 import { Chips } from '@/ui/chips'
+import { Choice } from '@/ui/choice'
 import { chipsThatFit } from '@/ui/chips-that-fit'
 import { COLOURS } from '@/ui/colours'
 import { Connected } from '@/ui/connected'
 import { useMotionStore } from '@/ui/motion'
+import { Rows } from '@/ui/rows/group'
+import { Switch } from '@/ui/switch'
+import { Text } from '@/ui/text'
 
 type Answer = (x: number, y: number, width: number, height: number) => void
 interface Drawn {
@@ -85,6 +89,85 @@ describe('connected buttons', () => {
     expect(styleOf(screen.getByRole('radio', { name: '1' })).minHeight).toBe(48)
     await screen.rerender(connected('1', named('1', '2', '3', '4', '5', '6')))
     expect(styleOf(screen.getByRole('radio', { name: '1' })).minHeight).toBe(56)
+  })
+})
+
+describe('a switch', () => {
+  /** How far its knob is, and how large. */
+  const knob = () => {
+    const [place, size] = styleOf(screen.getByTestId('knob')).transform as unknown as [
+      { translateX: number },
+      { scale: number },
+    ]
+    return [Number(place.translateX), Math.round(Number(size.scale) * 28)]
+  }
+  const sound = (isOn: boolean) => <Switch label="Sound" isOn={isOn} onChange={change} />
+
+  it('has a small knob when it is off, and a large one when it is on', async () => {
+    await render(sound(false))
+    expect(knob()).toEqual([0, 16])
+    expect(screen.getByRole('switch', { name: 'Sound' })).not.toBeChecked()
+    await fireEvent.press(screen.getByRole('switch'))
+    expect(change.mock.calls).toEqual([[true]])
+    await screen.unmount()
+    await render(sound(true))
+    expect(knob()).toEqual([20, 24])
+    expect(screen.getByRole('switch', { name: 'Sound' })).toBeChecked()
+  })
+
+  it('has its largest knob below a finger, and springs from one size to the next', async () => {
+    jest.useFakeTimers()
+    useMotionStore.setState({ hasMotion: true })
+    const spring = jest.spyOn(Animated, 'spring')
+    jest.spyOn(Animated, 'timing').mockReturnValue({ start: jest.fn() } as never)
+    const wanted = () => spring.mock.calls.map(([, { toValue }]) => toValue)
+    await render(sound(false))
+    const at = { nativeEvent: { pageX: 5, pageY: 5, touches: [], timestamp: 0 }, persist: change }
+    await act(async () => void (await fireEvent(screen.getByRole('switch'), 'responderGrant', at)))
+    expect(wanted()).toContain(28)
+    await act(async () => {
+      await fireEvent(screen.getByRole('switch'), 'responderTerminate', at)
+      jest.advanceTimersByTime(150)
+    })
+    expect(wanted()).toContain(16)
+    spring.mockClear()
+    await screen.rerender(sound(true))
+    expect(wanted()).toEqual([1, 24])
+    jest.useRealTimers()
+  })
+})
+
+describe('a tick or a radio button', () => {
+  const choice = (isChosen: boolean) => (
+    <Rows>
+      <Choice isChosen={isChosen} onChoose={change}>
+        <Text>Boats</Text>
+      </Choice>
+    </Rows>
+  )
+
+  it('shows on the whole row that it is chosen', async () => {
+    const ground = () => styleOf(screen.getByText('Boats').parent!)
+    await render(choice(false))
+    expect(ground().backgroundColor).toBe(COLOURS.muted[0])
+    expect(Number(ground().borderRadius)).toBe(4)
+    await screen.unmount()
+    await render(choice(true))
+    expect(ground().backgroundColor).toBe(COLOURS.chosen[0])
+    expect(Number(ground().borderRadius)).toBe(16)
+  })
+
+  it.each([true, false])('grows with the spring, with animations: %s', async (hasMotion) => {
+    useMotionStore.setState({ hasMotion })
+    const spring = jest.spyOn(Animated, 'spring')
+    const put = jest.spyOn(Animated.Value.prototype, 'setValue')
+    await render(choice(false))
+    expect(Number(styleOf(screen.getByTestId('mark')).opacity)).toBe(0)
+    await screen.rerender(choice(true))
+    const wanted = spring.mock.calls.map(([, { toValue }]) => toValue)
+    // The mark, and the corners of the row.
+    expect(wanted).toEqual(hasMotion ? [1, 16] : [])
+    if (!hasMotion) expect(put.mock.calls).toEqual([[1], [16]])
   })
 })
 
