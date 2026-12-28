@@ -106,7 +106,8 @@ test('looks in all lists, and marks one that is gone', async () => {
   const botCheck = 'ERROR: [youtube:tab] x: Sign in to confirm you’re not a bot.'
   site({ '@kites/videos': kites(...old), [LIST]: { readError: botCheck } })
   await button(page, 'Look for new videos in all').click()
-  await expect(kept().getByRole('alert')).toContainText('not a bot')
+  // Two lists are read before that.
+  await expect(kept().getByRole('alert')).toContainText('not a bot', SOON)
   const before = asked().length
   site({ '@kites/videos': kites(...old), [LIST]: { ...boats, listOf: 5 } })
   await kept().getByRole('button', { name: 'Try again' }).click()

@@ -22,6 +22,7 @@ import {
   waitFor,
 } from './phone.mjs'
 import { isSilent, plays, swipe } from './playing.mjs'
+import { isPart, swipeAside } from './swiping.mjs'
 
 // These tests delete the folder of WhatsApp and saved statuses, which could be real on a phone.
 if (!adb('get-serialno').startsWith('emulator-')) throw new Error('Only for an emulator')
@@ -136,6 +137,21 @@ test('opens a status with a tap, plays it from the folder of WhatsApp, and copie
   check(files().join() === before, 'Looking at it has copied a file')
   shell('input keyevent KEYCODE_BACK')
   await until(() => tiles().length === 3, 'the statuses again', 20)
+})
+
+test('lies between Saved and Downloading for a swipe, and keeps the place in its list', async () => {
+  await openStatuses()
+  await until(() => tiles().length > 0, 'the statuses', 30)
+  swipeAside('left')
+  await isPart('Downloading')
+  swipeAside('right')
+  await isPart('Statuses', 'WhatsApp Status')
+  await until(() => tiles().length > 0, 'the statuses again', 30)
+  picture('swiped-to-statuses')
+  swipeAside('right')
+  await isPart('Saved')
+  swipeAside('left')
+  await isPart('Statuses', 'WhatsApp Status')
 })
 
 test('leaves the choosing with Back before it leaves the page', async () => {

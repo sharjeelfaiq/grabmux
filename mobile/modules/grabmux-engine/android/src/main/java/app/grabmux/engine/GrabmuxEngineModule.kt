@@ -52,6 +52,8 @@ class GrabmuxEngineModule : Module() {
       "onConnection", "onAlarm", "onReminder", "onHeadphonesOut", "onShortcut",
     )
 
+    View(SteadySwipe::class) {}
+
     OnCreate {
       Crashes.watch(context)
       WorkService.onCancel = { sendEvent("onCancelWork") }

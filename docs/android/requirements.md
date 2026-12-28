@@ -148,6 +148,20 @@ Holding the icon of Grabmux shows Paste, Statuses and Downloading. They do the s
   the app to the front. If the app itself were opened with the name of the line, Android would repeat the press whenever it
   starts the app again that it had ended.
 
+## Swipe between the parts
+
+Saved, Statuses and Downloading lie beside each other in the order of the bar (GM-303). A swipe to the side goes to the next
+one, and the mark in the bar goes along. Without WhatsApp there are two of them.
+
+- Android itself moves the pages (a `ScrollView` with pages), so a busy app does not slow them down. No package is needed.
+- React Native's row looks only at how far a finger went aside. So `SteadySwipe.kt` keeps it still when the finger went
+  further up or down.
+- A second after the start, the parts beside the shown one are made ready, but hidden (`Activity` of React). They follow no
+  news and read nothing until a finger brings them in. The folder of WhatsApp is read once the swipe has ended there.
+- Filters that do not fit move under the finger themselves. Those that fit leave the swipe to the page.
+- Nothing swipes while the keyboard or a panel is open. The edges of the screen belong to Android's back gesture.
+- Each part keeps its place in the list. The statuses of the last time stay until the folder was read again.
+
 ## Things that Android does not have
 
 | On Windows                                     | On Android                                                                                                        |

@@ -91,6 +91,9 @@ is not there yet.
   way of a script, and a text for the user has no place in an answer to an AI app.
 - **(j)** It is about Grabmux and not about a video. Whoever uses the command or an AI app has the app too, where the line is.
 
+A swipe between Saved, Statuses and Downloading is on the phone only (GM-303). It is another way to something that every app
+has, so it has no line above. Windows has the parts in its title bar, and the keyboard for them.
+
 ## The same everywhere
 
 - **Settings, history and queue:** there is one Grabmux and one database on a device. The terminal and AI apps hand their

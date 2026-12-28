@@ -27,7 +27,30 @@ export function usePlace(): Place {
   return placeIn(page, part, isStatuses, isRejected ? 'search' : extra)
 }
 
-export const isInBar = (place: Place): place is HomePart | 'statuses' =>
+/** The parts beside each other. */
+export type BarPlace = HomePart | 'statuses'
+
+/** In the order of the bar. Without WhatsApp there are two. */
+export function useBarPlaces(): readonly BarPlace[] {
+  const hasStatuses = useStatusStore(({ apps, isOpen }) => apps.length > 0 || isOpen)
+  return hasStatuses ? ['saved', 'statuses', 'downloading'] : ['saved', 'downloading']
+}
+
+export function showBarPlace(place: BarPlace): void {
+  const { isOpen } = useStatusStore.getState()
+  if (place === (isOpen ? 'statuses' : useAppStore.getState().part)) return
+  if (place === 'statuses') showStatuses()
+  else showPart(place)
+}
+
+/** The part under the finger, while a swipe is on its way. The bar shows it already. */
+const usePassingStore = create<{ passing: BarPlace | null }>(() => ({ passing: null }))
+export const usePassing = (): BarPlace | null => usePassingStore((state) => state.passing)
+export function passBy(passing: BarPlace | null): void {
+  if (usePassingStore.getState().passing !== passing) usePassingStore.setState({ passing })
+}
+
+export const isInBar = (place: Place): place is BarPlace =>
   place === 'saved' || place === 'statuses' || place === 'downloading'
 
 /** For the direction from which a place comes in. */
