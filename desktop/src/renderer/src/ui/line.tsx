@@ -8,7 +8,7 @@ export const Note = ({ children }: { children: ReactNode }) => (
 )
 
 const Unfolded = ({ id, children }: { id: string; children: ReactNode }) => (
-  <div id={id} className="unfolds space-y-4 px-3 pt-1 pb-6 wrap-anywhere">
+  <div id={id} className="unfolds mt-0.5 space-y-4 rounded-xs bg-(--row) px-4 pt-4 pb-6 wrap-anywhere">
     {children}
   </div>
 )
@@ -57,7 +57,7 @@ export function SwitchLine({ name, note, isOn, onChange, children }: SwitchLineP
   const id = useId()
   return (
     <section aria-label={name}>
-      <div className="relative rounded-md hover:bg-muted">
+      <div className="relative rounded-xs bg-(--row) hover:bg-(--row-hover)">
         <button
           type="button"
           aria-label={`What it means: ${name}`}

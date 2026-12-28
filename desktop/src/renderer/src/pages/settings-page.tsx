@@ -21,7 +21,7 @@ export function SettingsPage() {
   const { settings, settingsGroup: open, settingsLine, openGroup } = useAppStore()
   const Group = GROUPS[open]
   return (
-    <main className="min-h-0 flex-1 overflow-auto px-4 pt-3 pb-8 md:px-7">
+    <main className="min-h-0 flex-1 overflow-auto bg-ground [--row:var(--color-row)] [--row-hover:var(--color-row-hover)] px-4 pt-3 pb-8 md:px-7">
       <h1 className="mb-4 text-[26px] leading-tight font-bold">Settings</h1>
       <div className="flex gap-x-6 md:gap-x-20">
         <nav
@@ -34,14 +34,18 @@ export function SettingsPage() {
               type="button"
               aria-current={group === open ? 'page' : undefined}
               onClick={() => openGroup(group)}
-              className="relative min-h-10 rounded-r-md px-3.5 text-left font-semibold text-muted-foreground before:absolute before:inset-y-1.5 before:left-0 before:w-0.75 before:rounded-sm hover:text-foreground aria-[current]:text-foreground aria-[current]:before:bg-primary"
+              className="min-h-11 rounded-full px-4 active:rounded-sm text-left font-semibold text-muted-foreground hover:bg-row-hover hover:text-foreground aria-[current]:bg-chosen aria-[current]:text-foreground"
             >
               {group}
             </button>
           ))}
         </nav>
         <section key={open} aria-label={open} className="beside -mt-1.5 max-w-170 min-w-0 flex-1">
-          <OpenedLine value={settingsLine}>{settings && <Group />}</OpenedLine>
+          <OpenedLine value={settingsLine}>{settings && (
+              <div className="flex flex-col gap-0.5 overflow-hidden rounded-lg">
+                <Group />
+              </div>
+            )}</OpenedLine>
         </section>
       </div>
     </main>

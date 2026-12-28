@@ -18,7 +18,7 @@
   label span,
   select {
     transition: var(--motion-fade) linear;
-    transition-property: color, background-color, border-color;
+    transition-property: color, background-color, border-color, border-radius;
   }
 }
 

@@ -35,7 +35,7 @@ export function TopBar() {
       </button>
       {!isBare && (
         <>
-          <nav aria-label="Your videos" className="flex">
+          <nav aria-label="Your videos" className="flex gap-1">
             <SavedPart />
             <DownloadingPart />
           </nav>
@@ -78,7 +78,7 @@ function Part({ icon, name, part, label = name, children }: PartProps) {
         openPart(part)
         if (isOpen) goTo('top')
       }}
-      className="relative flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-md px-2 font-semibold whitespace-nowrap text-muted-foreground after:absolute after:inset-x-2 after:-bottom-1 after:h-0.75 after:rounded-sm hover:text-foreground aria-[current]:text-foreground aria-[current]:after:bg-primary"
+      className="relative flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-full px-4 active:rounded-sm font-semibold whitespace-nowrap text-muted-foreground hover:bg-muted hover:text-foreground aria-[current]:bg-chosen aria-[current]:text-foreground"
     >
       <Icon name={icon} className="min-[860px]:hidden" />
       <span className="hidden min-[860px]:inline">{name}</span>

@@ -16,6 +16,10 @@
   --color-muted: light-dark(#eff1ed, #262a27);
   --color-muted-hover: light-dark(#e2e5df, #343935);
   --color-muted-foreground: light-dark(#565e58, #a9b1ab);
+  --color-ground: light-dark(#eff1ed, #181b19);
+  --color-row: light-dark(#ffffff, #262a27);
+  --color-row-hover: light-dark(#f4f6f2, #30352f);
+  --color-chosen: light-dark(#ffe7a3, #4d3d0a);
   --color-border: light-dark(#dfe3dc, #2f3431);
   --color-input: light-dark(#7a827b, #737c76);
   --color-primary: #ffc629;
@@ -38,15 +42,18 @@
 
   /* Words on pictures, what can be pressed, pictures and groups, and what lies above the page. */
   --radius-*: initial;
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --radius-xl: 20px;
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 28px;
 }
 
 @layer base {
   /* Follows Windows, or the choice in Settings, which the backend applies. */
   :root {
+    --row: var(--color-muted);
+    --row-hover: var(--color-muted-hover);
     color-scheme: light dark;
     /* So much room Windows takes for its three buttons, at the right end of the title bar. */
     --window-buttons: calc(

@@ -3,9 +3,9 @@ import { cn } from '@/lib/utils'
 
 /** A word with a yellow line below it when it is chosen. */
 const WORD =
-  'relative flex h-10 items-center px-1 font-semibold whitespace-nowrap text-muted-foreground after:absolute after:inset-x-1 after:bottom-0 after:h-0.75 after:rounded-sm hover:text-foreground'
+  'relative flex h-9 items-center px-4 font-semibold whitespace-nowrap rounded-sm first:rounded-l-[18px] last:rounded-r-[18px] active:rounded-xs bg-muted hover:bg-muted-hover'
 
-const CHOSEN = 'text-foreground after:bg-primary'
+const CHOSEN = 'rounded-[18px] active:rounded-[18px] bg-foreground text-background hover:bg-foreground'
 
 interface WordTabsProps<T> {
   /** Names the group for screen readers. */
@@ -22,7 +22,7 @@ export const WordTabs = <T extends string>({
   chosen,
   onChange,
 }: WordTabsProps<T>) => (
-  <div role="group" aria-label={label} className="-ml-1 flex flex-wrap gap-x-4">
+  <div role="group" aria-label={label} className="flex flex-wrap gap-0.5">
     {choices.map(({ value, label }) => (
       <button
         key={value}
@@ -41,13 +41,13 @@ export const WordTabs = <T extends string>({
 export function WordChoices<T>({ label, choices, chosen, onChange }: WordTabsProps<T>) {
   const name = useId()
   return (
-    <div role="radiogroup" aria-label={label} className="-ml-1 flex flex-wrap gap-x-4">
+    <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-0.5">
       {choices.map((choice) => (
         <label
           key={choice.label}
           className={cn(
             WORD,
-            'cursor-pointer rounded-sm has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring',
+            'cursor-pointer has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring',
             choice.value === chosen && CHOSEN,
           )}
         >

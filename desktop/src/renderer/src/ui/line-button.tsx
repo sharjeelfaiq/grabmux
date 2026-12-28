@@ -3,7 +3,7 @@ import { Icon } from './icon'
 import { cn } from '@/lib/utils'
 
 /** The room that a line has, and the ground below it when it is pointed at. */
-export const LINE = 'flex min-h-13 w-full items-center gap-4 rounded-md px-3 text-left'
+export const LINE = 'flex min-h-13 w-full items-center gap-4 rounded-xs active:rounded-lg px-4 text-left'
 
 interface LineTextProps {
   name: string
@@ -28,7 +28,7 @@ export function LineButton({
   ...props
 }: ComponentProps<'button'> & LineTextProps) {
   return (
-    <button type="button" className={cn(LINE, 'group hover:bg-muted', className)} {...props}>
+    <button type="button" className={cn(LINE, 'group bg-(--row) hover:bg-(--row-hover)', className)} {...props}>
       <LineText name={name} value={value} />
       <Icon
         name="next"

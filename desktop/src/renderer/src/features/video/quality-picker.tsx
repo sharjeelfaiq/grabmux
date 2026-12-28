@@ -105,7 +105,7 @@ function Qualities({ label, tiles, onChange }: QualitiesProps) {
   const { shown, hidden } = shortList(tiles)
   return (
     <div>
-      <div role="radiogroup" aria-label={label} className="-mx-3">
+      <div role="radiogroup" aria-label={label} className="flex flex-col gap-0.5 overflow-hidden rounded-lg">
         {(isOpen ? tiles : shown).map(({ key, name, facts, size, choice, isChosen }) => (
           <Radio
             key={key}
@@ -113,7 +113,7 @@ function Qualities({ label, tiles, onChange }: QualitiesProps) {
             label={[name, facts, size].filter(Boolean).join(', ')}
             isChosen={isChosen}
             onChoose={() => onChange(choice)}
-            className="min-h-10.5 rounded-md px-3 hover:bg-muted has-focus-visible:outline-2 has-focus-visible:outline-ring"
+            className="min-h-12 rounded-xs bg-(--row) px-4 hover:bg-(--row-hover) has-checked:rounded-lg has-checked:bg-chosen has-focus-visible:outline-2 has-focus-visible:outline-ring"
           >
             <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2.5">
               <span className="font-semibold">{name}</span>
