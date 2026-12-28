@@ -55,7 +55,8 @@ class GrabmuxEngineModule : Module() {
     View(SteadySwipe::class) {}
 
     View(SwipeAway::class) {
-      Events("onAway")
+      Events("onAway", "onPull")
+      Prop("tellsPull") { view: SwipeAway, tells: Boolean -> view.tellsPull = tells }
       Prop("isOn") { view: SwipeAway, isOn: Boolean -> view.isOn = isOn }
       Prop("isClear") { view: SwipeAway, isClear: Boolean -> view.isClear = isClear }
       Prop("isDown") { view: SwipeAway, isDown: Boolean -> view.isDown = isDown }

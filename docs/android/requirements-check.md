@@ -42,7 +42,7 @@ video on YouTube.** That is GM-131, and only the owner can do it.
 | F54           | `src/features/send/send-panel.tsx`, `src/features/settings/devices.tsx`, `src/backend/phone-sending.ts`, `Sending.kt`, `shared/src/backend/send/phone-side.ts`                                       | `send/send.test.tsx`, `send-tests.mjs`                                                                    |
 | F55           | `src/features/text/video-text.tsx`, `shared/src/backend/text/video-texts.ts`, `shared/src/ui/text/video-text-store.ts`                                                                               | `text/video-text.test.tsx`                                                                                |
 | F56           | `src/features/saved/collections.tsx`, `shared/src/ui/saved/collection-store.ts`, `shared/src/backend/database/collections.ts`                                                                        | `saved/collections.test.tsx`, `watch-tests.mjs`                                                           | -                                                                                           |
-| F57           | `src/features/listen/listening.tsx`, `src/features/listen/sound-output.ts`, `Listening.kt`, `ListenService.kt`, `shared/src/ui/listen/listen-store.ts`                                               | `listen/listening.test.tsx`, `listen-tests.mjs`                                                           |
+| F57           | `src/features/listen/listening.tsx`, `src/features/listen/listen-line.tsx`, `src/features/listen/sound-output.ts`, `Listening.kt`, `ListenService.kt`, `shared/src/ui/listen/listen-store.ts`        | `listen/listening.test.tsx`, `listen/line-touches.test.tsx`, `listen-tests.mjs`                           |
 | F58           | `src/features/files/name-form.tsx`, `src/features/saved/rename-dialog.tsx`, `src/platform/saving.ts`, `SavedFiles.kt`, `shared/src/backend/saved/rename-saved.ts`                                    | `files/names.test.tsx`, `app/keyboard.test.tsx`, `name-tests.mjs`, `device/saved-files.ts`                |
 | F59           | `Shortcuts.kt`, `src/features/app/shortcuts.ts`                                                                                                                                                      | `app/shortcuts.test.tsx`, `shortcut-tests.mjs`                                                            |
 | F60           | `src/features/saved/favourite.tsx`, `src/features/watch/side-buttons.tsx`, `shared/src/ui/saved/favourites.ts`                                                                                       | `saved/favourites.test.tsx`, `watch/watch.test.tsx`, `statuses/statuses.test.tsx`, `watch-tests.mjs`      | -                                                                                           |
@@ -72,19 +72,20 @@ video on YouTube.** That is GM-131, and only the owner can do it.
 
 ## What only one of the two apps has
 
-| What                                             | Where   | Why                                                                                                           |
-| ------------------------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------- |
-| A notification as soon as a video link is copied | Windows | Android lets no app read the clipboard from behind other apps. The share menu does it                         |
-| Progress on the taskbar                          | Windows | On Android the notification shows it                                                                          |
-| Share button for a saved video                   | Android | Usual on a phone. On Windows the picture of a saved video is dragged into another program (GM-224)            |
-| Grabmux in the share menu of other apps          | Android | On Windows, `grabmux://` addresses do this. Its share window needs an app package                             |
-| Cancel in the notification                       | Android | Android asks for this notification. On Windows the window is there                                            |
-| Three pages from the icon of the app             | Android | Usual on a phone. On Windows the icon beside the clock has a menu of its own (GM-344)                         |
-| A swipe between Saved, Statuses and Downloading  | Android | Usual on a phone. On Windows the parts stand in the title bar, and the keyboard reaches them (GM-303)         |
-| A swipe back from the pages above them           | Android | The same reason. On Windows the title bar with all parts stays in view on every page (GM-304)                 |
-| A pull down that closes a panel                  | Android | Its panels come from the lower edge. On Windows they stand at the right edge, and Escape closes them (GM-305) |
-| A newer Deno without a new version of Grabmux    | Windows | Android runs only programs that came with the app. There it is QuickJS                                        |
-| The command for the terminal, and AI apps        | Windows | A phone has no terminal of that kind, and AI apps on it cannot start a program (GM-268, GM-269)               |
+| What                                             | Where   | Why                                                                                                                     |
+| ------------------------------------------------ | ------- | ----------------------------------------------------------------------------------------------------------------------- |
+| A notification as soon as a video link is copied | Windows | Android lets no app read the clipboard from behind other apps. The share menu does it                                   |
+| Progress on the taskbar                          | Windows | On Android the notification shows it                                                                                    |
+| Share button for a saved video                   | Android | Usual on a phone. On Windows the picture of a saved video is dragged into another program (GM-224)                      |
+| Grabmux in the share menu of other apps          | Android | On Windows, `grabmux://` addresses do this. Its share window needs an app package                                       |
+| Cancel in the notification                       | Android | Android asks for this notification. On Windows the window is there                                                      |
+| Three pages from the icon of the app             | Android | Usual on a phone. On Windows the icon beside the clock has a menu of its own (GM-344)                                   |
+| A swipe between Saved, Statuses and Downloading  | Android | Usual on a phone. On Windows the parts stand in the title bar, and the keyboard reaches them (GM-303)                   |
+| A swipe back from the pages above them           | Android | The same reason. On Windows the title bar with all parts stays in view on every page (GM-304)                           |
+| A pull down that closes a panel                  | Android | Its panels come from the lower edge. On Windows they stand at the right edge, and Escape closes them (GM-305)           |
+| A pull and swipes on the line of the player      | Android | On Windows the player opens as a panel at the side, where a pull has no meaning, and the keyboard has its keys (GM-313) |
+| A newer Deno without a new version of Grabmux    | Windows | Android runs only programs that came with the app. There it is QuickJS                                                  |
+| The command for the terminal, and AI apps        | Windows | A phone has no terminal of that kind, and AI apps on it cannot start a program (GM-268, GM-269)                         |
 
 A text file with links is dropped on the window of Windows, and shared to Grabmux on Android. WhatsApp
 statuses are only on Android, because they are files of the phone.

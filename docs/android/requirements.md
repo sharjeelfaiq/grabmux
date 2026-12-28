@@ -158,6 +158,11 @@ The functions are the same as [on Windows](../requirements.md#listening-to-saved
 - It uses Media3, which is in the app already because expo-video plays the videos with it. The background mode of expo-video
   itself is not used: it takes away the other notifications of the app, has no button for the next one, and a press on its
   notification opens nothing.
+- Pulling the line up opens the large view, which follows the finger (GM-313). The small picture grows into the large one, and
+  goes back into the line when the view is closed or pulled down. A finger that lets go early changes nothing.
+- A swipe on the line to the left plays the next sound, and to the right the one before. At the ends and with one sound only,
+  the line gives way a little and comes back. It never goes to another page. A press on the line and the buttons in the large
+  view do the same, also for screen readers.
 - After a pause of some minutes, Android ends the player. Its place is remembered before that.
 
 ### A name of its own for a video (F58)

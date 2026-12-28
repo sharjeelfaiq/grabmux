@@ -20,6 +20,9 @@ export interface SwipeAwayProps extends ViewProps {
   fast: number
   /** The upper view is gone from the screen. The app has to take it away. */
   onAway: () => void
+  /** Says with onPull how much of the upper view has gone, each time it moves. */
+  tellsPull?: boolean
+  onPull?: (event: { nativeEvent: { gone: number } }) => void
 }
 
 /** Views on top of each other. A finger pulls the last one away: a page to the side, or a panel down. */
