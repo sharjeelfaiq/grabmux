@@ -5,6 +5,7 @@ import { RADIUS, useColours } from './colours'
 import { useSprung } from './motion'
 import { Pressable } from './pressable'
 import { RowButton, useInRows } from './rows/group'
+import { Text } from './text'
 
 /** The tick that all marks and chips share. */
 export const Tick = ({ colour }: { colour: string }) => (
@@ -95,6 +96,40 @@ interface ChoiceProps {
   isMany?: boolean
   children: ReactNode
   style?: ViewStyle
+}
+
+interface ChoiceWordsProps {
+  name: string
+  /** Beside a short name in bold. */
+  facts?: string
+  /** At the right, like the size of the file. With large text it goes below. */
+  end: string | null
+}
+
+export function ChoiceWords({ name, facts, end }: ChoiceWordsProps) {
+  const isShort = facts !== undefined
+  return (
+    <View
+      style={{
+        ...{ flex: 1, flexDirection: 'row', flexWrap: 'wrap' },
+        ...{ alignItems: 'center', columnGap: 10 },
+      }}
+    >
+      <Text isBold={isShort} style={!isShort && { flexGrow: 1, flexShrink: 1, flexBasis: 130 }}>
+        {name}
+      </Text>
+      {!!facts && <Text tone="muted">{facts}</Text>}
+      {!!end && (
+        <Text
+          size={isShort ? 'normal' : 'small'}
+          tone="muted"
+          style={{ marginLeft: 'auto', fontVariant: ['tabular-nums'] }}
+        >
+          {end}
+        </Text>
+      )}
+    </View>
+  )
 }
 
 /** A radio button or a checkbox together with its text. All of it can be touched. In a group it is a row. */

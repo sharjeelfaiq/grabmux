@@ -195,7 +195,7 @@ and there is always a second way with a button or a key, for people who cannot d
 | ------------------------------ | ----------------------------- | ------------------------------------ | -------------------------------------------------- | ---------------------------------------------------------------- | --------------------------------------------------------- |
 | Saved, Statuses, Downloading   | Swipe to the side             | -                                    | Goes to the part beside it                         | The bar, and on Windows the title bar                            | `mobile/src/pages/bar-parts.tsx`                          |
 | A page above them              | Swipe to the right            | -                                    | Goes one step back                                 | The Back button, and Android's own                               | `mobile/src/pages/page-stack.tsx`                         |
-| A panel                        | Pull down                     | -                                    | Closes it                                          | Close, a press beside it, and on Windows Escape                  | `mobile/src/ui/above/sheet.tsx`                           |
+| A panel                        | Pull down                     | -                                    | Closes it                                          | Close, a press beside it, and on Windows Escape                  | `mobile/src/ui/above/sheet-room.tsx`                      |
 | A saved picture                | Hold                          | -                                    | Chooses it, or takes it out                        | Select in the three dots, and then every picture is a tick       | `mobile/src/features/saved/choosing.tsx`                  |
 | The same picture               | -                             | Click with Ctrl or Shift, and Ctrl+A | Chooses it, all up to it, or all                   | Select in the three dots, and All in the dark line               | `desktop/src/renderer/src/features/saved/choosing.tsx`    |
 | Several pictures or statuses   | Hold, then drag               | -                                    | Chooses all on the way, or takes them out          | A press on each one, and All in the dark line                    | `mobile/src/features/saved/drag-choice.tsx`               |
@@ -429,6 +429,17 @@ follow with GM-483.
   different speeds, and a screen reader takes longer. On Windows it is the same.
 - A message without a button goes by itself.
 - A notice inside a page is a toned block with corners of 16 and no line around it. Its buttons stand below its words.
+
+### The panel of a video on the phone
+
+- The qualities are one group. The chosen one has the colour Chosen on its whole row, and its size stands at the right.
+- Options is a row of the same kind. What else can be done with the video, like reading its text, comes below it.
+- While a link is read, quiet shapes stand where the picture, the qualities and Options will be. They do not move, and a screen reader does
+  not hear them. What happens stands where the title will be.
+- The answer takes the same places. The panel stays exactly as high, so Close, the large button and the folder are where they were. This
+  holds for a playlist and for a problem too.
+- With large text, the size of a file goes below its name.
+- `mobile/src/pages/reading-panel.tsx` and `mobile/src/features/lists/reading-list.tsx` draw the quiet shapes.
 
 ### Menus on the phone
 

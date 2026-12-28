@@ -15,9 +15,10 @@ import { MP3_LEVELS, soundChoices, withMp3Level } from '@shared/ui/settings/sett
 import { useVideoStore } from '@shared/ui/video/video-store'
 import { View } from 'react-native'
 import { Button } from '../../ui/button'
-import { Choice } from '../../ui/choice'
+import { Choice, ChoiceWords } from '../../ui/choice'
 import { Connected } from '../../ui/connected'
 import { Stack } from '../../ui/layout'
+import { Rows } from '../../ui/rows/group'
 import { Status, Text } from '../../ui/text'
 import { useUnfolded } from '../../ui/unfolded'
 
@@ -104,7 +105,7 @@ function Qualities({ label, tiles, onChange }: QualitiesProps) {
   const { shown, hidden } = shortList(tiles)
   return (
     <View>
-      <View accessibilityRole="radiogroup" accessibilityLabel={label}>
+      <Rows accessibilityRole="radiogroup" accessibilityLabel={label}>
         {(isOpen ? tiles : shown).map(({ key, name, facts, size, choice, isChosen }) => (
           <Choice
             key={key}
@@ -112,16 +113,10 @@ function Qualities({ label, tiles, onChange }: QualitiesProps) {
             label={[name, facts, size].filter(Boolean).join(', ')}
             onChoose={() => onChange(choice)}
           >
-            <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', columnGap: 10 }}>
-              <Text isBold>{name}</Text>
-              {facts !== '' && <Text tone="muted">{facts}</Text>}
-            </View>
-            <Text tone="muted" style={{ fontVariant: ['tabular-nums'] }}>
-              {size}
-            </Text>
+            <ChoiceWords {...{ name, facts }} end={size} />
           </Choice>
         ))}
-      </View>
+      </Rows>
       {hidden > 0 && !isOpen && (
         <Button variant="link" style={{ alignSelf: 'flex-start' }} onPress={() => setIsOpen(true)}>
           Show smaller ones

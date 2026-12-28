@@ -21,6 +21,7 @@ import { FailureMessage } from '../problems/failure-message'
 import { FollowStep } from './follow-form'
 import { KeepList } from './kept-lists'
 import { ListChoices, ListStepPage, type ListStep } from './list-choices'
+import { ReadingList } from './reading-list'
 import { BackToResults, closePanel, Footer, Simple } from '../video/panel-parts'
 import { useSavedPicture } from '../../ui/picture'
 import { Pressable } from '../../ui/pressable'
@@ -38,13 +39,10 @@ export function ListPanel({ opened }: { opened: OpenedList }) {
   const known = list.facts?.title ?? name
   if (known) return <Videos title={known} />
   const { title, reading } = waitingTexts(opened, list)
+  if (!list.refusal) return <ReadingList {...{ title, reading }} />
   return (
-    <Simple title={title} isWaiting={!list.refusal}>
-      {list.refusal ? (
-        <Refusal onTryAgain={() => void open(opened)} />
-      ) : (
-        <Status tone="muted">{reading}</Status>
-      )}
+    <Simple title={title}>
+      <Refusal onTryAgain={() => void open(opened)} />
     </Simple>
   )
 }
@@ -81,7 +79,6 @@ function Videos({ title }: { title: string }) {
           data={videos}
           accessibilityLabel={hasPlaylists ? 'Playlists of the channel' : 'Videos of the list'}
           keyboardShouldPersistTaps="handled"
-          style={{ flexGrow: 0, flexShrink: 1 }}
           contentContainerStyle={SHEET_CONTENT}
           keyExtractor={(_entry, index) => `${index}`}
           extraData={ticked}

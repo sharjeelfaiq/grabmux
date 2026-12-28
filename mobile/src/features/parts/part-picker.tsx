@@ -3,7 +3,7 @@ import type { Choices } from '@shared/ui/video/choices'
 import { EXACT_NOTE, ONLY_WHOLE_NOTE, partChoices } from '@shared/ui/parts/part-choices'
 import { View } from 'react-native'
 import { Button } from '../../ui/button'
-import { Choice } from '../../ui/choice'
+import { Choice, ChoiceWords } from '../../ui/choice'
 import { SwitchRow } from '../../ui/rows/line'
 import { Alert, Status, Text } from '../../ui/text'
 import { TextField } from '../../ui/text-field'
@@ -62,10 +62,7 @@ export function PartPicker({ video, choices, hasSeveral }: PartPickerProps) {
         <Rows accessibilityLabel="Chapters">
           {chapters.map(({ key, title, times, isChosen, toggle }) => (
             <Choice key={key} isMany isChosen={isChosen} onChoose={toggle}>
-              <Text style={{ flex: 1 }}>{title}</Text>
-              <Text size="small" tone="muted">
-                {times}
-              </Text>
+              <ChoiceWords name={title} end={times} />
             </Choice>
           ))}
         </Rows>

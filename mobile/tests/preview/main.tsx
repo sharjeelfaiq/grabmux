@@ -596,6 +596,7 @@ if (is('live')) {
 }
 if (is('beside')) useVideoStore.setState({ link: `${link}&list=PLabcdefghijkl` })
 if (is('playlist')) {
+  if (is('loading')) answers.openList = new Promise(() => undefined)
   useVideoStore.getState().changeLink('https://www.youtube.com/playlist?list=PLabcdefghijkl', true)
 }
 if (is('channel')) {
@@ -828,7 +829,14 @@ if (is('filter')) {
   const { useListStore } = await import('@shared/ui/lists/list-store')
   setTimeout(() => useListStore.getState().changeFilter({ words: 'the', period: '2025' }), 300)
 }
-if (is('loading')) useVideoStore.setState({ link, state: { status: 'loading' } as never })
+if (is('loading') && !is('playlist'))
+  useVideoStore.setState({ link, state: { status: 'loading' } as never })
+// The answer comes while the panel waits for it.
+if (is('answered')) {
+  const failure = { kind: 'bot-check', signIn: 'none', log: 'a.log' }
+  const state = is('refused') ? { status: 'failed', failure } : { status: 'ready', video }
+  setTimeout(() => useVideoStore.setState({ parts: [video.id], state: state as never }), 1500)
+}
 if (is('rejected')) {
   const message = 'This is not a link to a YouTube video.'
   useVideoStore.setState({ link: 'hello', state: { status: 'rejected', message } as never })
