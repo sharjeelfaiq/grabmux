@@ -48,6 +48,8 @@ export const Group = ({ title, children }: GroupProps) => (
 
 /** With a second line it is 72 high. */
 const ROW = { minHeight: 56, paddingHorizontal: 16, paddingVertical: 15 }
+/** An entry of a menu, which can have many. */
+const LOW = { ...ROW, minHeight: 48, paddingVertical: 11 }
 
 /** A row with something in it that is no button itself, like a problem or what has unfolded. */
 export const RowBox = ({ children, style }: { children: ReactNode; style?: ViewStyle }) => (
@@ -68,10 +70,12 @@ interface RowButtonProps extends Omit<PressableProps, 'children' | 'style'> {
   isPart?: boolean
   /** The choice is seen on the whole row, and not only on its mark. */
   isChosen?: boolean
+  isLow?: boolean
 }
 
 /** A row that can be pressed. Then its corners get rounder. */
-export function RowButton({ children, isPart, isChosen, ...others }: RowButtonProps) {
+export function RowButton({ children, isPart, isChosen, isLow, ...others }: RowButtonProps) {
+  const row = isLow ? LOW : ROW
   const raised = useRaised()
   const { chosen } = useColours()
   const corners = useCorners()
@@ -81,14 +85,14 @@ export function RowButton({ children, isPart, isChosen, ...others }: RowButtonPr
       isDrawnInside
       // Every page with rows scrolls.
       isInList
-      style={{ flexGrow: 1, flexShrink: 1, minHeight: ROW.minHeight }}
+      style={{ flexGrow: 1, flexShrink: 1, minHeight: row.minHeight }}
     >
       <Ground
         radius={isChosen ? RADIUS.large : corners}
         pressedRadius={RADIUS.large}
         hasGround={false}
         style={{
-          ...ROW,
+          ...row,
           flexGrow: 1,
           flexDirection: 'row',
           alignItems: 'center',

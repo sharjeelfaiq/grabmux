@@ -806,6 +806,15 @@ presses
       500 + index * 300,
     )
   })
+// The three dots of something whose title begins like that. Electron takes no colon in the name of a scene.
+const menu = scene
+  .find((name) => name.startsWith('menu-'))
+  ?.slice(5)
+  .replaceAll('_', ' ')
+if (menu) {
+  const dots = `[role="button"][aria-label^="More: ${menu}"]`
+  setTimeout(() => document.querySelector<HTMLElement>(dots)?.click(), 500)
+}
 if (is('filter')) {
   const { useListStore } = await import('@shared/ui/lists/list-store')
   setTimeout(() => useListStore.getState().changeFilter({ words: 'the', period: '2025' }), 300)

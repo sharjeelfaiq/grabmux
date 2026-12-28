@@ -7,14 +7,15 @@ import { canChange, useChangeStore } from '@shared/ui/queue/change-store'
 import { SAVED_LOW } from '@shared/ui/sign-in/held-back'
 import { SAVED_NOTES } from '@shared/ui/downloads/progress-text'
 import { useQueueStore } from '@shared/ui/queue/queue-store'
+import { canMove } from '@shared/ui/queue/order'
 import type { VideoRow } from '@shared/ui/queue/queue-view'
 import { View } from 'react-native'
 import { Button } from '../../ui/button'
 import { RADIUS } from '../../ui/colours'
-import { MenuButton, MoreMenu } from '../../ui/above/more-menu'
+import { MenuButton, MenuGroup, MoreMenu } from '../../ui/above/more-menu'
 import { Text } from '../../ui/text'
 import { useTravelPlace } from '../downloads/travelling-picture'
-import { LogButtons } from '../problems/failure-message'
+import { LogEntries } from '../problems/failure-message'
 import { MoveButtons } from './move-buttons'
 import { SavedPicture } from '../../ui/picture'
 
@@ -93,12 +94,16 @@ function ItemMenu({ row }: { row: VideoRow }) {
   )
   return (
     <MoreMenu title={title}>
-      <MoveButtons row={row} title={title} />
-      {canChange(item) && entry('Change quality', () => void change(item))}
-      {state === 'running'
-        ? entry('Cancel', () => void cancel({ id, keepPartialFiles: false }))
-        : entry('Remove', () => void remove(id))}
-      {log && <LogButtons key={log} log={log} title={title} />}
+      <MenuGroup name="Open and share">{log && <LogEntries log={log} title={title} />}</MenuGroup>
+      <MenuGroup name="Change">
+        {canMove(row) && <MoveButtons row={row} title={title} />}
+        {canChange(item) && entry('Change quality', () => void change(item))}
+      </MenuGroup>
+      <MenuGroup name="Remove">
+        {state === 'running'
+          ? entry('Cancel', () => void cancel({ id, keepPartialFiles: false }))
+          : entry('Remove', () => void remove(id))}
+      </MenuGroup>
     </MoreMenu>
   )
 }

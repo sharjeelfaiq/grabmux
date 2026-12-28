@@ -1,5 +1,6 @@
 import { ICONS, type IconName } from '@shared/ui/common/icons'
-import { type PressableProps, type ViewStyle } from 'react-native'
+import type { Ref } from 'react'
+import type { HostInstance, PressableProps, ViewStyle } from 'react-native'
 import Svg, { Path } from 'react-native-svg'
 import { ON_PICTURE, RADIUS, TAG, useColours, type ColourName } from './colours'
 import { Ground, Pressable } from './pressable'
@@ -35,6 +36,7 @@ export function Icon({ name, size = 24, colour = 'foreground', weight = 2 }: Ico
 }
 
 interface IconButtonProps extends Omit<PressableProps, 'children' | 'style'>, IconProps {
+  ref?: Ref<HostInstance>
   /** What a screen reader says. */
   label: string
   /** Something was chosen behind it, and it has a ground that shows this. */

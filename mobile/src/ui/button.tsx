@@ -6,10 +6,9 @@ import { Text } from './text'
 
 interface ButtonProps extends Omit<PressableProps, 'children' | 'style'> {
   /**
-   * "default" is the one main button, "plain" has only its words, "row" is an entry of a menu, and
-   * "link" is for what is seldom needed.
+   * "default" is the one main button, "plain" has only its words, and "link" is for what is seldom needed.
    */
-  variant?: 'default' | 'quiet' | 'plain' | 'row' | 'link'
+  variant?: 'default' | 'quiet' | 'plain' | 'link'
   /** Lower, for a button beside a heading or in a row. A finger still has the usual room. */
   isSmall?: boolean
   /** Higher, for the main button of a panel. */
@@ -33,7 +32,7 @@ export function Button(props: ButtonProps) {
   const { variant = 'quiet', isSmall, isLarge, isOn, isDeleting, ...rest } = props
   const { disabled, children, style, ...others } = rest
   const colours = useColours()
-  const isBare = variant === 'link' || variant === 'plain' || variant === 'row'
+  const isBare = variant === 'link' || variant === 'plain'
   const isMain = variant === 'default' && !disabled
   const raised = useRaised()
   const ground = isOn ? colours.foreground : isMain ? colours.primary : raised
@@ -55,7 +54,7 @@ export function Button(props: ButtonProps) {
   const inside: ViewStyle = {
     minHeight: room.minHeight,
     justifyContent: 'center',
-    alignItems: variant === 'row' ? 'flex-start' : 'center',
+    alignItems: 'center',
     paddingVertical: isSmall ? 6 : 10,
   }
   return (
@@ -71,15 +70,7 @@ export function Button(props: ButtonProps) {
         // It begins where the text around it begins, and its answer goes beyond.
         <View style={{ ...inside, paddingHorizontal: 8 }}>
           {words}
-          {variant === 'row' ? (
-            <Answer radius={RADIUS.medium} />
-          ) : (
-            <Answer
-              radius={20}
-              pressedRadius={RADIUS.medium}
-              inset={{ x: -4, y: isSmall ? 0 : 4 }}
-            />
-          )}
+          <Answer radius={20} pressedRadius={RADIUS.medium} inset={{ x: -4, y: isSmall ? 0 : 4 }} />
         </View>
       ) : (
         <Ground

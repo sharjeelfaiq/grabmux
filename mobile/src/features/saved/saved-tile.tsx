@@ -1,44 +1,25 @@
 import type { FailedList, HistoryList } from '@shared/api'
 import { formatDuration } from '@shared/common/format-duration'
 import { qualityName } from '@shared/facts/video/quality'
-import { COLLECTIONS, useCollectionStore } from '@shared/ui/saved/collection-store'
 import { SELECT, useChoiceStore, useIsChoosing } from '@shared/ui/saved/choice-store'
-import { useCopyStore } from '@shared/ui/saved/copy-store'
 import { dateText } from '@shared/ui/common/date-text'
-import { favouriteEntry, turnFavourite, useIsFavourite } from '@shared/ui/saved/favourites'
-import {
-  MISSING_FILE,
-  savedFacts,
-  shortFacts,
-  useCopied,
-  useFailedRow,
-} from '@shared/ui/saved/history-list'
-import { useHistoryStore } from '@shared/ui/saved/history-store'
-import { FORGET_PLACE, forgetPlace, useWatchedPart } from '@shared/ui/saved/place-store'
-import { RENAME } from '@shared/ui/files/name-choices'
-import { useSendStore } from '@shared/ui/send/send-store'
-import { sendName } from '@shared/ui/send/send-view'
-import { useVideoStore } from '@shared/ui/video/video-store'
-import { READ_TEXT, showTextOf } from '@shared/ui/text/video-text-store'
-import { canListen, LISTEN_ONLY, useListenStore } from '@shared/ui/listen/listen-store'
+import { useIsFavourite } from '@shared/ui/saved/favourites'
+import { shortFacts, useCopied, useFailedRow } from '@shared/ui/saved/history-list'
+import { useWatchedPart } from '@shared/ui/saved/place-store'
 import { useOpenSaved } from '@shared/ui/listen/listen-view'
-import { canWatch, isPhoto } from '@shared/ui/watch/watch-store'
-import { isStatus } from '@shared/facts/statuses/status'
-import { linkTo } from '@shared/facts/sites/video-link'
 import type { ReactNode } from 'react'
 import { useWindowDimensions, View } from 'react-native'
-import { savedFile } from '../../platform/saving'
 import { Button } from '../../ui/button'
 import { RADIUS, useColours } from '../../ui/colours'
-import { MenuButton, MenuNote, MoreMenu } from '../../ui/above/more-menu'
+import { MenuButton, MenuGroup, MoreMenu } from '../../ui/above/more-menu'
 import { Status, Text } from '../../ui/text'
-import { LogButtons } from '../problems/failure-message'
+import { LogEntries } from '../problems/failure-message'
 import { Choosable, ChosenMark } from './choosing'
 import { FavouriteMark } from './favourite'
 import { useIsAway, usePicturePlace } from './picture-places'
 import { SavedFiles } from './saved-files'
+import { SavedMenu } from './saved-menu'
 import { SavedPicture, Tag } from '../../ui/picture'
-import { share } from './share'
 
 /** Where a video stands: large and alone, in the grid, or in a list beside its picture. */
 type Shape = 'large' | 'tile' | 'row'
@@ -126,70 +107,6 @@ function WatchedLine({ share }: { share: number }) {
   )
 }
 
-/** Everything that can be done with it besides opening it. */
-function SavedMenu({ item, canSelect }: { item: HistoryList[number]; canSelect: boolean }) {
-  const { open, remove, askToDelete } = useHistoryStore()
-  const copyLink = useCopyStore((state) => state.copyLink)
-  const isFavourite = useIsFavourite(item.id)
-  const isUnfinished = useWatchedPart(item) !== null
-  const { id, videoId, title, file, finishedAt, bytes } = item
-  const isMissing = bytes === null
-  const entry = (name: string, onPress: () => void) => (
-    <MenuButton accessibilityLabel={`${name}: ${title}`} onPress={onPress}>
-      {name}
-    </MenuButton>
-  )
-  return (
-    <MoreMenu title={title}>
-      {canSelect && entry(SELECT, () => useChoiceStore.getState().toggle(`saved-${id}`))}
-      {!isMissing && (
-        <>
-          {!item.files &&
-            entry(
-              'Share',
-              () => void share(file).then((problem) => useHistoryStore.setState({ problem })),
-            )}
-          {canWatch(item) && entry(LISTEN_ONLY, () => useListenStore.getState().open(item))}
-          {isUnfinished && entry(FORGET_PLACE, () => forgetPlace(item))}
-          {(canListen(item) || isPhoto(item)) &&
-            entry('Open in another app', () => void open(item, 'open'))}
-          {entry('Show in folder', () => void open(item, 'show'))}
-          {entry(sendName(), () => useSendStore.getState().show([id]))}
-          {entry(RENAME, () => useHistoryStore.getState().askForName(item))}
-        </>
-      )}
-      {entry(
-        favouriteEntry(isFavourite),
-        () => void turnFavourite(id, (problem) => useHistoryStore.setState({ problem })),
-      )}
-      {entry(COLLECTIONS, () => useCollectionStore.getState().showFor([item]))}
-      {!isStatus(videoId) && (
-        <>
-          {entry(READ_TEXT, () => showTextOf(item))}
-          {entry('Download again', () =>
-            useVideoStore.getState().changeLink(linkTo(videoId), true),
-          )}
-          {entry('Copy link', () => void copyLink(item))}
-        </>
-      )}
-      {entry('Remove from list', () => void remove([id]))}
-      {!isMissing && entry('Delete file', () => askToDelete([item]))}
-      <MenuNote>
-        {isMissing && <Text tone="error">{MISSING_FILE}</Text>}
-        <Text size="small" tone="muted">
-          {savedFacts(item)}
-        </Text>
-        <Text size="small" tone="muted">
-          {dateText(finishedAt)}
-        </Text>
-        <Text size="small" tone="muted">
-          {savedFile(file).name}
-        </Text>
-      </MenuNote>
-    </MoreMenu>
-  )
-}
-
 interface FailedTileProps extends Pick<SavedTileProps, 'isRow' | 'onHold'> {
   item: FailedList[number]
 }
@@ -201,34 +118,34 @@ export function FailedTile({ item, isRow, onHold }: FailedTileProps) {
   const note = useCopied(item)
   const { title, log } = item
   const shape = isRow ? 'row' : 'tile'
+  const entry = (name: string, onPress: () => void) => (
+    <MenuButton accessibilityLabel={`${name}: ${title}`} onPress={onPress}>
+      {name}
+    </MenuButton>
+  )
   return (
     <Around
       shape={shape}
       title={title}
       isChoosing={useIsChoosing() && onHold !== undefined}
       menu={
-        <MoreMenu title={title}>
-          {onHold && (
-            <MenuButton
-              accessibilityLabel={`${SELECT}: ${title}`}
-              onPress={() => useChoiceStore.getState().toggle(key)}
-            >
-              {SELECT}
-            </MenuButton>
-          )}
-          <MenuNote>
-            <Text>{message}</Text>
-            <Text size="small" tone="muted">
-              {qualityName(item.quality)}, {dateText(item.failedAt)}
-            </Text>
-          </MenuNote>
-          <MenuButton accessibilityLabel={`Copy link: ${title}`} onPress={copyLink}>
-            Copy link
-          </MenuButton>
-          <MenuButton accessibilityLabel={`Remove from list: ${title}`} onPress={remove}>
-            Remove from list
-          </MenuButton>
-          {log && <LogButtons log={log} title={title} />}
+        <MoreMenu
+          title={title}
+          facts={
+            <>
+              <Text>{message}</Text>
+              <Text size="small" tone="muted">
+                {qualityName(item.quality)}, {dateText(item.failedAt)}
+              </Text>
+            </>
+          }
+        >
+          <MenuGroup name="Open and share">
+            {onHold && entry(SELECT, () => useChoiceStore.getState().toggle(key))}
+            {entry('Copy link', copyLink)}
+            {log && <LogEntries log={log} title={title} />}
+          </MenuGroup>
+          <MenuGroup name="Remove">{entry('Remove from list', remove)}</MenuGroup>
         </MoreMenu>
       }
       picture={

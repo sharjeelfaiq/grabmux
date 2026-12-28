@@ -9,8 +9,8 @@ import { IsCovered } from '../moving-page'
 import { Pressable } from '../pressable'
 import { Heading } from '../text'
 
-/** The page below, darkened. A touch on it closes what lies above. */
-export const Backdrop = ({ onPress }: { onPress: () => void }) => (
+/** The page below, darkened or as it is. A touch on it closes what lies above. */
+export const Backdrop = ({ onPress, isClear }: { onPress: () => void; isClear?: boolean }) => (
   <Pressable
     accessibilityElementsHidden
     importantForAccessibility="no"
@@ -24,7 +24,7 @@ export const Backdrop = ({ onPress }: { onPress: () => void }) => (
       left: 0,
       right: 0,
       bottom: 0,
-      backgroundColor: BACKDROP,
+      backgroundColor: isClear ? undefined : BACKDROP,
     }}
   />
 )

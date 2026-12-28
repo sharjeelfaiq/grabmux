@@ -15,6 +15,8 @@ import { useState, type ReactNode } from 'react'
 import { View } from 'react-native'
 import { Button } from '../../ui/button'
 import { Stack, Wrap } from '../../ui/layout'
+import { MenuButton } from '../../ui/above/more-menu'
+import { RowBox, Rows } from '../../ui/rows/group'
 import { Alert, Heading, Status, Text } from '../../ui/text'
 import { useUnfolded } from '../../ui/unfolded'
 import { BotCheckHelp } from '../sign-in/bot-check'
@@ -112,46 +114,54 @@ function WhatItMeans({ kind }: Pick<Failure, 'kind'>) {
   )
 }
 
-export function LogButtons({ log, title }: LogButtonsProps) {
+/** What can be done with a log, in a menu or among other rows. */
+export function LogEntries({ log, title }: LogButtonsProps) {
   const [note, setNote] = useState<string | null>(null)
-  const [isOpen, setIsOpen] = useUnfolded()
-  const use = async (action: 'open' | 'copy') => setNote(await showLog({ log, action }))
-  const button = (name: string, action: 'open' | 'copy') => (
-    <Button
-      variant="row"
+  const entry = (name: string, action: 'open' | 'copy') => (
+    <MenuButton
+      staysOpen
       accessibilityLabel={title ? `${name}: ${title}` : undefined}
-      onPress={() => void use(action)}
+      onPress={() => void showLog({ log, action }).then(setNote)}
     >
       {name}
-    </Button>
+    </MenuButton>
   )
   return (
     <>
-      {!title && (
-        <Button
-          variant="plain"
-          style={{ alignSelf: 'flex-start', marginLeft: -8 }}
-          accessibilityState={{ expanded: isOpen }}
-          onPress={() => setIsOpen(!isOpen)}
-        >
-          {LOG_AND_REPORT}
-        </Button>
+      {entry('Open log', 'open')}
+      {entry('Copy log', 'copy')}
+      {note && (
+        <RowBox>
+          <Status tone="muted">{note}</Status>
+        </RowBox>
       )}
-      {(title || isOpen) && (
+    </>
+  )
+}
+
+export function LogButtons({ log }: Pick<LogButtonsProps, 'log'>) {
+  const [isOpen, setIsOpen] = useUnfolded()
+  return (
+    <>
+      <Button
+        variant="plain"
+        style={{ alignSelf: 'flex-start', marginLeft: -8 }}
+        accessibilityState={{ expanded: isOpen }}
+        onPress={() => setIsOpen(!isOpen)}
+      >
+        {LOG_AND_REPORT}
+      </Button>
+      {isOpen && (
         <>
-          <View style={title ? undefined : { marginLeft: -8 }}>
-            {button('Open log', 'open')}
-            {button('Copy log', 'copy')}
-            {!title && <FeedbackButton variant="row" />}
-          </View>
-          {!title && (
-            <Text size="small" tone="muted">
-              {reportWords.besideLog}
-            </Text>
-          )}
+          <Rows>
+            <LogEntries log={log} />
+            <FeedbackButton variant="row" />
+          </Rows>
+          <Text size="small" tone="muted">
+            {reportWords.besideLog}
+          </Text>
         </>
       )}
-      {note && <Status tone="muted">{note}</Status>}
     </>
   )
 }

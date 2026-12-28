@@ -33,7 +33,7 @@ export function UnfinishedDownloads() {
               isOff: isBusy,
               run: () => void (item.isRecording ? saveRecording(item) : goOn(item)),
             },
-            { name: 'Delete files', run: () => void remove(item.id) },
+            { name: 'Delete files', isDeleting: true, run: () => void remove(item.id) },
           ]}
         >
           <Text tone="muted">

@@ -317,7 +317,7 @@ interface SheetTitleProps {
 export const SheetTitle = ({ title, onBack, onClose }: SheetTitleProps) => (
   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 48 }}>
     {onBack && <IconButton name="back" label="Back" onPress={onBack} style={{ marginLeft: -14 }} />}
-    <Heading style={{ flex: 1 }}>{title}</Heading>
+    <Heading style={{ flex: 1, paddingVertical: 4 }}>{title}</Heading>
     {onClose && (
       <IconButton name="close" label="Close" onPress={onClose} style={{ marginRight: -12 }} />
     )}

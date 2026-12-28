@@ -13,7 +13,7 @@ import { View } from 'react-native'
 import { askForNotifications } from '../app/notification-permission'
 import { Button } from '../../ui/button'
 import { Notice, Stack, Wrap } from '../../ui/layout'
-import { MenuButton, MoreMenu } from '../../ui/above/more-menu'
+import { MenuButton, MenuGroup, MoreMenu } from '../../ui/above/more-menu'
 import { Alert, Heading, Status, Text } from '../../ui/text'
 import { ReminderNotices } from '../sign-in/bot-check'
 import { CutOffNotice } from '../problems/cut-off'
@@ -48,10 +48,12 @@ export function NextList({ queue }: { queue: QueueState }) {
         )}
         {(hasPlan || canChangeAll) && (
           <MoreMenu title="All waiting videos">
-            {hasPlan && <MenuButton onPress={plan}>Start later</MenuButton>}
-            {canChangeAll && (
-              <MenuButton onPress={() => void changeAll()}>Change all waiting videos</MenuButton>
-            )}
+            <MenuGroup name="Change">
+              {hasPlan && <MenuButton onPress={plan}>Start later</MenuButton>}
+              {canChangeAll && (
+                <MenuButton onPress={() => void changeAll()}>Change all waiting videos</MenuButton>
+              )}
+            </MenuGroup>
           </MoreMenu>
         )}
       </View>

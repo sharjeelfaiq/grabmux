@@ -9,7 +9,7 @@ import { memo, useState } from 'react'
 import { useWindowDimensions, View } from 'react-native'
 import { Button } from '../../ui/button'
 import { Dialog } from '../../ui/above/dialog'
-import { MenuButton, MoreMenu } from '../../ui/above/more-menu'
+import { MenuButton, MenuGroup, MoreMenu } from '../../ui/above/more-menu'
 import { Alert, Text } from '../../ui/text'
 import { Connected } from '../../ui/connected'
 import { CollectionLine } from './collections'
@@ -56,8 +56,12 @@ export function Saved() {
           </Text>
           {search && <OrderButton search={search} />}
           <MoreMenu title="All saved videos">
-            <MenuButton onPress={() => useSendStore.getState().show()}>{sendName()}</MenuButton>
-            <MenuButton onPress={() => setIsAsking(true)}>Clear history</MenuButton>
+            <MenuGroup name="Open and share">
+              <MenuButton onPress={() => useSendStore.getState().show()}>{sendName()}</MenuButton>
+            </MenuGroup>
+            <MenuGroup name="Remove">
+              <MenuButton onPress={() => setIsAsking(true)}>Clear history</MenuButton>
+            </MenuGroup>
           </MoreMenu>
         </View>
       )}

@@ -430,6 +430,17 @@ follow with GM-483.
 - A message without a button goes by itself.
 - A notice inside a page is a toned block with corners of 16 and no line around it. Its buttons stand below its words.
 
+### Menus on the phone
+
+- The three dots open a menu with groups and a gap of 8 between them, always in this order: open and share, change, remove, and last
+  delete. A screen reader says these names. What deletes a file is alone in the last group, in the colour of a problem.
+- The title and the facts stand above the groups. An entry is 48 high, and the menu closes when it is pressed. Moving up and down
+  keeps it open, because it often takes several steps.
+- Below a width of 600 the menu is a panel. From there on it opens at its button, 112 to 280 wide, with corners of 16
+  ([source](https://m3.material.io/components/menus/specs)), and the page around it stays as light as it is. Then a touch beside it or
+  Back closes it.
+- `mobile/src/ui/above/more-menu.tsx` draws all of them, and a test reads the order.
+
 ### Hints
 
 A hint names one function at the moment when it would have helped (GM-338). Most people never ask for one, so it stays quiet:

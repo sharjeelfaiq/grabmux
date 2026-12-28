@@ -14,7 +14,7 @@ import { View } from 'react-native'
 import { PictureMark } from '../../ui/choice'
 import { useColours } from '../../ui/colours'
 import { DarkButton, DarkLine } from '../../ui/above/dark-line'
-import { MenuButton, MoreMenu } from '../../ui/above/more-menu'
+import { MenuButton, MenuGroup, MoreMenu } from '../../ui/above/more-menu'
 import { FILL } from '../../ui/picture'
 import { Pressable } from '../../ui/pressable'
 import { Alert, Text } from '../../ui/text'
@@ -121,15 +121,21 @@ export function ChoiceBar() {
             <DarkButton onPress={removeAll}>{REMOVE}</DarkButton>
           ) : (
             <MoreMenu title={text} colour="background">
-              <MenuButton onPress={() => useCollectionStore.getState().showFor(saved)}>
-                {COLLECTIONS}
-              </MenuButton>
-              {there.length > 0 && (
-                <MenuButton onPress={() => useSendStore.getState().show(ids)}>
-                  {sendName()}
+              <MenuGroup name="Open and share">
+                {there.length > 0 && (
+                  <MenuButton onPress={() => useSendStore.getState().show(ids)}>
+                    {sendName()}
+                  </MenuButton>
+                )}
+              </MenuGroup>
+              <MenuGroup name="Change">
+                <MenuButton onPress={() => useCollectionStore.getState().showFor(saved)}>
+                  {COLLECTIONS}
                 </MenuButton>
-              )}
-              <MenuButton onPress={removeAll}>{REMOVE}</MenuButton>
+              </MenuGroup>
+              <MenuGroup name="Remove">
+                <MenuButton onPress={removeAll}>{REMOVE}</MenuButton>
+              </MenuGroup>
             </MoreMenu>
           )}
         </View>
