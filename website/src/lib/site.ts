@@ -4,6 +4,7 @@ import saved from '@/generated/releases.json'
 import { SITE_IDS, type KnownSite } from '@app/sites'
 import { FUNCTIONS, hasSince, type FunctionName, type System } from '@/lib/functions'
 import type { Releases } from '@/lib/releases'
+import { visits, visitsId } from '@/lib/visits'
 
 export { APP_NAME, FEEDBACK_PAGE, REPORT_PAGE }
 
@@ -22,7 +23,10 @@ if (!releases.android) throw new Error('GitHub has no Android version')
 export const android = releases.android
 
 /** The day the privacy, terms and licence pages were last changed. */
-export const LEGAL_CHANGED = '2026-12-27'
+const TEXT_CHANGED = '2026-12-27'
+/** Counting visits changes the privacy page on the day it is switched on. */
+export const LEGAL_CHANGED =
+  visitsId && visits.since && visits.since > TEXT_CHANGED ? visits.since : TEXT_CHANGED
 
 const published = { windows: newest.version, android: android.version }
 const isAllShown = process.env.SHOW_ALL === '1'

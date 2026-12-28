@@ -3,15 +3,15 @@ import { readFile } from 'node:fs/promises'
 import { createServer, type IncomingMessage } from 'node:http'
 import path from 'node:path'
 import { TEST_HOST, TEST_PORT, TEST_SERVER } from '../scripts/test-server.ts'
+import { allowVisits, type Hosting } from '../src/lib/visits.ts'
 
 const website = path.join(import.meta.dirname, '..')
 const out = path.join(website, 'out')
-const { headers, redirects } = JSON.parse(
-  await readFile(path.join(website, 'vercel.json'), 'utf8'),
-) as {
+const hosting = JSON.parse(await readFile(path.join(website, 'vercel.json'), 'utf8')) as Hosting & {
   redirects: { source: string; destination: string; has?: unknown }[]
-  headers: { source: string; headers: { key: string; value: string }[] }[]
 }
+// With the ID of the tests, the headers are the ones that count-visits.ts would write.
+const { headers, redirects } = process.env.VISITS_TEST_ID ? allowVisits(hosting, true) : hosting
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',

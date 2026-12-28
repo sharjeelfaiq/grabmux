@@ -3,6 +3,7 @@ import path from 'node:path'
 import { AxeBuilder } from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 import { TEST_SERVER } from '../scripts/test-server'
+import visits from '../src/content/visits.json' with { type: 'json' }
 
 /** The finished pages in out/, opened with the headers of vercel.json. Nothing contacts YouTube. */
 const out = path.join(import.meta.dirname, '../out')
@@ -19,6 +20,8 @@ const { newest, android } = JSON.parse(
 const isInDocs = (address: string) => /^\/(docs|help|sites|reliability)(\/|$)/.test(address)
 const hasScript = (address: string) => ['/', '/connect'].includes(address) || isInDocs(address)
 const hasGuide = (address: string) => pages.includes(address)
+/** The question about counting visits, see visits.spec.ts. */
+const hasVisits = files.includes('visits.js')
 
 /** What the camera of a phone reads. Without it, the button of that page is hidden. */
 const CODE = `192.168.0.5,10.0.0.5/47653/${'0a'.repeat(32)}`
@@ -62,7 +65,9 @@ for (const address of pages) {
       page.getByRole('contentinfo').getByRole('link', { name: 'Sharjeel Faiq', exact: true }),
     ).toHaveAttribute('href', '/about')
     const scripts = page.locator('script:not([type="application/ld+json"])')
-    await expect(scripts).toHaveCount(hasScript(address) ? 1 : 0)
+    const asks = hasVisits && address !== '/connect'
+    await expect(scripts).toHaveCount(Number(hasScript(address)) + Number(asks))
+    if (asks) await expect(page.getByRole('region', { name: 'Counting visits' })).toBeInViewport()
     const width = await page.evaluate(() => document.documentElement.scrollWidth)
     expect(width, 'fits the smallest phone').toBeLessThanOrEqual(320)
     // axe looks at the size of links and buttons below, but not at the size of the text.
@@ -199,11 +204,20 @@ test('every answer forbids scripts, frames and other servers', async ({ request 
     expect(policy).toContain("frame-ancestors 'none'")
     expect(policy).toContain("form-action 'none'")
     expect(policy).toContain("base-uri 'none'")
-    // Only pages with a script of their own allow it. No part names another server or an exception.
+    // Only pages with a script of their own allow it. No part names another server or an exception, except
+    // the ones of Google Analytics where visits may be counted.
+    const isCounted = (visits.id || process.env.VISITS_TEST_ID) && address !== '/connect'
+    const google = isCounted
+      ? ' https://www.googletagmanager.com https://*.google-analytics.com'
+      : ''
+    const script = isCounted ? ' https://www.googletagmanager.com/gtag/' : ''
     expect(policy.filter((part) => part.startsWith('script'))).toEqual(
-      hasScript(address) ? ["script-src 'self'"] : [],
+      isCounted || hasScript(address) ? [`script-src 'self'${script}`] : [],
     )
-    expect(policy.join(' ')).not.toMatch(/unsafe|https?:|\*/)
+    expect(policy).toContain(`img-src 'self'${google}`)
+    expect(policy).toContain(`connect-src ${address === '/connect' ? "'none'" : `'self'${google}`}`)
+    const rest = policy.filter((part) => !/^(script|img|connect)-src/.test(part))
+    expect(rest.join(' ')).not.toMatch(/unsafe|https?:|\*/)
     expect(sent).toMatchObject({
       'x-content-type-options': 'nosniff',
       'x-frame-options': 'DENY',

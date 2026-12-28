@@ -1,14 +1,19 @@
 /**
  * Next.js always adds its scripts to an export. This takes them out again, which lets vercel.json
  * forbid them and makes the pages smaller. Then it adds the few small scripts that are our own: one for
- * the start page, one for the docs and one for /connect. Every other page has none.
+ * the start page, one for the docs and one for /connect. Every other page has none. Once the website has
+ * an ID for counting visits, all pages but /connect and the error page also get the script that asks for it.
  */
 import { readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { build } from 'vite'
+import { WEBSITE } from '../../shared/src/app-info.ts'
 import { INDEX_NOW_FILE } from '../src/lib/index-now.ts'
+import { visitsId } from '../src/lib/visits.ts'
+import { TEST_SERVER } from './test-server.ts'
 
 const out = path.join(import.meta.dirname, '../out')
+const VISITS_TAG = '<script type="module" src="/visits.js"></script>'
 const KEPT_TEXT = new Set(['robots.txt', 'Figtree-licence.txt', INDEX_NOW_FILE])
 
 /** The script of a page, by what is on it. */
@@ -37,6 +42,10 @@ for (const entry of await readdir(out, { recursive: true })) {
     const script = scriptOf(entry, clean)
     if (script)
       clean = clean.replace('</body>', `<script type="module" src="/${script}"></script></body>`)
+    // The address of a page that does not exist can hold anything.
+    if (visitsId && !/^(404|_not-found|connect)/.test(entry)) {
+      clean = clean.replace('</body>', `${VISITS_TAG}</body>`)
+    }
     await writeFile(file, clean)
     counts[script ?? 'none'] = (counts[script ?? 'none'] ?? 0) + 1
   } else if (/\.(js|map|txt)$/.test(entry) && !KEPT_TEXT.has(entry)) {
@@ -46,11 +55,12 @@ for (const entry of await readdir(out, { recursive: true })) {
 }
 
 const website = path.join(out, '..')
-const makeScript = (entry: string, name: string) =>
+const makeScript = (entry: string, name: string, define = {}) =>
   build({
     root: website,
     configFile: false,
     publicDir: false,
+    define,
     logLevel: 'warn',
     resolve: { alias: { '@app': path.join(website, '../shared/src') } },
     plugins: [
@@ -76,4 +86,9 @@ await makeScript('docs.ts', 'docs.js')
 await makeScript('home.ts', 'home.js')
 // The start page loads it after the words, and only where it can be drawn.
 await makeScript('scene.js', 'scene.js')
-console.log('Pages by script:', counts)
+if (visitsId) {
+  const isTest = visitsId === process.env.VISITS_TEST_ID
+  const facts = { id: visitsId, origin: isTest ? TEST_SERVER : WEBSITE }
+  await makeScript('visits.ts', 'visits.js', { VISITS: JSON.stringify(facts) })
+}
+console.log('Pages by script:', counts, visitsId ? 'and the question about visits' : '')

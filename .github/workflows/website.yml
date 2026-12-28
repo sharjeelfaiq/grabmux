@@ -14,15 +14,17 @@ jobs:
       # Each one says what is wrong, also when another one has failed.
       fail-fast: false
       matrix:
-        # What is published now, the versions that come next, and everything that is written.
-        shows: [published, next, all]
+        # What is published now, the versions that come next, everything that is written, and this once more
+        # with a made-up ID for counting visits. No test contacts Google.
+        shows: [published, next, all, counted]
         browser: [chromium, firefox, webkit]
     defaults:
       run:
         working-directory: website
     env:
       SAVED_RELEASES: ${{ matrix.shows == 'published' && 'tests/saved-windows-release.json,tests/saved-android-release.json' || 'tests/saved-next-releases.json' }}
-      SHOW_ALL: ${{ matrix.shows == 'all' && '1' || '' }}
+      SHOW_ALL: ${{ (matrix.shows == 'all' || matrix.shows == 'counted') && '1' || '' }}
+      VISITS_TEST_ID: ${{ matrix.shows == 'counted' && 'G-TEST000000' || '' }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

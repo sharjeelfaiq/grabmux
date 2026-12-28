@@ -181,11 +181,14 @@ and is published at https://grabmux.app by Vercel. [docs/website.md](docs/websit
 it.
 
 - It explains Grabmux and offers the installer. It never downloads, reads or embeds videos.
-- It has no accounts, cookies or visitor statistics. Three small scripts are its own, and every page works
-  without them. The one of the start page draws the scene (GM-266) and hands a link from the field "Open in
-  Grabmux" to the installed app (GM-152, owner's yes on 2026-12-25). The one of the docs searches the names
-  of the guides and copies commands (GM-337). The one of `/connect` hands the code that a phone read from
-  the PC to the app (GM-283). None of them sends anything, and no library is in them.
+- It has no accounts. It counts visits with Google Analytics only when a visitor allows it (GM-291,
+  owner's decision on 2026-12-26), and only while `website/src/content/visits.json` has an ID. Before
+  that yes nothing is loaded from Google, no cookie is set and nothing is sent. The apps send nothing.
+- Four small scripts are its own, and every page works without them. The one of the start page draws the scene
+  (GM-266) and hands a link from the field "Open in Grabmux" to the installed app (GM-152, owner's yes on
+  2026-12-25). The one of the docs searches the names of the guides and copies commands (GM-337). The one of
+  `/connect` hands the code that a phone read from the PC to the app (GM-283). None of these three sends
+  anything. The fourth asks about counting visits. No library is in them.
 - It is written ahead: every function has its version in `website/src/lib/functions.ts`, and its guide, line
   or question appears when that version is published. Whoever builds a function that is `planned` there takes
   that word out, and corrects its guide if something turned out differently.
