@@ -355,6 +355,27 @@ test('shows About and a licence, and goes back with the Back button', async () =
   }
 })
 
+test('lists what Grabmux can do, and hands its address to a friend', async () => {
+  await restart()
+  await openSettings()
+  await touchBelow('What Grabmux can do')
+  await touch(/^Paste a link\. /)
+  await waitFor('How it works, in your browser')
+  picture('what-it-can-do')
+  shell('input keyevent KEYCODE_BACK')
+  await touchBelow('Send Grabmux to a friend')
+  const chooser = /ChooserActivity|ResolverActivity/
+  await until(
+    () => chooser.test(shell('dumpsys activity activities')),
+    "Android's page for sharing",
+    20,
+  )
+  await sleep(2000)
+  picture('for-a-friend')
+  shell('input keyevent KEYCODE_BACK')
+  await waitFor('Send Grabmux to a friend')
+})
+
 /** Android's picker sometimes never fills its list. Then it is closed and opened again, as a person would. */
 async function openPicker(wanted, triesLeft = 3) {
   await restart('?chosen', 'Nothing chosen')
