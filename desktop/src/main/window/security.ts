@@ -58,7 +58,10 @@ export function disableSpellChecker(session: Session): void {
 }
 
 export function denyPermissions(session: Session): void {
-  session.setPermissionRequestHandler((_contents, _permission, callback) => callback(false))
+  // A video may fill the whole screen.
+  session.setPermissionRequestHandler((_contents, permission, callback) =>
+    callback(permission === 'fullscreen'),
+  )
   // Which loudspeakers there are, to notice that headphones were pulled out. A microphone is a request.
   session.setPermissionCheckHandler(
     (_contents, permission, _origin, { mediaType }) =>

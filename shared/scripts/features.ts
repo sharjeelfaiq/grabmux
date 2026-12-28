@@ -146,7 +146,7 @@ export const OPEN: OpenFiles = {
     sites: ['several-links'],
     text: ['subtitle-picker'],
     video: ['choice-panel', 'extra-picker', 'general-quality', 'panel-parts', 'preset-bar'],
-    watch: ['ways-list'],
+    watch: ['ways-list', 'whole-screen'],
   },
   'mobile/src/features': {
     app: [
