@@ -44,14 +44,7 @@ export function SubtitlePicker({ video, choices }: SubtitlePickerProps) {
         <Button onPress={() => setIsOpen(true)}>Show machine translations</Button>
       )}
       {isOpen && note(TRANSLATION_NOTE)}
-      {isOpen && (
-        <TextField
-          accessibilityLabel="Find a language"
-          placeholder="Find a language"
-          value={words}
-          onChangeText={setWords}
-        />
-      )}
+      {isOpen && <TextField label="Find a language" value={words} onChangeText={setWords} />}
       {translations.length > 0 && (
         <Languages label="Machine translations" tracks={translations} choices={choices} />
       )}

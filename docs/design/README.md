@@ -445,6 +445,17 @@ follow with GM-483.
   Android writes white on it, and white on the yellow cannot be read.
 - `mobile/src/ui/above/more-menu.tsx` draws the menus and `mobile/src/ui/select.tsx` the values, and tests read their order.
 
+### Fields on the phone
+
+- The field for links and words is 56 high, fully round and toned, without a line. It gets a little wider while somebody writes, and the
+  button that empties it is inside ([source](https://m3.material.io/components/search/guidelines)).
+- Every other field, also one that opens a list, is 56 high with corners of 28 and a line of 1 in the colour Input. The toned ground alone
+  has only 1.14 to 1 against white. While somebody writes, the line is 2 thick in the colour Ring.
+- Its name stands above it and stays there. An example is in the field only while it is empty.
+- What is wrong stands directly below in the colour of a problem and says how to repair it. The line gets that colour too.
+- With large text, the button beside a field goes below it.
+- `mobile/src/ui/text-field.tsx` draws them.
+
 ### Hints
 
 A hint names one function at the moment when it would have helped (GM-338). Most people never ask for one, so it stays quiet:

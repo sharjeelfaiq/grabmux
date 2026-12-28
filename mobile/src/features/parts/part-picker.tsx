@@ -92,12 +92,10 @@ interface TimeProps {
 }
 
 const Time = ({ name, suffix, value, placeholder, onChange }: TimeProps) => (
-  <View style={{ flex: 1, gap: 4 }}>
-    <Text size="small" tone="muted">
-      {name}
-    </Text>
+  <View style={{ flex: 1 }}>
     <TextField
-      accessibilityLabel={`${name}${suffix}`}
+      label={name}
+      spoken={`${name}${suffix}`}
       // The keys for numbers have no colon on every phone.
       inputMode="text"
       autoCorrect={false}

@@ -115,29 +115,24 @@ function NewCollection({ action }: { action: string }) {
   return (
     <>
       {make ? (
-        <Stack gap={4}>
-          <Text size="small" tone="muted">
-            Name of a new collection
-          </Text>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            <TextField
-              accessibilityLabel="Name of a new collection"
-              style={{ flex: 1 }}
-              value={name}
-              maxLength={nameLength}
-              onChangeText={typeName}
-              onSubmitEditing={make}
-              returnKeyType="done"
-            />
+        <TextField
+          label="Name of a new collection"
+          value={name}
+          maxLength={nameLength}
+          onChangeText={typeName}
+          onSubmitEditing={make}
+          returnKeyType="done"
+          problem={problem}
+          beside={
             <Button disabled={!canMake} onPress={make}>
               {action}
             </Button>
-          </View>
-        </Stack>
+          }
+        />
       ) : (
         <Text>{full}</Text>
       )}
-      {problem && <Alert>{problem}</Alert>}
+      {!make && problem && <Alert>{problem}</Alert>}
       <Text size="small" tone="muted">
         {COLLECTIONS_NOTE}
       </Text>
@@ -169,16 +164,7 @@ function One({ id }: { id: number }) {
     >
       <SheetTitle title={one.title} onBack={showCollections} onClose={close} />
       {!one.isFavourites && <Rename one={one} />}
-      <Stack gap={4}>
-        <Text size="small" tone="muted">
-          Search your saved videos
-        </Text>
-        <TextField
-          accessibilityLabel="Search your saved videos"
-          value={one.words}
-          onChangeText={one.typeWords}
-        />
-      </Stack>
+      <TextField label="Search your saved videos" value={one.words} onChangeText={one.typeWords} />
       {videos.length === 0 && (
         <Status>{one.hasVideos ? 'No title has these words.' : 'Nothing is saved yet.'}</Status>
       )}
@@ -215,17 +201,12 @@ function Rename({ one }: { one: ReturnType<typeof useCollection> }) {
   const [isAsked, setIsAsked] = useState(false)
   return (
     <>
-      <Stack gap={4}>
-        <Text size="small" tone="muted">
-          Name
-        </Text>
-        <TextField
-          accessibilityLabel="Name"
-          value={one.name}
-          maxLength={one.nameLength}
-          onChangeText={one.typeName}
-        />
-      </Stack>
+      <TextField
+        label="Name"
+        value={one.name}
+        maxLength={one.nameLength}
+        onChangeText={one.typeName}
+      />
       {isAsked ? (
         <Stack>
           <Alert>{REMOVE_COLLECTION_NOTE}</Alert>

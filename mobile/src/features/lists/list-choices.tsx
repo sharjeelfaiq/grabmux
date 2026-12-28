@@ -5,12 +5,12 @@ import { generalText } from '@shared/ui/video/general-quality'
 import { useListStore } from '@shared/ui/lists/list-store'
 import { useListTexts } from '@shared/ui/lists/list-texts'
 import { ORDERS, periodChoices } from '@shared/ui/lists/list-view'
-import { useState, type ReactNode } from 'react'
-import { View, type TextInputProps } from 'react-native'
+import { useState } from 'react'
+import { View } from 'react-native'
 import { Button } from '../../ui/button'
 import { Choice } from '../../ui/choice'
 import { IconButton } from '../../ui/icon'
-import { Stack, Wrap } from '../../ui/layout'
+import { Named, Stack, Wrap } from '../../ui/layout'
 import { LineButton } from '../../ui/rows/line-button'
 import { Select } from '../../ui/select'
 import { Alert, Status, Text } from '../../ui/text'
@@ -113,39 +113,43 @@ function Fields() {
   const { view, order: numbered } = useListTexts()
   return (
     <Stack>
-      <Field
+      <TextField
         label="Words in the title"
         value={filter.words}
         onChangeText={(words) => changeFilter({ words })}
       />
       <View style={{ flexDirection: 'row', gap: 12 }}>
-        <Field
-          label="Shortest, in minutes"
-          inputMode="decimal"
-          value={filter.shortest}
-          onChangeText={(shortest) => changeFilter({ shortest })}
-        />
-        <Field
-          label="Longest, in minutes"
-          inputMode="decimal"
-          value={filter.longest}
-          onChangeText={(longest) => changeFilter({ longest })}
-        />
+        <View style={{ flex: 1 }}>
+          <TextField
+            label="Shortest, in minutes"
+            inputMode="decimal"
+            value={filter.shortest}
+            onChangeText={(shortest) => changeFilter({ shortest })}
+          />
+        </View>
+        <View style={{ flex: 1 }}>
+          <TextField
+            label="Longest, in minutes"
+            inputMode="decimal"
+            value={filter.longest}
+            onChangeText={(longest) => changeFilter({ longest })}
+          />
+        </View>
       </View>
       {view.problem && <Alert>{view.problem}</Alert>}
-      <Titled title="Date">
+      <Named name="Date">
         <Select
           label="Date"
           value={filter.period}
           options={periodChoices(entries, filter)}
           onChange={(period) => changeFilter({ period })}
         />
-      </Titled>
+      </Named>
       {/* The places are known when the whole list is there. */}
       {isComplete && (
-        <Titled title="Order">
+        <Named name="Order">
           <Select label="Order" value={order} options={ORDERS[of]} onChange={changeOrder} />
-        </Titled>
+        </Named>
       )}
       {/* The numbers would begin again with each new video. */}
       {!kept && (
@@ -165,45 +169,22 @@ function Places() {
   const [isWrong, setIsWrong] = useState(false)
   const submit = () => setIsWrong(!tickPlaces(text))
   return (
-    <Stack gap={8}>
-      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 12 }}>
-        <Field
-          label="Only these numbers"
-          placeholder="5 to 20"
-          value={text}
-          onChangeText={(typed) => {
-            setText(typed)
-            setIsWrong(false)
-          }}
-          onSubmitEditing={submit}
-        />
+    <TextField
+      label="Only these numbers"
+      placeholder="5 to 20"
+      value={text}
+      onChangeText={(typed) => {
+        setText(typed)
+        setIsWrong(false)
+      }}
+      onSubmitEditing={submit}
+      problem={isWrong && 'Write the numbers like 5 to 20, or 1, 4, 9.'}
+      beside={
         <Button disabled={text.trim() === ''} onPress={submit}>
           Tick these
         </Button>
-      </View>
-      {isWrong && <Alert>Write the numbers like 5 to 20, or 1, 4, 9.</Alert>}
-    </Stack>
-  )
-}
-
-function Titled({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <View style={{ gap: 4 }}>
-      <Text size="small" tone="muted">
-        {title}
-      </Text>
-      {children}
-    </View>
-  )
-}
-
-function Field({ label, ...props }: TextInputProps & { label: string }) {
-  return (
-    <View style={{ flex: 1 }}>
-      <Titled title={label}>
-        <TextField accessibilityLabel={label} {...props} />
-      </Titled>
-    </View>
+      }
+    />
   )
 }
 

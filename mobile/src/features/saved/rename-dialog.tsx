@@ -5,7 +5,7 @@ import { MAX_VIDEO_NAME } from '@shared/facts/files/video-name'
 import { useState } from 'react'
 import { Button } from '../../ui/button'
 import { Dialog } from '../../ui/above/dialog'
-import { Alert, Text } from '../../ui/text'
+import { Text } from '../../ui/text'
 import { TextField } from '../../ui/text-field'
 
 /** Another name for a saved video and its files. */
@@ -22,9 +22,8 @@ function RenameForm({ item }: { item: HistoryList[number] }) {
   const save = () => void rename(name)
   return (
     <Dialog title={RENAME} onClose={close}>
-      <Text isBold>Name</Text>
       <TextField
-        accessibilityLabel="Name"
+        label="Name"
         autoFocus
         multiline
         submitBehavior="submit"
@@ -32,10 +31,10 @@ function RenameForm({ item }: { item: HistoryList[number] }) {
         maxLength={MAX_VIDEO_NAME}
         onChangeText={setName}
         onSubmitEditing={save}
+        problem={renameProblem}
       />
       {onSite && <Text>{onSite}</Text>}
       <Text tone="muted">{note}</Text>
-      {renameProblem && <Alert>{renameProblem}</Alert>}
       <Button variant="default" onPress={save}>
         {RENAME}
       </Button>

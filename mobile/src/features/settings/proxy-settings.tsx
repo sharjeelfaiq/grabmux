@@ -25,13 +25,6 @@ const EXACTLY: TextInputProps = {
   importantForAutofill: 'no',
 }
 
-const Field = ({ label, ...field }: TextInputProps & { label: string }) => (
-  <Stack gap={4}>
-    <Text size="small">{label}</Text>
-    <TextField {...EXACTLY} accessibilityLabel={label} {...field} />
-  </Stack>
-)
-
 export function ProxyRow() {
   const form = useProxyForm()
   const { type, load } = form
@@ -42,15 +35,22 @@ export function ProxyRow() {
       <Select label={PROXY.name} options={proxyModes()} value={mode} onChange={form.choose} />
       {mode === 'own' && (
         <Stack gap={12}>
-          <Field
+          <TextField
+            {...EXACTLY}
             label={PROXY.address}
             inputMode="url"
             placeholder={PROXY.example}
             value={form.address}
             onChangeText={(address) => type({ address })}
           />
-          <Field label={PROXY.user} value={form.user} onChangeText={(user) => type({ user })} />
-          <Field
+          <TextField
+            {...EXACTLY}
+            label={PROXY.user}
+            value={form.user}
+            onChangeText={(user) => type({ user })}
+          />
+          <TextField
+            {...EXACTLY}
             label={PROXY.password}
             secureTextEntry
             placeholder={form.saved?.hasPassword ? PROXY.kept : undefined}

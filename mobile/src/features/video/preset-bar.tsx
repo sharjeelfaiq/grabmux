@@ -5,7 +5,7 @@ import { Button } from '../../ui/button'
 import { Chips } from '../../ui/chips'
 import { Choice } from '../../ui/choice'
 import { Stack, Wrap } from '../../ui/layout'
-import { Alert, Status, Text } from '../../ui/text'
+import { Status, Text } from '../../ui/text'
 import { TextField } from '../../ui/text-field'
 import { Rows } from '../../ui/rows/group'
 
@@ -76,9 +76,8 @@ function Naming({ form }: { form: NameForm }) {
   const { name, problem, note, button, canSave, change, save, cancel } = form
   return (
     <Stack gap={8}>
-      <PresetName name={name} onChange={change} />
+      <PresetName name={name} onChange={change} problem={problem} />
       {note && <Text>{note}</Text>}
-      {problem && <Alert>{problem}</Alert>}
       <Wrap>
         <Button disabled={!canSave} onPress={() => void save()}>
           {button}
@@ -89,23 +88,19 @@ function Naming({ form }: { form: NameForm }) {
   )
 }
 
-/** The field for the name, also in Settings. */
-export const PresetName = ({
-  name,
-  onChange,
-}: {
+interface PresetNameProps {
   name: string
+  problem?: string | null
   onChange: (name: string) => void
-}) => (
-  <Stack gap={4}>
-    <Text size="small" tone="muted">
-      Name of the preset
-    </Text>
-    <TextField
-      accessibilityLabel="Name of the preset"
-      value={name}
-      maxLength={PRESET_NAME_LENGTH}
-      onChangeText={onChange}
-    />
-  </Stack>
+}
+
+/** The field for the name, also in Settings. */
+export const PresetName = ({ name, problem, onChange }: PresetNameProps) => (
+  <TextField
+    label="Name of the preset"
+    value={name}
+    maxLength={PRESET_NAME_LENGTH}
+    onChangeText={onChange}
+    problem={problem}
+  />
 )

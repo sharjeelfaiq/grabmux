@@ -17,7 +17,7 @@ export function UntestedSearch() {
       </Text>
       <Text>{text}</Text>
       <TextField
-        accessibilityLabel={label}
+        label={label}
         placeholder={placeholder}
         value={words}
         maxLength={100}

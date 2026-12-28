@@ -6,7 +6,7 @@ import { Button } from '../../ui/button'
 import { Wrap } from '../../ui/layout'
 import { LineButton } from '../../ui/rows/line-button'
 import { Sheet, SheetTitle } from '../../ui/above/sheet'
-import { Alert } from '../../ui/text'
+
 import { GeneralQuality } from '../video/general-quality'
 import { PresetName } from '../video/preset-bar'
 import { Note, SettingLine } from '../../ui/rows/line'
@@ -49,21 +49,13 @@ export function PresetPanel() {
       label={title}
       onClose={close}
       footer={
-        <>
-          {problem && <Alert>{problem}</Alert>}
-          <Button
-            variant="default"
-            isLarge
-            disabled={name.trim() === ''}
-            onPress={() => void save()}
-          >
-            Save preset
-          </Button>
-        </>
+        <Button variant="default" isLarge disabled={name.trim() === ''} onPress={() => void save()}>
+          Save preset
+        </Button>
       }
     >
       <SheetTitle title={title} onClose={close} />
-      <PresetName name={name} onChange={rename} />
+      <PresetName name={name} onChange={rename} problem={problem} />
       <GeneralQuality {...store} />
       {!isNew && (
         <Wrap>

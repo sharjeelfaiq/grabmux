@@ -71,8 +71,7 @@ function VideoText({ onBack, onClose }: VideoTextProps) {
       )}
       {text.hasText && (
         <TextField
-          accessibilityLabel="Search the text"
-          placeholder="Search the text"
+          label="Search the text"
           returnKeyType="search"
           maxLength={200}
           value={words}

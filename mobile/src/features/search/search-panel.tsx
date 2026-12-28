@@ -99,9 +99,9 @@ function Result({ entry }: { entry: ListEntry }) {
       >
         <View
           style={{
-            width: 120,
+            width: 112,
             aspectRatio: 16 / 9,
-            borderRadius: RADIUS.small,
+            borderRadius: RADIUS.medium,
             overflow: 'hidden',
             backgroundColor: raised,
           }}

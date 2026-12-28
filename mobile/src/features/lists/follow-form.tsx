@@ -93,17 +93,12 @@ export function NewVideos({ kept }: { kept: ReturnType<typeof useKeptChange> }) 
       <GeneralQuality {...kept} />
       {kept.hasFolder && (
         <>
-          <Stack gap={4}>
-            <Text size="small" tone="muted">
-              {FOLDER}
-            </Text>
-            <TextField
-              accessibilityLabel={FOLDER}
-              value={kept.folder}
-              maxLength={FOLDER_LENGTH}
-              onChangeText={kept.nameFolder}
-            />
-          </Stack>
+          <TextField
+            label={FOLDER}
+            value={kept.folder}
+            maxLength={FOLDER_LENGTH}
+            onChangeText={kept.nameFolder}
+          />
           <Text size="small" tone="muted">
             {FOLDER_NOTE}
           </Text>

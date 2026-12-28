@@ -19,17 +19,14 @@ export function NameForm({ video, choices }: { video: Video; choices: Choices })
   if (!name) return null
   return (
     <Stack>
-      <Stack gap={6}>
-        <Text isBold>Name</Text>
-        <TextField
-          accessibilityLabel="Name"
-          multiline
-          submitBehavior="blurAndSubmit"
-          value={name.value}
-          maxLength={MAX_VIDEO_NAME}
-          onChangeText={name.change}
-        />
-      </Stack>
+      <TextField
+        label="Name"
+        multiline
+        submitBehavior="blurAndSubmit"
+        value={name.value}
+        maxLength={MAX_VIDEO_NAME}
+        onChangeText={name.change}
+      />
       {file && <Text>{`Name of the file: ${file}`}</Text>}
       <Text tone="muted">{NAME_NOTE}</Text>
       {name.reset && (

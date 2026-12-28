@@ -777,7 +777,6 @@ if (is('many')) {
 }
 /** Opens one step after the other, as in "video+options+subtitles". */
 const presses = [
-  'line',
   'options',
   'preset',
   'subtitles',
@@ -787,6 +786,7 @@ const presses = [
   'type',
   'size',
   'extras',
+  'line',
 ]
 const wanted = scene.find((name) => name.startsWith('open-line-'))?.slice(10)
 const NAMES: Record<string, string> = {

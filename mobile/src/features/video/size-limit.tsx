@@ -15,7 +15,7 @@ import { useState } from 'react'
 import { Choice } from '../../ui/choice'
 import { Named } from '../../ui/layout'
 import { Select } from '../../ui/select'
-import { Alert, Status, Text } from '../../ui/text'
+import { Status, Text } from '../../ui/text'
 import { TextField } from '../../ui/text-field'
 import { Rows } from '../../ui/rows/group'
 
@@ -61,14 +61,15 @@ const OwnLimit = ({ limit }: { limit: ReturnType<typeof useSizeLimit> }) => (
   <>
     {limit.own && (
       <TextField
-        accessibilityLabel={`${FUNCTIONS.sizeLimit.name} in MB`}
-        placeholder="Megabytes, like 200"
+        label="Megabytes"
+        spoken={`${FUNCTIONS.sizeLimit.name} in MB`}
+        placeholder="200"
         inputMode="numeric"
         value={limit.own.text}
         onChangeText={limit.own.type}
+        problem={limit.own.isWrong && LIMIT_PROBLEM}
       />
     )}
-    {limit.own?.isWrong && <Alert>{LIMIT_PROBLEM}</Alert>}
     {limit.isSet && (
       <Text size="small" tone="muted">
         {LIMIT_NOTE}
