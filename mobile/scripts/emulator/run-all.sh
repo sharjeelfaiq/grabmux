@@ -3,13 +3,14 @@
 # Each part has an emulator of its own on GitHub, so that they run side by side:
 #   run-all.sh app         the tests inside the app, then the app as a whole
 #   run-all.sh functions   its functions, one by one, the names of videos and the lines of the icon
-#   run-all.sh others      lists, motion, touches, watching, listening, the connection and the statuses of WhatsApp
+#   run-all.sh touches     lists, motion and what a finger can do
+#   run-all.sh others      choosing, another order, a long list, watching, listening, the connection and the statuses of WhatsApp
 #   run-all.sh updates     updates from earlier versions, then sending between the phone and a PC
 #   run-all.sh             all of them except this last part, one after the other
 failed=0
 part="${1:-all}"
 case "$part" in
-  app | functions | others | updates | all) ;;
+  app | functions | touches | others | updates | all) ;;
   *)
     echo "There is no part called $part"
     exit 1
@@ -37,7 +38,7 @@ if has functions; then
   node scripts/emulator/name-tests.mjs || failed=1
   node scripts/emulator/shortcut-tests.mjs || failed=1
 fi
-if has others; then
+if has touches; then
   node scripts/emulator/list-tests.mjs || failed=1
   node scripts/emulator/motion-tests.mjs || failed=1
   node scripts/emulator/swipe-tests.mjs || failed=1
@@ -46,6 +47,8 @@ if has others; then
   node scripts/emulator/touch-tests.mjs || failed=1
   node scripts/emulator/grow-tests.mjs || failed=1
   node scripts/emulator/travel-tests.mjs || failed=1
+fi
+if has others; then
   node scripts/emulator/choose-tests.mjs || failed=1
   node scripts/emulator/reorder-tests.mjs || failed=1
   node scripts/emulator/long-list-tests.mjs || failed=1
