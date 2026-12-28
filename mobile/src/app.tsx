@@ -4,6 +4,7 @@ import { offerCopiedLink } from '@shared/ui/sites/copied-link'
 import { onStarted, partWithNews } from '@shared/ui/home'
 import { useLinkFileStore } from '@shared/ui/saved/link-file-store'
 import { plugSound } from '@shared/ui/listen/listen-store'
+import { followUndo } from '@shared/ui/follow-undo'
 import { followUse } from '@shared/ui/follow-use'
 import { loadAtStart } from '@shared/ui/load-at-start'
 import { useSendStore } from '@shared/ui/send/send-store'
@@ -61,6 +62,7 @@ function useConnections(): void {
 
   useEffect(loadAtStart, [])
   useEffect(followUse, [])
+  useEffect(followUndo, [])
   useEffect(watchMotion, [])
   useEffect(() => {
     plugSound(soundOutput)

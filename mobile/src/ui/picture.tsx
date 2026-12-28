@@ -2,7 +2,7 @@ import { showPicture } from '@shared/ui/common/picture'
 import { largePicture } from '@shared/ui/common/picture'
 import { useEffect, useLayoutEffect, useState, type ComponentProps, type ReactNode } from 'react'
 import { View, type ViewStyle } from 'react-native'
-import { RADIUS, TAG, useColours } from './colours'
+import { RADIUS, TAG, useRaised } from './colours'
 import { SoftPicture } from './soft-picture'
 import { Text } from './text'
 
@@ -53,7 +53,7 @@ interface FrameProps {
 }
 
 export function Frame({ hasPicture, isSmall, ref, style, children }: FrameProps) {
-  const colours = useColours()
+  const raised = useRaised()
   return (
     <View
       ref={ref}
@@ -65,7 +65,7 @@ export function Frame({ hasPicture, isSmall, ref, style, children }: FrameProps)
           justifyContent: 'center',
           overflow: 'hidden',
           borderRadius: RADIUS.large,
-          backgroundColor: colours.muted,
+          backgroundColor: raised,
         },
         style,
       ]}

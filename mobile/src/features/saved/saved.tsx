@@ -8,8 +8,8 @@ import { sendName } from '@shared/ui/send/send-view'
 import { memo, useState } from 'react'
 import { useWindowDimensions, View } from 'react-native'
 import { Button } from '../../ui/button'
-import { Dialog } from '../../ui/dialog'
-import { MenuButton, MoreMenu } from '../../ui/more-menu'
+import { Dialog } from '../../ui/above/dialog'
+import { MenuButton, MoreMenu } from '../../ui/above/more-menu'
 import { Alert, Text } from '../../ui/text'
 import { Connected } from '../../ui/connected'
 import { CollectionLine } from './collections'
@@ -149,6 +149,7 @@ function ClearDialog({ onClose }: { onClose: () => void }) {
         Keep history
       </Button>
       <Button
+        isDeleting
         onPress={() => {
           onClose()
           void clear()

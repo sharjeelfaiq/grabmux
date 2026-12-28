@@ -1,5 +1,5 @@
 import { Button } from '../../ui/button'
-import { Dialog } from '../../ui/dialog'
+import { Dialog } from '../../ui/above/dialog'
 import { Text } from '../../ui/text'
 
 interface StopDialogProps {
@@ -15,7 +15,9 @@ export function StopDialog({ onClose, onStop }: StopDialogProps) {
         Keep downloading
       </Button>
       <Button onPress={() => onStop(true)}>Stop and keep files</Button>
-      <Button onPress={() => onStop(false)}>Stop and delete files</Button>
+      <Button isDeleting onPress={() => onStop(false)}>
+        Stop and delete files
+      </Button>
     </Dialog>
   )
 }
@@ -28,7 +30,9 @@ export function DiscardDialog({ onClose, onStop }: StopDialogProps) {
       <Button variant="default" onPress={onClose}>
         Keep recording
       </Button>
-      <Button onPress={() => onStop(false)}>Stop and delete</Button>
+      <Button isDeleting onPress={() => onStop(false)}>
+        Stop and delete
+      </Button>
     </Dialog>
   )
 }

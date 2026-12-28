@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
 import { View, type PressableProps } from 'react-native'
-import { RADIUS, useColours } from './colours'
-import { Pressable } from './pressable'
-import { Text } from './text'
+import { RADIUS, useColours } from '../colours'
+import { Pressable } from '../pressable'
+import { Text } from '../text'
 
 /** One line of news above the bar, in the opposite colours of the page. */
 export function DarkLine({ children }: { children: ReactNode }) {
@@ -15,10 +15,10 @@ export function DarkLine({ children }: { children: ReactNode }) {
         alignItems: 'center',
         gap: 8,
         minHeight: 56,
-        paddingLeft: 18,
+        paddingLeft: 16,
         paddingRight: 8,
         paddingVertical: 4,
-        borderRadius: RADIUS.sheet,
+        borderRadius: RADIUS.large,
         backgroundColor: colours.foreground,
       }}
     >

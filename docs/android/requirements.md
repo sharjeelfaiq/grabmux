@@ -240,7 +240,7 @@ Grabmux can do, Search, Planned, Unfinished downloads, Following, and a log or a
 ## Pull a panel down
 
 Every panel from the lower edge closes with a pull down or a quick flick (GM-305). A short line at its top shows that. It is
-built once, in `mobile/src/ui/sheet.tsx`, with the same `SwipeAway.kt` and the same `PULL` as the swipe back.
+built once, in `mobile/src/ui/above/sheet.tsx`, with the same `SwipeAway.kt` and the same `PULL` as the swipe back.
 
 - The pull does what a press beside the panel does, so it closes all steps at once. Back still goes one step back.
 - The pull may start anywhere on the panel. If something there can still be scrolled up, that goes first. Only the strip with

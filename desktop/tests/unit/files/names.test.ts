@@ -148,7 +148,14 @@ describe('a saved video', () => {
   const rename = (id: number, name: string, change = {}) =>
     renameSaved({ ...options(), ...change }, { id, name })
   type Options = ConstructorParameters<typeof SavedVideos>
-  const shown = () => new SavedVideos({ history } as unknown as Options[0], {} as Options[1]).list()
+  const texts = { tidy: () => undefined }
+  const shown = () =>
+    new SavedVideos(
+      { history } as unknown as Options[0],
+      {} as Options[1],
+      texts,
+      new AbortController().signal,
+    ).list()
 
   it('gets another name together with the files beside it, and its old one back', async () => {
     const [file] = make(

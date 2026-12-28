@@ -9,9 +9,9 @@ const InRows = createContext(false)
 export const useInRows = (): boolean => use(InRows)
 const useCorners = (): number => (useInRows() ? RADIUS.inner : RADIUS.large)
 
-/** For a window. It stands on its own ground, whatever it was opened from. */
+/** For a panel or a question. It has a ground of its own, whatever it was opened from. */
 export const Apart = ({ children }: { children: ReactNode }) => (
-  <Beneath value="plain">
+  <Beneath value="toned">
     <InRows value={false}>{children}</InRows>
   </Beneath>
 )

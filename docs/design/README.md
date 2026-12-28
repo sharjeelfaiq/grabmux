@@ -195,7 +195,7 @@ and there is always a second way with a button or a key, for people who cannot d
 | ------------------------------ | ----------------------------- | ------------------------------------ | -------------------------------------------------- | ---------------------------------------------------------------- | --------------------------------------------------------- |
 | Saved, Statuses, Downloading   | Swipe to the side             | -                                    | Goes to the part beside it                         | The bar, and on Windows the title bar                            | `mobile/src/pages/bar-parts.tsx`                          |
 | A page above them              | Swipe to the right            | -                                    | Goes one step back                                 | The Back button, and Android's own                               | `mobile/src/pages/page-stack.tsx`                         |
-| A panel                        | Pull down                     | -                                    | Closes it                                          | Close, a press beside it, and on Windows Escape                  | `mobile/src/ui/sheet.tsx`                                 |
+| A panel                        | Pull down                     | -                                    | Closes it                                          | Close, a press beside it, and on Windows Escape                  | `mobile/src/ui/above/sheet.tsx`                           |
 | A saved picture                | Hold                          | -                                    | Chooses it, or takes it out                        | Select in the three dots, and then every picture is a tick       | `mobile/src/features/saved/choosing.tsx`                  |
 | The same picture               | -                             | Click with Ctrl or Shift, and Ctrl+A | Chooses it, all up to it, or all                   | Select in the three dots, and All in the dark line               | `desktop/src/renderer/src/features/saved/choosing.tsx`    |
 | Several pictures or statuses   | Hold, then drag               | -                                    | Chooses all on the way, or takes them out          | A press on each one, and All in the dark line                    | `mobile/src/features/saved/drag-choice.tsx`               |
@@ -316,7 +316,7 @@ without a border. It follows the light or dark setting of the visitor.
   pressed. Its right end stays free for the three buttons of Windows. Below 860 px the parts are icons
   with a name for screen readers, and everything is in one column.
 - Corners: 4 px between the rows of a group, 8 px for words on a picture, 12 px for what can be pressed, 16 px for pictures,
-  groups and the main button of a panel, 28 px for panels. These are steps of
+  groups, notices and the main button of a panel, 28 px for panels and questions. These are steps of
   [Google's scale](https://m3.material.io/styles/shape/corner-radius-scale).
 - Icons only for what everybody knows: search, settings, back, close, more, the parts in the bar and the four
   buttons on a video. They
@@ -368,8 +368,8 @@ without a border. It follows the light or dark setting of the visitor.
 - A row is 56 high with its name alone, and 72 with one line below it. A pressed row gets corners of 16.
 - A switch belongs to the whole row if one short text says what it means. That text stands below the name. If there is more to say, a
   thin line parts the switch from the name, which opens a page.
-- A second button or a list to choose from is a step lighter or darker than what it stands on: Muted on the plain page and in panels, Row
-  on the toned ground, and 8% of the text colour in a row.
+- A second button or a list to choose from is a step lighter or darker than what it stands on: Muted on the plain page, Row on
+  the toned ground and in panels, and 8% of the text colour in a row or a notice.
 - Something with buttons of its own, like a channel that is followed, is a group: its title, its facts, then two buttons. More of them
   are behind its three dots.
 - What unfolds is the next row of the same group.
@@ -415,6 +415,20 @@ follow with GM-483.
 - Ticks and radio buttons are 24, larger than the 20 of Google, because they are easier to see. What is chosen grows from the middle.
 - A row that is chosen has the colour Chosen and corners of 16, so that the whole row says it.
 - The place and the size of the knob, the mark and the corners move with the spring Press. With less motion they are there at once.
+
+### Panels, questions and notices on the phone
+
+- A panel and a question stand on the toned ground, with corners of 28, and the page behind them is 40% darker
+  ([source](https://m3.material.io/components/bottom-sheets/specs)). So nobody takes them for a page.
+- A panel leaves at least 56 of the page free above it, and at both sides where the screen is wider than 640. A press there closes it.
+- The line for pulling is 32 by 4, with 16 above it. On a picture it is white with a dark edge.
+- A question has its title in 24, one or two sentences and its buttons below each other: first the yellow one that changes nothing, and
+  last what deletes, with its words in the colour of a problem.
+- What the user did a moment ago is said in one dark part above the bar, with corners of 16: what was removed, and what is chosen.
+- The line with Undo stays until Undo or Close is pressed, or until the user opens something else or begins to choose. People read at
+  different speeds, and a screen reader takes longer. On Windows it is the same.
+- A message without a button goes by itself.
+- A notice inside a page is a toned block with corners of 16 and no line around it. Its buttons stand below its words.
 
 ### Hints
 

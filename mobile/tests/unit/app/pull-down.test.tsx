@@ -1,8 +1,8 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { AccessibilityInfo } from 'react-native'
-import { Dialog } from '@/ui/dialog'
+import { Dialog } from '@/ui/above/dialog'
 import { PULL, TIMES, watchMotion } from '@/ui/motion'
-import { Sheet, SheetRoom, SheetTitle } from '@/ui/sheet'
+import { Sheet, SheetRoom, SheetTitle } from '@/ui/above/sheet'
 import { Text } from '@/ui/text'
 
 // Fingers are tried in scripts/emulator/pull-tests.mjs.

@@ -4,7 +4,7 @@ import { RENAME, renameTexts } from '@shared/ui/files/name-choices'
 import { MAX_VIDEO_NAME } from '@shared/facts/files/video-name'
 import { useState } from 'react'
 import { Button } from '../../ui/button'
-import { Dialog } from '../../ui/dialog'
+import { Dialog } from '../../ui/above/dialog'
 import { Alert, Text } from '../../ui/text'
 import { TextField } from '../../ui/text-field'
 

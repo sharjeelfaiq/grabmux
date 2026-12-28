@@ -30,7 +30,9 @@ function open() {
     showInFolder: () => undefined,
     deleteFile: () => Promise.resolve('missing' as const),
   }
-  saved = new SavedVideos({ history, pictures, ...unused }, failed)
+  const texts = { tidy: () => undefined }
+  const { signal } = new AbortController()
+  saved = new SavedVideos({ history, pictures, ...unused }, failed, texts, signal)
   return { history, pictures }
 }
 beforeEach(() => {

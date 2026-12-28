@@ -95,7 +95,7 @@ export class Backend extends QueueRequests implements Handlers {
       () => this.teller.tell(holdNotice(this.guard)),
       this.teller.tell,
     )
-    this.saved = new SavedVideos(options, this.failed)
+    this.saved = new SavedVideos(options, this.failed, this.keeping, signal)
     options.pictures.prune()
   }
 
@@ -144,8 +144,7 @@ export class Backend extends QueueRequests implements Handlers {
   'history:get': Answer<'history:get'> = () => this.saved.list()
   'history:open': Answer<'history:open'> = (input) => this.saved.openFromList(input)
   'history:remove': Answer<'history:remove'> = ({ ids }) => this.saved.remove(ids)
-  'history:delete-files': Answer<'history:delete-files'> = ({ ids }) =>
-    this.saved.deleteFiles(ids).finally(() => this.keeping.tidy())
+  'history:delete-files': Answer<'history:delete-files'> = ({ ids }) => this.saved.deleteFiles(ids)
   'history:open-several': Answer<'history:open-several'> = (input) => this.saved.openSeveral(input)
   'history:clear': Answer<'history:clear'> = () => this.saved.remove()
   'remembered:get': Answer<'remembered:get'> = () => this.saved.remembered()
@@ -159,7 +158,6 @@ export class Backend extends QueueRequests implements Handlers {
   'removed:forget': Answer<'removed:forget'> = async ({ from }) => {
     if (from === 'history') {
       this.saved.forgetRemoved()
-      this.keeping.tidy()
     } else this.queue.forgetRemoved()
     this.options.pictures.prune()
     return null

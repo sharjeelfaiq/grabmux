@@ -11,18 +11,28 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react'
-import { Animated, ScrollView, StyleSheet, View, type LayoutChangeEvent } from 'react-native'
+import {
+  Animated,
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+  type LayoutChangeEvent,
+} from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { SwipeAway } from '../../modules/grabmux-engine/swipe-away'
-import { RADIUS, useColours } from './colours'
+import { SwipeAway } from '../../../modules/grabmux-engine/swipe-away'
+import { RADIUS, useColours } from '../colours'
 import { AboveWindow, Backdrop } from './dialog'
-import { IconButton } from './icon'
-import { hasMotion, pulling, sideOf, springing } from './motion'
-import { Heading } from './text'
+import { IconButton } from '../icon'
+import { hasMotion, pulling, sideOf, springing } from '../motion'
+import { Heading } from '../text'
+import { PullLine, SHEET_PADDING } from './pull-line'
 
-/** A picture goes over it, from edge to edge. */
-export const SHEET_PADDING = 20
+/** Around what a sheet has in it. Above it is the line for pulling. */
+export const SHEET_CONTENT = { padding: SHEET_PADDING, paddingTop: 4 } as const
 export const SHEET_WIDTH = 640
+/** So much of the page stays in view above a sheet, and at both sides of one that is not as wide as the screen. */
+const FREE = 56
 
 interface SheetProps {
   /** Names it for screen readers. */
@@ -37,6 +47,8 @@ interface SheetProps {
   list?: ReactElement
   /** Stays in view while the rest scrolls. */
   footer?: ReactNode
+  /** The children begin with a <TopPicture>. */
+  hasTopPicture?: boolean
   rise?: SheetRise
 }
 
@@ -75,6 +87,7 @@ const RoomContext = createContext<Room | null>(null)
 export function SheetRoom({ children, rise }: { children: ReactNode; rise?: SheetRise }) {
   const [room] = useState(() => new Room())
   const insets = useSafeAreaInsets()
+  const side = useWindowDimensions().width > SHEET_WIDTH ? FREE : 0
   const [round, setRound] = useState(0)
   const pullAway = () => {
     room.close()
@@ -109,9 +122,9 @@ export function SheetRoom({ children, rise }: { children: ReactNode; rise?: Shee
             {
               justifyContent: 'flex-end',
               alignItems: 'center',
-              paddingTop: insets.top + 24,
-              paddingLeft: insets.left,
-              paddingRight: insets.right,
+              paddingTop: Math.max(insets.top + 24, FREE),
+              paddingLeft: insets.left + side,
+              paddingRight: insets.right + side,
             },
           ]}
         >
@@ -204,7 +217,7 @@ function useSheetMotion(room: Room, leave: Leave, rise: SheetRise | undefined) {
 }
 
 function SheetInRoom(props: SheetProps) {
-  const { label, children, list, footer, rise } = props
+  const { label, children, list, footer, hasTopPicture, rise } = props
   const colours = useColours()
   const insets = useSafeAreaInsets()
   const room = use(RoomContext)!
@@ -234,7 +247,7 @@ function SheetInRoom(props: SheetProps) {
           right: 0,
           height: '100%',
           marginTop: -1,
-          backgroundColor: colours.card,
+          backgroundColor: colours.ground,
         }}
       />
       <View
@@ -243,10 +256,10 @@ function SheetInRoom(props: SheetProps) {
           overflow: 'hidden',
           borderTopLeftRadius: RADIUS.sheet,
           borderTopRightRadius: RADIUS.sheet,
-          backgroundColor: colours.card,
+          backgroundColor: colours.ground,
         }}
       >
-        <PullLine />
+        {!hasTopPicture && <PullLine />}
         <Animated.View style={[{ flexShrink: 1 }, content]}>
           {/* A menu or a question that opens from this sheet has a window of its own. */}
           <RoomContext value={null}>
@@ -261,8 +274,8 @@ function SheetInRoom(props: SheetProps) {
                   setSizes((before) => ({ ...before, content }))
                 }
                 contentContainerStyle={{
-                  padding: SHEET_PADDING,
-                  paddingTop: 12,
+                  ...SHEET_CONTENT,
+                  ...(hasTopPicture && { paddingTop: 0 }),
                   paddingBottom: footer ? 12 : insets.bottom + 20,
                   gap: 16,
                 }}
@@ -290,27 +303,6 @@ function SheetInRoom(props: SheetProps) {
       </View>
       {rise?.cover}
     </Animated.View>
-  )
-}
-
-/** Shows that the sheet can be pulled down. Its button does the same for a screen reader. */
-function PullLine() {
-  const colours = useColours()
-  return (
-    <View
-      testID="pull"
-      importantForAccessibility="no"
-      style={{
-        position: 'absolute',
-        zIndex: 1,
-        top: 6,
-        alignSelf: 'center',
-        width: 32,
-        height: 4,
-        borderRadius: 2,
-        backgroundColor: colours.input,
-      }}
-    />
   )
 }
 

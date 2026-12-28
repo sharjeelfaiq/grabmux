@@ -1,6 +1,6 @@
 import { View } from 'react-native'
 import { hiddenTicks, useStatusStore } from './status-store'
-import { DarkButton, DarkLine } from '../../ui/dark-line'
+import { DarkButton, DarkLine } from '../../ui/above/dark-line'
 import { Alert, Text } from '../../ui/text'
 
 /** Appears with the first tick, and says afterwards what was saved. */

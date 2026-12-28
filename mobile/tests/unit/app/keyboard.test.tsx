@@ -1,8 +1,8 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { DeviceEventEmitter, StyleSheet, Text, type ViewStyle } from 'react-native'
 import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Dialog } from '@/ui/dialog'
-import { Sheet } from '@/ui/sheet'
+import { Dialog } from '@/ui/above/dialog'
+import { Sheet } from '@/ui/above/sheet'
 
 const SCREEN = 800
 const KEYBOARD = 300

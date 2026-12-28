@@ -1,39 +1,25 @@
-import { removalText, showUndoFor, useUndoStore } from '@shared/ui/common/undo-store'
-import { useEffect } from 'react'
-import { AccessibilityInfo } from 'react-native'
-import { DarkButton, DarkLine } from '../../ui/dark-line'
+import { removalText, useUndoStore } from '@shared/ui/common/undo-store'
+import { View } from 'react-native'
+import { DarkButton, DarkLine } from '../../ui/above/dark-line'
+import { IconButton } from '../../ui/icon'
 import { Text } from '../../ui/text'
 
-const USUAL_MS = 10_000
-/** A screen reader first reads the line, and then has to find the button. */
-const WITH_SCREEN_READER_MS = 30_000
-
-/** Says for some seconds what was removed, and brings it back. */
+/** Says what was removed, and brings it back. It stays until it is used, closed or left behind. */
 export function UndoBar() {
-  const { removal, undo, hold, release } = useUndoStore()
-  useEffect(() => {
-    const setTime = async (hasReader: boolean) => {
-      const usual = hasReader ? WITH_SCREEN_READER_MS : USUAL_MS
-      // Android's own setting for people who need more time.
-      const wanted = await AccessibilityInfo.getRecommendedTimeoutMillis(usual)
-      showUndoFor(wanted || usual)
-    }
-    void AccessibilityInfo.isScreenReaderEnabled().then(setTime)
-    const change = AccessibilityInfo.addEventListener(
-      'screenReaderChanged',
-      (hasReader) => void setTime(hasReader),
-    )
-    return () => change.remove()
-  }, [])
+  const { removal, undo, close } = useUndoStore()
   if (!removal) return null
   return (
     <DarkLine>
-      <Text tone="onChosen" style={{ flex: 1 }} numberOfLines={2}>
-        {removalText(removal)}
-      </Text>
-      <DarkButton onPress={() => void undo()} onFocus={hold} onBlur={release}>
-        Undo
-      </DarkButton>
+      {/* With large text, the buttons stand below the words. */}
+      <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }}>
+        <Text tone="onChosen" style={{ flex: 1, minWidth: 140 }} numberOfLines={2}>
+          {removalText(removal)}
+        </Text>
+        <View style={{ flexDirection: 'row', marginLeft: 'auto' }}>
+          <DarkButton onPress={() => void undo()}>Undo</DarkButton>
+          <IconButton name="close" size={22} colour="background" label="Close" onPress={close} />
+        </View>
+      </View>
     </DarkLine>
   )
 }

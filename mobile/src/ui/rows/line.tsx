@@ -3,7 +3,7 @@ import { View } from 'react-native'
 import { RowButton, RowPair, RowWords } from './group'
 import { Icon } from '../icon'
 import { LineButton } from './line-button'
-import { Sheet, SheetTitle } from '../sheet'
+import { Sheet, SheetTitle } from '../above/sheet'
 import { Switch, SwitchMark } from '../switch'
 import { Text } from '../text'
 

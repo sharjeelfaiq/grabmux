@@ -14,36 +14,24 @@ interface UndoStore {
   removal: Removal | null
   offer: (removal: Removal) => void
   undo: () => Promise<void>
-  /** The line stays while a pointer, the keyboard or a screen reader is on it. */
-  hold: () => void
-  /** From now on it stays for the usual time. */
-  release: () => void
+  /** Nobody is hurried: it stays until the user closes it or turns to something else. Then what was removed is gone. */
+  close: () => void
 }
 
-let showMs = 10_000
-/** Some people have told their phone that they need more time. */
-export const showUndoFor = (ms: number) => void (showMs = ms)
-
 export const useUndoStore = create<UndoStore>((set, get) => {
-  let timer: ReturnType<typeof setTimeout> | undefined
-  const hold = () => clearTimeout(timer)
-  const release = () => {
-    hold()
-    if (get().removal) timer = setTimeout(end, showMs)
-  }
   const forget = ({ from }: Removal) => {
     if (from !== 'download') void grabmux.forgetRemoved({ from }).catch(() => undefined)
-  }
-  const end = () => {
-    const { removal } = get()
-    set({ removal: null })
-    if (removal) forget(removal)
   }
 
   return {
     removal: null,
-    hold,
-    release,
+
+    close: () => {
+      const { removal } = get()
+      if (!removal) return
+      set({ removal: null })
+      forget(removal)
+    },
 
     offer: (removal) => {
       const { removal: last } = get()
@@ -51,13 +39,11 @@ export const useUndoStore = create<UndoStore>((set, get) => {
       if (last && !isSame) forget(last)
       const titles = isSame ? [...last.titles, ...removal.titles] : removal.titles
       set({ removal: { ...removal, titles } })
-      release()
     },
 
     undo: async () => {
       const { removal } = get()
       if (!removal) return
-      hold()
       set({ removal: null })
       await removal.undo()
     },

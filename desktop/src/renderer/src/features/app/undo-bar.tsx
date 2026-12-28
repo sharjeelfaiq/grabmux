@@ -1,21 +1,18 @@
 import { Button } from '@/ui/button'
 import { removalText, useUndoStore } from '@shared/ui/common/undo-store'
 
-/** Says for some seconds what was removed, and brings it back. */
+/** Says what was removed, and brings it back. It stays until it is used, closed or left behind. */
 export function UndoBar() {
-  const { removal, undo, hold, release } = useUndoStore()
+  const { removal, undo, close } = useUndoStore()
   return (
     <div aria-live="polite" className="shrink-0">
       {removal && (
-        <div
-          className="unfolds flex items-center gap-4 border-t border-border px-4 py-2.5 md:px-7"
-          onFocus={hold}
-          onBlur={release}
-          onMouseEnter={hold}
-          onMouseLeave={release}
-        >
+        <div className="unfolds flex items-center gap-4 border-t border-border px-4 py-2.5 md:px-7">
           <p className="line-clamp-2 min-w-0 flex-1 wrap-anywhere">{removalText(removal)}</p>
-          <Button onClick={() => void undo()}>Undo</Button>
+          <div className="flex shrink-0 gap-2">
+            <Button onClick={() => void undo()}>Undo</Button>
+            <Button onClick={close}>Close</Button>
+          </div>
         </div>
       )}
     </div>

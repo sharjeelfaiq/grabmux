@@ -1,7 +1,7 @@
 import { isAlone } from '@shared/ui/video/extra-choices'
 import { CHANGE_NOTE, changeTitle, useChangeStore } from '@shared/ui/queue/change-store'
 import { Button } from '../../ui/button'
-import { Sheet, SheetRoom, SheetTitle } from '../../ui/sheet'
+import { Sheet, SheetRoom, SheetTitle } from '../../ui/above/sheet'
 import { Alert, Text } from '../../ui/text'
 import { ChoicePanel } from '../video/choice-panel'
 import { OnlyExtras } from '../video/extra-picker'

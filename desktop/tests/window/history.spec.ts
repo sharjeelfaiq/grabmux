@@ -11,6 +11,7 @@ import {
   downloadButton,
   lastDownload,
   openPart,
+  openSettings,
   panel,
   queueRows,
   savedTiles,
@@ -190,6 +191,24 @@ test('removes and clears only the list, never a video', async () => {
   await app.close()
   await open()
   await expect(start()).toBeVisible()
+  await expect(button(page, 'Undo')).toHaveCount(0)
+})
+
+test('offers Undo until it is closed or another page is opened', async () => {
+  await save('works_00001')
+  await save('works_00002')
+  const removed = page.getByText('Removed from the history: Second video')
+  await useMenu(page, 'Second video', 'Remove from list')
+  // Longer than the message of any system stays.
+  await page.waitForTimeout(11_000)
+  await expect(removed).toBeVisible()
+  await press('Close')
+  await expect(button(page, 'Undo')).toHaveCount(0)
+  await expect(await tiles()).toHaveCount(1)
+
+  await useMenu(page, 'First video', 'Remove from list')
+  await expect(button(page, 'Undo')).toBeVisible()
+  await openSettings(page, 'App')
   await expect(button(page, 'Undo')).toHaveCount(0)
 })
 

@@ -1,7 +1,7 @@
 import type { partChoices } from '@shared/ui/parts/part-choices'
 import { useState } from 'react'
 import { View } from 'react-native'
-import { RADIUS, useColours } from '../../ui/colours'
+import { RADIUS, useColours, useRaised } from '../../ui/colours'
 
 const HEIGHT = 48
 /** Wide enough for a finger. Only the middle of it is drawn. */
@@ -11,6 +11,7 @@ const HANDLE = 44
 export function PartRange(range: NonNullable<ReturnType<typeof partChoices>['range']>) {
   const { from, to, seconds, moveStart, moveEnd } = range
   const colours = useColours()
+  const raised = useRaised()
   const [width, setWidth] = useState(0)
   const place = (time: number) => (time / seconds) * width
   return (
@@ -19,7 +20,7 @@ export function PartRange(range: NonNullable<ReturnType<typeof partChoices>['ran
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}
-      style={{ height: HEIGHT, borderRadius: RADIUS.medium, backgroundColor: colours.muted }}
+      style={{ height: HEIGHT, borderRadius: RADIUS.medium, backgroundColor: raised }}
     >
       <View
         style={{

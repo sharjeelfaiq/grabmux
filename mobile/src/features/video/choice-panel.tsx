@@ -6,7 +6,7 @@ import { usePresets } from '@shared/ui/video/preset-choices'
 import { videoOptions, type OptionStep } from '@shared/ui/video/video-options'
 import { useState, type ReactNode } from 'react'
 import { LineButton } from '../../ui/rows/line-button'
-import { Sheet } from '../../ui/sheet'
+import { Sheet } from '../../ui/above/sheet'
 import { Status } from '../../ui/text'
 import { OnlyExtras } from './extra-picker'
 import { OptionsPage, OptionStepPage } from './option-steps'
@@ -25,6 +25,8 @@ interface ChoicePanelProps {
   onClose: () => void
   /** What the video is, above the choices. */
   head: ReactNode
+  /** It begins with a <TopPicture>. */
+  hasTopPicture?: boolean
   /** Below the choices. */
   children?: ReactNode
   footer: ReactNode
@@ -33,7 +35,7 @@ interface ChoicePanelProps {
 /** The quality of one video. Everything else is behind Options, in the same place. */
 export function ChoicePanel(props: ChoicePanelProps) {
   const { label, video, choices, hasSubtitles, hasSeveralParts = false } = props
-  const { isGeneral, onClose, head, children, footer } = props
+  const { isGeneral, onClose, head, hasTopPicture, children, footer } = props
   const { quality, chooseQuality } = choices
   const [step, setStep] = useState<OptionStep | 'options' | null>(null)
   const { rows, text } = videoOptions(video, choices, { hasSubtitles, hasSeveralParts })
@@ -56,7 +58,7 @@ export function ChoicePanel(props: ChoicePanelProps) {
   }
   const isOnlyFiles = isAlone(choices, video)
   return (
-    <Sheet key="all" label={label} onClose={onClose} footer={footer}>
+    <Sheet key="all" {...{ label, onClose, footer, hasTopPicture }}>
       {head}
       {!video.isPhoto && (
         <>
