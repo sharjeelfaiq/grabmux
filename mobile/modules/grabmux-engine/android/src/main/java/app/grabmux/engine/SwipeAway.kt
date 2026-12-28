@@ -155,6 +155,8 @@ class SwipeAway(context: Context, appContext: AppContext) : ExpoView(context, ap
   private fun decide(event: MotionEvent, ahead: Float, aside: Float) {
     if (max(abs(ahead), aside) <= slop) return
     isDecided = true
+    // The other way pulls nothing, but it is no press on what lies under the finger either.
+    if (!isDown && -ahead > aside && !isHeld()) NativeGestureUtil.notifyNativeGestureStarted(this, event)
     if (ahead <= aside || (!isOnLine() && isHeld())) return
     isPulling = true
     isPast = false
