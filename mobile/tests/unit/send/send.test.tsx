@@ -110,6 +110,7 @@ it('reads the code of the PC, compares the number and exchanges videos', async (
 it('finds the PC again without the code, and forgets it in Settings', async () => {
   await render(<App />)
   await openTab('Saved')
+  await press('More: All saved videos')
   await press('Send to PC')
   await press('Only receive')
   await screen.findByText(/Point the camera of this phone at the code/)

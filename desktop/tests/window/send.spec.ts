@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test'
 import { device, phoneOf, readCode, until } from '../unit/send/two-devices'
 import { fakeEngine } from './fake-engine'
 import { launchApp, newProfile } from './launch'
-import { button, download, openSettings, savedTiles, saveTo } from './screen'
+import { button, download, openSettings, savedTiles, saveTo, useMenu } from './screen'
 
 test('sends a saved video to a phone and gets one from there', async () => {
   // The window plays the PC, and this test plays the phone on the same computer.
@@ -20,8 +20,7 @@ test('sends a saved video to a phone and gets one from there', async () => {
   await download(page, 'works_00001')
   await expect(await savedTiles(page)).toHaveCount(1)
 
-  await page.getByRole('button', { name: /^More/ }).first().click()
-  await button(page, 'Send to phone: First video').click()
+  await useMenu(page, 'First video', 'Send to phone')
   const panel = page.getByRole('dialog', { name: 'Send to phone' })
   await expect(panel.getByRole('checkbox')).toBeChecked()
   await panel.getByRole('button', { name: 'Send 1 video' }).click()

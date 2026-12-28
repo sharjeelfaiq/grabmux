@@ -1,38 +1,37 @@
-import {
-  createContext,
-  use,
-  useMemo,
-  type ComponentRef,
-  type ReactNode,
-  type RefObject,
-} from 'react'
-import type { ScrollView } from 'react-native'
+import { createContext, use, type ComponentRef, type RefObject } from 'react'
+import type { NativeScrollEvent, ScrollView } from 'react-native'
 import { create } from 'zustand'
-import { boxOf, type ShownView } from './picture-places'
+import { boxOf, type Box, type ShownView } from './picture-places'
 
 /** The page around a list, which stands still under a finger that drags. */
-interface ListPage {
+export interface ListPage {
   scroll: RefObject<ComponentRef<typeof ScrollView> | null>
   /** How far down it is. */
   place: { y: number }
   /** So much at its lower edge is covered. */
   below: number
+  /** Calls it each time the page has moved, until the answered function is called. */
+  hear: (listen: (news: NativeScrollEvent) => void) => () => void
 }
-const PageContext = createContext<ListPage | null>(null)
+export const PageContext = createContext<ListPage | null>(null)
 export const useDragPage = () => use(PageContext)
 
 /** A finger drags something in a list. Then neither the page nor the parts beside each other move. */
 export const useIsDragging = create(() => false)
 export const setDragging = (isDragging: boolean) => useIsDragging.setState(isDragging, true)
 
-interface DragPageProps extends ListPage {
-  /** With what the scrolling part needs meanwhile. */
-  children: (props: { scrollEnabled: boolean }) => ReactNode
+/** What a long list knows of itself, also of what is not drawn. */
+export interface ShownList {
+  /** Where one of its items is in the window. */
+  boxOf: (key: string) => Box | null
+  /** What to say about the first one in view, like its month. */
+  words: () => string | null
 }
-export function DragPage({ scroll, place, below, children }: DragPageProps) {
-  const isDragging = useIsDragging()
-  const page = useMemo(() => ({ scroll, place, below }), [scroll, place, below])
-  return <PageContext value={page}>{children({ scrollEnabled: !isDragging })}</PageContext>
+const lists = new WeakMap<ListPage['place'], ShownList>()
+export const listIn = (place: ListPage['place']) => lists.get(place)
+export function tellList(place: ListPage['place'], list: ShownList): () => void {
+  lists.set(place, list)
+  return () => void lists.delete(place)
 }
 
 /** So close to an edge, the list moves on by itself, in dp. */

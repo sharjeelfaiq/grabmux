@@ -2,14 +2,11 @@ import { useHistoryStore } from '@shared/ui/saved/history-store'
 import { useEffect, useState } from 'react'
 import { Pressable, useWindowDimensions, View } from 'react-native'
 import engine, { type StatusFile } from '../../../modules/grabmux-engine'
-import { Spot, useDragChoice } from '../saved/drag-choice'
+import { LongList } from '../saved/long-list'
 import { openStatus, statusName } from './open-status'
 import { isVideo, savedStatus, useStatusStore, wantedStatuses } from './status-store'
-import { Button } from '../../ui/button'
 import { PictureMark } from '../../ui/choice'
 import { useColours } from '../../ui/colours'
-import { Stack } from '../../ui/layout'
-import { moveNext } from '../../ui/motion'
 import { SoftPicture } from '../../ui/soft-picture'
 import { FILL, Frame, Tag } from '../../ui/picture'
 
@@ -19,59 +16,34 @@ const GAP = 3
 /** Each photo and video, with the newest first. A tap opens it, and its circle or holding it chooses it. */
 export function StatusTiles() {
   const status = useStatusStore()
-  const { found, count, ticked, tick, showMore } = status
+  const { found, ticked, tick } = status
   const saved = useHistoryStore((state) => state.items)
-  const more = () => {
-    moveNext()
-    showMore()
-  }
-  const columns = Math.max(3, Math.floor(useWindowDimensions().width / 150))
+  const { width } = useWindowDimensions()
+  const columns = Math.max(3, Math.floor(width / 150))
   const wanted = wantedStatuses(status)
-  const { list, spots, hold, touches } = useDragChoice({
-    keys: wanted.slice(0, count).map(({ uri }) => uri),
-    chosen: () => new Set(useStatusStore.getState().ticked),
-    choose: status.setTicks,
-  })
   if (found?.state !== 'found') return null
   return (
-    <Stack>
-      <View
-        ref={list}
-        collapsable={false}
-        {...touches}
-        accessibilityLabel="Statuses"
-        style={{
-          flexDirection: 'row',
-          flexWrap: 'wrap',
-          marginHorizontal: -GAP / 2,
-          rowGap: GAP,
-        }}
-      >
-        {wanted.slice(0, count).map((status) => (
-          <Spot
-            key={status.uri}
-            id={status.uri}
-            spots={spots}
-            style={{ width: `${100 / columns}%`, paddingHorizontal: GAP / 2 }}
-          >
-            <StatusTile
-              status={status}
-              isTicked={ticked.includes(status.uri)}
-              isSaved={savedStatus(saved, status.name) !== undefined}
-              // Once one is chosen, the whole picture chooses.
-              onPress={() => (ticked.length > 0 ? tick(status.uri) : openStatus(status))}
-              onChoose={() => tick(status.uri)}
-              onHold={() => hold(status.uri)}
-            />
-          </Spot>
-        ))}
-      </View>
-      {wanted.length > count && (
-        <Button variant="plain" onPress={more}>
-          Show more
-        </Button>
+    <LongList
+      label="Statuses"
+      items={wanted}
+      keyOf={({ uri }) => uri}
+      sortOf={() => 'status'}
+      heightOf={() => ((width / columns - GAP) * 4) / 3}
+      chosen={() => new Set(useStatusStore.getState().ticked)}
+      choose={status.setTicks}
+      {...{ columns, hasLead: false, gap: GAP, edge: -GAP / 2, between: GAP / 2 }}
+      draw={(status, hold) => (
+        <StatusTile
+          status={status}
+          isTicked={ticked.includes(status.uri)}
+          isSaved={savedStatus(saved, status.name) !== undefined}
+          // Once one is chosen, the whole picture chooses.
+          onPress={() => (ticked.length > 0 ? tick(status.uri) : openStatus(status))}
+          onChoose={() => tick(status.uri)}
+          onHold={() => hold(status.uri)}
+        />
       )}
-    </Stack>
+    />
   )
 }
 

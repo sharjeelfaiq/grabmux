@@ -26,7 +26,7 @@ import { canWatch, isPhoto } from '@shared/ui/watch/watch-store'
 import { isStatus } from '@shared/facts/statuses/status'
 import { linkTo } from '@shared/facts/sites/video-link'
 import type { ReactNode } from 'react'
-import { View } from 'react-native'
+import { useWindowDimensions, View } from 'react-native'
 import { savedFile } from '../../platform/saving'
 import { Button } from '../../ui/button'
 import { RADIUS, useColours } from '../../ui/colours'
@@ -254,6 +254,12 @@ export function FailedTile({ item, isRow, onHold }: FailedTileProps) {
   )
 }
 
+/** The words below a picture in the grid: two lines of the title and one below it. */
+const WORDS = 2 * 20 + 19
+/** With so much room, all pictures of the grid stand in straight rows. */
+export const tileHeight = (width: number, fontScale: number): number =>
+  (width * 9) / 16 + 8 + WORDS * fontScale
+
 const CORNERS = {
   large: { borderRadius: 0 },
   tile: { borderRadius: RADIUS.large },
@@ -275,6 +281,7 @@ interface AroundProps {
 function Around({ shape, title, facts, picture, menu, isChoosing, children }: AroundProps) {
   const isRow = shape === 'row'
   const isLarge = shape === 'large'
+  const { fontScale } = useWindowDimensions()
   return (
     <View style={isRow && { flexDirection: 'row', gap: 14, alignItems: 'flex-start' }}>
       <View style={isRow && { width: 112 }}>{picture}</View>
@@ -291,7 +298,7 @@ function Around({ shape, title, facts, picture, menu, isChoosing, children }: Ar
           marginRight: isLarge ? 0 : -12,
         }}
       >
-        <View style={{ flex: 1 }}>
+        <View style={{ flex: 1, minHeight: shape === 'tile' ? WORDS * fontScale : 0 }}>
           <Text
             isBold
             numberOfLines={2}

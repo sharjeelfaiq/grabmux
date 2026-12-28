@@ -31,6 +31,10 @@ export function fillDatabase(): void {
   )
   database.transaction(() => {
     for (let i = 1; i <= SAVED; i++) history.add(videoOf(i), quality, `content://none/${i}`)
+    // One each hour, so that there are several months.
+    database.exec(
+      `UPDATE downloads SET finished_at = strftime('%Y-%m-%dT%H:%M:%fZ', '2026-06-01', id || ' hours')`,
+    )
   })()
 }
 

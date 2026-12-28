@@ -1,9 +1,8 @@
 import type { FailedList, HistoryList } from '@shared/api'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
-import { AccessibilityInfo, ScrollView } from 'react-native'
+import { AccessibilityInfo, Dimensions, ScrollView } from 'react-native'
 import { startBackend } from '@/backend/start-backend'
 import type { Box } from '@/features/saved/picture-places'
-import { spotAt } from '@/features/saved/drag-choice'
 import { phone } from '../../native/engine'
 
 // A finger that holds a saved video and goes on over the others. Nothing has a size here, so the test says
@@ -68,6 +67,7 @@ const letGo = () => act(async () => void (await fireEvent(list(), 'touchEnd')))
 const wait = (ms: number) => act(() => new Promise<void>((resolve) => setTimeout(resolve, ms)))
 
 beforeEach(async () => {
+  Dimensions.set({ window: { width: 400, height: 800, scale: 2, fontScale: 1 } })
   mockScrolled = 0
   phone.felt.length = 0
   phone.shared.length = 0
@@ -83,14 +83,6 @@ beforeEach(async () => {
   await screen.findByRole('button', { name: 'Watch: Kites 2' })
 })
 afterEach(() => jest.restoreAllMocks())
-
-it('finds the last one that a finger has reached', () => {
-  const boxes = Object.values(mockBoxes)
-  const at = (x: number, y: number) => spotAt(boxes, x, y)
-  expect([at(50, 200), at(50, 400), at(300, 400), at(50, 600)]).toEqual([0, 1, 2, 3])
-  // Above the list, in the gap below a row, and beside the last one.
-  expect([at(50, 20), at(50, 550), at(390, 800)]).toEqual([0, 2, 5])
-})
 
 it('chooses all on the way of a finger, and lets them go on the way back', async () => {
   await holdOn('Watch: Kites 2')
