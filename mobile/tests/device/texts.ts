@@ -12,6 +12,10 @@ const textOf = (...lines: string[]): KeptText => ({
     lines: [{ at: 0, seconds: index * 10 }],
   })),
 })
+/**
+ * The paragraphs that may have these words, those that were added last first. So the one before them is there too,
+ * because a sentence can go on in the next one.
+ */
 const secondsOf = (texts: TextStore, words: string) =>
   [...texts.find(words)].map(({ videoId, paragraph }) => `${videoId} ${paragraph.seconds}`)
 
@@ -22,8 +26,8 @@ test('keeps what is said in saved videos, and finds it again', async () => {
   texts.put('second', textOf('Kites need wind.'))
   texts.put('silent')
   same(secondsOf(texts, 'سالن'), ['first 0'], 'Urdu')
-  same(secondsOf(texts, 'KITES'), ['second 0', 'first 10'], 'English')
-  same(secondsOf(texts, 'ki'), ['second 0', 'first 10'], 'Two letters')
+  same(secondsOf(texts, 'KITES'), ['second 0', 'first 10', 'first 0'], 'English')
+  same(secondsOf(texts, 'ki'), ['second 0', 'first 10', 'first 0'], 'Two letters')
   same(texts.size().videos, 2, 'The number of texts')
   check(texts.size().bytes > 0, 'They take up no room')
   texts.close()
@@ -34,9 +38,9 @@ test('keeps what is said in saved videos, and finds it again', async () => {
   database.close()
   texts.known()
   await texts.whenRepaired()
-  same(secondsOf(texts, 'kites'), ['second 0', 'first 10'], 'The repaired index')
+  same(secondsOf(texts, 'kites'), ['second 0', 'first 10', 'first 0'], 'The repaired index')
   texts.keepOnly((videoId) => videoId === 'first')
-  same(secondsOf(texts, 'kites'), ['first 10'], 'Without the removed video')
+  same(secondsOf(texts, 'kites'), ['first 10', 'first 0'], 'Without the removed video')
   texts.startAgain()
   same(texts.size(), { videos: 0, bytes: 0 }, 'The size')
   texts.close()
