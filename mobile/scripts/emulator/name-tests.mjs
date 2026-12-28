@@ -5,6 +5,7 @@ import {
   closeOptions,
   find,
   goHome,
+  look,
   openOption,
   openSettings,
   picture,
@@ -30,8 +31,13 @@ const FOLDER = '/sdcard/Download/Kites'
 const inFolder = () => shell(`ls ${FOLDER} 2>/dev/null || true`).split(/\r?\n/).filter(Boolean)
 /** At the end of what stands in the field already. */
 async function addToName(words) {
-  await touchField('Name')
-  shell('input keyevent KEYCODE_MOVE_END')
+  // When the cursor is there already, Android may take this key as the way to the last button, and the space
+  // would press it.
+  await until(async () => {
+    await touchField('Name')
+    shell('input keyevent KEYCODE_MOVE_END')
+    return look().some(({ type, hasFocus }) => hasFocus && type === 'android.widget.EditText')
+  }, 'the cursor in the name')
   shell(`input text '${words.replaceAll(' ', '%s')}'`)
   await sleep(500)
 }
