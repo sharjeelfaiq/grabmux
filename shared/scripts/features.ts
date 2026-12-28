@@ -119,7 +119,7 @@ export const OPEN: OpenFiles = {
       'size-text',
       'video-store',
     ],
-    watch: ['last-watched', 'watch-store'],
+    watch: ['watch-store'],
   },
   'desktop/src/main': {
     ai: ['ai-saves', 'ai-texts', 'serve-ai'],
@@ -163,7 +163,7 @@ export const OPEN: OpenFiles = {
     parts: ['part-picker', 'split-picker'],
     problems: ['cut-off', 'failure-message', 'feedback-button', 'outage'],
     queue: ['time'],
-    saved: ['drag-choice', 'drag-page', 'favourite', 'picture-places', 'share'],
+    saved: ['drag-page', 'favourite', 'long-list', 'picture-places', 'share'],
     'sign-in': ['bot-check', 'password-form', 'sign-in-dialog'],
     sites: ['several-links'],
     statuses: ['open-status', 'status-store'],

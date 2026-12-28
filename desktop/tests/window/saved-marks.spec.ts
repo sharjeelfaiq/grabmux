@@ -55,6 +55,7 @@ test('marks saved videos in a list, also after the history was cleared', async (
   await expect(save('2 videos')).toBeEnabled()
   await button(page, 'Close').click()
 
+  await button(page, 'More: All saved videos').click()
   await button(page, 'Clear history').click()
   const dialog = page.getByRole('dialog', { name: 'Clear the history?' })
   await expect(dialog).toContainText('Grabmux still knows that you saved them')

@@ -4,7 +4,7 @@ import { GuideLine } from '@/features/guide/hint-line'
 import { ChoiceBar } from '@/features/saved/choosing'
 import { Saved } from '@/features/saved/saved'
 import { Moving } from '@/ui/moving'
-import { PAGE } from '@/ui/page'
+import { PAGE, useHomeAndEnd } from '@/ui/page'
 
 /** How far down the user was before they opened another part. */
 let lastPlace = 0
@@ -12,6 +12,7 @@ let lastPlace = 0
 /** Everything that was saved, with its pictures. */
 export function SavedPage() {
   const page = useRef<Moving>(null)
+  useHomeAndEnd()
   // Before the picture of a video that was closed looks for its place.
   useLayoutEffect(() => void page.current?.element.current?.scrollTo({ top: lastPlace }), [])
   return (

@@ -759,6 +759,17 @@ otherwise (GM-054). [maintenance.md](maintenance.md) has SignPath's conditions.
 - Several can be chosen at once (F66). One question and one Undo then stand for all of them. How it works in both apps is in
   [docs/android/requirements.md](android/requirements.md#several-saved-videos-at-once-f66).
 
+### Thousands of saved videos
+
+- Saved and the statuses of WhatsApp go on by themselves, without a button (GM-312). They are as long as all videos from the
+  beginning, so the scroll bar of Windows goes to any of them.
+- Only the videos in view and those one screen above and below them are drawn. So thousands take no more memory than some.
+- The total, "Clear history" and "Send to phone" or "Send to PC" are at the beginning of Saved, the last two behind three dots.
+- A press on the open part, Saved or Downloading, goes to its beginning. On Windows the keys Home and End go to both ends.
+- The page stays where it is after a video was watched and after another part was open. If the user went on to a video far
+  away meanwhile, it goes to that one.
+- Screen readers hear on Windows which one of how many a video is. On the phone the total is above the list.
+
 ### Moving to another device
 
 - "Save a copy" in Settings writes one file with the settings, the presets, the history and what is known of videos that were
@@ -862,7 +873,7 @@ otherwise (GM-054). [maintenance.md](maintenance.md) has SignPath's conditions.
 
 ### Sending between the phone and the PC
 
-- "Send to phone" on Windows and "Send to PC" on the phone stand under Saved and in the menu of each saved video. Up to
+- "Send to phone" on Windows and "Send to PC" on the phone stand behind the three dots at the beginning of Saved and in the menu of each saved video. Up to
   100 videos go together, and both devices can send at the same time. "Only receive" sends nothing.
 - The videos go straight from one device to the other in the home network. No server and no account is involved, and no
   other video of the user is offered.

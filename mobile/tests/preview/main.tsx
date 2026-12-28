@@ -154,6 +154,13 @@ const history = is('first')
             videoId: `vimeo:${id}`,
           }))
         : []),
+      ...(is('thousands')
+        ? Array.from({ length: 2000 }, (_, index) => ({
+            ...saved(20 + index, `Night sky ${index + 6}`, (index + 6) * day),
+            videoId: `${(index % 9) + 1}`,
+            durationSeconds: 95 + ((index * 37) % 900),
+          }))
+        : []),
     ]
       .map((item) =>
         item.id === 2 && is('stopped')
@@ -581,6 +588,40 @@ if (is('sorted')) {
     if (is('all')) showCollections()
     if (is('one')) showOne(1)
   }, 300)
+}
+if (is('thousands')) {
+  // A finger scrolls, and then drags the handle to the middle.
+  const touch = (view: Element, type: string, clientY: number) => {
+    const at = { clientX: 390, clientY, pageX: 390, pageY: clientY }
+    const touches = [new Touch({ identifier: 1, target: view, ...at })]
+    const event = new TouchEvent(type, {
+      ...{ bubbles: true, cancelable: true },
+      ...{ touches: type === 'touchend' ? [] : touches, changedTouches: touches },
+    })
+    view.dispatchEvent(Object.assign(event, { pageY: clientY }))
+  }
+  const page = () => document.querySelector<HTMLElement>('[data-testid="page saved"]')!
+  setTimeout(() => {
+    // A browser lets it become as long as all of its videos.
+    page().style.flex = 'none'
+    page().style.height = `${innerHeight}px`
+  }, 200)
+  setTimeout(() => {
+    // A browser never says that a finger has begun to scroll.
+    type Part = { memoizedProps?: { onScrollBeginDrag?: () => void }; return?: Part }
+    const [, first] = Object.entries(page()).find(([key]) => key.startsWith('__reactFiber'))!
+    let part: Part | undefined = first as Part
+    while (part && !part.memoizedProps?.onScrollBeginDrag) part = part.return
+    part?.memoizedProps?.onScrollBeginDrag?.()
+  }, 300)
+  setTimeout(() => void (page().scrollTop = 60), 400)
+  setTimeout(() => {
+    const handle = document.querySelector('[data-testid="scroll-handle"]')
+    if (!handle) return
+    const { top } = handle.getBoundingClientRect()
+    touch(handle, 'touchstart', top + 24)
+    for (let y = top + 40; y < 430; y += 40) touch(handle, 'touchmove', y)
+  }, 600)
 }
 if (is('held')) {
   // A finger holds the last waiting video and moves up.

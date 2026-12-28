@@ -5,13 +5,14 @@ import { NextList, QueueNotices } from '@/features/queue/next-list'
 import { DownloadingNow } from '@/features/downloads/now'
 import { OtherLists, useOtherLists } from '@/features/lists/other-lists'
 import { Moving } from '@/ui/moving'
-import { PAGE } from '@/ui/page'
+import { PAGE, useHomeAndEnd } from '@/ui/page'
 import { useDownloadStore } from '@shared/ui/downloads/download-store'
 import { onStarted, useHome, useIsQuiet } from '@shared/ui/home'
 
 /** What is being saved and what became of the last one, and beside it what waits. */
 export function DownloadingPage({ queue }: { queue: QueueState | null }) {
   const page = useRef<Moving>(null)
+  useHomeAndEnd()
   const { hasNow } = useHome()
   const isQuiet = useIsQuiet()
   const hasLast = useDownloadStore(

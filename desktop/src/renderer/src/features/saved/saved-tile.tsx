@@ -46,12 +46,14 @@ interface SavedTileProps {
   item: HistoryList[number]
   /** The newest one, which gets more room. */
   isLead: boolean
+  /** Its number among all, which a screen reader says. */
+  at: number
   /** All that are shown, for choosing several. */
   entries: readonly { key: string }[]
 }
 
 /** A saved video. Its picture plays it, or opens a file of another kind. */
-export function SavedTile({ item, isLead, entries }: SavedTileProps) {
+export function SavedTile({ item, at, isLead, entries }: SavedTileProps) {
   const isChoosing = useIsChoosing()
   const press = useOpenSaved(item)
   const note = useCopied(item)
@@ -83,7 +85,7 @@ export function SavedTile({ item, isLead, entries }: SavedTileProps) {
     </SavedPicture>
   )
   return (
-    <li className={cn('min-w-0', isLead && LEAD)}>
+    <li aria-posinset={at} aria-setsize={entries.length} className={cn('min-w-0', isLead && LEAD)}>
       <Choosable
         id={`saved-${item.id}`}
         title={title}
@@ -152,13 +154,14 @@ function SavedMenu({ item }: { item: HistoryList[number] }) {
 /** A download that failed for good, with its reason. */
 export function FailedTile({
   item,
+  at,
   entries,
-}: Pick<SavedTileProps, 'entries'> & { item: FailedList[number] }) {
+}: Pick<SavedTileProps, 'at' | 'entries'> & { item: FailedList[number] }) {
   const { reason, message, retry, copyLink, remove } = useFailedRow(item)
   const note = useCopied(item)
   const { title, log } = item
   return (
-    <li className="min-w-0">
+    <li aria-posinset={at} aria-setsize={entries.length} className="min-w-0">
       <Choosable id={`failed-${item.id}`} title={title} entries={entries} open={null}>
         <SavedPicture videoId={item.videoId} imageClassName={PALE} />
       </Choosable>
@@ -213,7 +216,8 @@ interface AboutProps {
 const About = ({ title, menu, children }: AboutProps) => (
   // While several are chosen, nothing here belongs to one of them.
   <div className="group mt-2 flex items-start gap-1" inert={useIsChoosing()}>
-    <div className="min-w-0 flex-1 text-sm">
+    {/* With room for two lines of the title, so that all pictures stand in straight rows. */}
+    <div className="min-h-15 min-w-0 flex-1 text-sm">
       <p className="about line-clamp-2 text-[15px] leading-5 font-semibold wrap-anywhere">
         {title}
       </p>

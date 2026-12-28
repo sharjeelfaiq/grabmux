@@ -9,8 +9,6 @@ import { saveStatus } from './save-status'
 type Found = Awaited<ReturnType<typeof engine.listStatuses>>
 
 type Kind = (typeof STATUS_FILTERS)[number]['value']
-/** How many are drawn at first, and with each press on Show more. */
-const STEP = 30
 
 interface StatusStore {
   isOpen: boolean
@@ -23,8 +21,6 @@ interface StatusStore {
   isWrongFolder: boolean
   /** What the user wants to see. It stays until the app is closed. */
   kind: Kind
-  /** How many of them are drawn. */
-  count: number
   /** The addresses of those with a tick, also of those that the filter leaves out. */
   ticked: string[]
   isSaving: boolean
@@ -41,7 +37,6 @@ interface StatusStore {
   read: () => Promise<void>
   chooseFolder: () => Promise<void>
   chooseKind: (kind: Kind) => void
-  showMore: () => void
   tick: (uri: string) => void
   /** Exactly these. */
   setTicks: (uris: Iterable<string>) => void
@@ -65,7 +60,6 @@ export const useStatusStore = create<StatusStore>((set, get) => ({
   kind: 'all',
   isSaving: false,
   savingOne: null,
-  count: STEP,
   ...UNTOUCHED,
   lookForApps: async () => {
     const apps = await engine.statusApps().catch((): StatusApp[] => [])
@@ -80,7 +74,7 @@ export const useStatusStore = create<StatusStore>((set, get) => ({
   close: () => set({ isOpen: false, ...UNTOUCHED }),
   show: async (app) => {
     statusPlace.y = 0
-    set({ app, found: null, count: STEP, ...UNTOUCHED })
+    set({ app, found: null, ...UNTOUCHED })
     await get().read()
   },
   read: async () => {
@@ -102,8 +96,7 @@ export const useStatusStore = create<StatusStore>((set, get) => ({
     set({ isWrongFolder: isRight === false })
     if (isRight) await get().read()
   },
-  chooseKind: (kind) => set({ kind, count: STEP }),
-  showMore: () => set({ count: get().count + STEP }),
+  chooseKind: (kind) => set({ kind }),
   setTicks: (uris) => set({ ticked: [...uris], note: null }),
   clearTicks: () => set({ ticked: [] }),
   tick: (uri) => {
@@ -162,12 +155,10 @@ export function wantedStatuses({ found, kind }: Pick<StatusStore, 'found' | 'kin
   return found.items.filter((status) => isVideo(status) === (kind === 'video'))
 }
 
-/** How many have a tick and are not drawn now. */
-export function hiddenTicks(
-  state: Pick<StatusStore, 'found' | 'kind' | 'count' | 'ticked'>,
-): number {
-  const drawn = wantedStatuses(state).slice(0, state.count)
-  return state.ticked.filter((uri) => !drawn.some((status) => status.uri === uri)).length
+/** How many have a tick and are not among those that the filter lets through. */
+export function hiddenTicks(state: Pick<StatusStore, 'found' | 'kind' | 'ticked'>): number {
+  const wanted = wantedStatuses(state)
+  return state.ticked.filter((uri) => !wanted.some((status) => status.uri === uri)).length
 }
 
 export const savedText = (count: number) =>

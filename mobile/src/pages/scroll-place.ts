@@ -1,6 +1,7 @@
 import { useWatchStore } from '@shared/ui/watch/watch-store'
 import { use, useEffect, useLayoutEffect, useRef, type ComponentRef, type RefObject } from 'react'
 import type { NativeScrollEvent, NativeSyntheticEvent, ScrollView } from 'react-native'
+import { listIn } from '../features/saved/drag-page'
 import { boxOf, placeOn, type ShownView } from '../features/saved/picture-places'
 import { IsCovered, PageName } from '../ui/moving-page'
 
@@ -22,7 +23,9 @@ function useWatchedInView(scroll: RefObject<Scroll | null>, place: { y: number }
     if (!isCovered || last === null) return
     // It has the functions of a view too.
     const list = boxOf(scroll.current as ShownView | null)
-    const picture = boxOf(placeOn(page, last)?.view.current)
+    // Far down, only the list knows where it would be.
+    const picture =
+      boxOf(placeOn(page, last)?.view.current) ?? listIn(place)?.boxOf(`saved-${last}`) ?? null
     if (!list || !picture) return
     const [top, room] = [picture.y - list.y, list.height - below - picture.height]
     if (top < 0 || top > room)
@@ -39,5 +42,5 @@ export function useScrollPlace(place: { y: number }, below = 0) {
   useWatchedInView(ref, place, below)
   useEffect(() => ref.current?.scrollTo({ y: place.y, animated: false }), [place])
   const onScroll = (event: ScrollNews) => keepIn(place, event)
-  return { ref, onScroll, scrollEventThrottle: 100 }
+  return { ref, onScroll }
 }

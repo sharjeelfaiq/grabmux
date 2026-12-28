@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { AppState, ScrollView } from 'react-native'
 import type { StatusApp } from '../../modules/grabmux-engine'
-import { DragPage } from '../features/saved/drag-page'
+import { DragPage } from '../features/saved/list-page'
 import { StatusFilters } from '../features/statuses/status-filters'
 import { StatusTiles } from '../features/statuses/status-tiles'
 import { useBarSpace } from './bottom-bar'
@@ -31,11 +31,10 @@ export function StatusPage() {
     return () => change.remove()
   }, [read])
   return (
-    <DragPage scroll={scroll.ref} place={statusPlace} below={barSpace}>
-      {(held) => (
+    <DragPage name="statuses" scroll={scroll} place={statusPlace} below={barSpace}>
+      {(props) => (
         <ScrollView
-          {...scroll}
-          {...held}
+          {...props}
           style={{ flex: 1 }}
           contentContainerStyle={{ paddingBottom: barSpace, gap: 12 }}
         >

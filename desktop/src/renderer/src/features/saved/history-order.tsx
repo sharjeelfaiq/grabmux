@@ -10,7 +10,7 @@ export function OrderMenu({ search }: { search: HistorySearch }) {
   const id = useId()
   const isUsual = isWhole({ ...view, words: '' })
   return (
-    <div className="relative -mr-2">
+    <div className="relative">
       <IconButton
         name="order"
         label={isUsual ? 'Order and site' : 'Order and site, changed'}
