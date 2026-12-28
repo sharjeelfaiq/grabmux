@@ -61,7 +61,7 @@ function Finished({ download }: { download: FinishedDownload }) {
   const open = async (action: 'open' | 'show') =>
     setProblem(await grabmux.openDownload({ jobId, action }))
   return (
-    <Ended video={video}>
+    <Ended video={video} isSaved>
       <div className="flex items-start gap-2">
         <div role="status" className="min-w-0 flex-1">
           <h2 className="line-clamp-2 text-lg leading-snug font-bold wrap-anywhere">
@@ -160,14 +160,20 @@ function Failed({ download }: { download: FailedDownload }) {
 
 interface EndedProps {
   video: Video
+  isSaved?: boolean
   children: ReactNode
 }
 
-function Ended({ video, children }: EndedProps) {
+function Ended({ video, isSaved, children }: EndedProps) {
   const picture = useLargePicture(video.id, video.thumbnailUrl)
   return (
     <section aria-label="Last download" className="flex gap-4 md:gap-5">
-      <Frame hasPicture={picture.url !== null} className="w-36 shrink-0 self-start md:w-56">
+      <Frame
+        hasPicture={picture.url !== null}
+        // A message about a problem stands still.
+        travels={isSaved ? { videoId: video.id, kind: 'last' } : undefined}
+        className="w-36 shrink-0 self-start md:w-56"
+      >
         <LargeImage picture={picture} />
       </Frame>
       <div className="min-w-0 flex-1">{children}</div>

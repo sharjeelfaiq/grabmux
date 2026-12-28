@@ -23,6 +23,7 @@ import { CollectionPanel } from './features/saved/collections'
 import { KeptPanel } from './features/lists/kept-panel'
 import { ListenPanel } from './features/listen/listening'
 import { BackupDialog } from './features/settings/backup'
+import { TravellingPicture } from './features/downloads/travelling-picture'
 import { PresetPanel } from './features/settings/preset-settings'
 import { SendPanel } from './features/send/send-panel'
 import { VideoPanel } from './pages/video-panel'
@@ -149,6 +150,7 @@ function Frame() {
         <StatusBar style={isWatching ? 'light' : 'auto'} />
         <PageStack path={path} text={shown} />
       </View>
+      <TravellingPicture />
       {/* A log or a licence that was opened from one of these is above it. */}
       {!shown && <VideoPanel />}
       {!shown && <ChangePanel />}

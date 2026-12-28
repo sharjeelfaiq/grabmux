@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { APP_NAME } from '@shared/app-info'
 import { LinkField } from '@/features/sites/link-field'
 import { Logo } from '../features/app/logo'
@@ -8,6 +8,8 @@ import { useHome, useWaitingCount } from '@shared/ui/home'
 import type { IconName } from '@shared/ui/common/icons'
 import { amountText, percentOf, shortProgressText } from '@shared/ui/downloads/progress-text'
 import { useRunningNow } from '@shared/ui/downloads/running-now'
+import { useHistoryStore } from '@shared/ui/saved/history-store'
+import { savedLabel, seeSaved, useNewSaved } from '@shared/ui/saved/new-saved'
 import { cn } from '@/lib/utils'
 
 /**
@@ -33,7 +35,7 @@ export function TopBar() {
       {!isBare && (
         <>
           <nav aria-label="Your videos" className="flex">
-            <Part icon="saved" name="Saved" part="saved" />
+            <SavedPart />
             <DownloadingPart />
           </nav>
           <div className="flex min-w-0 flex-1 justify-center px-1 lg:px-6">
@@ -78,6 +80,22 @@ function Part({ icon, name, part, label = name, children }: PartProps) {
       <span className="hidden min-[860px]:inline">{name}</span>
       {children}
     </button>
+  )
+}
+
+/** A quiet point says that something was saved since Saved was open. */
+function SavedPart() {
+  const isOpen = useAppStore(({ page, part }) => page === 'home' && part === 'saved')
+  const items = useHistoryStore((state) => state.items)
+  const fresh = useNewSaved()
+  useEffect(() => {
+    if (isOpen) seeSaved()
+  }, [isOpen, items])
+  const count = isOpen ? 0 : fresh
+  return (
+    <Part icon="saved" name="Saved" part="saved" label={savedLabel(count)}>
+      {count > 0 && <span className="absolute top-1 right-1 size-2 rounded-full bg-foreground" />}
+    </Part>
   )
 }
 

@@ -179,7 +179,11 @@ function SavingPicture({ videoId, small, seconds, progress }: RunningCard) {
   // Of a stream, everything so far is there.
   const { cover, content } = useGlide(progress?.recorded ? 100 : (percent ?? 0))
   return (
-    <Frame hasPicture={picture.url !== null} className="max-h-[52vh] w-full bg-muted">
+    <Frame
+      hasPicture={picture.url !== null}
+      travels={{ videoId, kind: 'now' }}
+      className="max-h-[52vh] w-full bg-muted"
+    >
       <LargeImage picture={picture} className="brightness-[.42] grayscale" />
       <div className="absolute inset-0 overflow-hidden" style={cover}>
         <div className="absolute inset-0" style={content}>

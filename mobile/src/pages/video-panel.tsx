@@ -28,6 +28,7 @@ import { Frame, LargeImage, Tag, useLargePicture } from '../ui/picture'
 import { BackToResults, closePanel, Footer, Simple } from '../features/video/panel-parts'
 import { PostVideos } from '../features/sites/post-videos'
 import { SavedBefore } from '../features/saved/saved-before'
+import { useTravelPlace } from '../features/downloads/travelling-picture'
 import { SearchPanel } from '../features/search/search-panel'
 import { AddLinksButton, SeveralLinks } from '../features/sites/several-links'
 import { Notice } from '../features/video/notice'
@@ -235,6 +236,7 @@ function DownloadRefusal() {
 function VideoHead({ video }: { video: Video }) {
   const { id, title, thumbnailUrl, durationSeconds, isLive } = video
   const picture = useLargePicture(id, thumbnailUrl)
+  const { view } = useTravelPlace(id, 'panel', picture.url)
   const { width, height } = useWindowDimensions()
   const room = Math.min(width, SHEET_WIDTH)
   // A phone on its side has room for the choices only beside a small picture.
@@ -251,6 +253,7 @@ function VideoHead({ video }: { video: Video }) {
   )
   const frame = (
     <Frame
+      ref={view}
       hasPicture={picture.url !== null}
       style={
         isLow ? { width: 150 } : { height: Math.min((room * 9) / 16, height * 0.3), ...TO_EDGE }
