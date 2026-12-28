@@ -104,7 +104,7 @@ Grabmux follows the light or dark setting of the device. Settings can choose one
 | Muted       | `#eff1ed` | `#262a27` | What can be pressed                      |
 | Ground      | `#eff1ed` | `#181b19` | Behind groups of rows                    |
 | Row         | `#ffffff` | `#262a27` | A row of a group                         |
-| Row pressed | `#e6e9e4` | `#343935` | The same on Windows while pointed at     |
+| Row pressed | `#e6e9e4` | `#343935` | The same while pointed at, and titles    |
 | Chosen      | `#ffe7a3` | `#4d3d0a` | What is chosen in a group or a bar       |
 | Border      | `#dfe3dc` | `#2f3431` | Lines between parts                      |
 | Track       | `#6b736c` | `#565e58` | What is still missing on a progress line |
@@ -380,6 +380,17 @@ without a border. It follows the light or dark setting of the visitor.
   the app is. After a press it goes there with the spring Page.
 - While a video is downloaded, the other parts show the percentage in place of the arrow, with a line below it. Downloading
   itself shows its arrow, because the page says the same in large letters.
+
+### Titles on the phone
+
+- A title that stays gets a ground of its own as soon as something lies below it: Ground on the plain page, and Row pressed on a
+  page with groups. The line of Android above it gets the same one. Only the colour changes, softly, as in Google's apps
+  ([source](https://m3.material.io/components/app-bars/specs)).
+- On the three parts the large title scrolls away with the page. After 24 up, a line of 64 with the name, Search and Settings comes
+  in from above. It goes after 8 down, and gives its place to the large title at the beginning of the page.
+- With a screen reader that line is there for as long as the large title is not. While a finger drags the handle at the
+  edge it is away.
+- `mobile/src/features/app/title-ground.tsx` and `mobile/src/pages/part-page.tsx` draw them.
 
 ### Groups on the phone
 

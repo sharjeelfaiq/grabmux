@@ -14,6 +14,7 @@ import { ScrollView, View } from 'react-native'
 import { LinkField } from '../features/sites/link-field'
 import { FailedTile, SavedTile } from '../features/saved/saved-tile'
 import { TextMatches } from '../features/text/text-matches'
+import { Titled } from '../features/app/title-ground'
 import { closeSearch } from '../features/app/place-store'
 import { Icon, IconButton } from '../ui/icon'
 import { Stack } from '../ui/layout'
@@ -33,52 +34,60 @@ export function SearchPage() {
   const words = wordsIn(link)
   const inTexts = useTextMatches()
   return (
-    <>
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          paddingHorizontal: 4,
-          paddingVertical: 8,
-        }}
-      >
-        <IconButton name="back" label="Back" onPress={closeSearch} />
-        <LinkField />
-      </View>
-      {state.status === 'rejected' && (
-        // Below the words in the field.
-        <Alert size="small" style={{ paddingLeft: 72, paddingRight: 20, paddingBottom: 8 }}>
-          {state.message}
-        </Alert>
+    <Titled
+      title={
+        <>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              paddingHorizontal: 4,
+              paddingVertical: 8,
+            }}
+          >
+            <IconButton name="back" label="Back" onPress={closeSearch} />
+            <LinkField />
+          </View>
+          {state.status === 'rejected' && (
+            // Below the words in the field.
+            <Alert size="small" style={{ paddingLeft: 72, paddingRight: 20, paddingBottom: 8 }}>
+              {state.message}
+            </Alert>
+          )}
+        </>
+      }
+    >
+      {(scrolling) => (
+        <ScrollView
+          {...scrolling}
+          contentContainerStyle={{ padding: 20, paddingTop: 8, gap: 28 }}
+          keyboardShouldPersistTaps="handled"
+        >
+          {words && <Matches words={words} />}
+          {words && inTexts.length > 0 && (
+            <Part title={IN_THE_TEXT}>
+              <TextMatches matches={inTexts} />
+            </Part>
+          )}
+          {words && <OnYouTube words={words} />}
+          {!words && (
+            <Part title="Other ways to add videos">
+              <Rows>
+                <LineButton name={FUNCTIONS.linkFile.name} onPress={() => void open()} />
+                <LineButton name={WHAT_IT_CAN_DO} onPress={() => showFunctions('videos')} />
+                <LineButton
+                  name="Which sites work"
+                  value={`${SITE_IDS.length}`}
+                  onPress={() => openPage('sites')}
+                />
+              </Rows>
+              {message && <Status>{message}</Status>}
+              {problem && <Alert>{problem}</Alert>}
+            </Part>
+          )}
+        </ScrollView>
       )}
-      <ScrollView
-        contentContainerStyle={{ padding: 20, paddingTop: 8, gap: 28 }}
-        keyboardShouldPersistTaps="handled"
-      >
-        {words && <Matches words={words} />}
-        {words && inTexts.length > 0 && (
-          <Part title={IN_THE_TEXT}>
-            <TextMatches matches={inTexts} />
-          </Part>
-        )}
-        {words && <OnYouTube words={words} />}
-        {!words && (
-          <Part title="Other ways to add videos">
-            <Rows>
-              <LineButton name={FUNCTIONS.linkFile.name} onPress={() => void open()} />
-              <LineButton name={WHAT_IT_CAN_DO} onPress={() => showFunctions('videos')} />
-              <LineButton
-                name="Which sites work"
-                value={`${SITE_IDS.length}`}
-                onPress={() => openPage('sites')}
-              />
-            </Rows>
-            {message && <Status>{message}</Status>}
-            {problem && <Alert>{problem}</Alert>}
-          </Part>
-        )}
-      </ScrollView>
-    </>
+    </Titled>
   )
 }
 

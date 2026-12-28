@@ -1,11 +1,8 @@
 import { useEffect } from 'react'
-import { AppState, ScrollView, View } from 'react-native'
+import { AppState, View } from 'react-native'
 import type { StatusApp } from '../../modules/grabmux-engine'
-import { DragPage } from '../features/saved/list-page'
 import { StatusFilters } from '../features/statuses/status-filters'
 import { StatusTiles } from '../features/statuses/status-tiles'
-import { useBarSpace } from './bottom-bar'
-import { PartTitle } from '../features/app/top-bar'
 import { statusPlace, useStatusStore } from '../features/statuses/status-store'
 import { Button } from '../ui/button'
 import { Notice, Stack } from '../ui/layout'
@@ -13,6 +10,7 @@ import { hasMotion } from '../ui/motion'
 import { Waiting } from '../ui/progress/waiting'
 import { Alert, Status, Text } from '../ui/text'
 import { Connected } from '../ui/connected'
+import { PartPage } from './part-page'
 import { useScrollPlace } from './scroll-place'
 
 const NAMES: Record<StatusApp, string> = {
@@ -22,7 +20,6 @@ const NAMES: Record<StatusApp, string> = {
 
 /** The photos and videos that WhatsApp keeps of the statuses that the user has watched. */
 export function StatusPage() {
-  const barSpace = useBarSpace()
   const scroll = useScrollPlace(statusPlace)
   const { apps, app, isWrongFolder, show, read } = useStatusStore()
   useEffect(() => {
@@ -32,50 +29,41 @@ export function StatusPage() {
     return () => change.remove()
   }, [read])
   return (
-    <DragPage name="statuses" scroll={scroll} place={statusPlace} below={barSpace}>
-      {(props) => (
-        <ScrollView
-          {...props}
-          style={{ flex: 1 }}
-          contentContainerStyle={{ paddingBottom: barSpace, gap: 12 }}
-        >
-          <PartTitle title="Statuses" />
-          {apps.length > 1 && (
-            <View style={{ paddingHorizontal: 20 }}>
-              <Connected
-                label="App"
-                choices={apps.map((value) => ({ value, label: NAMES[value] }))}
-                chosen={app}
-                onChange={(value) => void show(value)}
-              />
-            </View>
-          )}
-          <StatusFilters
-            onChosen={() => scroll.ref.current?.scrollTo({ y: 0, animated: hasMotion() })}
+    <PartPage name="statuses" title="Statuses" scroll={scroll} place={statusPlace} gap={12}>
+      {apps.length > 1 && (
+        <View style={{ paddingHorizontal: 20 }}>
+          <Connected
+            label="App"
+            choices={apps.map((value) => ({ value, label: NAMES[value] }))}
+            chosen={app}
+            onChange={(value) => void show(value)}
           />
-          <Stack style={{ width: '100%', maxWidth: 640, paddingHorizontal: 20 }}>
-            {apps.length === 0 ? (
-              <Text>WhatsApp is not on this phone. Without it there are no statuses to show.</Text>
-            ) : (
-              <Folder name={NAMES[app]} />
-            )}
-            {isWrongFolder && (
-              <Alert>
-                This was not the folder of {NAMES[app]}. Choose it again, and stay in the folder
-                that opens.
-              </Alert>
-            )}
-          </Stack>
-          <StatusTiles />
-          {apps.length > 0 && (
-            <Text size="small" tone="muted" style={{ paddingHorizontal: 20, maxWidth: 640 }}>
-              Photos and videos of statuses that you watched in {NAMES[app]} during the last 24
-              hours. {NAMES[app]} keeps none of those with only text or a voice message.
-            </Text>
-          )}
-        </ScrollView>
+        </View>
       )}
-    </DragPage>
+      <StatusFilters
+        onChosen={() => scroll.ref.current?.scrollTo({ y: 0, animated: hasMotion() })}
+      />
+      <Stack style={{ width: '100%', maxWidth: 640, paddingHorizontal: 20 }}>
+        {apps.length === 0 ? (
+          <Text>WhatsApp is not on this phone. Without it there are no statuses to show.</Text>
+        ) : (
+          <Folder name={NAMES[app]} />
+        )}
+        {isWrongFolder && (
+          <Alert>
+            This was not the folder of {NAMES[app]}. Choose it again, and stay in the folder that
+            opens.
+          </Alert>
+        )}
+      </Stack>
+      <StatusTiles />
+      {apps.length > 0 && (
+        <Text size="small" tone="muted" style={{ paddingHorizontal: 20, maxWidth: 640 }}>
+          Photos and videos of statuses that you watched in {NAMES[app]} during the last 24 hours.{' '}
+          {NAMES[app]} keeps none of those with only text or a voice message.
+        </Text>
+      )}
+    </PartPage>
   )
 }
 

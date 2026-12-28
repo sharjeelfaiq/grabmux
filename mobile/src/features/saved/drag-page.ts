@@ -8,7 +8,8 @@ export interface ListPage {
   scroll: RefObject<ComponentRef<typeof ScrollView> | null>
   /** How far down it is. */
   place: { y: number }
-  /** So much at its lower edge is covered. */
+  /** So much at its upper and at its lower edge is or can be covered. */
+  above: number
   below: number
   /** Calls it each time the page has moved, until the answered function is called. */
   hear: (listen: (news: NativeScrollEvent) => void) => () => void

@@ -73,6 +73,17 @@ test('scrolls through thousands without a button, and takes no more memory for i
   check(after - before < 150, 'It takes more and more memory')
 })
 
+test('leads to Search from far down, after a little way up', async () => {
+  check(!find('Search'), 'Search is there although the page went down')
+  const { width, height } = size()
+  const [x, low, high] = [width >> 1, Math.round(height * 0.6), Math.round(height * 0.4)]
+  shell(`input swipe ${x} ${high} ${x} ${low} 400`)
+  await waitFor('Search', 10)
+  picture('low-title')
+  shell(`input swipe ${x} ${low} ${x} ${high} 400`)
+  await until(() => !find('Search'), 'the page without its title', 10)
+})
+
 test('goes to the oldest one with the handle at the edge', async () => {
   await touch(/^Saved(,|$)/)
   await waitFor('Video 5000', 20)
@@ -83,7 +94,8 @@ test('goes to the oldest one with the handle at the edge', async () => {
       type.endsWith('ScrollView') && box.left <= 0 && box.right >= width && box.bottom > height / 2,
   ).box
   const x = Math.round(width - 14 * dp)
-  const y = Math.round(top + 34 * dp)
+  // Below the low title, which can lie over the page.
+  const y = Math.round(top + 98 * dp)
   // It comes with the first move of a finger, and goes when nothing moves for a moment.
   shell(`input swipe ${width >> 1} ${height >> 1} ${width >> 1} ${(height >> 1) - 60} 100`)
   filmed('scroll-handle', `input swipe ${x} ${y} ${x} ${height - 5} 3000`)

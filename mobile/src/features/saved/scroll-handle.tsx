@@ -9,7 +9,7 @@ import { boxOf, type ShownView } from './picture-places'
 const LONG = 4
 /** Its drawing is narrower than what a finger can touch. */
 const HEIGHT = 48
-/** From the upper edge and from what covers the lower one. */
+/** From what covers the upper and the lower edge. */
 const MARGIN = 8
 /** Without a move it goes away after so long. */
 const STAYS_MS = 1500
@@ -39,7 +39,7 @@ export function ScrollHandle({ page, onGone }: { page: ListPage; onGone: () => v
     ({ contentOffset, contentSize, layoutMeasurement: { height } }: NativeScrollEvent) => {
       way.current = {
         page: contentSize.height - height,
-        handle: height - page.below - HEIGHT - 2 * MARGIN,
+        handle: height - page.above - page.below - HEIGHT - 2 * MARGIN,
       }
       setIsLong(height > 0 && contentSize.height > LONG * height)
       wait()
@@ -80,7 +80,7 @@ export function ScrollHandle({ page, onGone }: { page: ListPage; onGone: () => v
       onResponderMove={({ nativeEvent }) => {
         const room = boxOf(page.scroll.current as ShownView | null)
         if (grip.current === null || !room) return
-        const wanted = nativeEvent.pageY - grip.current - room.y - MARGIN
+        const wanted = nativeEvent.pageY - grip.current - room.y - page.above - MARGIN
         const now = Math.min(Math.max(wanted, 0), way.current.handle)
         y.setValue(now)
         const share = now / way.current.handle
@@ -89,7 +89,13 @@ export function ScrollHandle({ page, onGone }: { page: ListPage; onGone: () => v
       onResponderRelease={letGo}
       onResponderTerminate={letGo}
       style={{
-        ...{ position: 'absolute', top: MARGIN, right: 0, width: HEIGHT, height: HEIGHT },
+        ...{
+          position: 'absolute',
+          top: page.above + MARGIN,
+          right: 0,
+          width: HEIGHT,
+          height: HEIGHT,
+        },
         ...{ alignItems: 'flex-end', justifyContent: 'center' },
         transform: [{ translateY: y }],
       }}

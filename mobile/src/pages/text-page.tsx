@@ -2,6 +2,7 @@ import * as Clipboard from 'expo-clipboard'
 import { useMemo, useState } from 'react'
 import { FlatList, View } from 'react-native'
 import { showText, type ShownText } from '../features/app/text-store'
+import { Titled } from '../features/app/title-ground'
 import { TitleLine } from '../features/app/top-bar'
 import { Button } from '../ui/button'
 import { Text } from '../ui/text'
@@ -13,25 +14,35 @@ export function TextPage({ shown }: { shown: ShownText }) {
   const lines = useMemo(() => shown.text.split('\n'), [shown.text])
   return (
     <View style={{ flex: 1 }}>
-      <TitleLine title={shown.title} onBack={() => showText(null)}>
-        <Button
-          isSmall
-          onPress={() => void Clipboard.setStringAsync(shown.text).then(() => setIsCopied(true))}
-        >
-          {isCopied ? 'Copied' : 'Copy all'}
-        </Button>
-      </TitleLine>
-      <FlatList
-        data={lines}
-        keyExtractor={(_line, index) => `${index}`}
-        initialNumToRender={60}
-        contentContainerStyle={{ padding: 16, paddingTop: 8 }}
-        renderItem={({ item }) => (
-          <Text selectable size="small">
-            {item || ' '}
-          </Text>
+      <Titled
+        title={
+          <TitleLine title={shown.title} onBack={() => showText(null)}>
+            <Button
+              isSmall
+              onPress={() =>
+                void Clipboard.setStringAsync(shown.text).then(() => setIsCopied(true))
+              }
+            >
+              {isCopied ? 'Copied' : 'Copy all'}
+            </Button>
+          </TitleLine>
+        }
+      >
+        {(scrolling) => (
+          <FlatList
+            {...scrolling}
+            data={lines}
+            keyExtractor={(_line, index) => `${index}`}
+            initialNumToRender={60}
+            contentContainerStyle={{ padding: 16, paddingTop: 8 }}
+            renderItem={({ item }) => (
+              <Text selectable size="small">
+                {item || ' '}
+              </Text>
+            )}
+          />
         )}
-      />
+      </Titled>
     </View>
   )
 }

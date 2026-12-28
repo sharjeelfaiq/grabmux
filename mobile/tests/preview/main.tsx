@@ -685,7 +685,8 @@ if (is('thousands')) {
   setTimeout(() => void (page().scrollTop = 60), 400)
   setTimeout(() => {
     const handle = document.querySelector('[data-testid="scroll-handle"]')
-    if (!handle) return
+    // With "free", nobody drags it.
+    if (!handle || is('free')) return
     const { top } = handle.getBoundingClientRect()
     touch(handle, 'touchstart', top + 24)
     for (let y = top + 40; y < 430; y += 40) touch(handle, 'touchmove', y)
