@@ -50,8 +50,6 @@ test.afterEach(() => app.close())
 
 const field = () => page.getByRole('textbox', { name: 'Video link' })
 const inText = () => page.getByRole('region', { name: 'In the text' })
-const player = () => page.getByRole('main', { name: 'Watch' }).locator('video')
-const time = () => player().evaluate((one) => (one as HTMLVideoElement).currentTime)
 
 async function save(...ids: string[]): Promise<void> {
   for (const [index, id] of ids.entries()) {
@@ -86,9 +84,17 @@ test('finds what is said, below the titles, and plays the video from there', asy
   await find('"nest in oaks"', 1)
   await field().press('ArrowDown')
   await expect(places).toBeFocused()
+  // The file ends before that place, and then begins again. So only its first jump counts.
+  await page.evaluate(() => {
+    const jumps: number[] = []
+    Object.assign(globalThis, { jumps })
+    const note = ({ target }: Event) => jumps.push((target as HTMLVideoElement).currentTime)
+    document.addEventListener('seeking', note, true)
+  })
+  const jumps = () => page.evaluate(() => (globalThis as unknown as { jumps: number[] }).jumps)
   await places.press('Enter')
   await expect(page.getByRole('heading', { name: 'Birds of the valley' })).toBeVisible()
-  await expect.poll(time).toBeGreaterThanOrEqual(3)
+  await expect.poll(async () => (await jumps())[0]).toBeGreaterThanOrEqual(3)
 })
 
 test('finds words from right to left, and marks automatic captions', async () => {
