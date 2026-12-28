@@ -1,0 +1,115 @@
+// What a hand feels and how smoothly things follow a finger, with touches of Android. When there is a light tap
+// is in the unit tests, and every touch is in docs/design/README.md.
+import {
+  api,
+  APP,
+  check,
+  control,
+  goHome,
+  picture,
+  pressDownload,
+  restart,
+  runTests,
+  shell,
+  showClip,
+  size,
+  sleep,
+  test,
+  touch,
+  waitFor,
+} from './phone.mjs'
+import { isPart, swipeAside } from './swiping.mjs'
+
+/** The light taps that Android gave for Grabmux and did not leave out. It keeps a list only since Android 12. */
+function tapsGiven() {
+  const list = shell('dumpsys vibrator_manager')
+  return list
+    .split('\n')
+    .filter((line) => line.includes(APP) && !/ignored|cancelled_superseded/i.test(line)).length
+}
+const setFeedback = (isOn) => shell(`settings put system haptic_feedback_enabled ${isOn ? 1 : 0}`)
+
+test('gives a light tap, and none when the phone is set to that', async () => {
+  if (api < 31) return console.log('     This Android keeps no list of what a hand feels')
+  await restart()
+  const given = []
+  for (const isOn of [false, true]) {
+    setFeedback(isOn)
+    await sleep(1000)
+    await goHome()
+    const before = tapsGiven()
+    swipeAside('left', { ms: 1500 })
+    await isPart('Downloading')
+    given.push(tapsGiven() - before)
+  }
+  console.log(`     Taps without the feedback of the phone: ${given[0]}, with it: ${given[1]}`)
+  check(given[0] === 0, 'The setting of the phone does not count')
+  // A virtual phone may have nothing that vibrates. Then Android leaves out every tap.
+  if (!/hasVibrator[^\n]*true|Vibrator(Id)?s?[^\n]*\[\d/.test(shell('dumpsys vibrator_manager')))
+    return
+  check(given[1] > 0, 'There was no tap')
+})
+
+/** What Android counted for the app since the last time. */
+function pictures() {
+  const facts = shell(`dumpsys gfxinfo ${APP}`)
+  const read = (name) => /\d+/.exec(facts.split(`${name}:`)[1] ?? '')?.[0] ?? '?'
+  const late = /Janky frames: (\d+) \(([\d.]+)%\)/.exec(facts)
+  return `${read('Total frames rendered')} pictures, ${late?.[1] ?? '?'} of them late (${late?.[2] ?? '?'}%), half within ${read('50th percentile')} ms, 90% within ${read('90th percentile')} ms`
+}
+
+test('follows a finger while a video downloads', async () => {
+  await restart()
+  const { width, height } = size()
+  const at = (share) => Math.round(height * share)
+  const ways = {
+    'Between the parts': async () => {
+      swipeAside('left', { ms: 700 })
+      await isPart('Downloading')
+      swipeAside('right', { ms: 700 })
+      await isPart('Saved')
+    },
+    'Back from a page': async () => {
+      await touch('Settings')
+      await waitFor(/^Save to/)
+      shell(`dumpsys gfxinfo ${APP} reset`)
+      swipeAside('right', { ms: 700 })
+      await isPart('Saved')
+    },
+    'A panel': async () => {
+      await touch('Settings')
+      await touch(/^Quality/)
+      await waitFor(/^Default quality/)
+      shell(`dumpsys gfxinfo ${APP} reset`)
+      shell(`input swipe ${width >> 1} ${at(0.6)} ${width >> 1} ${at(0.95)} 700`)
+      await sleep(800)
+    },
+  }
+  for (const [name, move] of Object.entries(ways)) {
+    for (const isBusy of [false, true]) {
+      if (isBusy) {
+        await showClip()
+        await control('slow=1')
+        await pressDownload()
+        await sleep(2000)
+      }
+      await goHome()
+      await isPart('Saved')
+      shell(`dumpsys gfxinfo ${APP} reset`)
+      await move()
+      console.log(
+        `     ${name}, ${isBusy ? 'during a download' : 'without a download'}: ${pictures()}`,
+      )
+      if (isBusy) {
+        await control('')
+        await goHome()
+        await touch(/^Downloading(,|$)/)
+        await waitFor('Saved and checked', 120)
+      }
+      await goHome()
+    }
+  }
+  picture('after-dragging')
+})
+
+await runTests('touches')

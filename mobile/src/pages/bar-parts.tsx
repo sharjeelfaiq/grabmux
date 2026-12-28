@@ -11,6 +11,7 @@ import {
   type NativeSyntheticEvent,
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import engine from '../../modules/grabmux-engine'
 import { SteadySwipe } from '../../modules/grabmux-engine/steady-swipe'
 import {
   passBy,
@@ -37,7 +38,8 @@ export function BarParts({ place }: { place: BarPlace }) {
   const places = I18nManager.isRTL ? [...names].reverse() : names
   const at = places.indexOf(place)
   // Somebody may swipe on before the row has come to rest.
-  const near = places.indexOf(usePassing() ?? place)
+  const passing = usePassing()
+  const near = places.indexOf(passing ?? place)
   const [isReady, setIsReady] = useState(false)
   const [isMoving, setIsMoving] = useState(false)
   const isTyping = useIsTyping()
@@ -46,6 +48,7 @@ export function BarParts({ place }: { place: BarPlace }) {
   const [measured, setMeasured] = useState<number | null>(null)
   const width = measured ?? window.width - insets.left - insets.right
   const row = useRef<ComponentRef<typeof ScrollView>>(null)
+  const isTouched = useRef(false)
   useEffect(() => {
     const timer = setTimeout(() => setIsReady(true), READY_AFTER_MS)
     return () => clearTimeout(timer)
@@ -65,7 +68,10 @@ export function BarParts({ place }: { place: BarPlace }) {
   const move = (event: Moved) => {
     const isAway = Math.abs(event.nativeEvent.contentOffset.x - at * width) > 1
     setIsMoving(isAway)
-    passBy(isAway ? nearest(event) : null)
+    const next = isAway ? nearest(event) : null
+    // Letting go counts from here on.
+    if (isTouched.current && next && next !== place && next !== passing) engine.feel('pass')
+    passBy(next)
   }
   const arrive = (event: Moved) => {
     setIsMoving(false)
@@ -89,7 +95,11 @@ export function BarParts({ place }: { place: BarPlace }) {
         keyboardShouldPersistTaps="handled"
         contentOffset={{ x: at * width, y: 0 }}
         scrollEventThrottle={16}
-        onScrollBeginDrag={() => setIsMoving(true)}
+        onScrollBeginDrag={() => {
+          isTouched.current = true
+          setIsMoving(true)
+        }}
+        onScrollEndDrag={() => void (isTouched.current = false)}
         onScroll={move}
         onMomentumScrollEnd={arrive}
         style={{ flex: 1 }}

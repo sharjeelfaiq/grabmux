@@ -261,9 +261,12 @@ export async function goHome() {
     if (screen.length > 0) shell('input keyevent KEYCODE_BACK')
     await sleep(1000)
   }
-  await waitFor(MAIN_PAGE, 60)
-  // The versions before 1.2.0 have only one page.
-  if (find('Saved')) await touch('Saved')
+  // The versions before 1.2.0 have only one page. While something new is there, the bar says how much.
+  const saved = /^Saved(, \d+ new)?$/
+  // One look can still find nothing, and then the part would stay as it is.
+  let screen = []
+  await until(() => (screen = look()).some(({ words }) => words.includes(MAIN_PAGE)), 'the bar', 60)
+  if (screen.some(({ words }) => words.some(matches(saved)))) await touch(saved)
   for (let i = 0; i < 4; i++) scroll('up')
   await sleep(1000)
 }

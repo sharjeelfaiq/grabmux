@@ -4,7 +4,7 @@ import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-li
 import { I18nManager, Keyboard } from 'react-native'
 import { startBackend } from '@/backend/start-backend'
 import { useScrollPlace } from '@/pages/scroll-place'
-import engine from '../../native/engine'
+import engine, { phone } from '../../native/engine'
 import { whatsapp } from '../../native/statuses'
 import { openTab } from '../screens'
 
@@ -93,6 +93,22 @@ it('has the third part ready for a second swipe that begins before the first one
   await letGoAt(800)
   expect(marked()).toBe('Downloading')
   expect(read).not.toHaveBeenCalled()
+})
+
+it('gives one light tap when letting go would count, and none without a finger', async () => {
+  await start(['com.whatsapp'])
+  phone.felt.length = 0
+  await drag(0, 100, 190)
+  expect(phone.felt).toEqual([])
+  await fireEvent(row(), 'scroll', at(210))
+  await fireEvent(row(), 'scroll', at(260))
+  expect(phone.felt).toEqual(['pass'])
+  await fireEvent(row(), 'scrollEndDrag', at(260))
+  await letGoAt(400)
+  // A press on the bar, a screen reader or a flick that Android finishes.
+  await fireEvent(row(), 'scroll', at(700))
+  await letGoAt(800)
+  expect(phone.felt).toEqual(['pass'])
 })
 
 it('stays when the finger lets go early, and reads nothing for it', async () => {

@@ -3,7 +3,7 @@
 # Each part has an emulator of its own on GitHub, so that they run side by side:
 #   run-all.sh app         the tests inside the app, then the app as a whole
 #   run-all.sh functions   its functions, one by one, the names of videos and the lines of the icon
-#   run-all.sh others      lists, motion, swipes, watching, listening, the connection and the statuses of WhatsApp
+#   run-all.sh others      lists, motion, touches, watching, listening, the connection and the statuses of WhatsApp
 #   run-all.sh updates     updates from earlier versions, then sending between the phone and a PC
 #   run-all.sh             all of them except this last part, one after the other
 failed=0
@@ -43,6 +43,7 @@ if has others; then
   node scripts/emulator/swipe-tests.mjs || failed=1
   node scripts/emulator/swipe-back-tests.mjs || failed=1
   node scripts/emulator/pull-tests.mjs || failed=1
+  node scripts/emulator/touch-tests.mjs || failed=1
   node scripts/emulator/watch-tests.mjs || failed=1
   node scripts/emulator/listen-tests.mjs || failed=1
   node scripts/emulator/connection-tests.mjs || failed=1

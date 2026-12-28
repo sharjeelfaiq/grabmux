@@ -142,6 +142,43 @@ Microsoft's Fluent on Windows and Google's Material on Android.
 - Only the place and the transparency move, and colours change, because the graphics chip can do that
   without slowing a download.
 
+## Touches
+
+Everything that a finger or a mouse can do besides a plain press and scrolling (GM-306). In one place a touch means one thing,
+and there is always a second way with a button or a key, for people who cannot do it or do not know it.
+`shared/tests/touches.test.ts` fails when the code has a touch that is not here.
+
+| Where                          | On Android           | On Windows                  | What it does                     | Second way                                                    | In the code                                               |
+| ------------------------------ | -------------------- | --------------------------- | -------------------------------- | ------------------------------------------------------------- | --------------------------------------------------------- |
+| Saved, Statuses, Downloading   | Swipe to the side    | -                           | Goes to the part beside it       | The bar, and on Windows the title bar                         | `mobile/src/pages/bar-parts.tsx`                          |
+| A page above them              | Swipe to the right   | -                           | Goes one step back               | The Back button, and Android's own                            | `mobile/src/pages/page-stack.tsx`                         |
+| A panel                        | Pull down            | -                           | Closes it                        | Close, a press beside it, and on Windows Escape               | `mobile/src/ui/sheet.tsx`                                 |
+| A saved picture                | -                    | Drag into another program   | Gives the file to that program   | Show in folder, and on Android Share                          | `desktop/src/renderer/src/features/saved/saved-tile.tsx`  |
+| One file of a video with parts | -                    | Drag into another program   | Gives the file to that program   | Show in folder, and on Android Share                          | `desktop/src/renderer/src/features/saved/saved-files.tsx` |
+| The window                     | -                    | Drop a text file            | Shows the links in it            | Open a file with links                                        | `desktop/src/renderer/src/features/sites/drop-file.tsx`   |
+| A status                       | Hold                 | -                           | Chooses it, or takes it out      | The tick on its picture                                       | `mobile/src/features/statuses/status-tiles.tsx`           |
+| A video while watching         | Tap                  | Click                       | Pauses and plays                 | The space bar, and the button of a headset or a screen reader | `mobile/src/features/watch/saved-video.tsx`               |
+| Its left or right side         | Hold                 | Hold                        | Plays twice as fast until let go | Speed in Options                                              | `mobile/src/features/watch/saved-video.tsx`               |
+| Its middle                     | Hold                 | Right click                 | Opens Options                    | The three dots                                                | `mobile/src/features/watch/saved-video.tsx`               |
+| A photo while watching         | Hold                 | Right click                 | Opens Options                    | The three dots                                                | `mobile/src/features/watch/saved-photo.tsx`               |
+| The page Watch                 | Swipe up or down     | Wheel                       | Goes to the next one, or back    | Arrow keys, a screen reader, and on Windows two buttons       | `mobile/src/pages/watch-page.tsx`                         |
+| The same page                  | -                    | Hold, wheel and right click | As in the four lines above       | As in the four lines above                                    | `desktop/src/renderer/src/pages/watch-page.tsx`           |
+| The line of a video or a sound | Drag                 | Drag                        | Moves to another place in it     | A press on the line, arrow keys, a screen reader              | `mobile/src/features/watch/position-line.tsx`             |
+| The part of a video to save    | Drag one of its ends | Drag one of its ends        | Chooses where the part begins    | The fields for the times                                      | `mobile/src/features/parts/part-range.tsx`                |
+
+A phone answers with one light tap in these moments only, and Windows has nothing like it:
+
+- Holding has begun something: choosing, playing twice as fast, or Options.
+- Letting go of a swipe or a pull would count from here on.
+
+Buttons, typing, scrolling, progress and finished downloads stay silent for the hand. The tap is Android's own feedback for
+touches. So it needs no permission, and whoever has switched it off in the settings of the phone feels nothing. Grabmux has no
+setting of its own for it. The code is `Feeling.kt`.
+
+How far, how fast and how long a finger has to go is in `mobile/src/ui/motion.ts`. What follows the finger has no time of its
+own. After letting go it glides with the times under [Motion](#motion), without a bounce, and with less motion it is at its
+end at once.
+
 ## Sound
 
 The owner asked for it on 2026-12-26 (GM-276 to GM-280). A sound tells someone who looks away that

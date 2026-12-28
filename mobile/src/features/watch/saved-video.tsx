@@ -4,15 +4,14 @@ import { useEventListener } from 'expo'
 import { useVideoPlayer, VideoView, type VideoPlayer } from 'expo-video'
 import { useEffect, useState } from 'react'
 import { Pressable, View } from 'react-native'
+import engine from '../../../modules/grabmux-engine'
 import { savedFile } from '../../platform/saving'
 import { ON_PICTURE, TAG } from '../../ui/colours'
 import { Icon } from '../../ui/icon'
+import { HOLD_MS } from '../../ui/motion'
 import { FILL } from '../../ui/picture'
 import { isOwnDoing, noteOwnDoing } from './own-doing'
 import { fillsScreen, type Size } from './size'
-
-/** After so long a touch counts as holding. */
-const HOLD_MS = 300
 
 /** The file is on this phone, so a little ahead is enough, and memory stays low. */
 const BUFFER = { preferredForwardBufferDuration: 10, maxBufferBytes: 32_000_000 }
@@ -82,12 +81,14 @@ export function SavedVideo({ one, screen, isShown, onPlayer }: SavedVideoProps) 
     if (isStopped && !isOwnDoing()) change({ isPaused: true })
   })
 
-  const hold = (x: number) =>
+  const hold = (x: number) => {
+    engine.feel('hold')
     change(
       isEdge(x, screen.width)
         ? { isFast: true, isPaused: false }
         : { isBare: false, areOptionsOpen: true, note: null },
     )
+  }
   return (
     <Pressable
       accessibilityRole="button"
