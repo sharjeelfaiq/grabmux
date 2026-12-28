@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Animated, Pressable, View } from 'react-native'
+import { Animated, View } from 'react-native'
 import { useColours } from './colours'
 import { hasMotion, springing } from './motion'
+import { Pressable } from './pressable'
 
 const TRACK = { width: 46, height: 28, borderRadius: 14 } as const
 const KNOB = {
@@ -40,6 +41,8 @@ export function Switch({ label, isOn, onChange }: SwitchProps) {
       accessibilityLabel={label}
       accessibilityState={{ checked: isOn }}
       onPress={() => onChange(!isOn)}
+      radius={20}
+      inset={{ x: -5, y: 4 }}
       style={{ minHeight: 48, minWidth: 48, justifyContent: 'center', alignItems: 'flex-end' }}
     >
       <View style={[TRACK, { backgroundColor: colours.input }]}>

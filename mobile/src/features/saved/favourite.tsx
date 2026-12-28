@@ -1,10 +1,11 @@
 import { FAVOURITE, turnFavourite, useIsFavourite } from '@shared/ui/saved/favourites'
 import { useEffect, useState } from 'react'
-import { Animated, Pressable, View } from 'react-native'
+import { Animated, View } from 'react-native'
 import { ON_PICTURE, TAG } from '../../ui/colours'
 import { Icon } from '../../ui/icon'
 import { hasMotion, timing } from '../../ui/motion'
 import { FILL } from '../../ui/picture'
+import { Pressable } from '../../ui/pressable'
 
 interface FavouriteButtonProps {
   /** The number of the saved video. */
@@ -27,6 +28,8 @@ export function FavouriteButton({ id, onProblem }: FavouriteButtonProps) {
       accessibilityLabel={FAVOURITE}
       accessibilityState={{ checked: isFavourite }}
       onPress={() => void turnFavourite(id, onProblem)}
+      ground="picture"
+      radius={24}
       style={{
         width: 48,
         height: 48,

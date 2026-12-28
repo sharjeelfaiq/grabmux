@@ -90,6 +90,19 @@ describe('the source code', () => {
     expect(filesWith(/fontSize: ?[\d(]/)).toEqual(['text.tsx'])
   })
 
+  it('answers every press in the same way, from one place', () => {
+    const own =
+      /\bPressable\b[^}]*\} from 'react-native'|\bTouchable[A-Z]|android_ripple|<Text[^>]*onPress/
+    expect(filesWith(own)).toEqual(['pressable.tsx'])
+    // A part that draws the answer further inside may not forget it.
+    const inside = files.filter(({ text }) => /^ +isDrawnInside$/m.test(text))
+    expect(inside.map(({ name }) => basename(name)).sort()).toEqual([
+      'bottom-bar.tsx',
+      'button.tsx',
+    ])
+    expect(inside.every(({ text }) => text.includes('<Answer'))).toBe(true)
+  })
+
   it('opens web pages in one reviewed place', () => {
     expect(filesWith(/Linking\.openURL/)).toEqual(['start-backend.ts'])
     expect(filesWith(/WebView/)).toEqual([])

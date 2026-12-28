@@ -4,13 +4,14 @@ import { isEdge } from '@shared/ui/watch/watch-ways'
 import { useEventListener } from 'expo'
 import { useVideoPlayer, VideoView, type VideoPlayer } from 'expo-video'
 import { useEffect, useState } from 'react'
-import { Animated, Pressable, View } from 'react-native'
+import { Animated, View } from 'react-native'
 import engine from '../../../modules/grabmux-engine'
 import { savedFile } from '../../platform/saving'
 import { ON_PICTURE, TAG } from '../../ui/colours'
 import { Icon } from '../../ui/icon'
 import { HOLD_MS } from '../../ui/motion'
 import { FILL, Tag } from '../../ui/picture'
+import { Pressable } from '../../ui/pressable'
 import { useShownSize } from './fills'
 import { isDragged, isOwnDoing, noteOwnDoing } from './own-doing'
 import { PinchRoom, usePinch } from './pinch'
@@ -113,6 +114,10 @@ export function SavedVideo({ one, screen, isShown, onPlayer, onSeen }: SavedVide
         onPress={({ nativeEvent }) => tap(nativeEvent.locationX, nativeEvent.locationY)}
         onLongPress={({ nativeEvent }) => hold(nativeEvent.locationX)}
         onPressOut={() => change({ isFast: false })}
+        ground="picture"
+        radius={0}
+        // The film answers, because it stops or goes on.
+        isQuiet
         style={{ flex: 1 }}
       >
         {/* The view of Expo tells of each touch a second time, and only one around it can stop that. */}

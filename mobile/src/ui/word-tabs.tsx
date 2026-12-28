@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
-import { Pressable, ScrollView, View } from 'react-native'
+import { ScrollView, View } from 'react-native'
 import { useColours } from './colours'
+import { Pressable } from './pressable'
 import { Text } from './text'
 
 interface WordTabsProps<T> {
@@ -45,26 +46,23 @@ export function WordTabs<T>(props: WordTabsProps<T>) {
               accessibilityState={role === 'radio' ? { checked: isChosen } : { selected: isChosen }}
               onPress={() => onChange(value)}
               hitSlop={{ left: 8, right: 8 }}
+              inset={{ x: -10, y: 4 }}
               style={{ minHeight: 48, justifyContent: 'center' }}
             >
-              {({ pressed }) => (
-                <>
-                  <Text isBold tone={isChosen || pressed ? 'normal' : 'muted'}>
-                    {word}
-                  </Text>
-                  <View
-                    style={{
-                      position: 'absolute',
-                      left: 0,
-                      right: 0,
-                      bottom: 5,
-                      height: 3,
-                      borderRadius: 1.5,
-                      backgroundColor: isChosen ? colours.primary : 'transparent',
-                    }}
-                  />
-                </>
-              )}
+              <Text isBold tone={isChosen ? 'normal' : 'muted'}>
+                {word}
+              </Text>
+              <View
+                style={{
+                  position: 'absolute',
+                  left: 0,
+                  right: 0,
+                  bottom: 5,
+                  height: 3,
+                  borderRadius: 1.5,
+                  backgroundColor: isChosen ? colours.primary : 'transparent',
+                }}
+              />
             </Pressable>
           )
         })}

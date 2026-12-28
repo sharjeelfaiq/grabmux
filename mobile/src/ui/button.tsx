@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
-import { Pressable, View, type PressableProps, type ViewStyle } from 'react-native'
+import { View, type PressableProps, type ViewStyle } from 'react-native'
 import { RADIUS, useColours } from './colours'
-import { Released } from './released'
+import { Answer, Pressable } from './pressable'
 import { Text } from './text'
 
 interface ButtonProps extends Omit<PressableProps, 'children' | 'style'> {
@@ -27,47 +27,50 @@ export function Button(props: ButtonProps) {
   const isBare = variant === 'link' || variant === 'plain' || variant === 'row'
   const radius = isLarge ? RADIUS.large : RADIUS.medium
   const isMain = variant === 'default' && !disabled
-  const ground = (isPressed: boolean): string => {
-    if (isBare) return isPressed ? colours.muted : 'transparent'
-    if (isOn) return colours.foreground
-    if (isMain) return isPressed ? colours['primary-hover'] : colours.primary
-    if (variant === 'raised') return isPressed ? colours.muted : colours.background
-    return isPressed ? colours['muted-hover'] : colours.muted
-  }
+  const ground = isOn
+    ? colours.foreground
+    : isMain
+      ? colours.primary
+      : variant === 'raised'
+        ? colours.background
+        : colours.muted
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ disabled: disabled === true, selected: isOn }}
       disabled={disabled}
+      isDrawnInside
       style={[{ minHeight: 48, justifyContent: 'center' }, style]}
       {...others}
     >
-      {({ pressed }) => (
-        <View
-          style={{
-            minHeight: isLarge ? 56 : isSmall ? 38 : 48,
-            justifyContent: 'center',
-            alignItems: variant === 'row' ? 'flex-start' : 'center',
-            borderRadius: radius,
-            paddingHorizontal: isBare ? 8 : isSmall ? 13 : 16,
-            paddingVertical: isSmall ? 6 : 10,
-            backgroundColor: ground(pressed),
-          }}
+      <View
+        style={{
+          minHeight: isLarge ? 56 : isSmall ? 38 : 48,
+          justifyContent: 'center',
+          alignItems: variant === 'row' ? 'flex-start' : 'center',
+          borderRadius: radius,
+          paddingHorizontal: isBare ? 8 : isSmall ? 13 : 16,
+          paddingVertical: isSmall ? 6 : 10,
+          backgroundColor: isBare ? undefined : ground,
+        }}
+      >
+        <Text
+          isBold
+          size={isSmall && variant !== 'plain' ? 'tile' : 'normal'}
+          tone={disabled ? 'muted' : isOn ? 'onChosen' : isMain ? 'onSignal' : 'normal'}
+          style={[
+            { textAlign: 'center' },
+            variant === 'link' && !disabled && { textDecorationLine: 'underline' },
+          ]}
         >
-          <Released isPressed={pressed} colour={ground(true)} radius={radius} />
-          <Text
-            isBold
-            size={isSmall && variant !== 'plain' ? 'tile' : 'normal'}
-            tone={disabled ? 'muted' : isOn ? 'onChosen' : isMain ? 'onSignal' : 'normal'}
-            style={[
-              { textAlign: 'center' },
-              variant === 'link' && !disabled && { textDecorationLine: 'underline' },
-            ]}
-          >
-            {children}
-          </Text>
-        </View>
-      )}
+          {children}
+        </Text>
+        <Answer
+          radius={radius}
+          ground={isOn ? 'dark' : isMain ? 'signal' : 'page'}
+          hasGround={!isBare}
+        />
+      </View>
     </Pressable>
   )
 }

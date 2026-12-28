@@ -1,6 +1,8 @@
 // Saves a picture of each scene. First build the page with vite and tests/preview/vite.config.mjs.
 // The parts have commas between them, because Electron takes a colon for a web address.
-// electron tests/preview/pictures.cjs <page> <folder> [scene,theme,width,height ...]
+// electron tests/preview/pictures.cjs <page> <folder> [scene,theme,width,height,touch ...]
+// The touch is "press=" with the name of something that a finger holds down, or "tab=" with how often a
+// keyboard goes on.
 const { app, BrowserWindow, nativeTheme, session } = require('electron')
 const { writeFileSync, mkdirSync } = require('node:fs')
 const { join } = require('node:path')
@@ -12,6 +14,29 @@ const [page, folder, ...scenes] = process.argv.slice(
 const photos = process.env.GRABMUX_PHOTOS
 mkdirSync(folder, { recursive: true })
 app.commandLine.appendSwitch('force-device-scale-factor', '1')
+
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+async function touch({ webContents }, what) {
+  const [way, value] = what.split('=')
+  if (way === 'tab') {
+    // A hidden window has no keyboard otherwise.
+    webContents.debugger.attach()
+    await webContents.debugger.sendCommand('Emulation.setFocusEmulationEnabled', { enabled: true })
+    for (let i = 0; i < Number(value); i++) {
+      for (const type of ['keyDown', 'keyUp']) webContents.sendInputEvent({ type, keyCode: 'Tab' })
+    }
+  } else {
+    const place = await webContents.executeJavaScript(`{
+      const isIt = (one) => [one.getAttribute('aria-label'), one.textContent].includes(${JSON.stringify(value)})
+      const found = [...document.querySelectorAll('[role], [tabindex]')].filter(isIt).at(-1)
+      const box = found?.getBoundingClientRect()
+      box && { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2) }
+    }`)
+    if (!place) return console.log('Not found:', value)
+    webContents.sendInputEvent({ type: 'mouseDown', button: 'left', clickCount: 1, ...place })
+  }
+  await pause(300)
+}
 void app.whenReady().then(async () => {
   // The videos are made up, so nobody is asked for their pictures.
   session.defaultSession.webRequest.onBeforeRequest(
@@ -19,7 +44,7 @@ void app.whenReady().then(async () => {
     (_request, answer) => answer({ cancel: true }),
   )
   for (const scene of scenes) {
-    const [name, theme = 'light', width = 412, height = 892] = scene.split(',')
+    const [name, theme = 'light', width = 412, height = 892, what = ''] = scene.split(',')
     nativeTheme.themeSource = theme
     const window = new BrowserWindow({
       show: false,
@@ -32,11 +57,13 @@ void app.whenReady().then(async () => {
       if (level === 'error') console.log(name, message)
     })
     await window.loadFile(page, { hash: name, query: photos ? { photos } : {} })
-    await new Promise((resolve) =>
-      setTimeout(resolve, /held|pulled|thousands/.test(name) ? 3000 : 700),
-    )
+    const isEmpty = () => window.webContents.executeJavaScript('!document.body.innerText.trim()')
+    for (let i = 0; i < 50 && (await isEmpty()); i++) await pause(100)
+    await pause(/held|pulled|thousands/.test(name) ? 3000 : 700)
+    if (what) await touch(window, what)
     const picture = await window.webContents.capturePage()
-    writeFileSync(join(folder, `${name}-${theme}-${width}.png`), picture.toPNG())
+    const file = [name, theme, width, ...what.replace(/\W+/g, '-').split(' ')].filter(Boolean)
+    writeFileSync(join(folder, `${file.join('-')}.png`), picture.toPNG())
     window.destroy()
   }
   app.quit()

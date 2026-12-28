@@ -2,7 +2,7 @@ import { SLEEPS, STEP_SECONDS, TURNS, useListenStore } from '@shared/ui/listen/l
 import { useListening } from '@shared/ui/listen/listen-view'
 import { SPEEDS } from '@shared/ui/watch/watch-store'
 import { useState, type ReactNode } from 'react'
-import { Animated, Pressable, View } from 'react-native'
+import { Animated, View } from 'react-native'
 import { Button } from '../../ui/button'
 import { useColours } from '../../ui/colours'
 import { Icon, IconButton } from '../../ui/icon'
@@ -11,6 +11,7 @@ import { Status, Text } from '../../ui/text'
 import { WordTabs } from '../../ui/word-tabs'
 import { FavouriteButton } from '../saved/favourite'
 import { SavedPicture } from '../../ui/picture'
+import { Pressable } from '../../ui/pressable'
 import type { Box } from '../saved/picture-places'
 import { PositionLine } from '../watch/position-line'
 import { hearHeight, pullDown, usePlayerWay, way } from './player-way'
@@ -80,14 +81,17 @@ function Large() {
           accessibilityRole="button"
           accessibilityLabel={isPaused ? 'Play' : 'Pause'}
           onPress={store.turn}
-          style={({ pressed }) => ({
+          ground="signal"
+          radius={32}
+          hasGround
+          style={{
             width: 64,
             height: 64,
             borderRadius: 32,
             alignItems: 'center',
             justifyContent: 'center',
-            backgroundColor: pressed ? colours['primary-hover'] : colours.primary,
-          })}
+            backgroundColor: colours.primary,
+          }}
         >
           <Icon name={isPaused ? 'play' : 'pause'} size={30} colour="primary-foreground" />
         </Pressable>

@@ -7,14 +7,12 @@ import {
   Animated,
   LayoutAnimation,
   StyleSheet,
-  View,
   type ViewStyle,
 } from 'react-native'
 import { Dialog } from '@/ui/dialog'
 import { TIMES, watchMotion } from '@/ui/motion'
 import { MovingPage, useWay, WayContext } from '@/ui/moving-page'
 import { ProgressBar, WaitingLine } from '@/ui/progress'
-import { Released } from '@/ui/released'
 import { Sheet, SheetRoom } from '@/ui/sheet'
 import { SoftPicture } from '@/ui/soft-picture'
 import { Switch } from '@/ui/switch'
@@ -188,24 +186,6 @@ describe.each([
       expect(glide).toHaveBeenCalledTimes(start)
       expect(put).toHaveBeenLastCalledWith(1)
     }
-  })
-
-  it('answers a finger at once, and lets the colour go softly', async () => {
-    const layers = () => screen.root!.children.length
-    const ground = (isPressed: boolean) => (
-      <View>
-        <Released isPressed={isPressed} colour="#e2e5df" />
-      </View>
-    )
-    await render(ground(false))
-    expect(layers()).toBe(0)
-    await screen.rerender(ground(true))
-    // The button itself has the colour now.
-    expect(layers()).toBe(0)
-    await screen.rerender(ground(false))
-    expect(layers()).toBe(hasMotion ? 1 : 0)
-    await screen.rerender(ground(true))
-    expect(layers()).toBe(0)
   })
 
   it('lets a picture appear when it is loaded', async () => {

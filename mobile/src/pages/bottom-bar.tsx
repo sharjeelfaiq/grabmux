@@ -6,7 +6,7 @@ import { useRunningNow } from '@shared/ui/downloads/running-now'
 import { useHistoryStore } from '@shared/ui/saved/history-store'
 import { savedLabel, seeSaved, useNewSaved } from '@shared/ui/saved/new-saved'
 import { useEffect, useRef, type ReactNode } from 'react'
-import { Pressable, useWindowDimensions, View } from 'react-native'
+import { useWindowDimensions, View } from 'react-native'
 import { create } from 'zustand'
 import {
   BAR_WORDS,
@@ -19,6 +19,7 @@ import {
 import { useStatusStore } from '../features/statuses/status-store'
 import { RADIUS, useColours } from '../ui/colours'
 import { Icon } from '../ui/icon'
+import { Answer, Pressable } from '../ui/pressable'
 import { ProgressBar } from '../ui/progress'
 import { Text } from '../ui/text'
 import { ListenLine } from '../features/listen/listen-line'
@@ -138,7 +139,6 @@ interface TabProps {
 /** Pressed while it is open, it goes to the beginning of its page. */
 function Tab({ place, icon, label, isOn, isOpen, onPress, sign, children }: TabProps) {
   const name = BAR_WORDS[place]
-  const colours = useColours()
   return (
     <Pressable
       accessibilityRole="tab"
@@ -148,40 +148,38 @@ function Tab({ place, icon, label, isOn, isOpen, onPress, sign, children }: TabP
         onPress()
         if (isOpen) goToTop(place)
       }}
+      isDrawnInside
       style={{ flexGrow: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center' }}
     >
-      {({ pressed }) => (
-        <>
-          <View
-            style={{
-              height: 28,
-              minWidth: 48,
-              alignItems: 'center',
-              justifyContent: 'center',
-              borderRadius: RADIUS.medium,
-              backgroundColor: pressed ? colours.muted : undefined,
-            }}
-          >
-            {sign ?? (
-              <Icon
-                name={icon}
-                colour={isOn ? 'foreground' : 'muted-foreground'}
-                weight={isOn ? 2.4 : 1.8}
-              />
-            )}
-          </View>
-          <Text
-            isBold
-            tone={isOn ? 'normal' : 'muted'}
-            numberOfLines={1}
-            maxFontSizeMultiplier={LARGEST}
-            size="label"
-          >
-            {name}
-          </Text>
-          {children}
-        </>
-      )}
+      <>
+        <View
+          style={{
+            height: 28,
+            minWidth: 48,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Answer radius={14} hasGround />
+          {sign ?? (
+            <Icon
+              name={icon}
+              colour={isOn ? 'foreground' : 'muted-foreground'}
+              weight={isOn ? 2.4 : 1.8}
+            />
+          )}
+        </View>
+        <Text
+          isBold
+          tone={isOn ? 'normal' : 'muted'}
+          numberOfLines={1}
+          maxFontSizeMultiplier={LARGEST}
+          size="label"
+        >
+          {name}
+        </Text>
+        {children}
+      </>
     </Pressable>
   )
 }
@@ -307,7 +305,10 @@ function PasteButton() {
       accessibilityLabel={BAR_WORDS.paste}
       accessibilityHint="Reads the link that you copied. Without one, you can type or search."
       onPress={() => void paste()}
-      style={({ pressed }) => ({
+      ground="signal"
+      radius={RADIUS.sheet}
+      hasGround
+      style={{
         minWidth: 88,
         minHeight: HEIGHT,
         paddingHorizontal: 13,
@@ -316,8 +317,8 @@ function PasteButton() {
         justifyContent: 'center',
         gap: 6,
         borderRadius: RADIUS.sheet,
-        backgroundColor: pressed ? colours['primary-hover'] : colours.primary,
-      })}
+        backgroundColor: colours.primary,
+      }}
     >
       <Icon name="paste" size={20} colour="primary-foreground" />
       <Text isBold tone="onSignal" numberOfLines={1} maxFontSizeMultiplier={LARGEST}>

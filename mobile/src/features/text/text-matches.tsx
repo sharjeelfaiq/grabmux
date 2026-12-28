@@ -1,9 +1,10 @@
 import { useTextMatches } from '@shared/ui/text/text-search'
 import type { ReactNode } from 'react'
-import { Pressable, View } from 'react-native'
-import { RADIUS, useColours } from '../../ui/colours'
+import { View } from 'react-native'
+import { RADIUS } from '../../ui/colours'
 import { Stack } from '../../ui/layout'
 import { SavedPicture } from '../../ui/picture'
+import { Pressable } from '../../ui/pressable'
 import { Text } from '../../ui/text'
 import { Marked } from './marked'
 
@@ -64,18 +65,17 @@ interface LineProps {
 }
 
 function Line({ label, onPress, children }: LineProps) {
-  const colours = useColours()
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      style={({ pressed }) => ({
+      radius={RADIUS.medium}
+      isInList
+      style={{
         ...{ flexDirection: 'row', alignItems: 'baseline', gap: 12 },
         ...{ minHeight: 48, paddingVertical: 12, marginHorizontal: -8, paddingHorizontal: 8 },
-        borderRadius: RADIUS.medium,
-        backgroundColor: pressed ? colours.muted : undefined,
-      })}
+      }}
     >
       {children}
     </Pressable>

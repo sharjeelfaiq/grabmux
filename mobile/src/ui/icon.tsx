@@ -1,7 +1,8 @@
 import { ICONS, type IconName } from '@shared/ui/common/icons'
-import { Pressable, type PressableProps, type ViewStyle } from 'react-native'
+import { type PressableProps, type ViewStyle } from 'react-native'
 import Svg, { Path } from 'react-native-svg'
 import { ON_PICTURE, TAG, useColours, type ColourName } from './colours'
+import { Pressable } from './pressable'
 
 interface IconProps {
   name: IconName
@@ -42,12 +43,13 @@ interface IconButtonProps extends Omit<PressableProps, 'children' | 'style'>, Ic
 /** A button without words, for what everybody knows. A finger has the usual room. */
 export function IconButton(props: IconButtonProps) {
   const { name, size, colour, weight, label, style, ...others } = props
-  const colours = useColours()
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      android_ripple={{ color: colours['muted-hover'], borderless: true, radius: 22 }}
+      ground={colour === ON_PICTURE ? 'picture' : colour === 'background' ? 'dark' : 'page'}
+      radius={20}
+      inset={4}
       style={[
         { minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
         others.disabled && { opacity: 0.35 },
@@ -67,6 +69,8 @@ export const CloseOnPicture = ({ onPress }: { onPress: () => void }) => (
     accessibilityLabel="Close"
     onPress={onPress}
     hitSlop={8}
+    ground="picture"
+    radius={22}
     style={{
       position: 'absolute',
       top: 12,

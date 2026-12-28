@@ -1,10 +1,11 @@
 import { use, useEffect, useState, type ReactNode } from 'react'
-import { Animated, Modal, Pressable, ScrollView, View } from 'react-native'
+import { Animated, Modal, ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { BACKDROP, RADIUS, useColours } from './colours'
 import { AboveKeyboard } from './keyboard'
 import { hasMotion, springing } from './motion'
 import { IsCovered } from './moving-page'
+import { Pressable } from './pressable'
 import { Heading } from './text'
 
 /** The page below, darkened. A touch on it closes what lies above. */
@@ -13,6 +14,9 @@ export const Backdrop = ({ onPress }: { onPress: () => void }) => (
     accessibilityElementsHidden
     importantForAccessibility="no"
     onPress={onPress}
+    // Back does the same for a keyboard.
+    focusable={false}
+    isQuiet
     style={{
       position: 'absolute',
       top: 0,

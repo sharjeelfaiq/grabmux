@@ -12,13 +12,13 @@ import {
   AccessibilityInfo,
   Animated,
   BackHandler,
-  Pressable,
   type GestureResponderEvent,
   type LayoutChangeEvent,
 } from 'react-native'
 import engine from '../../../modules/grabmux-engine'
 import { RADIUS, useColours } from '../../ui/colours'
 import { hasMotion, keepStill, timing } from '../../ui/motion'
+import { Pressable } from '../../ui/pressable'
 import { scrollAtEdge, setDragging, STEP_MS, useDragPage } from '../saved/drag-page'
 import { boxOf, type ShownView } from '../saved/picture-places'
 
@@ -216,6 +216,8 @@ export function Movable({ offset, isHeld, onLayout, onHold, children }: MovableP
       ]}
     >
       <Pressable
+        // The row itself is lifted.
+        isQuiet
         accessible={false}
         focusable={false}
         onLongPress={onHold && (({ nativeEvent }) => onHold(nativeEvent.pageY))}

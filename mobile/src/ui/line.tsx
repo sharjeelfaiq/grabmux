@@ -1,7 +1,9 @@
 import { createContext, useContext, useState, type ReactNode } from 'react'
-import { Pressable, View } from 'react-native'
+import { View } from 'react-native'
+import { RADIUS } from './colours'
 import { Icon } from './icon'
 import { LineButton } from './line-button'
+import { Pressable } from './pressable'
 import { Sheet, SheetTitle } from './sheet'
 import { Switch } from './switch'
 import { Text } from './text'
@@ -76,6 +78,8 @@ export function SwitchLine({ name, note, isOn, onChange, children }: SwitchLineP
           accessibilityRole="button"
           accessibilityLabel={`What it means: ${name}`}
           onPress={() => setIsOpen(true)}
+          radius={RADIUS.medium}
+          inset={{ x: -8 }}
           style={{ flex: 1, minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 6 }}
         >
           <Text isBold style={{ flexShrink: 1 }}>

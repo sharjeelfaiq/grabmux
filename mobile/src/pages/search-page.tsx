@@ -10,15 +10,16 @@ import { SEARCH_NOTE, useSearchOffer } from '@shared/ui/search/search-store'
 import { IN_THE_TEXT, useTextMatches } from '@shared/ui/text/text-search'
 import { useVideoStore } from '@shared/ui/video/video-store'
 import type { ReactNode } from 'react'
-import { Pressable, ScrollView, View } from 'react-native'
+import { ScrollView, View } from 'react-native'
 import { LinkField } from '../features/sites/link-field'
 import { FailedTile, SavedTile } from '../features/saved/saved-tile'
 import { TextMatches } from '../features/text/text-matches'
 import { closeSearch } from '../features/app/place-store'
-import { RADIUS, useColours } from '../ui/colours'
+import { RADIUS } from '../ui/colours'
 import { Icon, IconButton } from '../ui/icon'
 import { Stack } from '../ui/layout'
 import { LineButton } from '../ui/line-button'
+import { Pressable } from '../ui/pressable'
 import { Alert, Status, Text } from '../ui/text'
 
 /** More are found with one more word. */
@@ -122,7 +123,6 @@ function Found({ title, found }: { title: string; found: ReturnType<typeof useMa
 }
 
 function OnYouTube({ words }: { words: string }) {
-  const colours = useColours()
   const search = useSearchOffer()
   return (
     <Part title="YouTube">
@@ -130,16 +130,15 @@ function OnYouTube({ words }: { words: string }) {
         accessibilityRole="button"
         accessibilityLabel="Search YouTube"
         onPress={search ?? undefined}
-        style={({ pressed }) => ({
+        radius={RADIUS.medium}
+        style={{
           flexDirection: 'row',
           alignItems: 'center',
           gap: 14,
           minHeight: 48,
           marginHorizontal: -8,
           paddingHorizontal: 8,
-          borderRadius: RADIUS.medium,
-          backgroundColor: pressed ? colours.muted : undefined,
-        })}
+        }}
       >
         <Icon name="search" />
         <Text isBold numberOfLines={2} style={{ flex: 1 }}>

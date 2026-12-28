@@ -1,12 +1,12 @@
 import type { ListEntry } from '@shared/api'
 import { canBeSaved } from '@shared/ui/lists/list-store'
 import { useResultFacts, useSearchStore, useSearchTexts } from '@shared/ui/search/search-store'
-import { Pressable, View } from 'react-native'
+import { View } from 'react-native'
 import { Button } from '../../ui/button'
 import { Mark } from '../../ui/choice'
 import { RADIUS, useColours } from '../../ui/colours'
 import { Wrap } from '../../ui/layout'
-import { Released } from '../../ui/released'
+import { Pressable } from '../../ui/pressable'
 import { SoftPicture } from '../../ui/soft-picture'
 import { Status, Text } from '../../ui/text'
 import { FailureMessage } from '../problems/failure-message'
@@ -77,7 +77,14 @@ function Result({ entry }: { entry: ListEntry }) {
           accessibilityState={{ checked: isTicked }}
           accessibilityLabel={`For the queue: ${title}`}
           onPress={() => tick(id, !isTicked)}
-          style={{ width: 40, minHeight: 72, justifyContent: 'center' }}
+          radius={20}
+          inset={{ x: 4, y: 16 }}
+          isInList
+          // The tick stands at the edge of the page, and the room around it goes beyond.
+          style={{
+            ...{ width: 48, minHeight: 72, marginLeft: -12, marginRight: 4 },
+            ...{ alignItems: 'center', justifyContent: 'center' },
+          }}
         >
           <Mark isChosen={isTicked} isRound={false} />
         </Pressable>
@@ -87,35 +94,28 @@ function Result({ entry }: { entry: ListEntry }) {
       <Pressable
         accessibilityRole="button"
         onPress={() => open(entry)}
-        style={({ pressed }) => [
-          { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
-          pressed && { backgroundColor: colours.muted },
-        ]}
+        isInList
+        style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 }}
       >
-        {({ pressed }) => (
-          <>
-            <Released isPressed={pressed} colour={colours.muted} />
-            <View
-              style={{
-                width: 120,
-                aspectRatio: 16 / 9,
-                borderRadius: RADIUS.small,
-                overflow: 'hidden',
-                backgroundColor: colours.muted,
-              }}
-            >
-              {thumbnailUrl && <SoftPicture source={{ uri: thumbnailUrl }} />}
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text isBold numberOfLines={2}>
-                {title}
-              </Text>
-              <Text size="small" tone="muted" numberOfLines={2}>
-                {facts}
-              </Text>
-            </View>
-          </>
-        )}
+        <View
+          style={{
+            width: 120,
+            aspectRatio: 16 / 9,
+            borderRadius: RADIUS.small,
+            overflow: 'hidden',
+            backgroundColor: colours.muted,
+          }}
+        >
+          {thumbnailUrl && <SoftPicture source={{ uri: thumbnailUrl }} />}
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text isBold numberOfLines={2}>
+            {title}
+          </Text>
+          <Text size="small" tone="muted" numberOfLines={2}>
+            {facts}
+          </Text>
+        </View>
       </Pressable>
     </View>
   )

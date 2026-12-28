@@ -104,7 +104,7 @@ Grabmux follows the light or dark setting of the device. Settings can choose one
 | Muted       | `#eff1ed` | `#262a27` | What can be pressed                    |
 | Ground      | `#eff1ed` | `#181b19` | Behind groups of rows                  |
 | Row         | `#ffffff` | `#262a27` | A row of a group                       |
-| Row pressed | `#e6e9e4` | `#343935` | The same while pressed or pointed at   |
+| Row pressed | `#e6e9e4` | `#343935` | The same on Windows while pointed at   |
 | Chosen      | `#ffe7a3` | `#4d3d0a` | What is chosen in a group or a bar     |
 | Border      | `#dfe3dc` | `#2f3431` | Lines between parts                    |
 | Input       | `#7a827b` | `#737c76` | Borders of fields                      |
@@ -172,7 +172,7 @@ Microsoft's Fluent on Windows and Google's Material on Android.
 - When the device asks for less motion, nothing moves. On Windows that is "Animation effects", and on
   Android "Remove animations".
 - A motion never holds anything up. The app does its work first, and a press counts while something moves.
-- On Android a pressed button answers at once, and only its release is soft.
+- On Android everything that can be pressed answers at once, and only its release is soft. See [A press](#a-press).
 - The picture of a saved video grows from its place into the middle, with Long and Moves, while the page becomes black
   (GM-307). The video takes over at its first picture. Closing goes the other way, to the video that was watched last, and the
   list is scrolled to it. The picture is never stretched. Without a picture, or when it is out of view, the page only fades.
@@ -337,6 +337,17 @@ without a border. It follows the light or dark setting of the visitor.
   on the website, and "Log and report".
 - A function has its name, its sentence and its place in `shared/src/facts/app/functions.ts`. The page "What Grabmux can do"
   is made from it, so no screen writes a second text about it.
+
+### A press
+
+- On the phone, a layer in the colour of its words lies over what is pressed, at 10%, as in Google's
+  apps ([source](https://m3.material.io/foundations/interaction/states/state-layers)). On a picture it is a grey, which
+  makes a bright picture darker and a dark one brighter. The film on the whole screen has none, because it stops or goes on.
+- In a long list the layer waits 90 ms, as Android does, so that nothing flickers while a finger scrolls.
+- What a keyboard has reached has an outline of 2 in Ring: around what has a ground of its own, with a gap of 2, and
+  inside a row. On a picture it is white with a dark edge, and on a dark line it has the colour of the page. A
+  finger never leaves one ([source](https://www.w3.org/WAI/WCAG22/Understanding/focus-appearance.html)).
+- `mobile/src/ui/pressable.tsx` draws both for the whole phone app, and a test finds what goes around it.
 
 ### Hints
 

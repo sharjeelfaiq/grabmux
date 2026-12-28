@@ -7,13 +7,12 @@ import { useListStore } from '@shared/ui/lists/list-store'
 import { hasPicture, listProblem, useListTexts, waitingTexts } from '@shared/ui/lists/list-texts'
 import { useSavedMark } from '@shared/ui/saved/saved-before'
 import { useEffect, useState } from 'react'
-import { FlatList, Pressable, View } from 'react-native'
+import { FlatList, View } from 'react-native'
 import { askForNotifications } from '../app/notification-permission'
 import { Button } from '../../ui/button'
 import { Choice } from '../../ui/choice'
 import { RADIUS, useColours } from '../../ui/colours'
 import { Stack, Wrap } from '../../ui/layout'
-import { Released } from '../../ui/released'
 import { Sheet, SHEET_PADDING, SheetTitle } from '../../ui/sheet'
 import { SoftPicture } from '../../ui/soft-picture'
 import { Alert, Status, Text } from '../../ui/text'
@@ -24,6 +23,7 @@ import { KeepList } from './kept-lists'
 import { ListChoices, ListStepPage, type ListStep } from './list-choices'
 import { BackToResults, closePanel, Footer, Simple } from '../video/panel-parts'
 import { useSavedPicture } from '../../ui/picture'
+import { Pressable } from '../../ui/pressable'
 
 const ROW = 76
 
@@ -254,21 +254,13 @@ function Row({ entry, place, isTicked, onTick, onOpen }: RowProps) {
       <Pressable
         accessibilityRole="button"
         onPress={() => onOpen(list)}
-        style={({ pressed }) => [
-          line,
-          { flexDirection: 'row', alignItems: 'center', gap: 12 },
-          pressed && { backgroundColor: colours.muted },
-        ]}
+        isInList
+        style={{ ...line, flexDirection: 'row', alignItems: 'center', gap: 12 }}
       >
-        {({ pressed }) => (
-          <>
-            <Released isPressed={pressed} colour={colours.muted} />
-            {picture}
-            <Text style={{ flex: 1 }} numberOfLines={2}>
-              {title}
-            </Text>
-          </>
-        )}
+        {picture}
+        <Text style={{ flex: 1 }} numberOfLines={2}>
+          {title}
+        </Text>
       </Pressable>
     )
   }

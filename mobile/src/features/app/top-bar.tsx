@@ -1,10 +1,11 @@
 import { useAppStore } from '@shared/ui/app/app-store'
 import { percentOf, shortProgressText } from '@shared/ui/downloads/progress-text'
 import { useRunningNow } from '@shared/ui/downloads/running-now'
-import { Pressable, View } from 'react-native'
+import { View } from 'react-native'
 import { leavePage, openSearch, showPart } from './place-store'
 import { useColours } from '../../ui/colours'
 import { IconButton } from '../../ui/icon'
+import { Pressable } from '../../ui/pressable'
 import { ProgressBar } from '../../ui/progress'
 import { Heading, Text } from '../../ui/text'
 
@@ -70,6 +71,7 @@ export function RunningNow() {
   const text = shortProgressText(progress)
   return (
     <Pressable
+      radius={0}
       accessibilityRole="button"
       accessibilityLabel={`Now downloading: ${title}, ${text}`}
       onPress={() => showPart('downloading')}

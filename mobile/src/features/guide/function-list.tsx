@@ -7,12 +7,13 @@ import {
   type Place,
 } from '@shared/ui/guide/function-list'
 import { useState, type ComponentRef } from 'react'
-import { Pressable, View } from 'react-native'
+import { View } from 'react-native'
 import { Button } from '../../ui/button'
-import { RADIUS, useColours } from '../../ui/colours'
+import { RADIUS } from '../../ui/colours'
 import { Icon } from '../../ui/icon'
 import { Wrap } from '../../ui/layout'
 import { Group } from '../../ui/line'
+import { Pressable } from '../../ui/pressable'
 import { WaysList } from '../watch/ways-list'
 import { Alert, Status, Text } from '../../ui/text'
 import { TextField } from '../../ui/text-field'
@@ -51,7 +52,6 @@ export function FunctionList({ goTo, onFound }: FunctionListProps) {
 
 function FunctionLine({ row, goTo, onFound }: FunctionListProps & { row: FunctionRow }) {
   const { name, text, isOpen, toggle } = row
-  const colours = useColours()
   const [wasOpen] = useState(isOpen)
   return (
     <View ref={(line) => void (wasOpen && line && onFound(line))}>
@@ -60,32 +60,21 @@ function FunctionLine({ row, goTo, onFound }: FunctionListProps & { row: Functio
         accessibilityLabel={`${name}. ${text}`}
         accessibilityState={{ expanded: isOpen }}
         onPress={toggle}
+        radius={RADIUS.medium}
+        style={{
+          ...{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56 },
+          ...{ marginHorizontal: -8, paddingHorizontal: 8, paddingVertical: 8 },
+        }}
       >
-        {({ pressed }) => (
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 12,
-              minHeight: 56,
-              marginHorizontal: -8,
-              paddingHorizontal: 8,
-              paddingVertical: 8,
-              borderRadius: RADIUS.medium,
-              backgroundColor: pressed ? colours.muted : undefined,
-            }}
-          >
-            <View style={{ flex: 1 }}>
-              <Text isBold>{name}</Text>
-              <Text size="small" tone="muted">
-                {text}
-              </Text>
-            </View>
-            <View style={isOpen && { transform: [{ rotate: '90deg' }] }}>
-              <Icon name="next" size={18} colour="muted-foreground" />
-            </View>
-          </View>
-        )}
+        <View style={{ flex: 1 }}>
+          <Text isBold>{name}</Text>
+          <Text size="small" tone="muted">
+            {text}
+          </Text>
+        </View>
+        <View style={isOpen && { transform: [{ rotate: '90deg' }] }}>
+          <Icon name="next" size={18} colour="muted-foreground" />
+        </View>
       </Pressable>
       {isOpen && <Where row={row} goTo={goTo} />}
     </View>
