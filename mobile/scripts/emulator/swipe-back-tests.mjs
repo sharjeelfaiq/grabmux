@@ -17,11 +17,11 @@ import {
   sleep,
   test,
   touch,
-  touchField,
   until,
   waitFor,
 } from './phone.mjs'
 import { isPart, swipeAside } from './swiping.mjs'
+import { typeInto } from './typing.mjs'
 
 const isRunning = () => check(shell(`pidof ${APP}`).trim() !== '', 'The app has ended')
 
@@ -76,9 +76,7 @@ test('scrolls when the finger goes mostly up', async () => {
 test('keeps a half-typed search', async () => {
   await goHome()
   await touch('Search')
-  await touchField('Video link')
-  shell('input text redki')
-  await until(() => find('redki'), 'the typed words', 20)
+  await typeInto('Video link', 'redki')
   swipeAside('right')
   await isPart('Saved')
   await touch('Search')
@@ -114,6 +112,8 @@ test('goes one step with the back gesture of Android, from both edges', async ()
   use(gestures)
   try {
     await sleep(5000)
+    // Android draws its buttons and then the app again. Until then a look finds only a part of the screen.
+    await isPart('Saved')
     await openDownloads()
     for (const isLeft of [true, false]) {
       await touch('Settings')
