@@ -131,10 +131,10 @@ came from and where it went. It is never a game or a decoration: nothing celebra
 still. Since GM-451, place and shape move with Google's springs
 ([source](https://m3.material.io/styles/motion/overview/specs)):
 
-| Spring | Damping | Stiffness | Goes past its place | Used for                                                                                  |
-| ------ | ------- | --------- | ------------------- | ----------------------------------------------------------------------------------------- |
-| Press  | `0.6`   | `800`     | By 9.5%             | A small part that is pressed or chosen, like the knob of a switch, in both                |
-| Page   | `0.9`   | `700`     | By 0.2%, never seen | Pages, panels and questions on Android. Windows keeps the times below, as its own apps do |
+| Spring | Damping | Stiffness | Goes past its place | Used for                                                                                |
+| ------ | ------- | --------- | ------------------- | --------------------------------------------------------------------------------------- |
+| Press  | `0.6`   | `800`     | By 9.5%             | A small part that is pressed or chosen, like the knob of a switch, in both              |
+| Page   | `0.9`   | `700`     | By 0.2%, never seen | Pages, panels, questions and a row that was let go, on Android. Windows keeps its times |
 
 Only Press may go past its place, and by less than a tenth. Pages, panels, pictures, colours and words never do. On Windows
 Press is a curve of 21 points in `motion.css`, which a test calculates again.
@@ -246,6 +246,7 @@ A phone answers with one light tap in these moments only, and Windows has nothin
 
 - Holding has begun something: choosing, playing twice as fast, or Options.
 - Letting go of a swipe or a pull would count from here on.
+- A row that is held has passed another one. This is the weakest tap that Android has, because there may be many.
 
 Buttons, typing, scrolling, progress and finished downloads stay silent for the hand. The tap is Android's own feedback for
 touches. So it needs no permission, and whoever has switched it off in the settings of the phone feels nothing. Grabmux has no
@@ -395,6 +396,10 @@ without a border. It follows the light or dark setting of the visitor.
 - What unfolds is the next row of the same group.
 - What stays in view at the foot of such a page is a row of its own, and the page fades out above it.
 - `mobile/src/ui/rows/group.tsx` draws all of them.
+- A video in a row has a picture of 112 by 63 with corners of 12, in every list (`ROW_PICTURE`).
+- A waiting video that is held is lifted: it gets a ground of its own with corners of 16 and a soft shadow, 8 larger than the
+  row. After letting go it lands with the spring Page.
+- Everything that can be pressed or dragged has a target of at least 48, also when its drawing is smaller.
 
 ### Buttons on the phone
 

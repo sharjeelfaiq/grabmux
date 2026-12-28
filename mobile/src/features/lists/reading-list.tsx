@@ -7,6 +7,7 @@ import { QuietWords } from '../../ui/quiet'
 import { RowBox } from '../../ui/rows/group'
 import { Status } from '../../ui/text'
 import { BackToResults, closePanel, Footer } from '../video/panel-parts'
+import { ROW_PICTURE } from '../../ui/picture'
 
 /** While the first videos of a list are read. Everything has the place that it keeps when they come. */
 export const ReadingList = ({ title, reading }: { title: string; reading: string }) => (
@@ -56,17 +57,12 @@ function QuietVideos() {
       {TITLES.map((width) => (
         <View
           key={width}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64 }}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 67 }}
         >
           <View
             style={{ width: 24, height: 24, borderRadius: RADIUS.inner, backgroundColor: raised }}
           />
-          <View
-            style={{
-              ...{ width: 104, aspectRatio: 16 / 9 },
-              ...{ borderRadius: RADIUS.small, backgroundColor: raised },
-            }}
-          />
+          <View style={{ ...ROW_PICTURE, backgroundColor: raised }} />
           <View style={{ flex: 1 }}>
             <QuietWords width="100%" />
             <QuietWords width={width} />

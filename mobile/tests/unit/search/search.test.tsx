@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 import type { ComponentType } from 'react'
 import { startBackend } from '@/backend/start-backend'
 import '../../native/engine'
-import { linkField } from '../screens'
+import { linkField, targetOf } from '../screens'
 
 // The real screen and the real queue. Only the search itself is played, see
 // desktop/tests/unit/search/search.test.ts for that part, which both apps share.
@@ -69,7 +69,10 @@ it('searches on a press, and adds results to the queue', async () => {
   expect(search).toHaveBeenCalledWith({ words: 'red kites', from: 0 })
   expect(await screen.findByText('Live now, Someone, 1:01')).toBeOnTheScreen()
   expect(screen.getByText('Playlist, Someone, 1:01')).toBeOnTheScreen()
-  expect(screen.getAllByRole('checkbox')).toHaveLength(2)
+  expect(screen.getAllByRole('checkbox').map(targetOf)).toEqual([
+    { width: 48, height: 72 },
+    { width: 48, height: 72 },
+  ])
 
   await press('Show more results')
   expect(search).toHaveBeenLastCalledWith({ words: 'red kites', from: 4 })

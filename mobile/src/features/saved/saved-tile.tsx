@@ -19,7 +19,7 @@ import { FavouriteMark } from './favourite'
 import { useIsAway, usePicturePlace } from './picture-places'
 import { SavedFiles } from './saved-files'
 import { SavedMenu } from './saved-menu'
-import { SavedPicture, Tag } from '../../ui/picture'
+import { ROW_PICTURE, SavedPicture, Tag } from '../../ui/picture'
 
 /** Where a video stands: large and alone, in the grid, or in a list beside its picture. */
 type Shape = 'large' | 'tile' | 'row'
@@ -196,7 +196,7 @@ export const tileHeight = (width: number, fontScale: number): number =>
 const CORNERS = {
   large: { borderRadius: 0 },
   tile: { borderRadius: RADIUS.large },
-  row: { borderRadius: RADIUS.medium },
+  row: { borderRadius: ROW_PICTURE.borderRadius },
 } as const satisfies Record<Shape, object>
 
 interface AroundProps {
@@ -217,7 +217,7 @@ function Around({ shape, title, facts, picture, menu, isChoosing, children }: Ar
   const { fontScale } = useWindowDimensions()
   return (
     <View style={isRow && { flexDirection: 'row', gap: 14, alignItems: 'flex-start' }}>
-      <View style={isRow && { width: 112 }}>{picture}</View>
+      <View style={isRow && { width: ROW_PICTURE.width }}>{picture}</View>
       <View
         pointerEvents={isChoosing ? 'none' : 'auto'}
         importantForAccessibility={isChoosing ? 'no-hide-descendants' : 'auto'}

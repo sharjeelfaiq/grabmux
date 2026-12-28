@@ -11,13 +11,12 @@ import { canMove } from '@shared/ui/queue/order'
 import type { StateWord, VideoRow } from '@shared/ui/queue/queue-view'
 import { View } from 'react-native'
 import { Button } from '../../ui/button'
-import { RADIUS } from '../../ui/colours'
 import { MenuButton, MenuGroup, MoreMenu } from '../../ui/above/more-menu'
 import { Text } from '../../ui/text'
 import { useTravelPlace } from '../downloads/travelling-picture'
 import { LogEntries } from '../problems/failure-message'
 import { MoveButtons } from './move-buttons'
-import { SavedPicture } from '../../ui/picture'
+import { ROW_PICTURE, SavedPicture } from '../../ui/picture'
 
 type Item = QueueState['items'][number]
 
@@ -33,7 +32,7 @@ export function NextRow({ row }: { row: VideoRow }) {
         key={title}
         videoId={videoId}
         place={place}
-        style={{ width: 112, borderRadius: RADIUS.medium, opacity: opacity * paleness(word) }}
+        style={{ ...ROW_PICTURE, opacity: opacity * paleness(word) }}
       />
       <View style={{ flex: 1, minHeight: 63, justifyContent: 'center' }}>
         <Text isBold numberOfLines={2} size="tile">

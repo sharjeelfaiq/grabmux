@@ -9,6 +9,12 @@ import android.view.View
  * the feedback for touches in the settings of the phone feels nothing.
  */
 object Feeling {
+  fun of(moment: String, view: View) = when (moment) {
+    "hold" -> hold(view)
+    "step" -> step(view)
+    else -> pass(view)
+  }
+
   /** A finger that was held has begun something. */
   fun hold(view: View) = view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
 
@@ -18,6 +24,15 @@ object Feeling {
       HapticFeedbackConstants.GESTURE_THRESHOLD_ACTIVATE
     } else {
       HapticFeedbackConstants.CONTEXT_CLICK
+    },
+  )
+
+  /** One of many small steps, like a row that has made room. It is the weakest one, so many of them do not disturb. */
+  fun step(view: View) = view.performHapticFeedback(
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+      HapticFeedbackConstants.SEGMENT_FREQUENT_TICK
+    } else {
+      HapticFeedbackConstants.CLOCK_TICK
     },
   )
 }

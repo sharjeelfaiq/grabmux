@@ -3,9 +3,10 @@ import { formatDuration } from '@shared/common/format-duration'
 import { useVideoStore } from '@shared/ui/video/video-store'
 import { View } from 'react-native'
 import { Choice } from '../../ui/choice'
-import { RADIUS, useRaised } from '../../ui/colours'
+import { useRaised } from '../../ui/colours'
 import { Lines } from '../../ui/layout'
 import { SoftPicture } from '../../ui/soft-picture'
+import { ROW_PICTURE } from '../../ui/picture'
 import { Text } from '../../ui/text'
 
 /** Every video of a post, to leave some of them out. */
@@ -21,15 +22,7 @@ export function PostVideos({ post }: { post: Post }) {
           isChosen={parts.includes(id)}
           onChoose={() => choosePart(id, !parts.includes(id))}
         >
-          <View
-            style={{
-              width: 72,
-              aspectRatio: 16 / 9,
-              borderRadius: RADIUS.small,
-              overflow: 'hidden',
-              backgroundColor: raised,
-            }}
-          >
+          <View style={{ ...ROW_PICTURE, backgroundColor: raised }}>
             {thumbnailUrl && <SoftPicture source={{ uri: thumbnailUrl }} resizeMode="contain" />}
           </View>
           <Text style={{ flex: 1 }} numberOfLines={2}>

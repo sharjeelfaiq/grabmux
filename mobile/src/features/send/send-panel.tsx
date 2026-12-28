@@ -10,7 +10,7 @@ import { ProgressBar } from '../../ui/progress/line'
 import { Waiting } from '../../ui/progress/waiting'
 import { Sheet, SheetTitle } from '../../ui/above/sheet'
 import { Alert, Status, Text } from '../../ui/text'
-import { SavedPicture } from '../../ui/picture'
+import { ROW_PICTURE, SavedPicture } from '../../ui/picture'
 import { Rows } from '../../ui/rows/group'
 
 /** Sends saved videos to a PC in the same home network, and gets some from there. */
@@ -54,9 +54,7 @@ function Choose() {
             label={title}
             onChoose={() => choose(id)}
           >
-            <View style={{ width: 80 }}>
-              <SavedPicture videoId={videoId} />
-            </View>
+            <SavedPicture videoId={videoId} isSmall style={ROW_PICTURE} />
             <View style={{ flex: 1 }}>
               <Text isBold numberOfLines={2} size="tile">
                 {title}

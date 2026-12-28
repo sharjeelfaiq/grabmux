@@ -1,7 +1,8 @@
 import type { QueueState, RequestInput } from '@shared/api'
-import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native'
 import { AccessibilityInfo, Animated, BackHandler, StyleSheet } from 'react-native'
 import { useMotionStore } from '@/ui/motion'
+import engine from '../../../modules/grabmux-engine'
 
 // Where a held row stands is tested in desktop/tests/unit/queue/order.test.ts, which both apps share. A real
 // finger is in scripts/emulator/reorder-tests.mjs. Each row is 60 high here, and 16 lie between two.
@@ -34,6 +35,7 @@ const { useIsDragging } = jest.requireActual<typeof import('@/features/saved/dra
   '@/features/saved/drag-page',
 )
 
+const feel = jest.spyOn(engine, 'feel')
 const item = (
   id: number,
   state: Item['state'] = 'waiting',
@@ -104,6 +106,7 @@ beforeEach(() => {
   jest.useFakeTimers({ doNotFake: ['queueMicrotask', 'nextTick'] })
   useMotionStore.setState({ hasMotion: false })
   moveInQueue.mockClear()
+  feel.mockClear()
 })
 afterEach(() => jest.useRealTimers())
 
@@ -112,6 +115,13 @@ it('picks a waiting video up, makes room, and puts it where it is let go', async
   await show(item(1), item(2), item(3))
   await hold('Kites 1', 30)
   expect(useIsDragging.getState()).toBe(true)
+  expect(within(rowOf('Kites 1')!).getByTestId('lifted')).toBeOnTheScreen()
+  await fireEvent(list(), 'touchMove', at(40))
+  expect(feel.mock.calls).toEqual([['hold']])
+  await fireEvent(list(), 'touchMove', at(80))
+  await fireEvent(list(), 'touchMove', at(82))
+  // Once for the place that it has passed, however long the finger stays there.
+  expect(feel.mock.calls).toEqual([['hold'], ['step']])
   await fireEvent(list(), 'touchMove', at(80))
   expect([1, 2, 3].map((id) => offsetOf(`Kites ${id}`))).toEqual([50, -76, 0])
   await fireEvent(list(), 'touchEnd', at(80))
@@ -120,6 +130,7 @@ it('picks a waiting video up, makes room, and puts it where it is let go', async
   expect(titles()).toEqual(['Kites 2', 'Kites 1', 'Kites 3'])
   expect([1, 2, 3].map((id) => offsetOf(`Kites ${id}`))).toEqual([0, 0, 0])
   expect(say).toHaveBeenCalledWith('2 of 3')
+  expect(screen.queryByTestId('lifted')).toBeNull()
   expect(useIsDragging.getState()).toBe(false)
 })
 
@@ -188,6 +199,7 @@ it('picks up nothing that failed, and moves a video of a list inside it', async 
 it('glides with motion, and is told of the new order once', async () => {
   useMotionStore.setState({ hasMotion: true })
   const glide = jest.spyOn(Animated, 'timing')
+  const lands = jest.spyOn(Animated, 'spring')
   await show(item(1), item(2))
   await hold('Kites 1', 30)
   await fireEvent(list(), 'touchMove', at(120))
@@ -198,6 +210,8 @@ it('glides with motion, and is told of the new order once', async () => {
     useNativeDriver: false,
   })
   await fireEvent(list(), 'touchEnd', at(120))
+  // The calm one, which never goes past its place.
+  expect(lands.mock.lastCall![1]).toMatchObject({ toValue: 76, stiffness: 700 })
   await settle(1000)
   expect(titles()).toEqual(['Kites 2', 'Kites 1'])
   expect(moveInQueue).toHaveBeenCalledTimes(1)

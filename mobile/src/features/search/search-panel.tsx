@@ -4,7 +4,7 @@ import { useResultFacts, useSearchStore, useSearchTexts } from '@shared/ui/searc
 import { View } from 'react-native'
 import { Button } from '../../ui/button'
 import { Mark } from '../../ui/choice'
-import { RADIUS, useRaised } from '../../ui/colours'
+import { useRaised } from '../../ui/colours'
 import { Wrap } from '../../ui/layout'
 import { Pressable } from '../../ui/pressable'
 import { Waiting } from '../../ui/progress/waiting'
@@ -13,6 +13,7 @@ import { Status, Text } from '../../ui/text'
 import { FailureMessage } from '../problems/failure-message'
 import { closePanel, Footer, Simple } from '../video/panel-parts'
 import { AddLinksButton, UsualQuality } from '../sites/several-links'
+import { ROW_PICTURE } from '../../ui/picture'
 
 /** What YouTube found for the words in the field. */
 export function SearchPanel() {
@@ -103,15 +104,7 @@ function Result({ entry }: { entry: ListEntry }) {
         isInList
         style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 }}
       >
-        <View
-          style={{
-            width: 112,
-            aspectRatio: 16 / 9,
-            borderRadius: RADIUS.medium,
-            overflow: 'hidden',
-            backgroundColor: raised,
-          }}
-        >
+        <View style={{ ...ROW_PICTURE, backgroundColor: raised }}>
           {thumbnailUrl && <SoftPicture source={{ uri: thumbnailUrl }} />}
         </View>
         <View style={{ flex: 1 }}>
