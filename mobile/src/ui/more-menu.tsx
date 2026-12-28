@@ -9,11 +9,13 @@ const CloseMenu = createContext<() => void>(() => undefined)
 interface MoreMenuProps {
   /** What the entries are about. Each row has this button, so a screen reader says it too. */
   title: string
+  /** Of the three dots. */
+  colour?: ComponentProps<typeof IconButton>['colour']
   children: ReactNode
 }
 
 /** What is seldom needed, one touch further. */
-export function MoreMenu({ title, children }: MoreMenuProps) {
+export function MoreMenu({ title, colour, children }: MoreMenuProps) {
   const [isOpen, setIsOpen] = useState(false)
   const close = () => setIsOpen(false)
   return (
@@ -21,6 +23,7 @@ export function MoreMenu({ title, children }: MoreMenuProps) {
       <IconButton
         name="more"
         size={22}
+        colour={colour}
         label={`More: ${title}`}
         accessibilityState={{ expanded: isOpen }}
         onPress={() => setIsOpen(true)}

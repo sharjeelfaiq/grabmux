@@ -2,24 +2,29 @@ import type { SendState } from '@shared/api'
 import { formatBytes } from '@shared/common/format-bytes'
 import { dateInSentence } from '@shared/ui/common/date-text'
 import { useHistoryStore } from '@shared/ui/saved/history-store'
-import { useSendStore } from './send-store'
+import { MOST_SENT, useSendStore } from './send-store'
 import { words } from '@shared/ui/common/words'
 
 const videos = (count: number) => `${count} ${count === 1 ? 'video' : 'videos'}`
 
 export const sendName = () => `Send to ${words.otherDevice}`
 
-/** The videos that can be sent. The one that opened the panel is the first. */
+/** The videos that can be sent. Those that opened the panel are the first. */
 export function useSendChoice() {
-  const { chosen, choose, start, first } = useSendStore()
+  const { chosen, choose, start, asked } = useSendStore()
+  const first = new Set(asked)
   const items = useHistoryStore((state) => state.items) ?? []
   const there = items.filter(({ bytes }) => bytes !== null)
   const bytes = there.reduce((sum, item) => sum + (chosen.has(item.id) ? item.bytes! : 0), 0)
   return {
-    items: [...there].sort((a, b) => Number(b.id === first) - Number(a.id === first)),
+    items: [...there].sort((a, b) => Number(first.has(b.id)) - Number(first.has(a.id))),
     chosen,
     choose,
-    note: `The videos go straight from this ${words.thisDevice} to your ${words.otherDevice}, encrypted and in your home network.`,
+    note: `The videos go straight from this ${words.thisDevice} to your ${words.otherDevice}, encrypted and in your home network.${
+      asked.length > MOST_SENT
+        ? ` At most ${MOST_SENT} go at once, so the first ${MOST_SENT} are chosen.`
+        : ''
+    }`,
     size: chosen.size > 0 ? `${videos(chosen.size)}, ${formatBytes(bytes)}` : null,
     action: chosen.size > 0 ? `Send ${videos(chosen.size)}` : 'Only receive',
     start: () => void start(),

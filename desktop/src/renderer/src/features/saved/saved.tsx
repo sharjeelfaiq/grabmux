@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import { useShownCount } from '@shared/ui/watch/last-watched'
+import { useIsChoosing } from '@shared/ui/saved/choice-store'
 import { useCollectionStore } from '@shared/ui/saved/collection-store'
 import { useHistoryList } from '@shared/ui/saved/history-list'
 import { STILL_KNOWN } from '@shared/ui/saved/saved-before'
 import { useHistoryStore } from '@shared/ui/saved/history-store'
 import { useSendStore } from '@shared/ui/send/send-store'
 import { sendName } from '@shared/ui/send/send-view'
+import { useChoosingKeys } from './choosing'
 import { CollectionLine } from './collections'
 import { DeleteDialog } from './delete-dialog'
 import { OrderMenu } from './history-order'
@@ -26,6 +28,8 @@ export function Saved() {
     useHistoryList()
   const [wanted, setWanted] = useState(STEP)
   const count = useShownCount(entries, wanted, STEP)
+  useChoosingKeys(entries)
+  const isChoosing = useIsChoosing()
   const [isAsking, setIsAsking] = useState(false)
   const shown = entries.slice(0, count)
   const [first] = shown
@@ -52,7 +56,7 @@ export function Saved() {
           </Button>
         </p>
       )}
-      {problem && (
+      {problem && !isChoosing && (
         <p role="alert" className="text-destructive">
           {problem}
         </p>
@@ -75,9 +79,14 @@ export function Saved() {
       >
         {shown.map((entry) =>
           entry.kind === 'saved' ? (
-            <SavedTile key={entry.key} item={entry.item} isLead={entry.key === lead} />
+            <SavedTile
+              key={entry.key}
+              item={entry.item}
+              isLead={entry.key === lead}
+              entries={entries}
+            />
           ) : (
-            <FailedTile key={entry.key} item={entry.item} />
+            <FailedTile key={entry.key} item={entry.item} entries={entries} />
           ),
         )}
       </Moving>

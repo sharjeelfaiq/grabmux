@@ -52,6 +52,7 @@ is not there yet.
 | F57         | Listen to saved sound, also with the screen off   | yes     | yes    | no (a)                 | no (b)                         | GM-266  |
 | F58         | A name of its own for a video                     | yes     | yes    | yes, before saving     | no (b)                         | no (d)  |
 | F60         | Mark favourites                                   | yes     | yes    | no (a)                 | no (b)                         | no (d)  |
+| F66         | Several saved videos at once                      | yes     | yes    | no (a)                 | no (b)                         | no (d)  |
 | F25         | Only on Wi-Fi or without a data limit             | yes     | yes    | from Settings          | from Settings                  | no (d)  |
 | F40         | Speed limit, several pieces, proxy, IPv4          | yes     | yes    | from Settings          | from Settings                  | no (d)  |
 | F30         | Websites that nobody tested                       | yes     | yes    | yes                    | no (b)                         | no (d)  |
@@ -134,6 +135,7 @@ A new action, setting, option or tool needs a place here.
 | Details, chapters, cover and description         | `fileDetails`, `chapters`, `soundCover`, `videoCover`                                                                                                              |
 | Names, folders and dates of files                | `fileName`, `idInName`, `fileDate`, `siteFolders`, `channelFolders`, `listFolders`, `shortAlbumNames`                                                              |
 | Saved videos: open, search, remove, delete       | `getHistory`, `openFromHistory`, `removeFromHistory`, `deleteSavedFiles`, `clearHistory`                                                                           |
+| Several saved videos at once                     | `openSeveral`                                                                                                                                                      |
 | Say what was saved before                        | `getRemembered`, `openRemembered`, `clearRemembered`                                                                                                               |
 | Failed downloads with their reason and log       | `getFailed`, `removeFailed`, `retryFailed`, `showLog`                                                                                                              |
 | Move to another device                           | `saveBackup`, `openBackup`, `addBackupVideos`                                                                                                                      |

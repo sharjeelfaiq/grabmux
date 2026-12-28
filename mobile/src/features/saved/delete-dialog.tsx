@@ -1,4 +1,4 @@
-import { deleteTexts } from '@shared/ui/saved/history-list'
+import { deleteTexts } from '@shared/ui/saved/delete-texts'
 import { useHistoryStore } from '@shared/ui/saved/history-store'
 import { Button } from '../../ui/button'
 import { Dialog } from '../../ui/dialog'

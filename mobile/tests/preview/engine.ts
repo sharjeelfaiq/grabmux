@@ -8,7 +8,7 @@ export default {
   showShortcuts: () => Promise.resolve(),
   takeShortcut: () => Promise.resolve(null),
   hasFocus: () => Promise.resolve(true),
-  shareVideo: () => Promise.resolve(),
+  shareFiles: () => Promise.resolve(),
   // The player of saved sound.
   open: () => Promise.resolve(),
   setSpeed: () => Promise.resolve(),

@@ -46,6 +46,7 @@ export const OTHER_WORDS: Partial<Record<FunctionId, string>> = {
   watchOn: 'resume continue place position remember',
   listen: 'background music screen off player podcast',
   favourites: 'heart like favorites star',
+  several: 'select multiple bulk mark tick many together batch',
   collections: 'folders sort groups playlist album',
   readText: 'transcript subtitles words copy',
   send: 'transfer pc phone computer wifi share',

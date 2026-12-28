@@ -1,4 +1,5 @@
 import { useHome } from '@shared/ui/home'
+import { useIsChoosing } from '@shared/ui/saved/choice-store'
 import { useHistoryStore } from '@shared/ui/saved/history-store'
 import { Activity, useEffect, useLayoutEffect, useRef, useState, type ComponentRef } from 'react'
 import {
@@ -20,6 +21,7 @@ import {
   usePassing,
   type BarPlace,
 } from '../features/app/place-store'
+import { useStatusStore } from '../features/statuses/status-store'
 import { useIsTyping } from '../ui/keyboard'
 import { DownloadingPage } from './downloading-page'
 import { FirstPage } from './first-page'
@@ -43,6 +45,9 @@ export function BarParts({ place }: { place: BarPlace }) {
   const [isReady, setIsReady] = useState(false)
   const [isMoving, setIsMoving] = useState(false)
   const isTyping = useIsTyping()
+  // A finger that chooses stays on its page.
+  const hasTicks = useStatusStore(({ ticked }) => ticked.length > 0)
+  const isChoosing = useIsChoosing() || hasTicks
   const insets = useSafeAreaInsets()
   const window = useWindowDimensions()
   const [measured, setMeasured] = useState<number | null>(null)
@@ -88,7 +93,7 @@ export function BarParts({ place }: { place: BarPlace }) {
         testID="parts"
         horizontal
         pagingEnabled
-        scrollEnabled={!isTyping}
+        scrollEnabled={!isTyping && !isChoosing}
         showsHorizontalScrollIndicator={false}
         // Nothing lies beyond the first and the last one, and nothing bounces.
         overScrollMode="never"

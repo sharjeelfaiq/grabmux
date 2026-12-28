@@ -22,7 +22,6 @@ import {
   type SavedVideo,
 } from './history-view'
 import { useQueueStore } from '@shared/ui/queue/queue-store'
-import { words } from '@shared/ui/common/words'
 
 const FILTERS = [
   { value: 'all', label: 'All' },
@@ -93,20 +92,6 @@ export function useHistoryList() {
 }
 export type HistorySearch = NonNullable<ReturnType<typeof useHistoryList>['search']>
 
-/** What the user has to know before a file is deleted. */
-export function deleteTexts({ title, bytes, files }: SavedVideo) {
-  const there = files?.filter((file) => file.bytes !== null).length ?? 1
-  const what = there === 1 ? 'file' : 'files'
-  const size = [there > 1 && countFiles(there), formatBytes(bytes ?? 0)].filter(Boolean).join(', ')
-  return {
-    title: there === 1 ? 'Delete this file?' : `Delete these ${there} files?`,
-    name: `${title} (${size})`,
-    note: `${there === 1 ? words.deletedFile : words.deletedFiles} The video also leaves this list.`,
-    keep: `Keep the ${what}`,
-    delete: `Delete the ${what}`,
-  }
-}
-
 /** The line below the title of a saved video. */
 export const savedFacts = ({ videoId, quality, bytes, files }: SavedVideo): string =>
   [
@@ -144,7 +129,7 @@ export const MISSING_FILE = 'Missing: the file was moved, renamed or deleted.'
 
 /** One failed download, and what its buttons do. */
 export function useFailedRow(item: FailedList[number]) {
-  const { retry, removeFailed } = useHistoryStore()
+  const { retry, remove } = useHistoryStore()
   const { copyLink } = useCopyStore()
   const { title, message } = explain(item.failure, siteOf(item.videoId))
   return {
@@ -152,7 +137,7 @@ export function useFailedRow(item: FailedList[number]) {
     message,
     retry: () => void retry(item.id),
     copyLink: () => void copyLink(item),
-    remove: () => void removeFailed(item.id),
+    remove: () => void remove([], [item.id]),
   }
 }
 

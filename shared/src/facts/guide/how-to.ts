@@ -108,6 +108,18 @@ export const HOW_TO: Partial<Record<FunctionId, HowTo | Both>> = {
     'Press Add to favourites.',
     'Press Favourites above the videos to see them all.',
   ],
+  several: {
+    windows: [
+      'Open Saved and click a picture while you hold Ctrl.',
+      'Click the others. Shift takes all up to there, and Ctrl+A takes all.',
+      'Choose in the dark line what to do with them.',
+    ],
+    phone: [
+      'Open Saved and hold a picture.',
+      'Drag on over the others, or tap them.',
+      'Choose in the dark line what to do with them.',
+    ],
+  },
   collections: [MENU, 'Press Collections.', 'Choose one, or type a name for a new one.'],
   readText: [MENU, 'Press Read the text.'],
   send: {

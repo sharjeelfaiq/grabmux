@@ -1,4 +1,10 @@
-import { look, shell, size, until } from './phone.mjs'
+import { find, look, shell, size, until } from './phone.mjs'
+
+/** The middle of something on the screen. */
+export function placeOf(wanted) {
+  const { left, top, right, bottom } = find(wanted).box
+  return { x: (left + right) >> 1, y: (top + bottom) >> 1 }
+}
 
 /** Waits until this part is marked in the bar, and shown. A screen reader may hear more than the name. */
 export const isPart = (name, label = name) =>

@@ -25,7 +25,7 @@ export function SideButtons({ now, seconds }: { now: Watched; seconds: number })
       <IconButton
         name="collections"
         label={COLLECTIONS}
-        onClick={() => useCollectionStore.getState().showFor(now.item)}
+        onClick={() => useCollectionStore.getState().showFor([now.item])}
         className={ROUND}
       />
       <WatchOptions now={now} seconds={seconds} className={ROUND} />

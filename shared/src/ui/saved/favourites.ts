@@ -12,7 +12,7 @@ const isMarked = (item: SavedVideo | undefined) =>
 /** Marks a saved video, or takes the mark back. A problem is told where the user looks. */
 export async function turnFavourite(id: number, tell: (problem: string) => void): Promise<void> {
   const item = useHistoryStore.getState().items?.find((one) => one.id === id)
-  const problem = item && (await put(item, FAVOURITES.id, !isMarked(item)))
+  const problem = item && (await put([id], FAVOURITES.id, !isMarked(item)))
   if (problem) tell(problem)
 }
 

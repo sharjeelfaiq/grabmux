@@ -6,13 +6,26 @@ export type RemovedRow = { id: number } & Record<string, unknown>
 /** The lists from which the user can take something out. */
 type ListTable = 'downloads' | 'failed_downloads' | 'queue_items'
 
-/** Takes rows out of a list, and answers with them, so that the user can have them back. */
-export function takeOut(database: Database, table: ListTable, id?: number) {
-  const which = id === undefined ? '' : ' WHERE id = ?'
-  const values = id === undefined ? [] : [id]
-  const rows = database.prepare(`SELECT * FROM ${table}${which}`).all(...values) as RemovedRow[]
-  database.prepare(`DELETE FROM ${table}${which}`).run(...values)
-  return rows
+/** The number of one row, or those of several. */
+export type Which = number | readonly number[]
+
+/**
+ * Takes rows out of a list, and answers with them, so that the user can have them back. Several belong into one
+ * transaction, because otherwise each change is written to the drive before the next one.
+ */
+export function takeOut(database: Database, table: ListTable, which?: Which): RemovedRow[] {
+  if (which === undefined) {
+    const rows = database.prepare(`SELECT * FROM ${table}`).all() as RemovedRow[]
+    database.prepare(`DELETE FROM ${table}`).run()
+    return rows
+  }
+  const read = database.prepare(`SELECT * FROM ${table} WHERE id = ?`)
+  const remove = database.prepare(`DELETE FROM ${table} WHERE id = ?`)
+  return [which].flat().flatMap((id) => {
+    const rows = read.all(id) as RemovedRow[]
+    remove.run(id)
+    return rows
+  })
 }
 
 /** Another row can have got the same number in the meantime. Then this one gets a new number. */

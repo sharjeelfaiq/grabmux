@@ -1,0 +1,60 @@
+// Fingers that hold and drag. Android's own command begins to move before the app counts a hold, so this writes what the
+// glass of the virtual phone hears.
+import { shell, size } from './phone.mjs'
+
+const [SYNC, KEY, PLACE] = [0, 1, 3]
+const [SLOT, X, Y, FINGER, PRESSURE, TOUCH] = [47, 53, 54, 57, 58, 330]
+/** What a finger is called that has gone. */
+const GONE = 4294967295
+
+/** The virtual phone has a glass for each screen that it could have. Only the first one is shown. */
+function glass() {
+  const devices = shell('su 0 getevent -p')
+    .split(/^add device /m)
+    .filter((text) => /\b0035\b/.test(text) && /\b0036\b/.test(text))
+  const text = devices.find((text) => /multi_touch_1"/.test(text)) ?? devices[0]
+  if (!text) throw new Error('No glass')
+  const most = (code) =>
+    Number(new RegExp(`\\b${code}\\s*: value \\d+, min \\d+, max (\\d+)`).exec(text)?.[1] ?? 0)
+  return { path: /\/dev\/\S+/.exec(text)[0], x: most('0035'), y: most('0036'), press: most('003a') }
+}
+
+/** The command for fingers on an upright phone. A number is a rest in seconds, everything else the place of each finger. */
+function touching(steps) {
+  const { path, x, y, press } = glass()
+  const { width, height } = size()
+  if (height < width) throw new Error('The phone lies on its side')
+  const send = (...events) =>
+    events.map((event) => `sendevent ${path} ${event.join(' ')}`).join('; ')
+  const isPlaces = (step) => typeof step !== 'number'
+  const first = steps.find(isPlaces)
+  const commands = steps.map((step) => {
+    if (!isPlaces(step)) return `sleep ${step}`
+    const events = step.flatMap((place, finger) => [
+      [PLACE, SLOT, finger],
+      ...(step === first ? [[PLACE, FINGER, 70 + finger]] : []),
+      [PLACE, X, Math.round((place.x / width) * x)],
+      [PLACE, Y, Math.round((place.y / height) * y)],
+      // Android takes a finger without pressure for one that is only near.
+      ...(step === first && press > 0 ? [[PLACE, PRESSURE, press >> 1]] : []),
+    ])
+    return send(...events, ...(step === first ? [[KEY, TOUCH, 1]] : []), [SYNC, 0, 0])
+  })
+  const lifted = first.flatMap((_, finger) => [
+    [PLACE, SLOT, finger],
+    [PLACE, FINGER, GONE],
+  ])
+  return `su 0 sh -c '${[...commands, send(...lifted, [KEY, TOUCH, 0], [SYNC, 0, 0])].join('; ')}'`
+}
+
+/** Holds the first place until the app counts it, and then moves to the other one without letting go. */
+export function dragging(from, to) {
+  const parts = 15
+  const way = Array.from({ length: parts }, (_, at) => {
+    const share = (at + 1) / parts
+    const between = (one, other) => one + (other - one) * share
+    return [[{ x: between(from.x, to.x), y: between(from.y, to.y) }], 0.05]
+  }).flat()
+  return touching([[from], 1, ...way, 0.7])
+}
+export const dragOver = (from, to) => shell(dragging(from, to))

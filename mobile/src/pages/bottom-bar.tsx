@@ -21,6 +21,7 @@ import { ProgressBar } from '../ui/progress'
 import { Text } from '../ui/text'
 import { LISTEN_LINE_HEIGHT, ListenLine } from '../features/listen/listening'
 import { StatusSaveBar } from '../features/statuses/status-save-bar'
+import { ChoiceBar } from '../features/saved/choosing'
 import { UndoBar } from '../features/app/undo-bar'
 
 const HEIGHT = 64
@@ -54,6 +55,7 @@ export function BottomBar({ place }: { place: BarPlace }) {
     >
       <View pointerEvents="box-none" style={{ width: '100%', maxWidth: 520, gap: 8 }}>
         <UndoBar />
+        {place === 'saved' && <ChoiceBar />}
         {place === 'statuses' && <StatusSaveBar />}
         <ListenLine isCard />
         <View style={{ flexDirection: 'row', gap: 8 }}>

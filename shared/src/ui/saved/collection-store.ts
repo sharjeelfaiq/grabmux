@@ -5,6 +5,7 @@ import {
   MOST_COLLECTIONS,
   type Collection,
   type CollectionChange,
+  type HistoryList,
 } from '@shared/api'
 import { countVideos } from '@shared/common/count-videos'
 import { titleHas } from '@shared/facts/lists/list-filter'
@@ -12,8 +13,8 @@ import { create } from 'zustand'
 import { useHistoryStore } from './history-store'
 import type { SavedVideo } from './history-view'
 
-/** What is open: the collections of one video, all collections, or one of them. */
-type Shown = { step: 'video'; item: SavedVideo } | { step: 'all' } | { step: 'one'; id: number }
+/** What is open: the collections of some videos, all collections, or one of them. */
+type Shown = { step: 'videos'; items: HistoryList } | { step: 'all' } | { step: 'one'; id: number }
 
 interface CollectionStore {
   /** Those of the user. The favourites are always there too. */
@@ -27,7 +28,7 @@ interface CollectionStore {
   chosen: ReadonlySet<number>
   /** Only videos with these words are listed there. */
   words: string
-  showFor: (item: SavedVideo) => void
+  showFor: (items: HistoryList) => void
   showCollections: () => void
   showOne: (id: number) => void
   closeCollections: () => void
@@ -90,7 +91,7 @@ export const useCollectionStore = create<CollectionStore>((set, get) => {
     name: '',
     chosen: new Set(),
     words: '',
-    showFor: (item) => open({ step: 'video', item }),
+    showFor: (items) => open({ step: 'videos', items }),
     showCollections: () => open({ step: 'all' }),
     showOne: (id) => {
       const { items } = useHistoryStore.getState()
@@ -111,7 +112,7 @@ export const useCollectionStore = create<CollectionStore>((set, get) => {
       if (!get().list.some(isNamed(name)) && isNamed(name)(FAVOURITES)) {
         return set({ problem: NAME_TAKEN })
       }
-      const videos = shown.step === 'video' ? [shown.item.id] : []
+      const videos = shown.step === 'videos' ? shown.items.map((item) => item.id) : []
       if (!(await change({ do: 'add', name, videos })) || get().shown !== shown) return
       set({ name: '' })
       // The next thing is to choose what is in it.
@@ -149,14 +150,21 @@ useHistoryStore.subscribe(({ items }, before) => {
   if (items && items !== before.items) void useCollectionStore.getState().load()
 })
 
-/** Puts a video into a collection, or takes it out. Answers with a problem or null. */
-export async function put(item: SavedVideo, id: number, isWanted: boolean): Promise<string | null> {
-  const [add, takeOut] = isWanted ? [[item.id], []] : [[], [item.id]]
+/** Puts videos into a collection, or takes them out. Answers with a problem or null. */
+export async function put(
+  videos: readonly number[],
+  id: number,
+  isWanted: boolean,
+): Promise<string | null> {
+  const [add, takeOut] = isWanted ? [[...videos], []] : [[], [...videos]]
+  const wanted = new Set(videos)
   // Seen at once, because the answer can take a moment with many files.
-  const others = item.collections?.filter((one) => one !== id) ?? []
-  const collections = isWanted ? [...others, id] : others
+  const changed = (item: SavedVideo): SavedVideo => {
+    const others = item.collections?.filter((one) => one !== id) ?? []
+    return { ...item, collections: isWanted ? [...others, id] : others }
+  }
   useHistoryStore.setState(({ items }) => ({
-    items: items && items.map((one) => (one.id === item.id ? { ...one, collections } : one)),
+    items: items && items.map((one) => (wanted.has(one.id) ? changed(one) : one)),
   }))
   try {
     await grabmux.changeCollections({ do: 'put', id, add, takeOut })
@@ -191,22 +199,29 @@ export function useCollectionLine() {
 
 const inIt = (items: readonly SavedVideo[], id: number) => items.filter((item) => isIn(item, id))
 
-/** The collections with how many videos they have, and which of them have the video that is open. */
+/** The collections with how many videos they have, and which of them have the videos that are open. */
 export function useCollectionList() {
   const { list, name, shown, problem, type, make } = useCollectionStore()
   const items = useHistoryStore((state) => state.items) ?? []
-  const asked = shown?.step === 'video' ? shown.item.id : null
-  const item = items.find(({ id }) => id === asked)
+  const asked = new Set(shown?.step === 'videos' ? shown.items.map(({ id }) => id) : [])
+  const videos = items.filter(({ id }) => asked.has(id))
   return {
+    /** What the panel is about. */
+    subject: videos.length === 1 ? videos[0]!.title : countVideos(videos.length),
     rows: withFavourites(list).map((one) => {
-      const isChosen = item !== undefined && isIn(item, one.id)
+      const already = inIt(videos, one.id).length
+      const isChosen = videos.length > 0 && already === videos.length
       return {
         ...one,
-        count: countVideos(inIt(items, one.id).length),
+        count:
+          already > 0 && !isChosen
+            ? `${already} of these ${videos.length}`
+            : countVideos(inIt(items, one.id).length),
         isChosen,
         toggle: () => {
-          if (!item) return
-          void put(item, one.id, !isChosen).then((problem) =>
+          if (videos.length === 0) return
+          const ids = videos.map(({ id }) => id)
+          void put(ids, one.id, !isChosen).then((problem) =>
             useCollectionStore.setState({ problem }),
           )
         },

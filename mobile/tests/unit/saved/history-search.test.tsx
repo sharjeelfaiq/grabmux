@@ -1,8 +1,9 @@
 import type { HistoryList } from '@shared/api'
+import type { NotDeleted } from '@shared/saved-api'
 import { WHOLE_HISTORY } from '@shared/ui/saved/history-view'
 import { fireEvent, render, screen, within } from '@testing-library/react-native'
 
-const deleteSavedFiles = jest.fn(() => Promise.resolve<string | null>(null))
+const deleteSavedFiles = jest.fn(() => Promise.resolve<NotDeleted[]>([]))
 let items: HistoryList = []
 Object.assign(globalThis, {
   grabmux: {
@@ -92,7 +93,9 @@ it('deletes a file only after a question that says what happens', async () => {
   await fireEvent.press(screen.getByRole('button', { name: 'Keep the file' }))
   expect(deleteSavedFiles).not.toHaveBeenCalled()
 
-  deleteSavedFiles.mockResolvedValueOnce('Android did not let Grabmux delete the file.')
+  deleteSavedFiles.mockResolvedValueOnce([
+    { id: 1, problem: 'Android did not let Grabmux delete the file.' },
+  ])
   await ask()
   await fireEvent.press(screen.getByRole('button', { name: 'Delete the file' }))
   expect(await screen.findByText(/^Android did not let Grabmux/)).toBeOnTheScreen()
@@ -102,7 +105,7 @@ it('deletes a file only after a question that says what happens', async () => {
   items = [saved(2)]
   await fireEvent.press(screen.getByRole('button', { name: 'Delete the file' }))
   await screen.findByLabelText('Watch: Kites 2')
-  expect(deleteSavedFiles).toHaveBeenLastCalledWith({ id: 1 })
+  expect(deleteSavedFiles).toHaveBeenLastCalledWith({ ids: [1] })
   expect(titles()).toBe(1)
   expect(within(screen.root!).queryByText('Kites 1')).toBeNull()
 })

@@ -9,7 +9,7 @@ import { videoColumns, videoRowReader } from './video-rows'
 import { clearGoodCopies } from './good-copies'
 import { letGoOfCopy } from './migrate'
 import { forgetRemembered, remember, remembered, type RememberedVideo } from './remembered'
-import { putBack, takeOut, type RemovedRow } from './removed-rows'
+import { putBack, takeOut, type RemovedRow, type Which } from './removed-rows'
 
 /** Where the user stopped listening. One that cannot be read is none. */
 const placeColumn = z
@@ -233,14 +233,14 @@ export class HistoryStore {
   }
 
   /** Without a number, all of them. That they were saved is still known, see remembered. */
-  remove(id?: number): RemovedRow[] {
+  remove(which?: Which): RemovedRow[] {
     let rows: RemovedRow[] = []
     this.database.transaction(() => {
-      rows = takeOut(this.database, 'downloads', id)
+      rows = takeOut(this.database, 'downloads', which)
       remember(this.database, rows)
     })()
     letGoOfCopy(this.database)
-    if (id === undefined) {
+    if (which === undefined) {
       this.waiting = []
       clearGoodCopies(this.database)
       // Their titles and files are a history too.
