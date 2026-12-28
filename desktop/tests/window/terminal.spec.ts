@@ -159,6 +159,18 @@ test('saves the links of a text file one after the other, and says what failed',
   expect(JSON.parse(good.output)).toMatchObject({ ok: true, videos: [{}], failed: [] })
 })
 
+test('ends a list at once when the folder is gone, and names all links', async () => {
+  const file = join(newProfile(), 'links.txt')
+  const links = [linkOf('works_00001'), linkOf('works_00002')]
+  writeFileSync(file, links.join('\n'))
+  const { code, output } = await run('--file', file, '-f', join(folder, 'missing'), '--json').ended
+  expect(code).toBe(1)
+  expect(JSON.parse(output)).toMatchObject({
+    ...{ ok: false, videos: [], problem: 'folder-missing' },
+    failed: links.map((link) => ({ link, problem: 'folder-missing' })),
+  })
+})
+
 test('refuses a file that is no list of links', async () => {
   const place = newProfile()
   const refused = async (name: string, content?: string) => {

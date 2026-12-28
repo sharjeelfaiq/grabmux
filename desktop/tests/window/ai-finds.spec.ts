@@ -1,4 +1,4 @@
-import { rmSync } from 'node:fs'
+import { mkdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
 import { aiApp } from './ai-app'
@@ -132,6 +132,20 @@ test('looks into saved videos only with the second switch', async () => {
   expect(await app.refusal('look_at_saved', { link: file, seconds: 1 })).not.toContain(file)
   rmSync(file)
   expect(await app.refusal('look_at_saved', look)).toContain('moved, renamed or deleted')
+})
+
+test('does not name the save folder when it is gone', async () => {
+  const gone = join(folder, 'My private folder')
+  mkdirSync(gone)
+  const app = await connect({}, gone)
+  rmSync(gone, { recursive: true })
+  const save = await app.call('save_video', { link: linkOf('works_00001') })
+  const { id } = save.structuredContent as { id: string }
+  const progress = async () => (await app.call('saving_progress', { id })).structuredContent
+  await expect.poll(progress).toMatchObject({ state: 'not saved' })
+  const { message } = (await progress())!
+  expect(message).toContain('The save folder cannot be used')
+  expect(message).not.toContain('private')
 })
 
 test('shows in Settings what AI apps did, and stops all of them', async () => {

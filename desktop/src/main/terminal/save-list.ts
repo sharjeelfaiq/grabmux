@@ -7,6 +7,7 @@ import {
   readLinkFile,
   TOO_LARGE,
 } from '@shared/facts/saved/link-file'
+import { isAboutDevice, type FailureKind } from '@shared/facts/problems/failures'
 import type { SeveralLinks } from '@shared/facts/sites/video-link'
 import type { Outside } from '../outside/outside'
 import type { SaveResult, Wish } from '../outside/outside-save'
@@ -15,8 +16,9 @@ import type { Terminal } from './connection'
 import { refuse, SAVED, type Failed } from './refuse'
 import { saveOne } from './save'
 
-/** Then it is the same for every other link too. */
-const ENDS_ALL = /^(notice|folder-)/
+/** Then it would be the same for every other link too. */
+const endsAll = (kind: string): boolean =>
+  /^(notice|folder-)/.test(kind) || isAboutDevice(kind as FailureKind)
 
 /** Saves the links of a text file, one after the other, and says of each what became of it. */
 export async function saveListFor(
@@ -40,7 +42,10 @@ export async function saveListFor(
     saved.push(...result.saved)
     const { problem } = result
     if (!problem) continue
-    if (terminal.closed.aborted || ENDS_ALL.test(problem.kind)) {
+    if (terminal.closed.aborted || endsAll(problem.kind)) {
+      const { kind, message } = problem
+      const rest = list.links.slice(place)
+      failed.push(...rest.map((link) => ({ link, problem: kind, message })))
       return refuse(terminal, problem, { isJson, saved, failed })
     }
     fail(link, problem.kind, problem.message)

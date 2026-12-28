@@ -11,7 +11,7 @@ import { stopReading, type KnownVideo } from '@shared/backend/video/readings'
 export interface Problem {
   kind: string
   message: string
-  /** The same without a word about a sign-in, if the message has one. An AI app must not learn of it. */
+  /** The same without a sign-in or the name of a folder, if the message has one. An AI app must not learn of it. */
   forAi?: string
 }
 
@@ -28,7 +28,9 @@ const problem = (kind: string, message: string): { ok: false; problem: Problem }
 export const problemOf = (failure: Failure, message?: string): Problem => ({
   kind: failure.kind,
   message: failureInWords(failure, message),
-  ...(failure.signIn && { forAi: failureInWords({ ...failure, signIn: undefined }) }),
+  ...((failure.signIn || message !== undefined) && {
+    forAi: failureInWords({ ...failure, signIn: undefined }),
+  }),
 })
 
 export const NOTICE =

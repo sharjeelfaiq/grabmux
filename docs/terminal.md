@@ -90,7 +90,8 @@ This changes only the list of folders of this Windows user. Uninstalling Grabmux
   `message` says it in a sentence. `videos` has what was saved before that.
 
 - With `--file`, `failed` has the links that were not saved, each with `link`, `problem` and `message`. If there is one, `ok` is
-  `false`, `problem` is `some-failed` and the command ends with 1.
+  `false`, `problem` is `some-failed` and the command ends with 1. If the folder, the drive or the connection is the reason, the
+  command ends there with that `problem`, and `failed` has all the links that are left.
 - There is always exactly one line with `--json`, also when Grabmux is missing, cannot start or is closed in the middle.
   Then `problem` is `not-there`, `too-old`, `no-answer`, `cannot-start` or `closed`.
 - `--timeout 600` stops after 600 seconds, if the video is not finished, and deletes its unfinished files. Then `problem`
