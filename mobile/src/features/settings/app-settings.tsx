@@ -16,6 +16,7 @@ import { LineButton } from '../../ui/line-button'
 import { Alert, Text } from '../../ui/text'
 import { AppVersion } from '../app/app-update'
 import { EngineVersions } from '../engines/engine-versions'
+import { ForAFriend } from './for-a-friend'
 import { HealthReport } from './health-report'
 import { FeedbackButton } from '../problems/feedback-button'
 import { BackupLine } from './backup'
@@ -153,6 +154,7 @@ export function HelpSettings() {
           <FeedbackButton variant="quiet" />
         </Wrap>
       </SettingLine>
+      <ForAFriend />
       <HealthReport />
       <LineButton name="About and licences" onPress={() => openPage('about')} />
     </Group>

@@ -116,6 +116,13 @@ export const HOW_TO: Partial<Record<FunctionId, HowTo | Both>> = {
       'Press Send to PC below your saved videos here.',
     ],
   },
+  friend: {
+    windows: ['Open Settings, and press Help.', 'Copy the sentence, or let a phone read the code.'],
+    phone: [
+      'Press Send Grabmux to a friend in Settings, under Help.',
+      'Choose an app and a person.',
+    ],
+  },
   help: ['Open Settings, and press Help.', 'Press Help, or About and licences.'],
   notSaved: ['Open Saved.', 'Press Not saved above the videos.', 'Press Try again.'],
 }

@@ -64,6 +64,7 @@ is not there yet.
 | F44         | Which sites work, and a fault for everyone        | yes     | yes    | no (a)                 | no (b)                         | yes     |
 | F21         | Report a problem                                  | yes     | yes    | no (a)                 | no (b)                         | yes     |
 | F61         | What Grabmux can do, short hints, what is new     | yes     | yes    | no (i)                 | no (i)                         | no (d)  |
+| F62         | Send Grabmux to a friend                          | yes     | yes    | no (j)                 | no (j)                         | no (d)  |
 | -           | Help, About and licences                          | yes     | yes    | yes, the help          | no (b)                         | yes     |
 | F43         | WhatsApp statuses                                 | no (g)  | yes    | no (g)                 | no (g)                         | yes     |
 | F59         | Three pages from the icon of the app              | no (h)  | yes    | no (h)                 | no (h)                         | no (d)  |
@@ -85,6 +86,7 @@ is not there yet.
 - **(h)** The icon beside the clock of Windows has a menu already. A command and an AI app have no icon.
 - **(i)** The command names its options with `--help`, and an AI app reads what its four tools do. A hint would only be in the
   way of a script, and a text for the user has no place in an answer to an AI app.
+- **(j)** It is about Grabmux and not about a video. Whoever uses the command or an AI app has the app too, where the line is.
 
 ## The same everywhere
 
@@ -145,6 +147,7 @@ A new action, setting, option or tool needs a place here.
 | Which sites work, and a fault for everyone       | `getOutage`, `closeOutage`                                                                                                                                         |
 | Report a problem                                 | `openFeedback`, `openReport`, `noteCrash`, `getHealth`, `copyCrashes`                                                                                              |
 | What Grabmux can do, short hints, what is new    | `getHint`, `noteForHints`, `hintShown`, `endHint`, `getNews`, `newsSeen`                                                                                           |
+| Send Grabmux to a friend                         | `copyForFriend`                                                                                                                                                    |
 | Help, About and licences                         | `getAbout`, `openLicence`, `openWebsite`, `copyLink`, `getSettings`, `setSettings`, `--help`, `--version`                                                          |
 | The command for the terminal                     | `getTerminalSetup`, `copyTerminalLine`                                                                                                                             |
 | AI apps                                          | `aiApps`, `getAiSetup`, `copyAiSetup`                                                                                                                              |

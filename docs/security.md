@@ -294,6 +294,8 @@ connect to anything. No other program can open such an address, and playing need
   channel of a video, which go with the entry. The copy for another device names only the hints that are answered.
 - "What this means" and "How it works" open addresses that are fixed in the code. Nothing about the user, a video or a link
   is added to them.
+- "Send Grabmux to a friend" (GM-343) only copies a fixed sentence or hands it to the Share menu of Android. The address in it and in
+  the code has no mark, so nobody learns who has passed it on. Grabmux sends nothing and counts nothing.
 - For a video that the user takes out of the history, Grabmux keeps its ID, quality, file and time, to
   mark it when it is seen again (GM-160). It keeps neither its title nor its picture. "Forget these
   videos" in Settings deletes them.

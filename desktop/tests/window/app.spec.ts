@@ -46,6 +46,7 @@ test('connects the page to the backend and refuses wrong messages', async () => 
       'closeSending',
       'copyAiSetup',
       'copyCrashes',
+      'copyForFriend',
       'copyLink',
       'copyTerminalLine',
       'copyText',

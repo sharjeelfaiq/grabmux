@@ -1,3 +1,4 @@
+import { FOR_A_FRIEND } from '@shared/facts/app/for-a-friend'
 import { MAX_CLIPBOARD } from '@shared/api'
 import { describeApp, openLicence } from '@shared/backend/app/about'
 import type { Handlers } from './answer-request'
@@ -164,6 +165,10 @@ export class AppRequests {
   'health:get': Answer<'health:get'> = () => getHealth(this.options)
   'crash:copy': Answer<'crash:copy'> = async () => {
     await this.options.writeClipboard(await healthReport(this.options))
+    return null
+  }
+  'friend:copy': Answer<'friend:copy'> = async () => {
+    await this.options.writeClipboard(FOR_A_FRIEND)
     return null
   }
   'outage:get': Answer<'outage:get'> = () => this.options.outage.get()

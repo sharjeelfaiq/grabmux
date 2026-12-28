@@ -136,6 +136,7 @@ export const OPEN: OpenFiles = {
     live: ['planned'],
     parts: ['part-picker', 'split-picker'],
     problems: ['cut-off', 'failure-message', 'feedback-button', 'outage'],
+    send: ['qr-code'],
     saved: ['drag-out', 'favourite', 'found-below'],
     'sign-in': ['bot-check', 'password-form', 'sign-in-dialog'],
     sites: ['several-links'],

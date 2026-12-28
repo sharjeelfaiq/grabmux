@@ -53,4 +53,5 @@ export const OTHER_WORDS: Partial<Record<FunctionId, string>> = {
   notSaved: 'error failed retry problem',
   feedback: 'report bug contact support idea',
   help: 'faq guide licence version about',
+  friend: 'tell share recommend invite pass on qr code',
 }

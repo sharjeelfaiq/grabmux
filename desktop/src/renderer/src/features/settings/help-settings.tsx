@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { reportWords } from '@shared/facts/problems/reports'
+import { ForAFriend } from './for-a-friend'
 import { HealthReport } from './health-report'
 import { FeedbackButton } from '@/features/problems/feedback-button'
 import { Buttons, Note, Problem, SettingLine } from '../../ui/line'
@@ -31,6 +32,7 @@ export function HelpSettings() {
           <FeedbackButton />
         </Buttons>
       </SettingLine>
+      <ForAFriend />
       <HealthReport />
       <LineButton name="About and licences" onClick={() => openPage('about')} />
     </>

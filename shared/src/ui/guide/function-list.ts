@@ -40,8 +40,8 @@ export function placeOf(id: FunctionId, app: AppName): Place | null {
   const [first, second, line] = aboutFunction(id)[app]?.steps ?? []
   if (id === 'follow') return { to: 'following' }
   if (id === 'sites') return { to: 'sites' }
-  // Its line opens the browser.
-  if (id === 'help') return null
+  // These lines open something else at once: the browser, and on the phone the Share menu.
+  if (id === 'help' || (id === 'friend' && app === 'phone')) return null
   if (first === 'Settings' && isGroup(second) && line) return { to: 'setting', group: second, line }
   if (first === 'Saved') return { to: 'part', part: 'saved' }
   if (first === 'Downloading') return { to: 'part', part: 'downloading' }

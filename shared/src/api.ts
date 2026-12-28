@@ -213,6 +213,7 @@ export interface GrabmuxApi extends SavedApi {
   noteCrash(input: RequestInput<'crash:note'>): Promise<null>
   getHealth(): Promise<Health>
   copyCrashes(): Promise<null>
+  copyForFriend(): Promise<null>
   openExtension(input: RequestInput<'session:open-extension'>): Promise<string | null>
   saveBackup(): Promise<BackupSaveReply>
   openBackup(): Promise<BackupOpenReply>

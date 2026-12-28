@@ -55,6 +55,8 @@ export const aboutRequests = {
   'health:get': { input: z.undefined(), output: healthSchema },
   /** Puts the last ones into the clipboard, without links and names. */
   'crash:copy': { input: z.undefined(), output: z.null() },
+  /** Puts the sentence for a friend into the clipboard. */
+  'friend:copy': { input: z.undefined(), output: z.null() },
   /** A problem that everyone has at the moment. Asked at the start and after a failure. */
   'outage:get': { input: z.undefined(), output: outageNewsSchema.nullable() },
   /** Does not show this one at the top again. */

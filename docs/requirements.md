@@ -98,6 +98,7 @@ is left out.
 | F59 | Paste, Statuses and Downloading in the menu of the app icon, on Android                                       | GM-344                                     |
 | F60 | Mark saved videos, photos and sound as favourites, and see and play only these                                | GM-328                                     |
 | F61 | List everything that Grabmux can do, say what a new version brought, and give at most one short hint a day    | GM-338                                     |
+| F62 | Send Grabmux to a friend: one sentence with the address of the website                                        | GM-343                                     |
 
 These rules hold for all of them:
 
