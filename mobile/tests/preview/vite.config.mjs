@@ -25,6 +25,10 @@ export default {
         find: /^.*\/modules\/grabmux-engine(\/listening)?$/,
         replacement: at('tests/preview/engine.ts'),
       },
+      {
+        find: /^.*\/modules\/grabmux-engine\/steady-swipe$/,
+        replacement: at('tests/native/steady-swipe.ts'),
+      },
       { find: /^expo-(system-ui|status-bar|clipboard)$/, replacement: at('tests/preview/expo.ts') },
       { find: /^expo(-video)?$/, replacement: at('tests/preview/video.ts') },
       { find: /^react-native$/, replacement: at('tests/preview/react-native.ts') },

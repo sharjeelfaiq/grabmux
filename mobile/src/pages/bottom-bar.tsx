@@ -6,7 +6,14 @@ import { useWaitingCount } from '@shared/ui/home'
 import { useRunningNow } from '@shared/ui/downloads/running-now'
 import type { ReactNode } from 'react'
 import { Pressable, useWindowDimensions, View } from 'react-native'
-import { BAR_WORDS, paste, showPart, showStatuses, type Place } from '../features/app/place-store'
+import {
+  BAR_WORDS,
+  paste,
+  showPart,
+  showStatuses,
+  usePassing,
+  type BarPlace,
+} from '../features/app/place-store'
 import { useStatusStore } from '../features/statuses/status-store'
 import { RADIUS, useColours } from '../ui/colours'
 import { Icon } from '../ui/icon'
@@ -27,7 +34,9 @@ export const useBarSpace = (): number =>
 const LARGEST = 1.25
 
 /** The parts of the app beside each other, and the button that begins everything. */
-export function BottomBar({ place }: { place: Place }) {
+export function BottomBar({ place }: { place: BarPlace }) {
+  // The mark goes along with a swipe.
+  const marked = usePassing() ?? place
   const colours = useColours()
   const isNarrow = useWindowDimensions().width < 380
   const hasStatuses = useStatusStore(({ apps }) => apps.length > 0)
@@ -64,7 +73,7 @@ export function BottomBar({ place }: { place: Place }) {
             <Tab
               icon="saved"
               name={BAR_WORDS.saved}
-              isOn={place === 'saved'}
+              isOn={marked === 'saved'}
               onPress={() => showPart('saved')}
             />
             {hasStatuses && (
@@ -72,11 +81,11 @@ export function BottomBar({ place }: { place: Place }) {
                 icon="statuses"
                 name={BAR_WORDS.statuses}
                 label={STATUS_NAME}
-                isOn={place === 'statuses'}
+                isOn={marked === 'statuses'}
                 onPress={showStatuses}
               />
             )}
-            <DownloadingTab isOn={place === 'downloading'} />
+            <DownloadingTab isOn={marked === 'downloading'} />
           </View>
           <PasteButton />
         </View>

@@ -17,7 +17,7 @@ interface StatusStore {
   /** Which kinds of WhatsApp are on this phone. */
   apps: StatusApp[]
   app: StatusApp
-  /** Null while the folder is read. */
+  /** Null while the folder is read for the first time. */
   found: Found | null
   /** The user chose a folder of something else. */
   isWrongFolder: boolean
@@ -49,8 +49,8 @@ interface StatusStore {
   saveOne: (uri: string) => Promise<string | null>
 }
 
-const NOTHING = { ticked: [], note: null, problem: null, isWrongFolder: false, count: STEP }
-/** How far down the user was before they opened a status. */
+const UNTOUCHED = { ticked: [], note: null, problem: null, isWrongFolder: false }
+/** How far down the user was before they opened a status or another part. */
 export const statusPlace = { y: 0 }
 /** Counts the reads, so that an older listing that ends later cannot overwrite a newer one. */
 let readsSent = 0
@@ -63,21 +63,22 @@ export const useStatusStore = create<StatusStore>((set, get) => ({
   kind: 'all',
   isSaving: false,
   savingOne: null,
-  ...NOTHING,
+  count: STEP,
+  ...UNTOUCHED,
   lookForApps: async () => {
     const apps = await engine.statusApps().catch((): StatusApp[] => [])
     set({ apps, app: apps.includes(get().app) ? get().app : (apps[0] ?? 'com.whatsapp') })
   },
   open: async () => {
-    statusPlace.y = 0
-    set({ isOpen: true, found: null, ...NOTHING })
+    // Those of the last time stay until the folder was read again, and so does the place among them.
+    set({ isOpen: true, ...UNTOUCHED })
     await get().lookForApps()
     await get().read()
   },
-  close: () => set({ isOpen: false, found: null, ...NOTHING }),
+  close: () => set({ isOpen: false, ...UNTOUCHED }),
   show: async (app) => {
     statusPlace.y = 0
-    set({ app, found: null, ...NOTHING })
+    set({ app, found: null, count: STEP, ...UNTOUCHED })
     await get().read()
   },
   read: async () => {

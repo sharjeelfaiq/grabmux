@@ -9,13 +9,18 @@ import { OtherLists } from '../features/lists/other-lists'
 import { PartTitle } from '../features/app/top-bar'
 import { Stack } from '../ui/layout'
 import { Text } from '../ui/text'
+import { useScrollPlace } from './scroll-place'
+
+/** How far down the user was before they opened another part. */
+const downloadingPlace = { y: 0 }
 
 /** What is being saved, what waits, and what became of the last one. */
 export function DownloadingPage({ queue }: { queue: QueueState | null }) {
   const barSpace = useBarSpace()
   const isQuiet = useIsQuiet()
+  const scroll = useScrollPlace(downloadingPlace)
   return (
-    <ScrollView contentContainerStyle={{ paddingBottom: barSpace }}>
+    <ScrollView {...scroll} contentContainerStyle={{ paddingBottom: barSpace }}>
       <PartTitle title="Downloading" />
       <View style={{ width: '100%', maxWidth: 640, gap: 24 }}>
         <DownloadingNow />

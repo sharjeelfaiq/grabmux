@@ -1,5 +1,5 @@
 import { targetIn } from '@shared/facts/send/send-address'
-import { useAppStore, type HomePart } from '@shared/ui/app/app-store'
+import { useAppStore } from '@shared/ui/app/app-store'
 import { offerCopiedLink } from '@shared/ui/sites/copied-link'
 import { onStarted, partWithNews } from '@shared/ui/home'
 import { useLinkFileStore } from '@shared/ui/saved/link-file-store'
@@ -32,11 +32,10 @@ import { SavedText } from './features/text/video-text'
 import { AboutPage } from './pages/about-page'
 import { FunctionsPage } from './pages/functions-page'
 import { ListsPage, PlannedPage, UnfinishedPage } from './pages/extra-pages'
-import { HomePage } from './pages/home-page'
+import { BarParts } from './pages/bar-parts'
 import { SearchPage } from './pages/search-page'
 import { SettingsPage } from './pages/settings-page'
 import { SitesPage } from './pages/sites-page'
-import { StatusPage } from './pages/status-page'
 import { TextPage } from './pages/text-page'
 import { WatchPage } from './pages/watch-page'
 import {
@@ -47,6 +46,7 @@ import {
   showHome,
   showPart,
   usePlace,
+  type BarPlace,
   type Place,
 } from './features/app/place-store'
 import { tellBySound } from './features/listen/play-sound'
@@ -59,8 +59,7 @@ import { useIsTyping } from './ui/keyboard'
 import { watchMotion } from './ui/motion'
 import { MovingPage, useWay, WayContext } from './ui/moving-page'
 
-const PAGES: Record<Exclude<Place, HomePart>, ComponentType> = {
-  statuses: StatusPage,
+const PAGES: Record<Exclude<Place, BarPlace>, ComponentType> = {
   search: SearchPage,
   planned: PlannedPage,
   unfinished: UnfinishedPage,
@@ -193,8 +192,8 @@ function Frame() {
               <MovingPage key="text">
                 <TextPage shown={shown} />
               </MovingPage>
-            ) : place === 'saved' || place === 'downloading' ? (
-              <HomePage key={place} part={place} />
+            ) : isInBar(place) ? (
+              <BarParts key="parts" place={place} />
             ) : (
               <OtherPage key={place} place={place} />
             )}

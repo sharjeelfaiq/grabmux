@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Pressable, ScrollView, View } from 'react-native'
 import { useColours } from './colours'
 import { Text } from './text'
@@ -19,11 +19,17 @@ interface WordTabsProps<T> {
 export function WordTabs<T>(props: WordTabsProps<T>) {
   const { label, choices, chosen, onChange, role = 'button', end } = props
   const colours = useColours()
+  const [room, setRoom] = useState(0)
+  const [length, setLength] = useState(0)
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center' }}>
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
+        // Words that do not fit move under the finger, and not the page around them.
+        nestedScrollEnabled={length > room}
+        onLayout={({ nativeEvent }) => setRoom(Math.ceil(nativeEvent.layout.width))}
+        onContentSizeChange={(width) => setLength(Math.floor(width))}
         accessibilityLabel={label}
         accessibilityRole={role === 'radio' ? 'radiogroup' : undefined}
         style={{ flexShrink: 1, flexGrow: 1 }}
