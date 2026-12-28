@@ -4,7 +4,8 @@ import { look, shell, sleep, touchField } from './phone.mjs'
 const FIELD = 'android.widget.EditText'
 const TIMES = 3
 
-const holds = (words) => look().some(({ type, words: all }) => type === FIELD && all.includes(words))
+const holds = (words) =>
+  look().some(({ type, words: all }) => type === FIELD && all.includes(words))
 const hasKeyboard = () => /mInputShown=true/.test(shell('dumpsys input_method'))
 
 async function arrive(words) {
