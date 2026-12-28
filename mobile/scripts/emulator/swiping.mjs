@@ -20,6 +20,21 @@ export const isPart = (name, label = name) =>
     60,
   )
 
+/** Waits until the mark in the bar is behind the open part. Android itself moves it with the finger. */
+export const isMarked = (name) =>
+  until(
+    () => {
+      const screen = look()
+      const mark = screen.find(({ id }) => id.endsWith('bar-mark'))?.box
+      const tab = screen.find(
+        ({ words, isOn }) => isOn && words.some((text) => text.startsWith(name)),
+      )?.box
+      return mark && tab && Math.abs(mark.left + mark.right - tab.left - tab.right) < 12
+    },
+    `the mark behind ${name}`,
+    20,
+  )
+
 /**
  * Across the middle of the screen or at another height, away from the edges, which belong to Android. A busy virtual
  * phone may send nothing for more than 40 ms before the finger is lifted. For Android the finger then stood still, and

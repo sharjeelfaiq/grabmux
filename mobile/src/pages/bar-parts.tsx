@@ -14,16 +14,11 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import engine from '../../modules/grabmux-engine'
 import { SteadySwipe } from '../../modules/grabmux-engine/steady-swipe'
-import {
-  passBy,
-  showBarPlace,
-  useBarPlaces,
-  usePassing,
-  type BarPlace,
-} from '../features/app/place-store'
+import { passBy, showBarPlace, usePassing, type BarPlace } from '../features/app/place-store'
 import { useIsDragging } from '../features/saved/drag-page'
 import { useStatusStore } from '../features/statuses/status-store'
 import { useIsTyping } from '../ui/keyboard'
+import { followFinger, markPart, usePartsInRow } from './bar-mark'
 import { DownloadingPage } from './downloading-page'
 import { FirstPage } from './first-page'
 import { moveParts } from './moving-parts'
@@ -36,9 +31,7 @@ const READY_AFTER_MS = 1000
 /** The parts of the bar beside each other. Android itself moves them with the finger. */
 export function BarParts({ place }: { place: BarPlace }) {
   useHistoryNews(place)
-  const names = useBarPlaces()
-  // In a language that is read from the right, the bar begins on the right too.
-  const places = I18nManager.isRTL ? [...names].reverse() : names
+  const places = usePartsInRow()
   const at = places.indexOf(place)
   // Somebody may swipe on before the row has come to rest.
   const passing = usePassing()
@@ -63,6 +56,7 @@ export function BarParts({ place }: { place: BarPlace }) {
   // Also after the phone was turned, or once WhatsApp was found.
   useLayoutEffect(() => {
     row.current?.scrollTo({ x: at * width, animated: false })
+    markPart(at, width)
   }, [at, width, places.length])
   useEffect(() => () => passBy(null), [])
 
@@ -83,7 +77,9 @@ export function BarParts({ place }: { place: BarPlace }) {
   const arrive = (event: Moved) => {
     setIsMoving(false)
     passBy(null)
-    showBarPlace(nearest(event))
+    const next = nearest(event)
+    markPart(places.indexOf(next), width)
+    showBarPlace(next)
   }
   return (
     <SteadySwipe
@@ -104,6 +100,7 @@ export function BarParts({ place }: { place: BarPlace }) {
         scrollEventThrottle={16}
         onScrollBeginDrag={() => {
           isTouched.current = true
+          followFinger(row.current)
           setIsMoving(true)
         }}
         onScrollEndDrag={() => void (isTouched.current = false)}

@@ -804,7 +804,8 @@ if (is('problem')) {
   useVideoStore.setState({ link, state: { status: 'failed', failure } as never })
 }
 const choice = { quality: { kind: 'compatible' as const }, container: 'mp4', subtitles: undefined }
-if (is('downloading') || is('settings')) {
+// "behind" is a download while another part is open.
+if (is('downloading') || is('settings') || is('behind')) {
   useDownloadStore.setState({
     download: {
       status: 'running',

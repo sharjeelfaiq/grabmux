@@ -36,7 +36,7 @@ export function ProgressBar({ percent }: { percent: number }) {
   const { cover } = useGlide(percent, width)
   return (
     <View
-      style={[BAR, { backgroundColor: colours.muted }]}
+      style={[BAR, { backgroundColor: colours.border }]}
       onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}
     >
       <Animated.View style={[BAR, { backgroundColor: colours.primary }, cover]} />
@@ -65,7 +65,7 @@ function RunningLine() {
   return (
     <View
       importantForAccessibility="no-hide-descendants"
-      style={[BAR, { backgroundColor: colours.muted }]}
+      style={[BAR, { backgroundColor: colours.border }]}
       onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}
     >
       <Animated.View

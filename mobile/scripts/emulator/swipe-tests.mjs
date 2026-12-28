@@ -18,7 +18,7 @@ import {
   until,
   waitFor,
 } from './phone.mjs'
-import { isPart, swipeAside } from './swiping.mjs'
+import { isMarked, isPart, swipeAside } from './swiping.mjs'
 
 const setFont = (scale) => shell(`settings put system font_scale ${scale}`)
 
@@ -27,6 +27,7 @@ test('goes to the part beside it and back, and no further', async () => {
   await goHome()
   swipeAside('left')
   await isPart('Downloading')
+  await isMarked('Downloading')
   picture('swiped-to-downloading')
   swipeAside('left')
   await isPart('Downloading')
@@ -34,9 +35,11 @@ test('goes to the part beside it and back, and no further', async () => {
   await isPart('Saved')
   swipeAside('right')
   await isPart('Saved')
+  await isMarked('Saved')
   // The bar works as before, and the row knows where it went.
   await touch(/^Downloading(,|$)/)
   await isPart('Downloading')
+  await isMarked('Downloading')
   swipeAside('right')
   await isPart('Saved')
 })
