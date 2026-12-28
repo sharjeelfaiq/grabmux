@@ -27,7 +27,7 @@ const functions = table('What each one offers')
 const names = table('Names in the code')
 const website = table('What the website names')
 const inCode = {
-  actions: ['api.ts', 'saved-api.ts', 'text-api.ts'].flatMap((file) =>
+  actions: ['api.ts', 'saved-api.ts', 'text-api.ts', 'programs-api.ts'].flatMap((file) =>
     all(read(`shared/src/${file}`).split(/interface \w+Api\b/)[1]!, /^ {2}(\w+)\(/gm),
   ),
   settings: all(
@@ -40,7 +40,9 @@ const inCode = {
     read('desktop/src/main/terminal/typed.ts').split('const OPTIONS = {')[1]!.split('\n}')[0]!,
     /^ {2}'?([\w-]+)'?:/gm,
   ).map((name) => `--${name}`),
-  tools: all(read('desktop/src/main/ai/serve-ai.ts'), /registerTool\(\s*'(\w+)'/g),
+  tools: ['serve-ai.ts', 'find-tools.ts'].flatMap((file) =>
+    all(read(`desktop/src/main/ai/${file}`), /registerTool\(\s*'(\w+)'/g),
+  ),
 }
 
 it('finds what the code has', () => {

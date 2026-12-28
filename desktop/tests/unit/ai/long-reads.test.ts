@@ -9,7 +9,7 @@ it('answers in time, and gives the next question what was read meanwhile', async
     count++
     return new Promise<string>((done) => (finish = done))
   }
-  await expect(reads.ask('a', read)).rejects.toThrow('still reading this video')
+  await expect(reads.ask('a', read)).rejects.toThrow('still reading')
   await expect(reads.ask('a', read)).rejects.toThrow('Ask the same again')
   finish('The title')
   expect(await reads.ask('a', read)).toBe('The title')

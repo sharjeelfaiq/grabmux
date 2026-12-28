@@ -1,4 +1,4 @@
-import { existsSync, readdirSync } from 'node:fs'
+import { existsSync, readdirSync, writeFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { expect, test } from '@playwright/test'
 import { linkOf } from './fake-details'
@@ -116,6 +116,63 @@ test('saves a video under another name', async () => {
   expect({ code, errors }).toEqual({ code: 0, errors: 'Our trip: day 1\n' })
   expect(basename(output.trimEnd())).toMatch(/^Our trip day 1 \[works_00001\]\.\w+$/)
   expect(files()).toEqual([basename(output.trimEnd())])
+})
+
+test('saves the links of a text file one after the other, and says what failed', async () => {
+  const place = newProfile()
+  const other = newProfile()
+  const lines = [
+    '# My videos',
+    linkOf('works_00001'),
+    linkOf('private_001'),
+    ...['', 'no link\u202e[2J', linkOf('works_00001')],
+    linkOf('works_00002'),
+  ]
+  // As Notepad can write it.
+  writeFileSync(join(place, 'links.txt'), `\ufeff${lines.join('\r\n')}`, 'utf16le')
+  const file = join(place, 'links.txt')
+  const { code, output, errors } = await run('--file', file, '--folder', other).ended
+  expect(code).toBe(1)
+  expect(
+    output
+      .trimEnd()
+      .split('\n')
+      .map((path) => basename(path)),
+  ).toEqual(expect.arrayContaining(readdirSync(other)))
+  expect(readdirSync(other)).toHaveLength(2)
+  expect(errors).toMatch(/^no link \[2J: /m)
+  expect(errors).toContain(`${linkOf('private_001')}: `)
+  expect(errors).toContain('2 of 4 links were not saved.')
+
+  const answer = await run('--file', file, '--folder', other, '--json').ended
+  expect(answer.code).toBe(1)
+  expect(answer.output).toMatch(/^[\x20-\x7e]+\n$/)
+  expect(JSON.parse(answer.output)).toMatchObject({
+    ...{ ok: false, problem: 'some-failed' },
+    videos: [{ link: linkOf('works_00001') }, { link: linkOf('works_00002') }],
+    failed: [{ problem: 'wrong-link' }, { link: linkOf('private_001'), problem: 'private' }],
+  })
+
+  writeFileSync(file, linkOf('works_00001'))
+  const good = await run('--file', file, '--folder', other, '--json').ended
+  expect(good.code).toBe(0)
+  expect(JSON.parse(good.output)).toMatchObject({ ok: true, videos: [{}], failed: [] })
+})
+
+test('refuses a file that is no list of links', async () => {
+  const place = newProfile()
+  const refused = async (name: string, content?: string) => {
+    if (content !== undefined) writeFileSync(join(place, name), content)
+    const { code, output, errors } = await run('--file', join(place, name)).ended
+    expect({ code, output }).toEqual({ code: 1, output: '' })
+    return errors
+  }
+  expect(await refused('gone.txt')).toContain('could not be read')
+  expect(await refused('picture.txt', 'PNG\u0000\u0001')).toContain('not a text')
+  expect(await refused('cookies.txt', '# Netscape HTTP Cookie File\nsecret')).not.toContain(
+    'secret',
+  )
+  expect(files()).toEqual([])
 })
 
 test('says what a link leads to, and saves nothing', async () => {

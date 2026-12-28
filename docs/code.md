@@ -59,7 +59,7 @@ A feature without code in one of the places has no folder there. The tests in `s
 | `window`    | The window itself on Windows: size, closing, the small icon, its limits for safety    | What it shows (app)                                  | hidden                                 | -                         |
 | `outside`   | What the terminal and AI apps have in common on Windows. [ai-apps.md](ai-apps.md)     | Links from other programs (sites)                    | command, open-link                     | -                         |
 | `terminal`  | The command `grabmux` on Windows. [terminal.md](terminal.md)                          | What AI apps say the same way (outside)              | terminal                               | -                         |
-| `ai`        | The four tools for AI apps on Windows. [ai-apps.md](ai-apps.md)                       | What the terminal says the same way (outside)        | ai-answers                             | -                         |
+| `ai`        | The tools for AI apps on Windows. [ai-apps.md](ai-apps.md)                            | What the terminal says the same way (outside)        | ai-answers                             | -                         |
 
 ### What a feature may use of another one
 

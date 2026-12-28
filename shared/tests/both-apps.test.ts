@@ -13,13 +13,15 @@ const ONLY_ONE: Record<string, string> = {
     'Windows: an app on a phone has no close button, and downloads go on there (GM-102)',
   getAiSetup: 'Windows: the same',
   copyAiSetup: 'Windows: the same',
+  showAiFile: 'Windows: the same',
+  getAiActivity: 'Windows: the same',
+  stopAiSaves: 'Windows: the same',
   getTerminalSetup: 'Windows: phones have no terminal of this kind (GM-268)',
   copyTerminalLine: 'Windows: the same',
   copyForFriend: 'Windows: the phone has the Share menu of Android (GM-343)',
   KEYS_AND_MOUSE: 'Windows: the phone has the list TOUCHES (GM-336)',
   TOUCHES: 'Android: Windows has the list KEYS_AND_MOUSE (GM-336)',
   showUndoFor: 'Android: the user can ask the phone for more time to read',
-  dateInSentence: 'Both: Windows uses it only through other texts',
   clockText: 'Both: Windows uses it only through other texts',
   changeView: 'Both: Android uses it only through useHistoryList',
   WHOLE_HISTORY:
@@ -49,7 +51,12 @@ const windows = wordsOf(codeIn('desktop/src'))
 const android = wordsOf(codeIn('mobile/src'))
 const usedByOne = (name: string) => windows.has(name) !== android.has(name)
 
-const actions = names(read('shared/src/api.ts').split('interface GrabmuxApi')[1]!, /^ {2}(\w+)\(/gm)
+const actions = ['api.ts', 'programs-api.ts'].flatMap((file) =>
+  names(
+    read(`shared/src/${file}`).split(/interface (?:Grabmux|Programs)Api/)[1]!,
+    /^ {2}(\w+)\(/gm,
+  ),
+)
 const settings = names(
   read('shared/src/messages/settings.ts').split('settingsSchema = z.object(')[1]!.split('\n})')[0]!,
   /^ {2}(\w+):/gm,

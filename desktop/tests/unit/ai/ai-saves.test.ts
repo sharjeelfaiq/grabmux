@@ -2,16 +2,14 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import type { Outside } from '../../../src/main/outside/outside'
 import type { OutsideSave, SaveResult } from '../../../src/main/outside/outside-save'
 import type { KeptAiSaves } from '@shared/backend/database/ai-saves'
+import type { AiRules } from '../../../src/main/ai/ai-rules'
 import { AiSaves } from '../../../src/main/ai/ai-saves'
 
 const HOUR = 60 * 60 * 1000
 const link = 'https://www.youtube.com/watch?v=aqz-KE-bpKQ'
-let settings: {
-  aiApps: boolean
-  aiRequests: number[]
-  aiSaves: KeptAiSaves
-  get: () => { aiApps: boolean }
-}
+const rules = { count: vi.fn(), note: vi.fn() }
+const aiRules = rules as unknown as AiRules
+let settings: { aiSaves: KeptAiSaves; get: () => object }
 let outside: Outside
 let history: { videoId: string; finishedAt: number; file: string }[]
 let now: number
@@ -19,10 +17,8 @@ let started: OutsideSave[]
 let saves: AiSaves
 
 beforeEach(() => {
-  settings = {
-    ...{ aiApps: true, aiRequests: [], aiSaves: [] },
-    get: () => ({ aiApps: settings.aiApps }),
-  }
+  vi.resetAllMocks()
+  settings = { aiSaves: [], get: () => ({}) }
   now = 10 * HOUR
   started = []
   const save = vi.fn((_wish: unknown, onChange: () => void) => {
@@ -34,16 +30,10 @@ beforeEach(() => {
   history = []
   const backend = { 'history:get': () => Promise.resolve(history) }
   outside = { around: { settings, backend }, save } as unknown as Outside
-  saves = new AiSaves(outside, () => now)
+  saves = new AiSaves(outside, aiRules, () => now)
 })
 const end = (one: OutsideSave, result: Partial<SaveResult> = {}) =>
   (one.result = { saved: [], ...result })
-
-it('looks at the setting each time', () => {
-  expect(() => saves.checkAllowed()).not.toThrow()
-  settings.aiApps = false
-  expect(() => saves.checkAllowed()).toThrow('has not allowed AI apps')
-})
 
 it('saves five videos at once and no more', async () => {
   for (let count = 0; count < 5; count++) await saves.start(link, undefined)
@@ -53,20 +43,31 @@ it('saves five videos at once and no more', async () => {
   expect(started).toHaveLength(6)
 })
 
-it('allows forty videos in an hour, also after a new start', async () => {
-  settings.aiRequests = Array.from({ length: 40 }, (_, place) => now - HOUR + (place + 1) * 60_000)
-  await expect(saves.start(link, undefined)).rejects.toThrow('Try again in 1 min')
+it('begins nothing once the limit is reached', async () => {
+  rules.count.mockImplementation(() => {
+    throw new Error('Too often')
+  })
+  await expect(saves.start(link, undefined)).rejects.toThrow('Too often')
   expect(started).toEqual([])
-  now += 60_000
-  await saves.start(link, undefined)
-  expect(settings.aiRequests).toHaveLength(40)
-  await expect(saves.start(link, undefined)).rejects.toThrow('40 videos in an hour')
 })
 
-it('does not lock somebody out when the clock of the PC was wrong', async () => {
-  settings.aiRequests = Array.from({ length: 40 }, () => now + 1000 * HOUR)
-  await saves.start(link, undefined)
-  expect(settings.aiRequests).toEqual([now])
+it('stops only what is not over yet', async () => {
+  const stopped: number[] = []
+  for (let place = 0; place < 3; place++) {
+    await saves.start(link, undefined)
+    started[place]!.stop = async () => void stopped.push(place)
+  }
+  end(started[1]!)
+  expect(saves.running).toHaveLength(2)
+  await saves.stopAll()
+  expect(stopped).toEqual([0, 2])
+})
+
+it('does not tell whether there is a sign-in', async () => {
+  const one = await saves.start(link, undefined)
+  const problem = { kind: 'bot-check', message: 'Your sign-in has expired.', forAi: 'It asks.' }
+  end(one.save, { problem })
+  expect(saves.describe(one)).toMatchObject({ state: 'not saved', message: 'It asks.' })
 })
 
 it('says what became of a video', async () => {
@@ -119,7 +120,7 @@ it('knows its videos for a day, also after a new start', async () => {
       save: { ...settings.aiSaves[0]!.save, id: '0badc0de', state: 'saving', files: [] },
     },
   ]
-  const next = new AiSaves(outside, () => now)
+  const next = new AiSaves(outside, aiRules, () => now)
   expect(await next.look(id)).toMatchObject({ state: 'saved', files: [file] })
   expect(await next.look('0badc0de')).toMatchObject({
     ...{ state: 'not saved', message: expect.stringContaining('was closed before') },

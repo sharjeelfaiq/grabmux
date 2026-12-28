@@ -130,6 +130,10 @@ phone runs the same shared code, but nobody has tried it on a phone. That counts
 | A site is too slow for an answer in time      | ai-answers.spec: answers in time about a slow site    |
 | Grabmux ends while an AI app saves videos     | ai-answers.spec: knows what became of its videos      |
 | An AI app asks after Grabmux was closed       | command.spec: answers an AI app                       |
+| A site asks an AI app for a proof             | ai-finds.spec: searches YouTube and lists a channel   |
+| A saved file is gone when an AI app looks     | ai-finds.spec: looks into saved videos                |
+| One link of a text file does not work         | terminal.spec: saves the links of a text file         |
+| The file of links is no list                  | terminal.spec: refuses a file that is no list         |
 
 ### Survived
 
@@ -138,7 +142,7 @@ comes out only when no number got worse. The versions before this table were not
 
 | Version | Windows  | Android  | Terminal and AI apps |
 | ------- | -------- | -------- | -------------------- |
-| next    | 36 of 36 | 36 of 36 | 9 of 9               |
+| next    | 36 of 36 | 36 of 36 | 13 of 13             |
 
 ## Videos
 

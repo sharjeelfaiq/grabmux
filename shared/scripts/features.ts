@@ -122,7 +122,7 @@ export const OPEN: OpenFiles = {
     watch: ['watch-store'],
   },
   'desktop/src/main': {
-    ai: ['ai-saves', 'ai-texts', 'serve-ai'],
+    ai: ['ai-lists', 'ai-rules', 'ai-saved', 'ai-saves', 'ai-setup', 'ai-texts', 'serve-ai'],
     app: ['command-file', 'notifications', 'powershell'],
     engines: ['folders', 'record'],
     internet: ['connection'],

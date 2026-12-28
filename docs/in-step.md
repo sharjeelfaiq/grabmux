@@ -17,8 +17,8 @@ is not there yet.
 | F1, F2      | Paste a link and see what it leads to             | yes     | yes    | yes                    | yes                            | yes     |
 | F22         | Open a link from another program                  | yes     | yes    | is given the link      | is given the link              | yes     |
 | F24         | Use a copied link                                 | yes     | yes    | no (a)                 | no (b)                         | no (d)  |
-| F18, F41    | Several links, also from a text file              | yes     | yes    | no (a)                 | no (b)                         | yes     |
-| F33         | Search YouTube                                    | yes     | yes    | no (a)                 | no (b)                         | no (d)  |
+| F18, F41    | Several links, also from a text file              | yes     | yes    | from a text file       | no (b)                         | yes     |
+| F33         | Search YouTube                                    | yes     | yes    | no (a)                 | yes, 10 videos                 | no (d)  |
 | F3, F4, F12 | Quality, plays anywhere, only the sound           | yes     | yes    | yes                    | a resolution or only the sound | yes     |
 | F27         | Say when YouTube offers only a low quality        | yes     | yes    | yes                    | yes                            | no (d)  |
 | F20, F28    | File types, also with conversion                  | yes     | yes    | yes                    | from Settings                  | yes     |
@@ -34,7 +34,7 @@ is not there yet.
 | F41         | Start the queue at a chosen time                  | yes     | yes    | no (a)                 | no (b)                         | no (d)  |
 | F11         | Go on after an interruption                       | yes     | yes    | the same command again | the same video again           | yes     |
 | F13, F35    | Subtitles, also without the video                 | yes     | yes    | from Settings          | from Settings                  | yes     |
-| F32         | Playlists, channels, posts and profiles           | yes     | yes    | no (a)                 | no (b)                         | yes     |
+| F32         | Playlists, channels, posts and profiles           | yes     | yes    | no (a)                 | the first 30 videos            | yes     |
 | F32         | Follow a list and look for new videos             | yes     | yes    | no (a)                 | no (b)                         | yes     |
 | F53         | Save the new videos of a followed list by itself  | yes     | yes    | no (a)                 | no (b)                         | GM-266  |
 | F38         | A part of a video, clips and chapters             | yes     | yes    | no (a)                 | no (b)                         | yes     |
@@ -45,11 +45,11 @@ is not there yet.
 | F14, F42    | Saved videos: open, search, remove, delete        | yes     | yes    | shown in Saved         | shown in Saved                 | no (d)  |
 | F45         | Say what was saved before                         | yes     | yes    | no (a)                 | no (b)                         | yes     |
 | F47         | Failed downloads with their reason and log        | yes     | yes    | yes, the reason        | yes, the reason                | yes     |
-| F50         | Watch saved videos, see photos                    | yes     | yes    | no (a)                 | no (b)                         | GM-266  |
+| F50         | Watch saved videos, see photos                    | yes     | yes    | no (a)                 | single pictures                | GM-266  |
 | F42         | Move to another device                            | yes     | yes    | no (a)                 | no (b)                         | no (d)  |
 | F54         | Send between phone and PC                         | yes     | yes    | no (a)                 | no (b)                         | GM-266  |
 | F55         | Read the text of a video                          | yes     | yes    | yes                    | yes                            | GM-266  |
-| F68         | Search in what is said in saved videos            | yes     | yes    | yes                    | GM-333                         | no (d)  |
+| F68         | Search in what is said in saved videos            | yes     | yes    | yes                    | yes                            | no (d)  |
 | F56         | Sort saved videos into collections                | yes     | yes    | no (a)                 | no (b)                         | GM-266  |
 | F57         | Listen to saved sound, also with the screen off   | yes     | yes    | no (a)                 | no (b)                         | GM-266  |
 | F58         | A name of its own for a video                     | yes     | yes    | yes, before saving     | no (b)                         | no (d)  |
@@ -79,10 +79,9 @@ is not there yet.
 
 ## Why something is missing
 
-- **(a)** One command saves one video and ends. If it fails, it prints the reason and asks nobody to report it, so it names no form. A choice among several videos, or something to look at, needs the window. A script can
-  run the command once for each link. Lists do not follow for now, because one short line could then send hundreds of requests.
-- **(b)** An AI app reads text that strangers wrote, so it gets only what is needed to save the video that the user named
-  (GM-269). It is never told to report something, so it names no form either. A name for the file could come from such a text too (GM-334). It cannot open lists, change or delete anything, or choose a website that nobody tested.
+- **(a)** One command saves one video, or the videos of a text file one after the other (GM-333), and ends. If it fails, it prints the reason and asks nobody to report it, so it names no form. A choice among several videos, or something to look at, needs the window. Lists do not follow for now, because one short line could then send hundreds of requests.
+- **(b)** An AI app reads text that strangers wrote, so it gets only what is needed to find a video and to save
+  it (GM-269, GM-333). One call saves one video, so it can read a list and never save one. It is never told to report something, so it names no form either. A name for the file could come from such a text too (GM-334). It cannot change or delete anything, or choose a website that nobody tested.
 - **(c)** Phones have no terminal of this kind, and an AI app cannot start a program there.
 - **(d)** The website explains how to begin and what people ask most. The app explains this where it is used.
 - **(e)** They show no colours of their own.
@@ -90,7 +89,7 @@ is not there yet.
 - **(g)** WhatsApp on a PC keeps statuses where no other program can read them. So the filters
   above them (GM-326) and opening one with a tap (GM-327) are on the phone only too.
 - **(h)** The icon beside the clock of Windows has a menu already. A command and an AI app have no icon.
-- **(i)** The command names its options with `--help`, and an AI app reads what its four tools do. A hint would only be in the
+- **(i)** The command names its options with `--help`, and an AI app reads what its tools do. A hint would only be in the
   way of a script, and a text for the user has no place in an answer to an AI app.
 - **(j)** It is about Grabmux and not about a video. Whoever uses the command or an AI app has the app too, where the line is.
 
@@ -119,8 +118,8 @@ A new action, setting, option or tool needs a place here.
 | Paste a link and see what it leads to            | `readDetails`, `getPicture`, `--info`, `read_video`                                                                                                                |
 | Open a link from another program                 | `takeLink`, `onLinkWaiting`, `onOpenPage`                                                                                                                          |
 | Use a copied link                                | `readClipboard`, `takeCopiedLink`, `copiedLinks`                                                                                                                   |
-| Several links, also from a text file             | `addLinksToQueue`, `openLinkFile`, `takeLinkFile`, `saveLinks`                                                                                                     |
-| Search YouTube                                   | `search`, `stopSearch`                                                                                                                                             |
+| Several links, also from a text file             | `addLinksToQueue`, `openLinkFile`, `takeLinkFile`, `saveLinks`, `--file`                                                                                           |
+| Search YouTube                                   | `search`, `stopSearch`, `search_videos`                                                                                                                            |
 | Quality, plays anywhere, only the sound          | `defaultQuality`, `--quality`, `--sound`                                                                                                                           |
 | File types, also with conversion                 | `defaultContainer`, `--sound-format`                                                                                                                               |
 | Presets                                          | `presets`, `defaultPreset`, `--preset`                                                                                                                             |
@@ -133,7 +132,7 @@ A new action, setting, option or tool needs a place here.
 | Start the queue at a chosen time                 | `scheduleQueue`                                                                                                                                                    |
 | Go on after an interruption                      | `getUnfinished`, `deleteUnfinished`, `mergeAgain`, `endCutOff`                                                                                                     |
 | Subtitles, also without the video                | `subtitleLanguages`, `subtitleFormat`, `embedSubtitles`                                                                                                            |
-| Playlists, channels, posts and profiles          | `openList`, `channelTabs`, `moreOfList`, `readListVideo`, `closeList`, `addListToQueue`                                                                            |
+| Playlists, channels, posts and profiles          | `openList`, `channelTabs`, `moreOfList`, `readListVideo`, `closeList`, `addListToQueue`, `list_videos`                                                             |
 | Follow a list and look for new videos            | `getKeptLists`, `keepList`, `changeKeptList`, `removeKeptList`, `lookForNew`, `stopLooking`, `showNew`, `skipNew`                                                  |
 | Save the new videos of a followed list by itself | `pauseKeptList`                                                                                                                                                    |
 | Sponsor parts                                    | `findSponsors`, `sponsorParts`, `sponsorKinds`, `sponsorNoticeRead`                                                                                                |
@@ -147,9 +146,10 @@ A new action, setting, option or tool needs a place here.
 | Move to another device                           | `saveBackup`, `openBackup`, `addBackupVideos`                                                                                                                      |
 | Send between phone and PC                        | `openSending`, `answerSending`, `closeSending`, `onSending`, `getDevices`, `forgetDevice`                                                                          |
 | Read the text of a video                         | `getText`, `stopText`, `copyText`, `saveText`, `--text`, `--language`, `read_text`                                                                                 |
-| Search in what is said in saved videos           | `keepTexts`, `findInTexts`, `getKeptTexts`, `addTexts`, `stopTexts`, `deleteTexts`, `--find`                                                                       |
+| Search in what is said in saved videos           | `keepTexts`, `findInTexts`, `getKeptTexts`, `addTexts`, `stopTexts`, `deleteTexts`, `--find`, `search_saved`                                                       |
 | Sort saved videos into collections               | `getCollections`, `changeCollections`                                                                                                                              |
 | Show subtitles while watching                    | `getSavedSubtitles`, `getSubtitleLines`, `showSubtitles`, `watchLanguage`, `subtitleSize`                                                                          |
+| Watch saved videos, see photos                   | `look_at_saved`                                                                                                                                                    |
 | Go on where a long video was stopped             | `keepPlace`                                                                                                                                                        |
 | A name of its own for a video                    | `fileNameOf`, `renameSaved`, `--name`                                                                                                                              |
 | Only on Wi-Fi or without a data limit            | `onlyFreeConnection`, `allowData`                                                                                                                                  |
@@ -168,7 +168,7 @@ A new action, setting, option or tool needs a place here.
 | Send Grabmux to a friend                         | `copyForFriend`                                                                                                                                                    |
 | Help, About and licences                         | `getAbout`, `openLicence`, `openWebsite`, `copyLink`, `getSettings`, `setSettings`, `--help`, `--version`                                                          |
 | The command for the terminal                     | `getTerminalSetup`, `copyTerminalLine`                                                                                                                             |
-| AI apps                                          | `aiApps`, `getAiSetup`, `copyAiSetup`                                                                                                                              |
+| AI apps                                          | `aiApps`, `getAiSetup`, `copyAiSetup`, `aiSavedVideos`, `showAiFile`, `getAiActivity`, `stopAiSaves`                                                               |
 
 ## What the website names
 

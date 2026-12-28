@@ -54,4 +54,4 @@ export function createWorkFolder(saveFolder: string): Promise<string> {
   return mkdtemp(join(workBase(saveFolder), '.grabmux-'))
 }
 
-export const createTempFolder = (): Promise<string> => mkdtemp(join(tempBase(), 'grabmux-text-'))
+export const createTempFolder = (): Promise<string> => mkdtemp(join(tempBase(), 'grabmux-'))

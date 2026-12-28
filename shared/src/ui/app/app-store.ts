@@ -64,7 +64,7 @@ interface AppState {
   setSpeedLimit: (speedLimit: number | null) => Promise<void>
   setSeveralPieces: (severalPieces: boolean) => Promise<void>
   setUntestedSites: (untestedSites: boolean) => Promise<void>
-  setAiApps: (aiApps: boolean) => Promise<void>
+  setAiApps: (wish: Partial<Pick<Settings, 'aiApps' | 'aiSavedVideos'>>) => Promise<void>
   setRenewal: (wish: Partial<Pick<Settings, 'renewsItself' | 'renewalOffered'>>) => Promise<void>
   setWatching: (wish: Partial<WatchSettings>) => Promise<void>
   setWhenClosed: (whenClosed: Settings['whenClosed']) => Promise<void>
@@ -119,7 +119,7 @@ export const useAppStore = create<AppState>((set) => ({
   setUntestedSites: async (untestedSites) =>
     set({ settings: await grabmux.setSettings({ untestedSites }) }),
   setWatching: async (wish) => set({ settings: await grabmux.setSettings(wish) }),
-  setAiApps: async (aiApps) => set({ settings: await grabmux.setSettings({ aiApps }) }),
+  setAiApps: async (wish) => set({ settings: await grabmux.setSettings(wish) }),
   setWhenClosed: async (whenClosed) => set({ settings: await grabmux.setSettings({ whenClosed }) }),
   setRenewal: async (wish) => set({ settings: await grabmux.setSettings(wish) }),
   setSeveralPieces: async (severalPieces) =>

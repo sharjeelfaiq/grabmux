@@ -71,6 +71,18 @@ it('takes words to find in the saved videos, and nothing else with them', () => 
   }
 })
 
+it('takes the links of a file, with what holds for each video', () => {
+  expect(read('--file', 'links.txt', '--sound', '-f', 'music')).toEqual({
+    name: 'save-list',
+    file: resolve('/videos/links.txt'),
+    wish: { mayTryUntested: false, folder: resolve('/videos/music'), quality: { kind: 'audio' } },
+    isJson: false,
+  })
+  for (const args of [[link], ['--name', 'Mine'], ['--info'], ['--text'], ['--language', 'en']]) {
+    expect(read('--file', 'links.txt', ...args)).toMatchObject({ name: 'wrong' })
+  }
+})
+
 it('explains what is wrong', () => {
   const wrong = (...args: string[]) => {
     const command = read(...args)
