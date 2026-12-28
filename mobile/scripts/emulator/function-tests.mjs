@@ -185,6 +185,7 @@ test('saves a shared video before its details are read', async () => {
   await touch('Save now', 20)
   await until(() => saved().length === before + 1, 'the saved video', 90)
   picture('save-now')
+  await until(() => !isWorking(), 'the end of the work', 30)
 })
 
 test('fills in a video link that was copied, once, and saves nothing by itself', async () => {
