@@ -105,6 +105,9 @@ test('drags a saved video into another program', async () => {
         `drag ${file} ${typeof icon === 'string' || icon.isEmpty()}`,
       )
   })
+  // The page waits half a second after a drag. On a slow PC, the test may need longer than that.
+  await page.clock.install()
+  await page.clock.pauseAt(Date.now() + 1000)
   await button(page, 'Watch: First video').dispatchEvent('dragstart')
   await expect.poll(opened).toEqual([`drag ${first()} false`])
 
@@ -117,7 +120,7 @@ test('drags a saved video into another program', async () => {
   const offer = page.getByText('Drop a text file with links')
   await page.locator('body').dispatchEvent('dragover', { dataTransfer: files })
   await expect(offer).toHaveCount(0)
-  await page.waitForTimeout(600)
+  await page.clock.runFor(600)
   await page.locator('body').dispatchEvent('dragover', { dataTransfer: files })
   await expect(offer).toBeVisible()
 })
