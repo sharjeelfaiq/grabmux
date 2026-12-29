@@ -94,7 +94,8 @@ test('goes to the sound beside it with a swipe on the line, and leaves the page 
   await waitFor('Back')
   // The same swipe on the page itself would go one step back.
   swipeLine('Long talk', 0.4, 0, 400)
-  await waitFor('Show player: Short note', 10)
+  // It lasts twelve seconds, and a look at the screen can take longer while something plays.
+  await hasOnLockScreen('Short note')
   check(find('Back'), 'The swipe left the page')
   await touch('Back')
 })

@@ -181,7 +181,8 @@ test('lets the rows of the queue glide to their new places', async () => {
   await slowDown()
   await press('More: Third video')
   await menuLine(page, 'Move up: Third video').click({ force: true })
-  const titles = () => queueRows(page).locator('p.font-semibold')
+  // Each menu has the title of its row too.
+  const titles = () => queueRows(page).locator('p.font-semibold:not([popover] *)')
   await expect(titles()).toHaveText(['First video', 'Third video', 'Second video'])
   expect(await inList(list)).toEqual(
     expect.arrayContaining(['Second video glides', 'Third video glides']),
