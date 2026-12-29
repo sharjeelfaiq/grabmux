@@ -15,7 +15,7 @@ const buttonVariants = cva(
         /** Leads to a page or to the browser. What changes something here is never underlined. */
         link: 'px-0 font-normal underline underline-offset-3 hover:text-muted-foreground',
         /** One line of a menu. */
-        line: 'block w-full rounded-md px-2 text-left hover:bg-muted',
+        line: 'block w-full text-left hover:bg-muted active:rounded-xs',
       },
       size: {
         normal: 'min-h-10 rounded-[20px] px-4',
@@ -28,6 +28,7 @@ const buttonVariants = cva(
     compoundVariants: [
       { variant: ['default', 'quiet'], className: 'disabled:bg-foreground/10' },
       { variant: 'plain', className: 'px-3 disabled:bg-transparent' },
+      { variant: 'line', className: 'rounded-xs' },
     ],
     defaultVariants: { variant: 'quiet', size: 'normal' },
   },

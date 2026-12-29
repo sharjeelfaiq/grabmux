@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import type { QueueState } from '@shared/api'
-import { keyOf } from '@shared/ui/queue/order'
+import { canMove, keyOf } from '@shared/ui/queue/order'
 import { SHOWN_VIDEOS, useGroupRow, type GroupRow } from '@shared/ui/queue/queue-view'
 import { NextRow } from './next-row'
 import { SavedPicture } from '@/ui/picture'
 import { Button } from '@/ui/button'
-import { MenuButton, MoreMenu } from '@/ui/menus/more-menu'
+import { MenuButton, MenuGroup, MoreMenu } from '@/ui/menus/more-menu'
 import { hasMenu } from '@/ui/menus/right-click'
 import { Moving } from '@/ui/moving'
 import { cn } from '@/lib/utils'
@@ -34,15 +34,19 @@ export function NextGroup({ row, queue, place }: NextGroupProps) {
           <p className="text-sm text-muted-foreground">{list.counts}</p>
         </div>
         <MoreMenu title={name} className="-mr-2" note={list.about}>
-          <MoveButtons row={row} title={name} />
-          {list.hasWaiting && (
-            <MenuButton aria-label={`Change quality: ${name}`} onClick={list.changeQuality}>
-              Change quality
+          <MenuGroup name="Change">
+            {canMove(row) && <MoveButtons row={row} title={name} />}
+            {list.hasWaiting && (
+              <MenuButton aria-label={`Change quality: ${name}`} onClick={list.changeQuality}>
+                Change quality
+              </MenuButton>
+            )}
+          </MenuGroup>
+          <MenuGroup name="Remove">
+            <MenuButton aria-label={`Remove all: ${name}`} onClick={() => change('remove')}>
+              Remove all
             </MenuButton>
-          )}
-          <MenuButton aria-label={`Remove all: ${name}`} onClick={() => change('remove')}>
-            Remove all
-          </MenuButton>
+          </MenuGroup>
         </MoreMenu>
       </div>
       <div className="-ml-3 flex flex-wrap items-center">

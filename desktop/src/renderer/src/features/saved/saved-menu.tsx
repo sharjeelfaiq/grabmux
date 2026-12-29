@@ -16,7 +16,7 @@ import { sendName } from '@shared/ui/send/send-view'
 import { READ_TEXT, showTextOf } from '@shared/ui/text/video-text-store'
 import { useVideoStore } from '@shared/ui/video/video-store'
 import { canWatch, isPhoto } from '@shared/ui/watch/watch-store'
-import { MenuButton, MoreMenu } from '@/ui/menus/more-menu'
+import { MenuButton, MenuGroup, MoreMenu } from '@/ui/menus/more-menu'
 import { select } from './choosing'
 
 interface SavedMenuProps {
@@ -33,8 +33,10 @@ export function SavedMenu({ item, isInList = true }: SavedMenuProps) {
   const copyLink = useCopyStore((state) => state.copyLink)
   const { id, videoId, title, file, finishedAt, bytes } = item
   const isMissing = bytes === null
-  const entry = (name: string, run: () => unknown) => (
-    <MenuButton aria-label={`${name}: ${title}`} onClick={() => void run()}>
+  /** A status that a phone has sent has no address. */
+  const isOnline = !isStatus(videoId)
+  const entry = (name: string, run: () => unknown, isDeleting = false) => (
+    <MenuButton aria-label={`${name}: ${title}`} isDeleting={isDeleting} onClick={() => void run()}>
       {name}
     </MenuButton>
   )
@@ -51,24 +53,30 @@ export function SavedMenu({ item, isInList = true }: SavedMenuProps) {
         </>
       }
     >
-      {isInList && entry(SELECT, () => select(`saved-${id}`))}
-      {canWatch(item) && entry(LISTEN_ONLY, () => useListenStore.getState().open(item))}
-      {isUnfinished && entry(FORGET_PLACE, () => forgetPlace(item))}
-      {(canListen(item) || isPhoto(item)) && entry('Open in another app', () => open(item, 'open'))}
-      {!isMissing && entry('Show in folder', () => open(item, 'show'))}
-      {!isMissing && entry(sendName(), () => useSendStore.getState().show([id]))}
-      {!isMissing && entry(RENAME, () => askForName(item))}
-      {entry(favouriteEntry(isFavourite), () =>
-        turnFavourite(id, (problem) => useHistoryStore.setState({ problem })),
-      )}
-      {entry(COLLECTIONS, () => useCollectionStore.getState().showFor([item]))}
-      {!isStatus(videoId) && entry(READ_TEXT, () => showTextOf(item))}
-      {/* A status that a phone has sent has no address. */}
-      {!isStatus(videoId) &&
-        entry('Download again', () => useVideoStore.getState().changeLink(linkTo(videoId), true))}
-      {!isStatus(videoId) && entry('Copy link', () => copyLink(item))}
-      {entry('Remove from list', () => remove([id]))}
-      {!isMissing && entry('Delete file', () => askToDelete([item]))}
+      <MenuGroup name="Open and share">
+        {isInList && entry(SELECT, () => select(`saved-${id}`))}
+        {canWatch(item) && entry(LISTEN_ONLY, () => useListenStore.getState().open(item))}
+        {isUnfinished && entry(FORGET_PLACE, () => forgetPlace(item))}
+        {(canListen(item) || isPhoto(item)) &&
+          entry('Open in another app', () => open(item, 'open'))}
+        {!isMissing && entry('Show in folder', () => open(item, 'show'))}
+        {!isMissing && entry(sendName(), () => useSendStore.getState().show([id]))}
+        {isOnline && entry('Copy link', () => copyLink(item))}
+      </MenuGroup>
+      <MenuGroup name="Change">
+        {entry(favouriteEntry(isFavourite), () =>
+          turnFavourite(id, (problem) => useHistoryStore.setState({ problem })),
+        )}
+        {entry(COLLECTIONS, () => useCollectionStore.getState().showFor([item]))}
+        {!isMissing && entry(RENAME, () => askForName(item))}
+        {isOnline && entry(READ_TEXT, () => showTextOf(item))}
+        {isOnline &&
+          entry('Download again', () => useVideoStore.getState().changeLink(linkTo(videoId), true))}
+      </MenuGroup>
+      <MenuGroup name="Remove">{entry('Remove from list', () => remove([id]))}</MenuGroup>
+      <MenuGroup name="Delete">
+        {!isMissing && entry('Delete file', () => askToDelete([item]), true)}
+      </MenuGroup>
     </MoreMenu>
   )
 }

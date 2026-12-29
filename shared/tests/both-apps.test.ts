@@ -19,6 +19,7 @@ const ONLY_ONE: Record<string, string> = {
   getTerminalSetup: 'Windows: phones have no terminal of this kind (GM-268)',
   copyTerminalLine: 'Windows: the same',
   copyForFriend: 'Windows: the phone has the Share menu of Android (GM-343)',
+  MENU_GROUPS: 'Windows: only a right click makes a menu of what the bar for chosen videos offers',
   KEYS_AND_MOUSE: 'Windows: the phone has the list TOUCHES (GM-336)',
   TOUCHES: 'Android: Windows has the list KEYS_AND_MOUSE (GM-336)',
   clockText: 'Both: Windows uses it only through other texts',

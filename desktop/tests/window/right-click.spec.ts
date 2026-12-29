@@ -125,8 +125,8 @@ test('keeps what is chosen, and offers what the dark bar offers', async () => {
   const bar = page.getByRole('group', { name: 'Chosen videos' })
   const lines = page.getByRole('menu', { name: /^More: 2 chosen/ }).getByRole('menuitem')
   await expect(lines).toHaveText([
-    ...['Show in folder', 'Send to phone', 'Collections', 'Remove from list', 'Delete files'],
-    ...['Choose all', 'Cancel'],
+    ...['Show in folder', 'Send to phone', 'Choose all', 'Cancel'],
+    ...['Collections', 'Remove from list', 'Delete files'],
   ])
   await expect(bar.getByRole('button')).toHaveCount(7)
   await lines.getByText('Delete files').click()

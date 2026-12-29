@@ -6,12 +6,13 @@ import { missingSubtitlesMessage } from '@shared/facts/text/subtitles'
 import { canChange, useChangeStore } from '@shared/ui/queue/change-store'
 import { SAVED_LOW } from '@shared/ui/sign-in/held-back'
 import { SAVED_NOTES } from '@shared/ui/downloads/progress-text'
+import { canMove } from '@shared/ui/queue/order'
 import { useQueueStore } from '@shared/ui/queue/queue-store'
 import type { VideoRow } from '@shared/ui/queue/queue-view'
 import { LogButtons } from '@/features/problems/failure-message'
 import { SavedPicture } from '@/ui/picture'
 import { Button } from '@/ui/button'
-import { MenuButton, MoreMenu } from '@/ui/menus/more-menu'
+import { MenuButton, MenuGroup, MoreMenu } from '@/ui/menus/more-menu'
 import { hasMenu } from '@/ui/menus/right-click'
 import { cn } from '@/lib/utils'
 import { MOVABLE, MoveButtons, type RowPlace } from './reorder'
@@ -76,12 +77,18 @@ function ItemMenu({ row }: { row: VideoRow }) {
   )
   return (
     <MoreMenu title={title} className="-mr-2">
-      <MoveButtons row={row} title={title} />
-      {canChange(item) && entry('Change quality', () => change(item))}
-      {state === 'running'
-        ? entry('Cancel', () => cancel({ id, keepPartialFiles: false }))
-        : entry('Remove', () => remove(id))}
-      {log && <LogButtons key={log} log={log} title={title} />}
+      <MenuGroup name="Open and share">
+        {log && <LogButtons key={log} log={log} title={title} />}
+      </MenuGroup>
+      <MenuGroup name="Change">
+        {canMove(row) && <MoveButtons row={row} title={title} />}
+        {canChange(item) && entry('Change quality', () => change(item))}
+      </MenuGroup>
+      <MenuGroup name="Remove">
+        {state === 'running'
+          ? entry('Cancel', () => cancel({ id, keepPartialFiles: false }))
+          : entry('Remove', () => remove(id))}
+      </MenuGroup>
     </MoreMenu>
   )
 }

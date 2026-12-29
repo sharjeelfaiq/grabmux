@@ -1,6 +1,7 @@
 import { join } from 'node:path'
 import { expect, test, type ElectronApplication, type Locator, type Page } from '@playwright/test'
 import type { HistoryList } from '../../../shared/src/api'
+import { MENU_GROUPS } from '../../../shared/src/ui/common/menu-groups'
 import { fakeEngine } from './fake-engine'
 import { launchApp, newProfile } from './launch'
 import { linkField } from './paste'
@@ -56,14 +57,46 @@ test('shows every line of a long menu in a low window', async () => {
     const bar = await box.evaluate((box: HTMLElement) => box.offsetWidth - box.clientWidth - 2)
     expect(bar).toBeGreaterThan(5)
     await picture(`menu-${title}`)
+    // What it is about stands above the lines.
+    await expect(box.getByText(title, { exact: true })).toBeInViewport({ ratio: 1 })
+    await expect(box.getByText(`C:\\${title}.mp4`)).toBeInViewport({ ratio: 1 })
     await box.hover()
     await page.mouse.wheel(0, 2000)
     await expect(menuLine(page, `Delete file: ${title}`)).toBeInViewport({ ratio: 1 })
-    // The facts about the file are the last ones.
-    await expect(box.getByText(`C:\\${title}.mp4`)).toBeInViewport({ ratio: 1 })
     await page.keyboard.press('Escape')
     await expect(box).toBeHidden()
   }
+})
+
+test('has groups, with deleting last and apart', async () => {
+  await page.emulateMedia({ colorScheme: 'light' })
+  const groups = menu('More: Kites').getByRole('group')
+  await more('Kites').click()
+  const names = await groups.evaluateAll((all) => all.map((one) => one.ariaLabel))
+  expect(names).toEqual([...MENU_GROUPS])
+  await expect(groups.nth(2).getByRole('menuitem')).toHaveText(['Remove from list'])
+  await expect(groups.last().getByRole('menuitem')).toHaveText(['Delete file'])
+  const colourOf = (line: Locator) => line.evaluate((one) => getComputedStyle(one).color)
+  expect(await colourOf(menuLine(page, 'Delete file: Kites'))).toBe('rgb(163, 38, 27)')
+  expect(await colourOf(menuLine(page, 'Remove from list: Kites'))).toBe('rgb(18, 21, 18)')
+  const forms = await groups
+    .getByRole('menuitem')
+    .evaluateAll((all) =>
+      all.map((one) => `${one.clientHeight} ${getComputedStyle(one).borderRadius}`),
+    )
+  expect([...new Set(forms)]).toEqual(['36 4px'])
+  const boxes = await groups.evaluateAll((all) => all.map((one) => one.getBoundingClientRect()))
+  for (const [index, { top }] of boxes.slice(1).entries()) {
+    expect(top - boxes[index]!.bottom).toBeCloseTo(4, 1)
+  }
+
+  // Its button is marked meanwhile, but not when the mouse has opened it somewhere else.
+  await expect(more('Kites')).toHaveAttribute('aria-expanded', 'true')
+  await page.keyboard.press('Escape')
+  await expect(more('Kites')).not.toHaveAttribute('aria-expanded')
+  await button(page, 'Watch: Kites').click({ button: 'right' })
+  await expect(menu('More: Kites')).toBeVisible()
+  await expect(more('Kites')).not.toHaveAttribute('aria-expanded')
 })
 
 test('is used with the keys', async () => {
