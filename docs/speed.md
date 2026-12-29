@@ -190,6 +190,19 @@ in which the download went on by 1 % twice a second, on a computer without a gra
 - A step of less than 0.4 % is not animated, so a long video costs almost nothing.
 - Nothing is animated while the window is hidden, and the download itself runs in other processes.
 
+## A long playlist
+
+Measured on 2026-12-29 on the desktop above, with a made-up playlist of 3,000 videos that is scrolled by 700 px in each
+of 900 frames. The rows got the look of all other lists that day (GM-493).
+
+| Rows   | Drawn at once | Half of the frames | Frames over 25 ms | Longest frame |
+| ------ | ------------- | ------------------ | ----------------- | ------------- |
+| Before | 12            | 16.7 ms            | 5 and 1 of 900    | 136 and 53 ms |
+| After  | 19            | 16.7 ms            | 0 and 0 of 900    | 23 and 22 ms  |
+
+Each was measured twice. An earlier run of the new rows, while other tests used the PC, had 7 late frames and one of
+58 ms.
+
 ## Search in what is said
 
 Measured on 2026-12-28 for GM-331 on the owner's PC, with made-up texts of 2,000 videos of 15 minutes each, which is 31 MB of
