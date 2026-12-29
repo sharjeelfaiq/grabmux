@@ -15,7 +15,7 @@ import { RenameDialog } from './rename-dialog'
 import { FailedTile, SavedTile } from './saved-tile'
 import { Button } from '@/ui/button'
 import { Dialog } from '@/ui/dialog'
-import { MenuButton, MoreMenu } from '@/ui/more-menu'
+import { MenuButton, MoreMenu } from '@/ui/menus/more-menu'
 import { Moving } from '@/ui/moving'
 import { WordTabs } from '@/ui/word-tabs'
 

@@ -6,8 +6,10 @@ import {
   type MouseEvent,
   type ReactNode,
 } from 'react'
-import { Button } from './button'
-import { IconButton } from './icon'
+import { Button } from '@/ui/button'
+import { IconButton } from '@/ui/icon'
+import { MenuBox, opensMenu } from './menu-box'
+import { linesOf } from './menu-keys'
 import { cn } from '@/lib/utils'
 
 const MenuId = createContext('')
@@ -16,28 +18,31 @@ interface MoreMenuProps {
   /** For screen readers, because each entry has this button. */
   title: string
   className?: string
+  /** Facts about the entry, below what can be done with it. */
+  note?: ReactNode
   children: ReactNode
 }
 
 /** Everything else that can be done, behind three dots. A press outside closes it. */
-export function MoreMenu({ title, className, children }: MoreMenuProps) {
+export function MoreMenu({ title, className, note, children }: MoreMenuProps) {
   const id = useId()
+  const name = `More: ${title}`
   return (
     <MenuId value={id}>
-      <IconButton
-        name="more"
-        label={`More: ${title}`}
-        tip="More"
-        popoverTarget={id}
-        className={className}
-      />
-      <div
-        id={id}
-        popover="auto"
-        className="menu m-0 mt-1 w-64 [app-region:no-drag] rounded-lg border border-border bg-card p-1.5 text-foreground [&_button]:px-2 [position-area:block-end_span-inline-start] [position-try-fallbacks:flip-block,flip-inline,flip-block_flip-inline]"
-      >
-        {children}
-      </div>
+      <IconButton name="more" label={name} tip="More" className={className} {...opensMenu(id)} />
+      <MenuBox id={id} className="w-64 [&_button]:px-2">
+        <div role="menu" aria-label={name} aria-describedby={note ? `${id}-note` : undefined}>
+          {children}
+        </div>
+        {note && (
+          <div
+            id={`${id}-note`}
+            className="mt-1 space-y-0.5 border-t border-border px-2 pt-2 pb-1 text-sm text-muted-foreground wrap-anywhere"
+          >
+            {note}
+          </div>
+        )}
+      </MenuBox>
     </MenuId>
   )
 }
@@ -51,10 +56,9 @@ export function MenuButton({ className, onClick, ...props }: ComponentProps<type
   return (
     <Button
       variant="link"
-      popoverTarget={id}
-      popoverTargetAction="hide"
+      role="menuitem"
       onClick={(event) => {
-        // An entry that is gone after its work could not close the menu any more.
+        // First, because the entry may be gone after its work. The button of the menu gets the focus back.
         document.getElementById(id)?.hidePopover()
         onClick?.(event)
       }}
@@ -75,24 +79,24 @@ export function StayingButton({ className, run, ...props }: StayingButtonProps) 
     await run()
     requestAnimationFrame(() => {
       const menu = document.getElementById(id)
-      if (!menu?.matches(':popover-open')) menu?.showPopover()
-      const next = button.disabled ? menu?.querySelector<HTMLElement>('button:enabled') : button
+      const source = document.querySelector<HTMLElement>(`[popovertarget="${id}"]`)
+      if (!menu || !source) return
+      if (!menu.matches(':popover-open')) {
+        // Whoever closes the menu later is at its button again.
+        source.focus()
+        menu.showPopover({ source })
+      }
+      const next = button.disabled ? linesOf(menu)[0] : button
       next?.focus()
     })
   }
   return (
     <Button
       variant="link"
+      role="menuitem"
       onClick={(event) => void press(event)}
       className={cn(ENTRY, className)}
       {...props}
     />
   )
 }
-
-/** Facts about the entry, below what can be done with it. */
-export const MenuNote = ({ children }: { children: ReactNode }) => (
-  <div className="mt-1 space-y-0.5 border-t border-border px-2 pt-2 pb-1 text-sm text-muted-foreground wrap-anywhere">
-    {children}
-  </div>
-)

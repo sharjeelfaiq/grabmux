@@ -2,7 +2,16 @@ import { expect, test, type ElectronApplication, type Page } from '@playwright/t
 import type { DownloadEvent, Progress } from '../../../shared/src/api'
 import { fakeDetails, fakeStart, sampleVideo, startedDownloads } from './fake-details'
 import { launchApp } from './launch'
-import { button, download, downloadButton, now, openSettings, stop, partButton } from './screen'
+import {
+  menuLine,
+  button,
+  download,
+  downloadButton,
+  now,
+  openSettings,
+  stop,
+  partButton,
+} from './screen'
 
 let app: ElectronApplication
 let page: Page
@@ -79,7 +88,7 @@ test('opens the finished file, and says when it is gone', async () => {
   await page.keyboard.press('Escape')
   await page.getByRole('button', { name: 'Open file' }).click()
   await button(page, 'More: A sample video').click()
-  await page.getByRole('button', { name: 'Show in folder' }).click()
+  await menuLine(page, 'Show in folder').click()
   await expect(page.getByRole('alert')).toHaveText('The file was moved, renamed or deleted.')
   expect(await asked()).toEqual([
     { jobId: 'job', action: 'open' },

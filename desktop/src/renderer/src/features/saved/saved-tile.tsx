@@ -32,7 +32,7 @@ import { FavouriteMark } from './favourite'
 import { SavedFiles } from './saved-files'
 import { SavedPicture, Tag } from '@/ui/picture'
 import { Button } from '@/ui/button'
-import { MenuButton, MenuNote, MoreMenu } from '@/ui/more-menu'
+import { MenuButton, MoreMenu } from '@/ui/menus/more-menu'
 import { dragOut } from './drag-out'
 import { cn } from '@/lib/utils'
 
@@ -122,7 +122,17 @@ function SavedMenu({ item }: { item: HistoryList[number] }) {
     </MenuButton>
   )
   return (
-    <MoreMenu title={title}>
+    <MoreMenu
+      title={title}
+      note={
+        <>
+          {isMissing && <p className="text-destructive">{MISSING_FILE}</p>}
+          <p>{savedFacts(item)}</p>
+          <p>{dateText(finishedAt)}</p>
+          <p>{file}</p>
+        </>
+      }
+    >
       {entry(SELECT, () => select(`saved-${id}`))}
       {canWatch(item) && entry(LISTEN_ONLY, () => useListenStore.getState().open(item))}
       {isUnfinished && entry(FORGET_PLACE, () => forgetPlace(item))}
@@ -141,12 +151,6 @@ function SavedMenu({ item }: { item: HistoryList[number] }) {
       {!isStatus(videoId) && entry('Copy link', () => copyLink(item))}
       {entry('Remove from list', () => remove([id]))}
       {!isMissing && entry('Delete file', () => askToDelete([item]))}
-      <MenuNote>
-        {isMissing && <p className="text-destructive">{MISSING_FILE}</p>}
-        <p>{savedFacts(item)}</p>
-        <p>{dateText(finishedAt)}</p>
-        <p>{file}</p>
-      </MenuNote>
     </MoreMenu>
   )
 }
@@ -168,7 +172,17 @@ export function FailedTile({
       <About
         title={title}
         menu={
-          <MoreMenu title={title}>
+          <MoreMenu
+            title={title}
+            note={
+              <>
+                <p>{message}</p>
+                <p>
+                  {qualityName(item.quality)}, {dateText(item.failedAt)}
+                </p>
+              </>
+            }
+          >
             <MenuButton
               aria-label={`${SELECT}: ${title}`}
               onClick={() => select(`failed-${item.id}`)}
@@ -182,12 +196,6 @@ export function FailedTile({
               Remove from list
             </MenuButton>
             {log && <LogButtons log={log} title={title} />}
-            <MenuNote>
-              <p>{message}</p>
-              <p>
-                {qualityName(item.quality)}, {dateText(item.failedAt)}
-              </p>
-            </MenuNote>
           </MoreMenu>
         }
       >

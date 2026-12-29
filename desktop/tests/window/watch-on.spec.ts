@@ -181,7 +181,7 @@ test('stays in time at double speed, and lies free of all buttons in every windo
   // Without the buttons they lie lower.
   const before = (await said().boundingBox())!.y
   await button(page, 'Options').click()
-  await options().getByRole('button', { name: 'Only the video' }).click()
+  await options().getByRole('menuitem', { name: 'Only the video' }).click()
   await expect.poll(async () => (await said().boundingBox())!.y).toBeGreaterThan(before)
 })
 
@@ -203,7 +203,7 @@ test('goes on where a long video was stopped, and Listen only does too', async (
   await expect(watch().getByRole('status')).toContainText('From 11:40')
   await expect.poll(at).toBeGreaterThan(699)
   await button(page, 'Options').click()
-  await options().getByRole('button', { name: 'Listen only' }).click()
+  await options().getByRole('menuitem', { name: 'Listen only' }).click()
   await page.getByRole('button', { name: /^Show player/ }).click()
   await expect.poll(async () => Number(await position().inputValue())).toBeGreaterThan(699)
   await button(page, 'Close').click()

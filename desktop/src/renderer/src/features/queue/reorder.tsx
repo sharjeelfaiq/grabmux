@@ -18,7 +18,7 @@ import {
   type PointerEvent,
 } from 'react'
 import { create } from 'zustand'
-import { StayingButton } from '@/ui/more-menu'
+import { StayingButton } from '@/ui/menus/more-menu'
 
 /** What a screen reader says after something was moved. */
 export const useMoved = create(() => ({ place: '' }))

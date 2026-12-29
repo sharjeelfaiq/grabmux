@@ -6,6 +6,7 @@ import { fakeEngine, type Behaviour } from './fake-engine'
 import { launchApp, newProfile } from './launch'
 import { pasteLink } from './paste'
 import {
+  menuLine,
   button,
   download,
   downloadButton,
@@ -60,6 +61,7 @@ test.beforeEach(async () => {
 test.afterEach(() => app.close())
 
 const press = (name: string) => button(page, name).click()
+const choose = (name: string) => menuLine(page, name).click()
 const tiles = () => savedTiles(page)
 const pathOf = (title: string, id: string) => join(folder, `${title} [${id}].mp4`)
 const first = () => pathOf('First video', 'works_00001')
@@ -90,9 +92,9 @@ test('shows saved videos after a restart, and opens them', async () => {
   await expect(page.getByText(/^2 files, /)).toBeVisible()
   await press('More: First video')
   await expect(page.getByText(first())).toBeVisible()
-  await press('Show in folder: First video')
+  await choose('Show in folder: First video')
   await press('More: First video')
-  await press('Open in another app: First video')
+  await choose('Open in another app: First video')
   await expect.poll(opened).toEqual([`show ${first()}`, `open ${first()}`])
 })
 
@@ -170,12 +172,12 @@ test('removes and clears only the list, never a video', async () => {
   expect(existsSync(pathOf('Second video', 'works_00002'))).toBe(true)
 
   await press('More: All saved videos')
-  await press('Clear history')
+  await choose('Clear history')
   const dialog = page.getByRole('dialog', { name: 'Clear the history?' })
   await dialog.getByRole('button', { name: 'Keep history' }).click()
   await expect(await tiles()).toHaveCount(1)
   await press('More: All saved videos')
-  await press('Clear history')
+  await choose('Clear history')
   await dialog.getByRole('button', { name: 'Clear history' }).click()
   await expect(start()).toBeVisible()
   await expect(page.getByText('Removed from the history: 2 videos')).toBeVisible()
@@ -185,7 +187,7 @@ test('removes and clears only the list, never a video', async () => {
 
   // Closing Grabmux ends the chance to have it back.
   await press('More: All saved videos')
-  await press('Clear history')
+  await choose('Clear history')
   await dialog.getByRole('button', { name: 'Clear history' }).click()
   await expect(button(page, 'Undo')).toBeVisible()
   await app.close()
@@ -277,8 +279,8 @@ test('keeps a failed video with its reason, until it is saved after all', async 
     'First video',
   ])
   await press('More: Refused video')
-  await expect(button(page, 'Download again: Refused video')).toHaveCount(0)
-  await press('Copy log: Refused video')
+  await expect(menuLine(page, 'Download again: Refused video')).toHaveCount(0)
+  await choose('Copy log: Refused video')
   await expect((await tiles()).first()).toContainText('The log was copied.')
   const log = await app.evaluate(({ clipboard }) => clipboard.readText())
   expect(log).toContain('HTTP Error 403')

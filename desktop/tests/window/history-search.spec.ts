@@ -5,7 +5,16 @@ import type { HistoryList } from '../../../shared/src/api'
 import { fakeEngine } from './fake-engine'
 import { launchApp, newProfile } from './launch'
 import { linkField } from './paste'
-import { button, download, lastDownload, openPart, savedTiles, saveTo, useMenu } from './screen'
+import {
+  menuLine,
+  button,
+  download,
+  lastDownload,
+  openPart,
+  savedTiles,
+  saveTo,
+  useMenu,
+} from './screen'
 
 // The real window and backend. Only yt-dlp and the Recycle Bin are replaced.
 let programs: string
@@ -30,12 +39,12 @@ const tiles = () => savedTiles(page)
 /** The one field of the app looks through the saved videos first. */
 async function search(words: string) {
   await linkField(page).fill(words)
-  await page.getByRole('button', { name: /in Saved$/ }).click()
+  await page.getByRole('menuitem', { name: /in Saved$/ }).click()
 }
 /** One press away, because most people never need it. */
 async function choose(name: string) {
   await page.getByRole('button', { name: /^Order and site/ }).click()
-  await page.getByRole('radio', { name }).check()
+  await page.getByRole('menuitemradio', { name }).click()
   await page.keyboard.press('Escape')
 }
 
@@ -63,8 +72,8 @@ test('searches, filters and sorts a long history', async () => {
   await expect(page.getByText('1 file, 29 MB')).toBeVisible()
   // Nothing that was saved has these words, so only YouTube is left.
   await linkField(page).fill('boats')
-  await expect(button(page, 'Search YouTube')).toBeVisible()
-  await expect(page.getByRole('button', { name: /in Saved$/ })).toHaveCount(0)
+  await expect(menuLine(page, 'Search YouTube')).toBeVisible()
+  await expect(page.getByRole('menuitem', { name: /in Saved$/ })).toHaveCount(0)
   await linkField(page).fill('')
   await button(page, 'Show all').click()
   await choose('All sites')

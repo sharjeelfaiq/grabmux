@@ -7,7 +7,7 @@ import { subtitleTexts, type SubtitleResult } from '@shared/facts/text/subtitles
 import { FailureMessage } from '@/features/problems/failure-message'
 import { Frame, LargeImage, useLargePicture } from '@/ui/picture'
 import { Button } from '@/ui/button'
-import { MenuButton, MenuNote, MoreMenu } from '@/ui/more-menu'
+import { MenuButton, MoreMenu } from '@/ui/menus/more-menu'
 import { NOTICE } from '@/ui/notice'
 import {
   titleOf,
@@ -75,16 +75,20 @@ function Finished({ download }: { download: FinishedDownload }) {
           ))}
           {subtitles && <Subtitles result={subtitles} />}
         </div>
-        <MoreMenu title={titleOf(download)}>
+        <MoreMenu
+          title={titleOf(download)}
+          note={
+            <>
+              <p>
+                {[qualityName(choice.quality), files && countFiles(files), formatBytes(bytes)]
+                  .filter(Boolean)
+                  .join(', ')}
+              </p>
+              <p>{file}</p>
+            </>
+          }
+        >
           <MenuButton onClick={() => void open('show')}>Show in folder</MenuButton>
-          <MenuNote>
-            <p>
-              {[qualityName(choice.quality), files && countFiles(files), formatBytes(bytes)]
-                .filter(Boolean)
-                .join(', ')}
-            </p>
-            <p>{file}</p>
-          </MenuNote>
         </MoreMenu>
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-2">

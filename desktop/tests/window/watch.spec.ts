@@ -9,7 +9,7 @@ import { fakeEngine } from './fake-engine'
 import { listen } from './heard'
 import { launchApp, newProfile } from './launch'
 import { pasteLink } from './paste'
-import { button, download, openPart, panel, savedTiles, saveTo, useMenu } from './screen'
+import { menuLine, button, download, openPart, panel, savedTiles, saveTo, useMenu } from './screen'
 
 // The real page with real files. Nothing is asked from the internet.
 
@@ -149,7 +149,7 @@ test('has the options behind a button and a right click', async () => {
 
   await button(page, 'Options').click()
   await options().getByRole('radio', { name: 'Stop' }).click()
-  await options().getByRole('button', { name: 'Only the video' }).click()
+  await options().getByRole('menuitem', { name: 'Only the video' }).click()
   await expect(button(page, 'Back')).toHaveCount(0)
   await expect(watch().getByRole('status')).toHaveText('A right click brings the buttons back.')
   // It stops at its end, and does not go on.
@@ -163,10 +163,10 @@ test('goes back and on by 10 seconds and fills the window, from Options', async 
   await button(page, 'Pause').click()
   await button(page, 'Options').click()
   // The file is shorter than that, so it stops at both ends and no other one begins.
-  await button(page, 'Forward 10 seconds').click()
+  await menuLine(page, 'Forward 10 seconds').click()
   expect(await read((video) => video.duration - video.currentTime)).toBeLessThan(0.2)
   await expect(title()).toHaveText('Third video')
-  await button(page, 'Back 10 seconds').click()
+  await menuLine(page, 'Back 10 seconds').click()
   expect(await read((video) => video.currentTime)).toBe(0)
   const fill = page.getByRole('switch', { name: 'Fill the screen' })
   await expect(player()).toHaveCSS('object-fit', 'contain')
@@ -209,7 +209,7 @@ test('shows a saved photo between two videos', async () => {
   await button(page, 'Favourite').click()
   await expect(button(page, 'Favourite')).toHaveAttribute('aria-pressed', 'true')
   await button(page, 'Options').click()
-  await expect(options().getByRole('button')).toHaveText([
+  await expect(options().getByRole('menuitem')).toHaveText([
     /Whole screen/,
     'Open in another app',
     'Delete file',
@@ -238,7 +238,7 @@ test('leaves out what is gone or broken, and asks before it deletes', async () =
   await expect(title()).toHaveText('Third video')
 
   await button(page, 'Options').click()
-  await options().getByRole('button', { name: 'Delete file' }).click()
+  await options().getByRole('menuitem', { name: 'Delete file' }).click()
   await expect(page.getByRole('dialog', { name: 'Delete this file?' })).toBeVisible()
   await expect.poll(() => read((video) => video.paused)).toBe(true)
   const file = fileOf('Third video')

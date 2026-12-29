@@ -5,7 +5,7 @@ import { SHOWN_VIDEOS, useGroupRow, type GroupRow } from '@shared/ui/queue/queue
 import { NextRow } from './next-row'
 import { SavedPicture } from '@/ui/picture'
 import { Button } from '@/ui/button'
-import { MenuButton, MenuNote, MoreMenu } from '@/ui/more-menu'
+import { MenuButton, MoreMenu } from '@/ui/menus/more-menu'
 import { Moving } from '@/ui/moving'
 import { cn } from '@/lib/utils'
 import { MOVABLE, MoveButtons, useReorder, type RowPlace } from './reorder'
@@ -32,7 +32,7 @@ export function NextGroup({ row, queue, place }: NextGroupProps) {
           <p className="line-clamp-2 leading-5 font-semibold wrap-anywhere">{name}</p>
           <p className="text-sm text-muted-foreground">{list.counts}</p>
         </div>
-        <MoreMenu title={name} className="-mr-2">
+        <MoreMenu title={name} className="-mr-2" note={list.about}>
           <MoveButtons row={row} title={name} />
           {list.hasWaiting && (
             <MenuButton aria-label={`Change quality: ${name}`} onClick={list.changeQuality}>
@@ -42,7 +42,6 @@ export function NextGroup({ row, queue, place }: NextGroupProps) {
           <MenuButton aria-label={`Remove all: ${name}`} onClick={() => change('remove')}>
             Remove all
           </MenuButton>
-          <MenuNote>{list.about}</MenuNote>
         </MoreMenu>
       </div>
       <div className="-ml-2 flex flex-wrap items-center">

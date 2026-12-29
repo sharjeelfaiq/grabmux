@@ -17,13 +17,22 @@ export function TextMatches({ onDone }: { onDone: () => void }) {
     action()
   }
   return (
-    <section aria-label={IN_THE_TEXT} className="border-t border-border pt-2 first:border-0">
+    <section
+      role="group"
+      aria-label={IN_THE_TEXT}
+      className="border-t border-border pt-2 first:border-0"
+    >
       <h2 className="px-2 pb-1 text-sm font-semibold text-muted-foreground">{IN_THE_TEXT}</h2>
-      <ul>
+      <ul role="none">
         {matches
           .slice(0, isLong ? undefined : SHOWN)
           .map(({ item, note, places, more, showAll }) => (
-            <li key={item.id} className="flex gap-3 px-2 py-1.5">
+            <li
+              key={item.id}
+              role="group"
+              aria-label={item.title}
+              className="flex gap-3 px-2 py-1.5"
+            >
               <SavedPicture
                 videoId={item.videoId}
                 className="mt-1 w-18 shrink-0 self-start rounded-md"
@@ -34,12 +43,12 @@ export function TextMatches({ onDone }: { onDone: () => void }) {
                 </h3>
                 {note && <p className="text-sm text-muted-foreground">{note}</p>}
                 <div className="-mx-2">
-                  <ul>
+                  <ul role="none">
                     {places.map(({ seconds, time, label, parts, open }) => (
-                      <li key={seconds}>
+                      <li key={seconds} role="none">
                         <button
                           type="button"
-                          data-found
+                          role="menuitem"
                           aria-label={label}
                           onClick={run(open)}
                           className="flex min-h-9 w-full items-baseline gap-3 rounded-md px-2 py-1.5 text-left hover:bg-muted"
@@ -72,7 +81,7 @@ export function TextMatches({ onDone }: { onDone: () => void }) {
 const More = (props: { onClick: () => void; children: ReactNode }) => (
   <button
     type="button"
-    data-found
+    role="menuitem"
     className="min-h-9 rounded-md px-2 text-sm font-semibold underline underline-offset-4 hover:text-muted-foreground"
     {...props}
   />

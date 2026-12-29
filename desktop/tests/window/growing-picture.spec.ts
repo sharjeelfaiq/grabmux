@@ -154,7 +154,7 @@ test('grows from a line that was found, and only fades without a place in the li
   await setTimes('30s')
   await linkField(page).fill('first')
   const line = page
-    .getByRole('list', { name: 'Saved videos with these words' })
+    .getByRole('group', { name: 'Saved videos with these words' })
     .locator('[data-saved]')
   await expect(line.locator('img')).toHaveCount(1)
   const place = await boxOf(line)

@@ -5,7 +5,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { listen } from './heard'
 import { launchApp, newProfile, projectRoot } from './launch'
-import { button, openPart, openSettings, panel, savedTiles, useMenu } from './screen'
+import { menuLine, button, openPart, openSettings, panel, savedTiles, useMenu } from './screen'
 
 // The real page with real files, which are silent. Nothing is asked from the internet.
 
@@ -225,7 +225,7 @@ test('goes on on other pages and beside the clock, and never beside a video', as
   await expect(watched).toHaveAttribute('aria-valuetext', /of 0:20$/)
   await watched.fill('9')
   await button(page, 'Options').click()
-  await button(page, 'Listen only').click()
+  await menuLine(page, 'Listen only').click()
   await expect(line()).toContainText('Kites')
   await expect(page.locator('video')).toHaveCount(0)
   await showLarge()

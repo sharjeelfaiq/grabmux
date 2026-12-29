@@ -122,6 +122,7 @@ export function LogButtons({ log, title }: LogButtonsProps) {
     <Button
       variant="plain"
       className="text-left"
+      role={title && 'menuitem'}
       aria-label={title && `${name}: ${title}`}
       onClick={() => void use(action)}
     >
