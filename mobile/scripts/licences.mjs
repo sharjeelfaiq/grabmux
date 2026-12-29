@@ -99,16 +99,14 @@ const notices = [...packages].sort().map((path) => {
 if (missing.length > 0) throw new Error(`No licence text for: ${missing.join(', ')}`)
 
 const own = (name) => readFileSync(join(import.meta.dirname, 'licences', name), 'utf8')
-const fonts = ['Figtree'].map((name) =>
-  notice(
-    `Font ${name}`,
-    'OFL-1.1',
-    readFileSync(join(root, `assets/fonts/${name}-licence.txt`), 'utf8'),
-  ),
+const font = notice(
+  'Font Google Sans',
+  'OFL-1.1',
+  readFileSync(join(root, '../shared/fonts/google-sans-licence.txt'), 'utf8'),
 )
 writeFileSync(
   join(target, 'packages.txt'),
-  ['Grabmux includes these open source packages.', ...notices, ...fonts, own('android.txt')].join(
+  ['Grabmux includes these open source packages.', ...notices, font, own('android.txt')].join(
     '\n\n',
   ),
 )

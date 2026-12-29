@@ -1,4 +1,5 @@
 import { Children, isValidElement, type ReactNode } from 'react'
+import { hasTallLetters } from '@shared/ui/common/tall-letters'
 import { useRoom } from './room'
 
 /** Words need so much room to be read well, for letters of the normal size. */
@@ -19,7 +20,7 @@ export function useIsShort(): boolean {
   return height / fontScale < 420
 }
 
-/** A bold letter of Figtree is about so wide, compared with its size. */
+/** A bold letter of Google Sans is about so wide, compared with its size. */
 const BOLD = 0.72
 
 /**
@@ -66,16 +67,5 @@ export function isRightToLeft(words: string): boolean {
   return false
 }
 
-/**
- * How much more room a line needs than one in English. Urdu has high and deep letters, and the writings of India and
- * Thailand have signs above and below. In the usual lines, both would be cut. One such word is enough.
- */
-export function lineRoom(words: string): number {
-  let room = 1
-  for (const letter of words) {
-    const code = letter.codePointAt(0)!
-    if (isArabic(code)) return 1.6
-    if (code >= 0x900 && code < 0x1100) room = 1.2
-  }
-  return room
-}
+/** How much more room a line needs than one in English, so that no sign above or below a letter is cut. */
+export const lineRoom = (words: string): number => (hasTallLetters(words) ? 1.2 : 1)

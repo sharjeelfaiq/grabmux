@@ -17,7 +17,7 @@ export function useWriting() {
     selectionColor: colours.ring,
     style: {
       color: colours.foreground,
-      fontFamily: 'Figtree-Regular',
+      fontFamily: 'GoogleSans-Regular',
       fontSize: SIZES.normal.fontSize,
     },
   }

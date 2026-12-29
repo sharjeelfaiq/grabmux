@@ -50,7 +50,7 @@ export function Text({ tone = 'normal', size = 'normal', isBold, style, ...props
         layOf(wordsIn(props.children), size),
         {
           color: colours[TONES[tone]],
-          fontFamily: isBold ? 'Figtree-SemiBold' : 'Figtree-Regular',
+          fontFamily: isBold ? 'GoogleSans-SemiBold' : 'GoogleSans-Regular',
         },
         style,
       ]}
@@ -76,7 +76,7 @@ export function Heading(props: HeadingProps) {
       maxFontSizeMultiplier={useLargest(words, SIZES[size].fontSize, beside)}
       style={[
         layOf(words, size),
-        { fontFamily: 'Figtree-Bold', color: colours[TONES[tone]] },
+        { fontFamily: 'GoogleSans-Bold', color: colours[TONES[tone]] },
         style,
       ]}
       {...others}

@@ -9,7 +9,8 @@ import { ABOVE, PasteButton, Tabs } from './tabs'
 /** What lies above the end of a part: the bar, and the lines above it. Beside a rail there are only such lines. */
 export function BottomBar({ place }: { place: BarPlace }) {
   const colours = useColours()
-  const isNarrow = useRoom().width < 380
+  const { width } = useRoom()
+  const isNarrow = width < 380
   const { isLow, hasRail } = useWindowShape()
   const { height, edge } = isLow ? LOW_BAR : BAR
   const barRoom = useBarRoom()
@@ -20,7 +21,7 @@ export function BottomBar({ place }: { place: BarPlace }) {
         pointerEvents="box-none"
         style={{
           ...{ position: 'absolute', left: 0, right: 0, bottom: edge },
-          ...{ alignItems: 'center', paddingHorizontal: isNarrow ? 12 : 16 },
+          ...{ alignItems: 'center', paddingHorizontal: width < 340 ? 6 : isNarrow ? 12 : 16 },
         }}
       >
         <View pointerEvents="box-none" style={{ width: '100%', maxWidth: 560, gap: GAP }}>

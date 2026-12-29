@@ -57,9 +57,9 @@ const config: ExpoConfig = {
       'expo-font',
       {
         fonts: [
-          './assets/fonts/Figtree-Regular.ttf',
-          './assets/fonts/Figtree-SemiBold.ttf',
-          './assets/fonts/Figtree-Bold.ttf',
+          './assets/fonts/GoogleSans-Regular.ttf',
+          './assets/fonts/GoogleSans-SemiBold.ttf',
+          './assets/fonts/GoogleSans-Bold.ttf',
         ],
       },
     ],
