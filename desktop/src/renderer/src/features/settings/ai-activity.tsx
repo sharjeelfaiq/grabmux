@@ -4,7 +4,7 @@ import { countVideos } from '@shared/common/count-videos'
 import { useAppStore } from '@shared/ui/app/app-store'
 import { dateInSentence } from '@shared/ui/common/date-text'
 import { Button } from '@/ui/button'
-import { Row } from '../../ui/line'
+import { Row } from '../../ui/rows/line'
 
 const DID: Record<AiDeed['did'], (about: string) => string> = {
   search: (words) => `Searched YouTube for "${words}"`,

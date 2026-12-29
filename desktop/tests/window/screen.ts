@@ -24,7 +24,9 @@ export const lastDownload = (page: Page) => page.getByRole('region', { name: 'La
 
 /** The videos that wait or could not be saved. */
 export const queueRows = (page: Page) =>
-  page.getByRole('list', { name: 'Videos in the queue' }).getByRole('listitem')
+  page
+    .getByRole('list', { name: /^Videos (in the queue|that were not saved)$/ })
+    .getByRole('listitem')
 
 /** The parts of the app, in the title bar. */
 export const partButton = (page: Page, part: 'Saved' | 'Downloading') =>

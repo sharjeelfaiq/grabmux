@@ -4,9 +4,12 @@ import { LastDownload } from '@/features/downloads/last-download'
 import { NextList, QueueNotices } from '@/features/queue/next-list'
 import { DownloadingNow } from '@/features/downloads/now'
 import { OtherLists, useOtherLists } from '@/features/lists/other-lists'
+import { Button } from '@/ui/button'
+import { Empty } from '@/ui/empty'
 import { Moving } from '@/ui/moving'
 import { PAGE, useHomeAndEnd } from '@/ui/page'
 import { useDownloadStore } from '@shared/ui/downloads/download-store'
+import { useVideoStore } from '@shared/ui/video/video-store'
 import { onStarted, useHome, useIsQuiet } from '@shared/ui/home'
 
 /** What is being saved and what became of the last one, and beside it what waits. */
@@ -20,6 +23,7 @@ export function DownloadingPage({ queue }: { queue: QueueState | null }) {
       status === 'finished' || status === 'failed' || ('note' in about && Boolean(about.note)),
   )
   const lists = useOtherLists()
+  const pasteLink = useVideoStore((state) => state.pasteLink)
   useEffect(() => onStarted(() => void page.current?.element.current?.scrollTo({ top: 0 })), [])
   const hasLeft = hasNow || hasLast
   return (
@@ -42,9 +46,9 @@ export function DownloadingPage({ queue }: { queue: QueueState | null }) {
           </div>
         )}
         {isQuiet && !hasLast && (
-          <p className="pt-2 text-muted-foreground">
-            Nothing is being saved. Copy a link and press Paste.
-          </p>
+          <Empty text="What is being saved, and what waits, will be here.">
+            <Button onClick={() => void pasteLink()}>Paste a link</Button>
+          </Empty>
         )}
         <div className="min-w-0 space-y-6">
           {queue && <NextList queue={queue} />}

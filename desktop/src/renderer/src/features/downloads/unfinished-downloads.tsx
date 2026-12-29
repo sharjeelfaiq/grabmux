@@ -1,6 +1,6 @@
 import { formatBytes } from '@shared/common/format-bytes'
 import { qualityName } from '@shared/facts/video/quality'
-import { RowBox } from '@/ui/block'
+import { RowBox } from '@/ui/rows/block'
 import { Button } from '@/ui/button'
 import { Moving } from '@/ui/moving'
 import { useIsDownloading } from '@shared/ui/downloads/running-now'

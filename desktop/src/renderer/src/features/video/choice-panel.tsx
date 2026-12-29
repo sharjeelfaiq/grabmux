@@ -6,7 +6,7 @@ import { videoOptions, type OptionStep } from '@shared/ui/video/video-options'
 import { OnlyExtras } from './extra-picker'
 import { OptionsPage, OptionStepPage, type OptionStepPageProps } from './option-steps'
 import { QualityPicker } from './quality-picker'
-import { Block } from '@/ui/block'
+import { Block } from '@/ui/rows/block'
 import { LineButton } from '@/ui/line-button'
 import { Panel } from '@/ui/panel'
 

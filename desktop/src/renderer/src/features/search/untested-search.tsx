@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { findUntested, UNTESTED_SEARCH } from '@shared/ui/search/untested-search'
-import { Facts } from '@/ui/rows'
+import { Facts } from '@/ui/rows/rows'
 import { TextField } from '@/ui/text-field'
 
 /** Finds a site that yt-dlp knows and nobody tested. */

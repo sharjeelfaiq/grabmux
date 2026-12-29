@@ -3,7 +3,7 @@ import { countNew, useKeepList, useKeptLists } from '@shared/ui/lists/kept-lists
 import { useKeptStore } from '@shared/ui/lists/kept-store'
 import { useVideoStore } from '@shared/ui/video/video-store'
 import { FailureMessage } from '@/features/problems/failure-message'
-import { RowBox } from '@/ui/block'
+import { RowBox } from '@/ui/rows/block'
 import { Button } from '@/ui/button'
 import { Moving } from '@/ui/moving'
 import { Alert } from '@/ui/notice'

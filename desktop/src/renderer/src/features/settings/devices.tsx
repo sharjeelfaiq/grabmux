@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { useSendStore } from '@shared/ui/send/send-store'
 import { deviceLine, DEVICES_NOTE, sendName } from '@shared/ui/send/send-view'
-import { Buttons, Note, Row, SettingLine } from '../../ui/line'
+import { Buttons, Note, Row, SettingLine } from '../../ui/rows/line'
 import { Alert } from '../../ui/notice'
 import { Button } from '@/ui/button'
 

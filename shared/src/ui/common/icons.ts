@@ -29,6 +29,10 @@ export const ICONS = {
   },
   order: { line: 'M4 7h16M7 12h10M10 17h4' },
   more: { solid: dot(12, 5) + dot(12, 12) + dot(12, 19) },
+  /** Two rows of points, for something that can be dragged. */
+  drag: {
+    solid: dot(9, 5.5) + dot(9, 12) + dot(9, 18.5) + dot(15, 5.5) + dot(15, 12) + dot(15, 18.5),
+  },
   close: { line: 'M6 6l12 12M18 6 6 18' },
   back: { line: 'm15 5-7 7 7 7' },
   problem: {

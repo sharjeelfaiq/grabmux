@@ -87,9 +87,8 @@ test('opens the finished file, and says when it is gone', async () => {
   await button(page, 'More: A sample video').click()
   await expect(page.getByText('D:\\Videos\\A sample video.mkv')).toBeVisible()
   await page.keyboard.press('Escape')
-  await page.getByRole('button', { name: 'Open file' }).click()
-  await button(page, 'More: A sample video').click()
-  await menuLine(page, 'Show in folder').click()
+  await button(page, 'Open file').click()
+  await button(page, 'Show in folder').click()
   await expect(page.getByRole('alert')).toHaveText('The file was moved, renamed or deleted.')
   expect(await asked()).toEqual([
     { jobId: 'job', action: 'open' },

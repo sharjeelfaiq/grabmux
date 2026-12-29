@@ -4,7 +4,7 @@ import { linkOffer } from '@shared/ui/sites/link-offer'
 import { useSponsorLine } from '@shared/ui/parts/sponsor-store'
 import { useVideoStore } from '@shared/ui/video/video-store'
 import { READ_TEXT, TEXT_OFFER, useVideoTextStore } from '@shared/ui/text/video-text-store'
-import { RowBox } from '@/ui/block'
+import { RowBox } from '@/ui/rows/block'
 import { Button } from '@/ui/button'
 
 interface OfferProps {

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { FUNCTIONS } from '@shared/facts/app/functions'
-import { Note, Row, SwitchRow } from '@/ui/line'
+import { Note, Row, SwitchRow } from '@/ui/rows/line'
 import { Button } from '@/ui/button'
 import { Connected } from '@/ui/connected'
 import {

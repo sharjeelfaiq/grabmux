@@ -4,7 +4,7 @@ import { blockedTexts, stopOffer } from '@shared/ui/sign-in/blocked'
 import { useChangeStore } from '@shared/ui/queue/change-store'
 import { ALLOW_DATA, holdTexts } from '@shared/ui/queue/hold'
 import { keyOf } from '@shared/ui/queue/order'
-import { SHOWN_ROWS, useNextList } from '@shared/ui/queue/queue-view'
+import { SHOWN_ROWS, useNextList, type VideoRow } from '@shared/ui/queue/queue-view'
 import { useQueueStore } from '@shared/ui/queue/queue-store'
 import { useScheduleStore } from '@shared/ui/queue/schedule-store'
 import { useVideoStore } from '@shared/ui/video/video-store'
@@ -26,49 +26,78 @@ export function NextList({ queue }: { queue: QueueState }) {
   const changeAll = useChangeStore((store) => store.open)
   const plan = useScheduleStore((store) => store.open)
   const [count, setCount] = useState(SHOWN_ROWS)
-  const { rows: all, isMore, canChangeAll, hasStart, hasPlan } = useNextList(queue, count)
-  const { rows, list, place } = useReorder(all, count)
+  const { isEmpty, failed, others, isMore, canChangeAll, hasStart, hasPlan } = useNextList(
+    queue,
+    count,
+  )
+  const { rows, list, place } = useReorder(others, count)
   const moved = useMoved((state) => state.place)
-  if (rows.length === 0) return null
+  if (isEmpty) return null
   return (
-    <section aria-labelledby="next" className="min-w-0 space-y-3">
-      <div className="-mr-2 flex min-h-9 items-center gap-1">
-        <h2 id="next" className="mr-auto text-xl leading-tight font-bold">
-          Next
-        </h2>
-        {hasStart && (
-          <Button variant="plain" onClick={() => void start()}>
-            Start all
-          </Button>
-        )}
-        {(hasPlan || canChangeAll) && (
-          <MoreMenu title="All waiting videos">
-            <MenuGroup name="Change">
-              {hasPlan && <MenuButton onClick={plan}>Start later</MenuButton>}
-              {canChangeAll && (
-                <MenuButton onClick={() => void changeAll()}>Change all waiting videos</MenuButton>
-              )}
-            </MenuGroup>
-          </MoreMenu>
-        )}
-      </div>
-      <Moving as="ol" {...list} aria-label="Videos in the queue" className="relative space-y-4">
-        {rows.map((row) =>
-          'group' in row ? (
-            <NextGroup key={keyOf(row)} row={row} queue={queue} place={place(row)} />
-          ) : (
-            <NextRow key={keyOf(row)} row={row} place={place(row)} />
-          ),
-        )}
-      </Moving>
-      {/* For screen readers, which do not see where it went. */}
-      <p role="status" className={moved ? 'sr-only' : 'hidden'}>
-        {moved}
-      </p>
+    <>
+      {failed.length > 0 && <NotSaved rows={failed} />}
+      {rows.length > 0 && (
+        <section aria-labelledby="next" className="min-w-0 space-y-3">
+          <div className="-mr-2 flex min-h-9 items-center gap-1">
+            <h2 id="next" className="mr-auto text-xl leading-tight font-bold">
+              Next
+            </h2>
+            {hasStart && (
+              <Button variant="plain" onClick={() => void start()}>
+                Start all
+              </Button>
+            )}
+            {(hasPlan || canChangeAll) && (
+              <MoreMenu title="All waiting videos">
+                <MenuGroup name="Change">
+                  {hasPlan && <MenuButton onClick={plan}>Start later</MenuButton>}
+                  {canChangeAll && (
+                    <MenuButton onClick={() => void changeAll()}>
+                      Change all waiting videos
+                    </MenuButton>
+                  )}
+                </MenuGroup>
+              </MoreMenu>
+            )}
+          </div>
+          <Moving as="ol" {...list} aria-label="Videos in the queue" className="relative space-y-4">
+            {rows.map((row) =>
+              'group' in row ? (
+                <NextGroup key={keyOf(row)} row={row} queue={queue} place={place(row)} />
+              ) : (
+                <NextRow key={keyOf(row)} row={row} place={place(row)} />
+              ),
+            )}
+          </Moving>
+          {/* For screen readers, which do not see where it went. */}
+          <p role="status" className={moved ? 'sr-only' : 'hidden'}>
+            {moved}
+          </p>
+        </section>
+      )}
       {isMore && <Button onClick={() => setCount(count + SHOWN_ROWS)}>Show more</Button>}
-    </section>
+    </>
   )
 }
+
+/** What needs the user stands above what goes on by itself. */
+const NotSaved = ({ rows }: { rows: VideoRow[] }) => (
+  <section aria-labelledby="not-saved" className="min-w-0 space-y-3">
+    <h2 id="not-saved" className="text-xl leading-tight font-bold">
+      Not saved
+    </h2>
+    <Moving
+      as="ol"
+      order={rows.map(keyOf).join()}
+      aria-label="Videos that were not saved"
+      className="space-y-4"
+    >
+      {rows.map((row) => (
+        <NextRow key={keyOf(row)} row={row} />
+      ))}
+    </Moving>
+  </section>
+)
 
 /** Why the queue does not go on, and what the user can do. */
 export function QueueNotices({ queue }: { queue: QueueState }) {

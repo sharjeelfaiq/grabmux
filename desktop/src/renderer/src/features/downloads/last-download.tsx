@@ -16,6 +16,9 @@ import {
   type FailedDownload,
   type FinishedDownload,
 } from '@shared/ui/downloads/download-store'
+import { wayToOpen } from '@shared/ui/listen/listen-view'
+import { useHistoryStore } from '@shared/ui/saved/history-store'
+import type { SavedVideo } from '@shared/ui/saved/history-view'
 import { keepVideo } from '@shared/ui/sign-in/bot-check'
 import { SAVED_NOTES } from '@shared/ui/downloads/progress-text'
 import { useVideoStore } from '@shared/ui/video/video-store'
@@ -58,6 +61,16 @@ function Note({ note, isStopped }: { note: string; isStopped: boolean }) {
   )
 }
 
+/** It is among the saved videos by now, unless the list could not take it. Then the file itself can be opened. */
+function OpenIt({ file, openFile }: { file: string; openFile: () => void }) {
+  const item = useHistoryStore(({ items }) => items?.find((item) => item.file === file))
+  return item?.bytes ? <OpenSaved item={item} /> : <Button onClick={openFile}>Open file</Button>
+}
+function OpenSaved({ item }: { item: SavedVideo }) {
+  const { name, run } = wayToOpen(item)
+  return <Button onClick={run}>{name}</Button>
+}
+
 function Finished({ download }: { download: FinishedDownload }) {
   const [problem, setProblem] = useState<string | null>(null)
   const { jobId, video, choice, file, bytes, files, subtitles, notes } = download
@@ -92,14 +105,13 @@ function Finished({ download }: { download: FinishedDownload }) {
           }
         >
           <MenuGroup name="Open and share">
-            <MenuButton onClick={() => void open('show')}>Show in folder</MenuButton>
+            <MenuButton onClick={() => void open('open')}>Open in another app</MenuButton>
           </MenuGroup>
         </MoreMenu>
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <Button variant="default" onClick={() => void open('open')}>
-          Open file
-        </Button>
+        <OpenIt file={file} openFile={() => void open('open')} />
+        <Button onClick={() => void open('show')}>Show in folder</Button>
         <Button variant="plain" onClick={closeIt}>
           Close
         </Button>

@@ -11,7 +11,7 @@ import {
   TRANSLATION_NOTE,
   translationsFor,
 } from '@shared/ui/text/subtitle-choices'
-import { BLOCK } from '@/ui/block'
+import { BLOCK } from '@/ui/rows/block'
 import { Button } from '@/ui/button'
 import { Connected } from '@/ui/connected'
 import { Field } from '@/ui/text-field'

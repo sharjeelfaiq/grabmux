@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import type { TerminalSetup } from '@shared/api'
 import { FUNCTIONS } from '@shared/facts/app/functions'
 import { CopyRow } from '@/ui/copy-row'
-import { Note, SettingLine } from '@/ui/line'
+import { Note, SettingLine } from '@/ui/rows/line'
 
 /** Says that there is a command for the terminal, and how to begin with it. */
 export function TerminalSettings() {

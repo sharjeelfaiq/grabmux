@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { BACKUP_NOTE, backupTexts, useBackupStore } from '@shared/ui/settings/backup-store'
 import { useTextsForCopy, watchKeptTexts } from '@shared/ui/text/kept-texts'
-import { Buttons, Note, SettingLine } from '../../ui/line'
+import { Buttons, Note, SettingLine } from '../../ui/rows/line'
 import { Alert } from '../../ui/notice'
 import { Button } from '@/ui/button'
 import { Dialog } from '@/ui/dialog'

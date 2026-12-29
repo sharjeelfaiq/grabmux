@@ -1,6 +1,6 @@
 import type { ComponentProps, ReactNode } from 'react'
 import { SavedPicture } from '@/ui/picture'
-import { SMALL_PICTURE } from '@/ui/video-parts'
+import { SMALL_PICTURE } from '@/ui/rows/video-parts'
 import { Icon } from '@/ui/icon'
 import { TextMatches } from '@/features/text/text-matches'
 import { wordsIn } from '@shared/facts/search/search'

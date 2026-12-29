@@ -128,13 +128,16 @@ export function useNextList(queue: QueueState, shown: number) {
   const { waiting, needsStart } = listed
   const { isRunning, stop, schedule } = queue
   const rows = rowsOf(queue, listed)
+  /** Single videos that were not saved. Those of a list stay with it. */
+  const failed = rows.filter((row): row is VideoRow => 'item' in row && row.word === 'Failed')
+  const others = rows.filter((row) => !failed.includes(row as VideoRow))
   // After a stop, the button is beside the explanation.
   const hasStart = needsStart && !(stop && !isRunning)
   return {
-    rows,
-    /** Single videos that were not saved. Those of a list stay with it. */
-    failed: rows.filter((row): row is VideoRow => 'item' in row && row.word === 'Failed'),
-    isMore: rows.length > shown,
+    isEmpty: rows.length === 0,
+    failed: failed.slice(0, shown),
+    others,
+    isMore: Math.max(failed.length, others.length) > shown,
     canChangeAll: waiting.length > 1,
     hasStart,
     /** The time is chosen already, and can be changed where it is shown. */

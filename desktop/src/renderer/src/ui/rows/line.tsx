@@ -1,7 +1,7 @@
 import { createContext, useContext, useId, useState, type ReactNode } from 'react'
 import { BLOCK, RowBox } from './block'
-import { Arrow, LineButton, PRESSED_LINE } from './line-button'
-import { Switch } from './switch'
+import { Arrow, LineButton, PRESSED_LINE } from '../line-button'
+import { Switch } from '../switch'
 
 export const Note = ({ children }: { children: ReactNode }) => (
   <p className="max-w-[62ch] text-sm text-muted-foreground">{children}</p>

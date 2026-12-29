@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { IN_THE_TEXT, useTextMatches } from '@shared/ui/text/text-search'
 import { SavedPicture } from '@/ui/picture'
-import { SMALL_PICTURE } from '@/ui/video-parts'
+import { SMALL_PICTURE } from '@/ui/rows/video-parts'
 import { Marked } from './marked'
 
 /** So many videos are shown at first. */

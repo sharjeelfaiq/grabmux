@@ -4,8 +4,8 @@ import { useResultFacts, useSearchStore, useSearchTexts } from '@shared/ui/searc
 import { FailureMessage } from '@/features/problems/failure-message'
 import { closePanel, Footer, Simple } from '@/features/video/panel-parts'
 import { AddLinksButton, UsualQuality } from '@/features/sites/several-links'
-import { VideoParts } from '@/ui/video-parts'
-import { BLOCK, ROW } from '@/ui/block'
+import { VideoParts } from '@/ui/rows/video-parts'
+import { BLOCK, ROW } from '@/ui/rows/block'
 import { Button } from '@/ui/button'
 import { Tick } from '@/ui/choice'
 

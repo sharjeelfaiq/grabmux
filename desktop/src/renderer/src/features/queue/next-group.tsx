@@ -2,14 +2,14 @@ import { useState } from 'react'
 import type { QueueState } from '@shared/api'
 import { canMove, keyOf } from '@shared/ui/queue/order'
 import { SHOWN_VIDEOS, useGroupRow, type GroupRow } from '@shared/ui/queue/queue-view'
-import { NextRow } from './next-row'
-import { VideoParts } from '@/ui/video-parts'
+import { NextRow, StateWords } from './next-row'
+import { VideoParts } from '@/ui/rows/video-parts'
 import { Button } from '@/ui/button'
 import { MenuButton, MenuGroup, MoreMenu } from '@/ui/menus/more-menu'
 import { hasMenu } from '@/ui/menus/right-click'
 import { Moving } from '@/ui/moving'
 import { cn } from '@/lib/utils'
-import { MOVABLE, MoveButtons, useReorder, type RowPlace } from './reorder'
+import { DragSign, MOVABLE, MoveButtons, useReorder, type RowPlace } from './reorder'
 
 interface NextGroupProps {
   row: GroupRow
@@ -27,8 +27,20 @@ export function NextGroup({ row, queue, place }: NextGroupProps) {
   const main = list.isStarted ? 'Pause' : 'Start'
   return (
     <li aria-label={name} className={cn('space-y-2', MOVABLE)} {...place} {...hasMenu()}>
-      <div className="flex items-center gap-3">
-        <VideoParts isInQueue videoId={list.picture} title={name} facts={list.counts} />
+      <div className="group/move flex items-center gap-3">
+        <VideoParts
+          isInQueue
+          videoId={list.picture}
+          isPale={row.word === 'Paused'}
+          title={name}
+          facts={
+            <>
+              {row.word && <StateWords word={row.word} />}
+              {list.counts}
+            </>
+          }
+        />
+        <DragSign row={row} />
         <MoreMenu title={name} className="-mr-2" note={list.about}>
           <MenuGroup name="Change">
             {canMove(row) && <MoveButtons row={row} title={name} />}

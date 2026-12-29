@@ -5,6 +5,7 @@ import { useHistoryList } from '@shared/ui/saved/history-list'
 import { STILL_KNOWN } from '@shared/ui/saved/saved-before'
 import { useHistoryStore } from '@shared/ui/saved/history-store'
 import { useSendStore } from '@shared/ui/send/send-store'
+import { useVideoStore } from '@shared/ui/video/video-store'
 import { sendName } from '@shared/ui/send/send-view'
 import { useChoosingKeys } from './choosing'
 import { CollectionLine } from './collections'
@@ -16,6 +17,7 @@ import { FailedTile, SavedTile } from './saved-tile'
 import { Button } from '@/ui/button'
 import { Filters } from '@/ui/connected'
 import { RemoveDialog } from '@/ui/dialog'
+import { Empty } from '@/ui/empty'
 import { MenuButton, MenuGroup, MoreMenu } from '@/ui/menus/more-menu'
 import { Moving } from '@/ui/moving'
 import { Alert } from '@/ui/notice'
@@ -63,14 +65,21 @@ export function Saved() {
       )}
       {problem && !isChoosing && <Alert>{problem}</Alert>}
       {entries.length === 0 && (
-        <p className="text-muted-foreground">
-          {isEmpty ? 'Your videos will be here once they are saved.' : nothing}
-        </p>
-      )}
-      {emptyCollection !== null && (
-        <Button onClick={() => useCollectionStore.getState().showOne(emptyCollection)}>
-          Add videos
-        </Button>
+        <Empty text={isEmpty ? 'Your videos will be here once they are saved.' : nothing}>
+          {isEmpty && (
+            <>
+              <Button onClick={() => void useVideoStore.getState().pasteLink()}>
+                Paste a link
+              </Button>
+              <Button onClick={() => useSendStore.getState().show()}>{sendName()}</Button>
+            </>
+          )}
+          {emptyCollection !== null && (
+            <Button onClick={() => useCollectionStore.getState().showOne(emptyCollection)}>
+              Add videos
+            </Button>
+          )}
+        </Empty>
       )}
       <Moving
         as="ul"
@@ -102,11 +111,6 @@ export function Saved() {
           )}
       </Moving>
       <div ref={below} aria-hidden style={{ height: under }} />
-      {isEmpty && (
-        <Button variant="plain" className="-ml-3" onClick={() => useSendStore.getState().show()}>
-          {sendName()}
-        </Button>
-      )}
       <DeleteDialog />
       <RenameDialog />
       {isAsking && <ClearDialog onClose={() => setIsAsking(false)} />}

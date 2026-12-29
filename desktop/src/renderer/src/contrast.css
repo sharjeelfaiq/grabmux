@@ -28,6 +28,7 @@
     --color-success: CanvasText;
     --color-tag: Canvas;
     --color-tag-foreground: CanvasText;
+    --color-line-edge: Canvas;
     --color-stage: Canvas;
   }
 

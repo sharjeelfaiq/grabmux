@@ -1,5 +1,5 @@
 import { LINK_FILE, useLinkFileStore } from '@shared/ui/saved/link-file-store'
-import { Buttons, Note, SettingLine } from '../../ui/line'
+import { Buttons, Note, SettingLine } from '../../ui/rows/line'
 import { Alert } from '../../ui/notice'
 import { Button } from '@/ui/button'
 

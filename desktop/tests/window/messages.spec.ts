@@ -13,7 +13,6 @@ import {
   panel,
   queueRows,
   saveTo,
-  savedTiles,
   useMenu,
 } from './screen'
 
@@ -85,7 +84,8 @@ test('has Undo at the same place until something newer happens', async () => {
 
 test('stands above the line while choosing', async () => {
   await download(page, 'works_00001')
-  await savedTiles(page)
+  // Before its end, the other one would not wait.
+  await expect(page.getByText('Saved and checked')).toBeVisible()
   await addToQueue(page, 'works_00002')
   // They stay as if the mouse rested on them, however slow this computer is.
   await news('Added to the queue: Boats').dispatchEvent('pointerover')

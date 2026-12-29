@@ -7,7 +7,7 @@ import {
   useSponsorKinds,
   useSponsorSettings,
 } from '@shared/ui/settings/sponsor-settings'
-import { Buttons, Note, SettingLine } from '../../ui/line'
+import { Buttons, Note, SettingLine } from '../../ui/rows/line'
 import { Button } from '@/ui/button'
 import { TickRow } from '@/ui/choice'
 import { PickOne } from './pick-one'

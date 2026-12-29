@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Row } from './line'
+import { Row } from './rows/line'
 import { Button } from './button'
 
 interface CopyRowProps {

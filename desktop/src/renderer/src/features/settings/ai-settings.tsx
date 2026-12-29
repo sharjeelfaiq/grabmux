@@ -3,7 +3,7 @@ import type { AiSetup } from '@shared/api'
 import { useAppStore } from '@shared/ui/app/app-store'
 import { Button } from '@/ui/button'
 import { CopyRow } from '@/ui/copy-row'
-import { Row, SettingLine, SwitchRow } from '../../ui/line'
+import { Row, SettingLine, SwitchRow } from '../../ui/rows/line'
 import { AiActivity } from './ai-activity'
 
 const IN_POWERSHELL = 'Run this once in PowerShell.'

@@ -1,6 +1,6 @@
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
-import { BLOCK } from './block'
+import { BLOCK } from './rows/block'
 import { Radio, RadioMark } from './choice'
 
 interface ConnectedProps<T> {

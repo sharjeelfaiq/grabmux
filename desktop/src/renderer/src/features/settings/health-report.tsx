@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Buttons, Note, SettingLine } from '../../ui/line'
+import { Buttons, Note, SettingLine } from '../../ui/rows/line'
 import { Button } from '@/ui/button'
 import { askHealthLines, CRASH, HEALTH } from '@shared/ui/problems/crash'
 
