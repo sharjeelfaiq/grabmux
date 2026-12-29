@@ -1,0 +1,91 @@
+/*
+ * The contrast themes of Windows. All colours are then those that the reader has chosen in Windows, and every ground
+ * looks like the page. So what is only a ground elsewhere has an edge here, and what is chosen has Windows' own colour
+ * for that. Everything about these themes is in this file, and in window-colours.ts for the three buttons of Windows.
+ */
+@media (forced-colors: active) {
+  :root {
+    --color-background: Canvas;
+    --color-foreground: CanvasText;
+    --color-card: Canvas;
+    --color-muted: Canvas;
+    --color-muted-hover: Canvas;
+    --color-muted-foreground: CanvasText;
+    --color-ground: Canvas;
+    --color-row: Canvas;
+    --color-row-hover: Canvas;
+    --color-chosen: Highlight;
+    --color-border: CanvasText;
+    --color-track: Canvas;
+    --color-input: CanvasText;
+    --color-primary: Highlight;
+    --color-primary-hover: Highlight;
+    --color-primary-foreground: HighlightText;
+    --color-ring: CanvasText;
+    --color-mark: Highlight;
+    --color-mark-foreground: HighlightText;
+    --color-destructive: CanvasText;
+    --color-success: CanvasText;
+    --color-tag: Canvas;
+    --color-tag-foreground: CanvasText;
+    --color-stage: Canvas;
+  }
+
+  @layer base {
+    /* It takes no room, and the line of the keyboard goes before it. */
+    :where(button, label:has(> .opacity-0), .bg-muted, .bg-track, .bg-input, .bg-tag, .bg-ground) {
+      outline: 1px solid CanvasText;
+      outline-offset: -1px;
+    }
+    /* A menu has one of its own, words are underlined, and pictures stay as they are. */
+    :where([role^='menuitem'], .underline, :has(> .underline), mark, :has(> img)) {
+      outline: none;
+    }
+  }
+
+  /* So that a switch that is off is empty. */
+  .bg-input {
+    --color-input: Canvas;
+  }
+  .panel {
+    border: 1px solid CanvasText;
+  }
+
+  button {
+    background-color: ButtonFace;
+    color: ButtonText;
+  }
+  button:hover:not(:focus-visible, :disabled),
+  label:has(> .opacity-0):hover:not(:has(:focus-visible)) {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  :disabled {
+    --color-foreground: GrayText;
+    --color-muted-foreground: GrayText;
+    color: GrayText;
+    outline-color: GrayText;
+  }
+
+  /* A video that is chosen has a wide edge in the same colour, see choosing.tsx. */
+  [aria-current],
+  [aria-pressed='true'],
+  [role='menuitemradio'][aria-checked='true'],
+  label:has(> .opacity-0:checked) {
+    --color-background: Highlight;
+    --color-foreground: HighlightText;
+    --color-muted-foreground: HighlightText;
+    --color-input: HighlightText;
+    background-color: Highlight;
+    color: HighlightText;
+  }
+
+  /* Otherwise Chromium lays the colour of the page behind each word. */
+  [aria-current],
+  [aria-pressed='true'],
+  [role='menuitemradio'][aria-checked='true'],
+  label:has(> .opacity-0:checked),
+  .bg-foreground {
+    forced-color-adjust: none;
+  }
+}

@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/figtree';
 @import './motion.css';
+@import './contrast.css';
 
 /* A window with little height, where the choices matter more than the picture. */
 @custom-variant short (@media (max-height: 600px));

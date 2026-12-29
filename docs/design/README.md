@@ -601,6 +601,19 @@ Since GM-476. Android draws them, and Grabmux gives the words, the picture and t
   ([source](https://developer.android.com/develop/ui/views/notifications/live-update)). A queue never has it.
 - The category decides the sound, see [Sound](#sound). The group itself is silent.
 
+### Contrast themes of Windows
+
+People with weak sight choose a contrast theme in Windows. All colours are theirs then, and every ground looks like the page
+([source](https://learn.microsoft.com/windows/apps/design/accessibility/high-contrast-themes)).
+
+- What is chosen has the colour that Windows has for it, with its own colour for words. A chosen video has a wide edge in it.
+- What only a ground sets apart elsewhere has an edge: buttons, fields, panels, switches and the line of a download. Links stay
+  underlined, and pictures stay as they are.
+- Under the mouse the edge is thicker. What cannot be pressed has the colour of Windows for that.
+- A switch that is off is empty, and one that is on is filled.
+- All of it stands in `desktop/src/renderer/src/contrast.css`. Each colour of the design needs one of Windows there, and a test
+  compares them. The three buttons of the window take theirs in `desktop/src/main/window/window-colours.ts`.
+
 ### Menus on Windows
 
 - A menu is never taller than the window. Where it has too little room below its button and above it, it lies over the button. The rest

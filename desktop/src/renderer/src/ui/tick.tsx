@@ -14,8 +14,14 @@ export function Tick({ checked, onChange }: TickProps) {
         className="absolute inset-0 size-full cursor-pointer opacity-0"
       />
       {checked && (
-        <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden className="pointer-events-none">
-          <path d="M2 7.5 5.5 11 12 3.5" fill="none" stroke="#121512" strokeWidth="2.4" />
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 14 14"
+          aria-hidden
+          className="pointer-events-none text-primary-foreground"
+        >
+          <path d="M2 7.5 5.5 11 12 3.5" fill="none" stroke="currentColor" strokeWidth="2.4" />
         </svg>
       )}
     </span>
