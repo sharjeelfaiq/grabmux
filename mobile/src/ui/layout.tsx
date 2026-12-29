@@ -3,9 +3,9 @@ import { ScrollView, View, type ViewProps } from 'react-native'
 import { Beneath, RADIUS, useColours, useRaised } from './colours'
 import { Heading, Text } from './text'
 
-/** Things below each other with the same distance. */
+/** Things below each other with the same distance. Without a view of its own, Android would not say its name. */
 export const Stack = ({ gap = 12, style, ...props }: ViewProps & { gap?: number }) => (
-  <View style={[{ gap }, style]} {...props} />
+  <View style={[{ gap }, style]} collapsable={!props.accessibilityLabel} {...props} />
 )
 
 /** Things beside each other, which go on in the next line where there is no room. */

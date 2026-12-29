@@ -59,6 +59,8 @@ function Measured<T>({ label, choices, chosen, onChange }: ConnectedProps<T>) {
       ref={line}
       onLayout={measure}
       {...group}
+      // Else Android leaves out this view, and with it the name.
+      collapsable={false}
       style={{ flexDirection: 'row', gap: 2, maxWidth: CONNECTED.maxWidth }}
     >
       {choices.map(({ value, label: words }, index) => (

@@ -51,7 +51,7 @@ export function BottomBar({ place }: { place: BarPlace }) {
 export const Rail = ({ place }: { place: BarPlace }) => (
   <View testID="rail" style={{ width: RAIL_WIDTH, alignItems: 'center', paddingTop: 12, gap: 28 }}>
     <PasteButton shape="rail" />
-    <View accessibilityRole="tablist" style={{ width: '100%', gap: 8 }}>
+    <View accessibilityRole="tablist" collapsable={false} style={{ width: '100%', gap: 8 }}>
       <Tabs place={place} shape="rail" />
     </View>
   </View>
