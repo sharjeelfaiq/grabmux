@@ -139,18 +139,17 @@ export function useRowMenu(id: string) {
 
 interface ChoiceAction {
   name: string
-  label?: string
   group: MenuGroupName
   run: () => void
-  /** Stays in the bar where there is no room for all of them. */
-  isFew?: true
+  /** Goes into the menu first, where there is no room for all of them. */
+  isSeldom?: true
 }
 
-const OPEN = MENU_GROUPS[0]
+const [OPEN] = MENU_GROUPS
 
-/** What can be done with all that are chosen. */
+/** What can be done with all that are chosen, the most used first. */
 function actionsFor(choice: NonNullable<ReturnType<typeof useChoice>>): ChoiceAction[] {
-  const { there, saved, ids, all } = choice
+  const { there, saved, ids } = choice
   const showFor = () => useCollectionStore.getState().showFor(saved)
   return [
     ...(there.length > 0
@@ -159,52 +158,74 @@ function actionsFor(choice: NonNullable<ReturnType<typeof useChoice>>): ChoiceAc
           { name: sendName(), group: OPEN, run: () => useSendStore.getState().show(ids) },
         ]
       : []),
-    ...(saved.length > 0 ? [{ name: COLLECTIONS, group: 'Change', run: showFor } as const] : []),
-    { name: 'Remove from list', group: 'Remove', run: choice.removeAll },
+    ...(saved.length > 0
+      ? [{ name: COLLECTIONS, group: 'Change', run: showFor, isSeldom: true } as const]
+      : []),
+    { name: 'Remove from list', group: 'Remove', run: choice.removeAll, isSeldom: true },
     ...(there.length > 0
       ? [{ name: 'Delete files', group: 'Delete', run: choice.askToDelete } as const]
       : []),
-    ...(all
-      ? [{ name: 'All', label: CHOOSE_ALL, group: OPEN, run: all, isFew: true } as const]
-      : []),
-    { name: 'Cancel', group: OPEN, run: choice.end, isFew: true },
   ]
 }
 
-/** How many are chosen, how large they are, and what can be done with all of them. */
+/**
+ * Ends the choosing, says how many are chosen and how large they are, and has what can be done with all of them.
+ * Removing and deleting stand apart at the end. What finds no room in one line is in the menu.
+ */
 export function ChoiceBar() {
   const choice = useChoice()
   const actions = choice ? actionsFor(choice) : []
+  const isLeaving = ({ group }: ChoiceAction) => group === 'Remove' || group === 'Delete'
+  const drawn = (some: ChoiceAction[]) =>
+    some.map(({ name, group, run, isSeldom }) => (
+      <Button
+        key={name}
+        variant="plain"
+        onClick={run}
+        className={cn(
+          isSeldom ? 'max-[940px]:hidden' : 'max-[740px]:hidden',
+          group === 'Delete' && 'text-destructive',
+        )}
+      >
+        {name}
+      </Button>
+    ))
+  // The menu, which a right click opens too, has everything.
+  const ways: Pick<ChoiceAction, 'name' | 'group' | 'run'>[] = choice
+    ? [
+        ...actions,
+        ...(choice.all ? [{ name: CHOOSE_ALL, group: OPEN, run: choice.all }] : []),
+        { name: 'Cancel', group: OPEN, run: choice.end },
+      ]
+    : []
   return (
     <div aria-live="polite" className="shrink-0">
       {choice && (
         <div
           role="group"
           aria-label="Chosen videos"
-          className="unfolds flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-transparent bg-background px-4 py-2.5 text-foreground scheme-dark md:px-7 dark:scheme-light"
+          className="unfolds flex items-center gap-1 border-t border-transparent bg-background px-4 py-2.5 text-foreground scheme-dark md:px-5 dark:scheme-light"
         >
-          <div className="mr-auto">
+          <IconButton name="close" label="Cancel" onClick={choice.end} />
+          <div className="mx-2 min-w-0">
             <p className="font-semibold tabular-nums">{choice.text}</p>
             {choice.note && <p className="text-sm">{choice.note}</p>}
             {choice.problem && <p role="alert">{choice.problem}</p>}
           </div>
-          <div className="-mx-2 flex flex-wrap items-center gap-1">
-            {actions.map(({ name, label, run, isFew }) => (
-              <Button
-                key={name}
-                variant="plain"
-                aria-label={label}
-                onClick={run}
-                className={isFew ? undefined : 'narrow:hidden'}
-              >
-                {name}
-              </Button>
-            ))}
+          {choice.all && (
+            <Button variant="plain" aria-label={CHOOSE_ALL} onClick={choice.all}>
+              All
+            </Button>
+          )}
+          <div className="ml-auto flex shrink-0 items-center gap-1">
+            {drawn(actions.filter((action) => !isLeaving(action)))}
+            <span className="w-5 max-[740px]:hidden" />
+            {drawn(actions.filter(isLeaving))}
             <IconButton
               name="more"
               label={`More: ${choice.text}`}
               tip="More"
-              className="not-narrow:hidden"
+              className="min-[940px]:hidden"
               {...opensMenu(CHOICE_MENU)}
             />
           </div>
@@ -214,11 +235,11 @@ export function ChoiceBar() {
         <MoreMenu id={CHOICE_MENU} title={choice.text} hasButton={false}>
           {MENU_GROUPS.map((group) => (
             <MenuGroup key={group} name={group}>
-              {actions
-                .filter((action) => action.group === group)
-                .map(({ name, label = name, run }) => (
+              {ways
+                .filter((way) => way.group === group)
+                .map(({ name, run }) => (
                   <MenuButton key={name} isDeleting={group === 'Delete'} onClick={run}>
-                    {label}
+                    {name}
                   </MenuButton>
                 ))}
             </MenuGroup>

@@ -2,7 +2,7 @@ import { join } from 'node:path'
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { fakeEngine } from './fake-engine'
 import { launchApp, newProfile } from './launch'
-import { addToQueue, button, openPart, queueRows, saveTo } from './screen'
+import { addToQueue, button, menuLine, openPart, queueRows, saveTo } from './screen'
 
 // How the page Downloading says what waits, what failed and what can be moved.
 let app: ElectronApplication

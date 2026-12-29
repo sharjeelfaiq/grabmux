@@ -3,7 +3,6 @@ import type { DownloadEvent, Progress } from '../../../shared/src/api'
 import { fakeDetails, fakeStart, sampleVideo, startedDownloads } from './fake-details'
 import { launchApp } from './launch'
 import {
-  menuLine,
   button,
   download,
   downloadButton,

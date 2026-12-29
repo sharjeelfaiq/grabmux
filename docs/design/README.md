@@ -734,6 +734,17 @@ Since GM-494. The words are the same as on the phone, see below.
 - A page with nothing on it has one sentence in the middle, and the button that helps.
 - Nothing stands in for what is still being read, so nothing blinks at the start.
 
+### Choosing several on Windows
+
+Since GM-495. `desktop/src/renderer/src/features/saved/choosing.tsx` draws it.
+
+- The bar is always one line, in the opposite colours of the page. It begins with the button that ends the choosing, then the
+  number and the size, then All.
+- What is used most stands on the right. Remove and Delete stand apart at the end, and Delete has the colour Destructive.
+- Below a width of 940, Collections and Remove are only in the menu behind three dots, and below 740 everything is.
+- A chosen picture has a frame of two lines, one dark and one bright, so it is seen on every picture. Its tick is yellow.
+- "Watch" on the newest video has a small triangle and the same look as the length.
+
 ### Downloading on the phone
 
 Since GM-466. The words come from `shared/src/ui/queue/queue-view.ts`.
