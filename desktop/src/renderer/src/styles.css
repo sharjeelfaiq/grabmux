@@ -100,8 +100,59 @@
   button:not(:disabled) {
     cursor: pointer;
   }
-  :focus-visible {
+}
+
+/* Where the keyboard is: the same line everywhere. The colour of the page parts it from yellow and from pictures.
+   What is only a part of what can be pressed has the class "inner", and the line goes around the whole. */
+@layer base {
+  :focus-visible,
+  :has(> .inner:focus-visible) {
     outline: 2px solid var(--color-ring);
-    outline-offset: 2px;
+    outline-offset: 1px;
+    box-shadow: 0 0 0 1px var(--color-background);
+  }
+  .inner:focus-visible {
+    outline: none;
+    box-shadow: none;
+  }
+}
+
+/* What is pressed gets a layer in the colour of its words. A picture has nothing below it, so there it lies above. */
+@layer base {
+  :where(button, select, label:has(input:is([type='checkbox'], [type='radio']))):active:not(
+      :disabled
+    ) {
+    background-image: linear-gradient(
+      color-mix(in srgb, currentcolor 10%, transparent),
+      color-mix(in srgb, currentcolor 10%, transparent)
+    );
+  }
+  .on-picture:active::after {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: rgb(127 127 127 / 25%);
+    content: '';
+  }
+}
+
+/* A finger needs 48, also where what is drawn is smaller. */
+@media (any-pointer: coarse) {
+  @layer base {
+    .target::before {
+      position: absolute;
+      inset: min(0px, calc((100% - 48px) / 2));
+      content: '';
+    }
+  }
+  [role='switch'] {
+    inset: 50% auto auto 50%;
+    width: 48px;
+    height: 48px;
+    translate: -50% -50%;
+  }
+  .menu button,
+  label:has(input:is([type='checkbox'], [type='radio'])) {
+    min-height: 48px;
   }
 }

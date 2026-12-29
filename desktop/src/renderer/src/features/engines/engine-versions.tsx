@@ -60,14 +60,14 @@ export function EngineVersions() {
                 <td className="pr-4">{update && `Version ${update} is available`}</td>
                 <td>
                   {previous && (
-                    <button
-                      type="button"
+                    <Button
+                      variant="plain"
+                      size="small"
                       disabled={busy !== null}
-                      className="underline hover:text-muted-foreground"
                       onClick={() => void goBack(name)}
                     >
                       Use version {previous}
-                    </button>
+                    </Button>
                   )}
                 </td>
               </tr>

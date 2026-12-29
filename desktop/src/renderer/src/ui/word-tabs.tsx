@@ -45,18 +45,14 @@ export function WordChoices<T>({ label, choices, chosen, onChange }: WordTabsPro
       {choices.map((choice) => (
         <label
           key={choice.label}
-          className={cn(
-            WORD,
-            'cursor-pointer rounded-sm has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring',
-            choice.value === chosen && CHOSEN,
-          )}
+          className={cn(WORD, 'cursor-pointer rounded-sm', choice.value === chosen && CHOSEN)}
         >
           <input
             type="radio"
             name={name}
             checked={choice.value === chosen}
             onChange={() => onChange(choice.value)}
-            className="absolute inset-0 size-full cursor-pointer opacity-0"
+            className="inner absolute inset-0 size-full cursor-pointer opacity-0"
           />
           {choice.label}
         </label>

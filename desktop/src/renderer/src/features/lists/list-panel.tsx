@@ -160,7 +160,7 @@ function SaveButtons() {
       </Button>
       <Button
         variant="plain"
-        className="min-h-11 px-3"
+        className="min-h-12 px-4"
         aria-label="Later: Add to queue"
         disabled={!canAdd}
         onClick={() => void save(false)}

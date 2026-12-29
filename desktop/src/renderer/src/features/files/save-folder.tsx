@@ -38,13 +38,10 @@ export function SaveFolderLine() {
         type="button"
         aria-label={`Goes to ${saveFolder}. Change folder`}
         onClick={() => void chooseSaveFolder()}
-        className="group flex h-8 max-w-full items-center gap-1 rounded-sm"
+        className="-mx-2 flex min-h-9 max-w-[calc(100%+16px)] items-center gap-1 rounded-md px-2 hover:bg-muted"
       >
         <span className="shrink-0 text-muted-foreground">Goes to</span>
-        <span
-          className="truncate underline underline-offset-3 group-hover:text-muted-foreground"
-          title={saveFolder}
-        >
+        <span className="truncate font-semibold" title={saveFolder}>
           {saveFolder}
         </span>
       </button>

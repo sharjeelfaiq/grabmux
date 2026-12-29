@@ -6,7 +6,7 @@ export function TextField({ className, ...props }: ComponentProps<'input'>) {
   return (
     <input
       className={cn(
-        'h-9 min-w-0 rounded-md border border-input bg-muted px-3 placeholder:text-muted-foreground',
+        'h-10 min-w-0 rounded-md border border-input bg-muted px-3 placeholder:text-muted-foreground',
         className,
       )}
       {...props}

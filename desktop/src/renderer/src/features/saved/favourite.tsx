@@ -21,7 +21,7 @@ export function FavouriteButton({ id, onProblem, className }: FavouriteButtonPro
       onClick={() => void turnFavourite(id, onProblem)}
       className={cn(
         '[&_path]:transition-[opacity,stroke] [&_path]:duration-(--motion-short) [&_path:last-child]:opacity-0',
-        'aria-pressed:text-primary aria-pressed:[&_path:last-child]:opacity-100',
+        'aria-pressed:text-foreground aria-pressed:[&_path:last-child]:opacity-100',
         className,
       )}
     />

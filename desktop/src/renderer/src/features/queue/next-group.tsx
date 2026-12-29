@@ -45,7 +45,7 @@ export function NextGroup({ row, queue, place }: NextGroupProps) {
           </MenuButton>
         </MoreMenu>
       </div>
-      <div className="-ml-2 flex flex-wrap items-center">
+      <div className="-ml-3 flex flex-wrap items-center">
         {list.hasWaiting && (
           <Button
             variant="plain"
@@ -81,7 +81,7 @@ export function NextGroup({ row, queue, place }: NextGroupProps) {
         </Moving>
       )}
       {isOpen && row.videos.length > shown && (
-        <Button variant="plain" className="-ml-2" onClick={() => setShown(shown + SHOWN_VIDEOS)}>
+        <Button variant="plain" className="-ml-3" onClick={() => setShown(shown + SHOWN_VIDEOS)}>
           Show more
         </Button>
       )}

@@ -65,14 +65,14 @@ export function LinkField({ isLarge }: { isLarge?: boolean }) {
       </label>
       <div
         className={cn(
-          'flex items-center rounded-lg bg-muted focus-within:outline-2 focus-within:outline-mark has-aria-invalid:outline-2 has-aria-invalid:outline-destructive',
+          'flex items-center rounded-lg bg-muted has-aria-invalid:outline-2 has-aria-invalid:outline-destructive',
           isLarge ? 'h-14 text-lg' : 'h-11',
         )}
       >
         <input
           ref={field}
           id="link"
-          className="h-full min-w-0 flex-1 bg-transparent px-4 outline-none placeholder:text-muted-foreground"
+          className="inner h-full min-w-0 flex-1 bg-transparent px-4 placeholder:text-muted-foreground"
           autoFocus={isHome}
           autoComplete="off"
           spellCheck={false}
@@ -92,7 +92,7 @@ export function LinkField({ isLarge }: { isLarge?: boolean }) {
         />
         <Button
           variant="default"
-          className={cn('h-full rounded-lg font-bold', isLarge ? 'px-7' : 'px-5')}
+          className={cn('h-full font-bold', isLarge ? 'px-7' : 'px-5')}
           onClick={() => void pasteLink()}
         >
           Paste

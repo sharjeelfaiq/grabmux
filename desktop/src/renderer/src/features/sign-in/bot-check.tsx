@@ -32,7 +32,7 @@ export function BotCheckHelp({ failure, again, children }: BotCheckHelpProps) {
       <div className="flex flex-wrap gap-2">
         {again && <Button onClick={again.run}>{again.label}</Button>}
         <Button
-          variant="link"
+          variant="plain"
           aria-expanded={isOpen}
           aria-controls={id}
           onClick={() => setIsOpen(!isOpen)}

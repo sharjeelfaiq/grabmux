@@ -22,6 +22,7 @@ export function PermissionNotice({ isSmall }: { isSmall?: boolean }) {
         </p>
       </div>
       <Button
+        size="small"
         className={cn(!isSmall && 'bg-background')}
         onClick={() => void confirmNotice().then(offerCopiedLink)}
       >

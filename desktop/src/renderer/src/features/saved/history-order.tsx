@@ -11,14 +11,13 @@ export function OrderMenu({ search }: { search: HistorySearch }) {
   const isUsual = isWhole({ ...view, words: '' })
   const name = isUsual ? 'Order and site' : 'Order and site, changed'
   return (
-    <div className="relative">
-      <IconButton name="order" label={name} {...opensMenu(id)} />
-      {!isUsual && (
-        <span
-          aria-hidden
-          className="pointer-events-none absolute top-1 right-1 size-2.25 rounded-full bg-primary"
-        />
-      )}
+    <>
+      <IconButton
+        name="order"
+        label={name}
+        {...opensMenu(id)}
+        className={isUsual ? undefined : 'bg-chosen'}
+      />
       <MenuBox id={id} className="w-56">
         <div role="menu" aria-label={name} className="space-y-2">
           <Choices
@@ -37,7 +36,7 @@ export function OrderMenu({ search }: { search: HistorySearch }) {
           )}
         </div>
       </MenuBox>
-    </div>
+    </>
   )
 }
 

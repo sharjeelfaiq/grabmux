@@ -21,7 +21,7 @@ export const Radio = ({ name, isChosen, onChoose, label, className, children }: 
       aria-label={label}
       checked={isChosen}
       onChange={onChoose}
-      className="size-5 shrink-0 accent-foreground"
+      className="inner size-5 shrink-0 accent-foreground"
     />
     {children}
   </label>

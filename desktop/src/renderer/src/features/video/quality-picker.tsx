@@ -113,7 +113,7 @@ function Qualities({ label, tiles, onChange }: QualitiesProps) {
             label={[name, facts, size].filter(Boolean).join(', ')}
             isChosen={isChosen}
             onChoose={() => onChange(choice)}
-            className="min-h-10.5 rounded-md px-3 hover:bg-muted has-focus-visible:outline-2 has-focus-visible:outline-ring"
+            className="min-h-10.5 rounded-md px-3 hover:bg-muted"
           >
             <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2.5">
               <span className="font-semibold">{name}</span>
@@ -124,7 +124,7 @@ function Qualities({ label, tiles, onChange }: QualitiesProps) {
         ))}
       </div>
       {hidden > 0 && !isOpen && (
-        <Button variant="plain" className="-ml-2" onClick={() => setIsOpen(true)}>
+        <Button variant="plain" className="-ml-3" onClick={() => setIsOpen(true)}>
           Show smaller ones
         </Button>
       )}

@@ -110,9 +110,9 @@ function Running(props: RunningCard) {
           </p>
         )}
       </div>
-      <div className="mt-2 -ml-2 flex flex-wrap items-center">
+      <div className="mt-2 -ml-3 flex flex-wrap items-center">
         {canFinish(props) && (
-          <Button variant="default" className="mr-2 ml-2" onClick={onFinish}>
+          <Button variant="default" className="mr-2 ml-3" onClick={onFinish}>
             Stop and save
           </Button>
         )}
@@ -137,7 +137,7 @@ function Running(props: RunningCard) {
       {progress?.speedLimit && jobId && (
         <Extra>
           Limited to {speedText(progress.speedLimit)}.{' '}
-          <Button variant="link" className="min-h-0 py-0" onClick={() => liftSpeedLimit(jobId)}>
+          <Button variant="plain" size="small" onClick={() => liftSpeedLimit(jobId)}>
             No limit for this one
           </Button>
         </Extra>

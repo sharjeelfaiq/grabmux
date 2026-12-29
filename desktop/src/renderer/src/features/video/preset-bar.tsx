@@ -29,14 +29,14 @@ export function PresetBar({ choices, ...about }: ChoicesFor & { choices: Choices
         ))}
       </div>
       {(reset || canSave) && (
-        <div className="flex flex-wrap gap-x-5">
+        <div className="-ml-3 flex flex-wrap">
           {canSave && (
-            <Button variant="link" onClick={beginNaming}>
+            <Button variant="plain" onClick={beginNaming}>
               Save as preset
             </Button>
           )}
           {reset && (
-            <Button variant="link" onClick={reset}>
+            <Button variant="plain" onClick={reset}>
               Reset choices
             </Button>
           )}

@@ -163,7 +163,7 @@ function PlaylistBeside() {
   return (
     <div className="flex items-center justify-between gap-3">
       <p>This video is part of a playlist.</p>
-      <Button variant="plain" className="-mr-2" onClick={() => changeLink(list.url, true)}>
+      <Button variant="plain" className="-mr-3" onClick={() => changeLink(list.url, true)}>
         Show the playlist
       </Button>
     </div>
@@ -254,7 +254,7 @@ function VideoHead({ video }: { video: Video }) {
         name="close"
         label="Close"
         onClick={closePanel}
-        className="absolute -top-2 -right-2 size-10 rounded-full not-short:bg-tag not-short:text-tag-foreground not-short:hover:bg-tag/70 short:-top-1.5"
+        className="absolute -top-2 -right-2 not-short:bg-tag not-short:text-tag-foreground not-short:hover:bg-tag/70 short:-top-1.5"
       />
     </section>
   )
@@ -278,7 +278,7 @@ function DownloadButtons() {
       {addLabel && (
         <Button
           variant="plain"
-          className="min-h-11 px-3"
+          className="min-h-12 px-4"
           aria-label={`Later: ${addLabel}`}
           disabled={isOff}
           onClick={() => void add()}

@@ -35,15 +35,18 @@
   --motion-long: 250ms;
 }
 
-/* What can be pressed changes its colours, and never its place or size. The outline for the keyboard is
-   there at once. */
+/* What can be pressed changes its colours, and a button also its corners, but never its place or size. The line
+   for the keyboard is there at once. */
 @layer base {
   button,
   label,
   label span,
   select {
-    transition: var(--motion-fade) linear;
-    transition-property: color, background-color, border-color;
+    transition:
+      color var(--motion-fade) linear,
+      background-color var(--motion-fade) linear,
+      border-color var(--motion-fade) linear,
+      border-radius var(--motion-press) var(--ease-press);
   }
 }
 

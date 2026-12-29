@@ -183,7 +183,7 @@ Microsoft's Fluent on Windows and Google's Material on Android.
 | Back by a swipe                 | Has none                                               | The page follows the finger, and the one before lies still behind it |
 | A panel closes by a pull        | Has none                                               | It follows the finger, and the page around it becomes lighter        |
 | A switch, a loaded picture      | The knob springs, and the picture appears              | The same                                                             |
-| A press                         | The colour changes softly                              | The colour is there at once, and goes softly                         |
+| A press                         | The colour is there at once, the corners spring        | The colour is there at once, and goes softly                         |
 
 ### Progress and waiting on the phone
 
@@ -360,7 +360,8 @@ without a border. It follows the light or dark setting of the visitor.
 - The title bar of Windows is 64 px high, and the window moves with everything in it that cannot be
   pressed. Its right end stays free for the three buttons of Windows. Below 860 px the parts are icons
   with a name for screen readers, and everything is in one column.
-- Corners: 4 px between the rows of a group, 8 px for words on a picture, 12 px for what can be pressed, 16 px for pictures,
+- Buttons have round ends. Other corners: 4 px between the rows of a group, 8 px for words on a picture, 12 px for what else can
+  be pressed and for a button while it is pressed, 16 px for pictures,
   groups, notices and the main button of a panel, 28 px for panels and questions. These are steps of
   [Google's scale](https://m3.material.io/styles/shape/corner-radius-scale).
 - Icons only for what everybody knows: search, settings, back, close, more, the parts in the bar and the four
@@ -385,11 +386,11 @@ without a border. It follows the light or dark setting of the visitor.
 
 ### A press
 
-- On the phone, a layer in the colour of its words lies over what is pressed, at 10%, as in Google's
+- A layer in the colour of its words lies over what is pressed, at 10%, as in Google's
   apps ([source](https://m3.material.io/foundations/interaction/states/state-layers)). On a picture it is a grey, which
   makes a bright picture darker and a dark one brighter. The film on the whole screen has none, because it stops or goes on.
 - In a long list the layer waits 90 ms, as Android does, so that nothing flickers while a finger scrolls.
-- What a keyboard has reached has an outline of 2 in Ring: around what has a ground of its own, with a gap of 2, and
+- On the phone, what a keyboard has reached has an outline of 2 in Ring: around what has a ground of its own, with a gap of 2, and
   inside a row. On a picture it is white with a dark edge, and on a dark line it has the colour of the page. A
   finger never leaves one ([source](https://www.w3.org/WAI/WCAG22/Understanding/focus-appearance.html)).
 - `mobile/src/ui/pressable.tsx` draws both for the whole phone app, and a test finds what goes around it.
@@ -470,10 +471,32 @@ widths are [those of Google's apps](https://developer.android.com/develop/ui/com
   row. After letting go it lands with the spring Page.
 - Everything that can be pressed or dragged has a target of at least 48, also when its drawing is smaller.
 
+### Buttons on Windows
+
+They follow those of the phone since GM-483, and are lower, because a mouse hits better than a finger.
+
+| Size  | Height | At its sides | Used for                                |
+| ----- | ------ | ------------ | --------------------------------------- |
+| Large | 48     | 24           | The main button of a panel              |
+| Usual | 40     | 16           | All others, also those with only a sign |
+| Small | 36     | 12           | In menus, and in boxes with news        |
+
+- Fields and lists to choose from are 40 high too. In a box with news its class makes the buttons lower.
+- A pressed button gets corners of 12 with the spring Press. With "Animation effects" off, the corners change at once.
+- A button that cannot be pressed now looks as on the phone: a ground of 10% and words of 38% of the text colour.
+- A sign that is on, like Settings on its page, a favourite or a changed order, has a round ground in Chosen.
+- An underlined word leads to a page or to the browser. What changes something here is a word without a line, and has a ground
+  while the mouse is on it.
+- In the panel of a video only Download is yellow. Done on the pages behind Options is grey.
+- With a touch screen everything that can be pressed answers in 48 by 48, also where less is drawn, and the lines of a menu
+  are 48 high ([source](https://learn.microsoft.com/windows/apps/design/input/guidelines-for-targeting)).
+- The line for the keyboard is 2 in Ring with 1 in the colour of the page inside, on yellow and on pictures too. It is written once,
+  in `desktop/src/renderer/src/styles.css`, as are the press and the target of a finger.
+
 ### Buttons on the phone
 
-Their ends are round, as in Google's apps ([source](https://m3.material.io/components/buttons/specs)). On Windows they
-follow with GM-483.
+Their ends are round, as in Google's apps ([source](https://m3.material.io/components/buttons/specs)). Those on
+Windows are [described above](#buttons-on-windows).
 
 | Size  | Height | At its sides | Pressed corners | Used for                                       |
 | ----- | ------ | ------------ | --------------- | ---------------------------------------------- |

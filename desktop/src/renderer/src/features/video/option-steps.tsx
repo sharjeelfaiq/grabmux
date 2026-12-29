@@ -40,7 +40,7 @@ const OptionPage = ({ title, depth, onBack, onClose, isOff, note, children }: Op
     footer={
       <>
         {note && <p role="status">{note}</p>}
-        <Button variant="default" size="large" disabled={isOff} onClick={onBack}>
+        <Button size="large" disabled={isOff} onClick={onBack}>
           Done
         </Button>
       </>

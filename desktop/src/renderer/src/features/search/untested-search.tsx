@@ -18,7 +18,7 @@ export function UntestedSearch() {
         value={words}
         maxLength={100}
         onChange={({ target }) => setWords(target.value)}
-        className="mt-2 h-9.5 w-full max-w-80"
+        className="mt-2 w-full max-w-80"
       />
       <div role="status" className="mt-2">
         {found && (

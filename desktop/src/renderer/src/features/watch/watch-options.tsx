@@ -26,9 +26,6 @@ interface WatchOptionsProps {
   className: string
 }
 
-const ENTRY =
-  'block w-full px-2 text-left font-semibold no-underline hover:bg-muted hover:text-foreground'
-
 /** Everything that is seldom needed while watching. A right click opens it too. */
 export function WatchOptions({ now, time, className }: WatchOptionsProps) {
   const id = useId()
@@ -46,14 +43,13 @@ export function WatchOptions({ now, time, className }: WatchOptionsProps) {
   }, [areOptionsOpen])
   const entry = (name: string, run: () => void, key?: string) => (
     <Button
-      variant="link"
+      variant="line"
       role="menuitem"
       aria-keyshortcuts={key}
       onClick={() => {
         change({ areOptionsOpen: false })
         run()
       }}
-      className={ENTRY}
     >
       {name}
       {key && (
@@ -132,10 +128,9 @@ export function WatchOptions({ now, time, className }: WatchOptionsProps) {
             SKIPS.map(({ by, name }) => (
               <Button
                 key={name}
-                variant="link"
+                variant="line"
                 role="menuitem"
                 onClick={() => skipTo(time.now + by, time.all)}
-                className={ENTRY}
               >
                 {name}
               </Button>
@@ -175,14 +170,13 @@ function Ways() {
   return (
     <div className="-mx-1.5 -mt-3">
       <Button
-        variant="link"
+        variant="line"
         aria-expanded={isOpen}
         aria-controls={id}
         onClick={() => {
           setIsOpen(!isOpen)
           change({ hasSeenWays: true })
         }}
-        className={ENTRY}
       >
         {name}
       </Button>

@@ -6,7 +6,7 @@ export function NativeSelect({ className, ...props }: ComponentProps<'select'>) 
   return (
     <select
       className={cn(
-        'min-h-9.5 max-w-full rounded-md border border-input bg-muted px-2.5 font-semibold',
+        'min-h-10 max-w-full rounded-md border border-input bg-muted px-2.5 font-semibold',
         className,
       )}
       {...props}
