@@ -67,7 +67,7 @@ function Large() {
           className="bg-tag text-tag-foreground hover:bg-tag"
         />
       </div>
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex items-center justify-between gap-2 slim:gap-1">
         <IconButton
           name="before"
           label="The one before"

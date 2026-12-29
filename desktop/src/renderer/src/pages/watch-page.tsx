@@ -153,7 +153,9 @@ export function WatchPage() {
           className={cn(
             'pointer-events-none absolute inset-x-0 flex flex-col items-center gap-2',
             // In a low window, the buttons on the right stand beside each other below it.
-            isBare ? 'bottom-6' : 'bottom-20 low:bottom-26 [@media(max-height:780px)]:not-low:bottom-34',
+            isBare
+              ? 'bottom-6'
+              : 'bottom-20 low:bottom-26 [@media(max-height:780px)]:not-low:bottom-34',
           )}
         >
           {note && (

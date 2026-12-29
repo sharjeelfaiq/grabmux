@@ -59,6 +59,10 @@ export function dragging(from, to) {
 }
 export const dragOver = (from, to) => shell(dragging(from, to))
 
+/** One finger in the middle of something, for what treats Android's own command like a pen. */
+export const tapIn = ({ left, top, right, bottom }) =>
+  shell(touching([[{ x: (left + right) / 2, y: (top + bottom) / 2 }], 0.05]))
+
 /** Moves two fingers apart or together around the middle of the screen, in parts of its width. */
 export function pinch(from, to) {
   const { width, height } = size()

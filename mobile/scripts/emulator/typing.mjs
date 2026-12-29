@@ -1,5 +1,6 @@
 // Words that the tests type into a field of the app.
-import { look, shell, sleep, touchField, until } from './phone.mjs'
+import { tapIn } from './fingers.mjs'
+import { api, look, shell, sleep, touchField, until } from './phone.mjs'
 
 const FIELD = 'android.widget.EditText'
 const TIMES = 3
@@ -8,9 +9,13 @@ const holds = (words) =>
   look().some(({ type, words: all }) => type === FIELD && all.includes(words))
 const hasKeyboard = () => /mInputShown=true/.test(shell('dumpsys input_method'))
 
-/** Touches a field, and gives the keyboard time until it can take letters. Says whether there is one. */
+/**
+ * Touches a field, and gives the keyboard time until it can take letters. Says whether there is one. The keyboard of
+ * Android 16 takes the touches of Android's own command for a pen. It then explains pens in a window with a field of
+ * its own, which takes the letters.
+ */
 export async function openKeyboard(field) {
-  await touchField(field)
+  await touchField(field, api >= 36 ? tapIn : undefined)
   for (const end = Date.now() + 10_000; Date.now() < end; await sleep(500)) {
     if (!hasKeyboard()) continue
     await sleep(1500)

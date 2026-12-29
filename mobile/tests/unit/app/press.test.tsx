@@ -172,6 +172,25 @@ it('stays calm where something else answers, and where a finger may only want to
   expect(screen.root!.props['focusable']).toBe(false)
 })
 
+it('does not count a press in a list when the finger has gone far, also where nothing scrolls', async () => {
+  const pressed = jest.fn()
+  await render(<Pressable isInList testID="row" onPress={pressed} />)
+  const row = screen.getByTestId('row')
+  const from = { nativeEvent: { pageX: 100, pageY: 300 } }
+  const press = async (pageX: number, pageY: number) => {
+    await fireEvent(row, 'touchStart', from)
+    await fireEvent.press(row, { nativeEvent: { pageX, pageY } })
+  }
+  await press(100, 420)
+  expect(pressed).not.toHaveBeenCalled()
+  // No finger is quite still.
+  await press(110, 310)
+  expect(pressed).toHaveBeenCalledTimes(1)
+  // A screen reader presses without one.
+  await fireEvent.press(row)
+  expect(pressed).toHaveBeenCalledTimes(2)
+})
+
 /** The corners of what a button lies on, while nothing moves. */
 const corners = () => {
   const all = screen.root!.queryAll(({ props }) => {
