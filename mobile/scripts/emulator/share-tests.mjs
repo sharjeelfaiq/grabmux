@@ -32,6 +32,7 @@ const LATER = /^Later/
 /** Every Android has it, and it stands for the app that somebody shares from. */
 const OTHER = 'com.android.settings'
 const PANEL = 'ShareActivity'
+const SETTING = 'Show a small panel when sharing'
 /** The screen that gets the touches. */
 const inFront = () =>
   /(?:topResumedActivity|mResumedActivity|ResumedActivity).*?\s(\S+\/\S+)/.exec(
@@ -93,11 +94,12 @@ test('leaves nothing behind when it is closed', async () => {
 test('leaves the whole app as it was', async () => {
   await restart()
   await openSettings('App')
+  await scrollTo(SETTING)
   await shareFrom()
   await touch('Close')
   await isBack()
   shell(`am start -W -n ${APP}/.MainActivity`)
-  await waitFor('Show a small panel when sharing', 20)
+  await waitFor(SETTING, 20)
 })
 
 test('takes several links one after the other', async () => {
@@ -146,10 +148,9 @@ test('keeps what was chosen when it goes on in the whole app', async () => {
 
 /** Its words are beside it and only unfold what it means. The switch has the same name, and is the last one with it. */
 async function turnPanel() {
-  const NAME = 'Show a small panel when sharing'
   await openSettings('App')
-  await scrollTo(NAME)
-  press(look().findLast(({ words }) => words.includes(NAME)).box)
+  await scrollTo(SETTING)
+  press(look().findLast(({ words }) => words.includes(SETTING)).box)
   await sleep(1000)
 }
 

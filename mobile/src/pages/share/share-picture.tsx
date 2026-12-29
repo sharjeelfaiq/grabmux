@@ -2,7 +2,6 @@ import type { Video } from '@shared/api'
 import { formatDuration } from '@shared/common/format-duration'
 import { videoFacts } from '@shared/ui/video/video-facts'
 import { View, type ViewStyle } from 'react-native'
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 import { COLOURS, ON_PICTURE } from '../../ui/colours'
 import { CloseOnPicture } from '../../ui/icon'
 import { FILL, Frame, LargeImage, Tag, useLargePicture } from '../../ui/picture'
@@ -58,15 +57,8 @@ export function SharePicture({ video, videoId, words, style, onClose }: SharePic
 
 /** Makes white words readable on every picture. */
 const Shade = () => (
-  <View pointerEvents="none" style={FILL}>
-    <Svg width="100%" height="100%">
-      <Defs>
-        <LinearGradient id="shade" x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0.2" stopColor="#0a0c0b" stopOpacity={0} />
-          <Stop offset="1" stopColor="#0a0c0b" stopOpacity={0.9} />
-        </LinearGradient>
-      </Defs>
-      <Rect width="100%" height="100%" fill="url(#shade)" />
-    </Svg>
-  </View>
+  <View
+    pointerEvents="none"
+    style={[FILL, { backgroundImage: 'linear-gradient(#0a0c0b00 20%, #0a0c0be6)' }]}
+  />
 )

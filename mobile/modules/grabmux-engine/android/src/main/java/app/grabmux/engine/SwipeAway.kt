@@ -184,7 +184,8 @@ class SwipeAway(context: Context, appContext: AppContext) : ExpoView(context, ap
     // The other way pulls nothing, but it is no press on what lies under the finger either.
     if (!isDown && -ahead > aside && !isHeld()) NativeGestureUtil.notifyNativeGestureStarted(this, event)
     if (ahead <= aside || (!isOnLine() && isHeld())) return
-    before = ahead
+    // A busy phone tells of the whole way at once. All of it counts, but for what belongs to a press.
+    before = slop.toFloat()
     pulled = upper()
     cover()
     hold(event)

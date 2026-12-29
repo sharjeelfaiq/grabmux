@@ -29,6 +29,24 @@ Measured on 2026-12-25 with the test app for phones that GitHub builds.
 - OpenSSL and SQLite were in the app twice, under two names. Leaving out the second copies, which
   are 6.7 MB before they are packed, made room for most of the new parts.
 
+## The panel for a shared link
+
+Measured on 2026-12-29 for GM-332 on the virtual phones of GitHub, from the press in the other app. Android itself notes
+both times.
+
+| What is there                        | Android 16, virtual | Android 10, virtual |
+| ------------------------------------ | ------------------- | ------------------- |
+| The empty panel, Grabmux was open    | 0.2 to 0.9 s        | 0.1 to 0.6 s        |
+| The empty panel, Grabmux was closed  | 1.3 s               | 1.5 s               |
+| Everything in it, Grabmux was open   | 2.2 s               | 0.9 s               |
+| Everything in it, Grabmux was closed | 3.9 s               | 2.7 s               |
+
+- The goal of the ticket is 1 second on a usual phone and 2 on a slow one. When Grabmux was closed, the empty panel is there
+  in that time on these virtual phones, which have no graphics chip, but what is in it is not. No real phone has been
+  measured yet.
+- Android draws the empty panel itself, before anything of Grabmux is loaded. So something is there soon after the press.
+- `mobile/scripts/emulator/share-tests.mjs` measures it in each run.
+
 ## Reading the details of a video
 
 The owner found this very slow on their own phone with version 1.0.0 of the test app (2026-12-25).
