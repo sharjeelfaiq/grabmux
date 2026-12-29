@@ -60,7 +60,7 @@ test('opens the menu of a video at the mouse', async () => {
   await download(page, 'works_00001')
   await expect(lastDownload(page)).toContainText('Saved and checked')
   await rightClick(lastDownload(page).getByRole('heading'), 'More: Kites')
-  await expect(menuLine(page, 'Show in folder')).toBeVisible()
+  await expect(menuLine(page, 'Open in another app')).toBeVisible()
   await page.keyboard.press('Escape')
 
   await addToQueue(page, 'works_00002', 'works_00003')

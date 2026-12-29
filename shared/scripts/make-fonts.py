@@ -4,6 +4,7 @@ It is run by hand, only for a new version of the font, and its results are commi
 
     pip install fonttools==4.69.1 brotli
     python -I shared/scripts/make-fonts.py "GoogleSans[GRAD,opsz,wght].ttf"
+    npx prettier --write shared/fonts/google-sans.css
 
 The file is https://github.com/google/fonts/blob/main/ofl/googlesans/GoogleSans[GRAD,opsz,wght].ttf
 """
