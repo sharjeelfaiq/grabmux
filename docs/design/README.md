@@ -77,9 +77,25 @@ same script makes them.
 
 ## Type
 
-Figtree for everything, in both apps. Its letters are open and stay easy to read at the small sizes
-below a picture. It has the SIL Open Font License and is part of the apps, so it looks the same on
-every device.
+Google Sans for everything, in both apps: it has the letters of Urdu, Hindi, Vietnamese, Russian and Greek in one design, so the
+title of a video looks right in nearly every language (GM-519). The owner chose it on 2026-12-29 from three typefaces. It looks
+close to Figtree, the one before, which drew some Vietnamese letters wrongly. Japanese, Chinese and Korean letters come from the
+system.
+
+- It has the [SIL Open Font License](https://github.com/google/fonts/tree/main/ofl/googlesans) and is part of the apps, so it looks
+  the same on every device. Nothing is loaded from Google.
+- Its name is a [trademark of Google](https://github.com/google/fonts/blob/main/ofl/googlesans/TRADEMARKS.md). So it is named only
+  where the licences are, and never in advertising.
+- `shared/scripts/make-fonts.py` makes all files from version 14.000: one file for each weight in `mobile/assets/fonts`, and one
+  for each group of letters in `shared/fonts` for Windows. It takes out Google's logo, which the font would draw for the
+  word google_logo in a title.
+- The three files of the phone have 1.1 MB, and 0.5 MB when packed (before: 0.2 and 0.1 MB). The seven of Windows have 0.3 MB
+  (before: 0.03 MB), and only those are loaded whose letters are in view.
+- Letters up to 17 have a form of their own for small sizes. Windows uses it by itself. On the phone all letters have this form.
+- Digits that change while somebody looks have equal widths (`tabular-nums`), so nothing beside them moves.
+- A line with Urdu, Hindi, Thai or Vietnamese is higher than one in English: 1.2 times on the phone, and 1.6 times the size of the
+  letters in the titles of Windows. The highest letter with its signs needs 1.11 times the size above the line, and the deepest
+  0.46 times below it. Titles in Urdu or Arabic begin at the right.
 
 The sizes are few, so that the same thing has the same size on every page (GM-451). Weight tells what is important, as in
 [Google's scale](https://m3.material.io/styles/typography/type-scale-tokens): 400 for text, 600 for names, 700 for
@@ -443,7 +459,7 @@ widths are [those of Google's apps](https://developer.android.com/develop/ui/com
   picture of a row, a button beside a title and the size of a file. Saved then has one column.
 - Buttons grow with their words and go below each other. The foot of a panel scrolls with the rest when it needs almost half of
   the page. A title of two lines gets a third one.
-- A title in Urdu or Arabic stands at the right, and its lines are 1.6 times as high, because Nastaliq has high and deep letters.
+- A title in Urdu or Arabic stands at the right with higher lines.
   Those of Hindi are 1.2 times as high. The first letter of a title decides the side, and what Grabmux itself says stays left.
 - `mobile/src/ui/letters.ts` has these rules, and `mobile/src/ui/rows/picture-row.tsx` the row with a picture. A test finds a new
   limit for the size of a text. The preview draws each page at any size, and with `GRABMUX_FAULTS` set, `pictures.cjs` in
