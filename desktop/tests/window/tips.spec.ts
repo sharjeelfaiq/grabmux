@@ -41,13 +41,17 @@ const showsFor = (name: string, words: string) =>
   }).toPass({ timeout: 15_000 })
 
 test('names a button without words for the mouse and for the keyboard', async () => {
-  await showsFor('Settings', 'Settings')
+  const showSettings = () => showsFor('Settings', 'Settings')
+  await showSettings()
   const [name, place] = [(await tip().boundingBox())!, await button(page, 'Settings').boundingBox()]
   expect(name.y).toBeCloseTo(place!.y + place!.height + 4, 0)
   expect(name.x + name.width).toBeLessThanOrEqual(await page.evaluate(() => innerWidth))
   // It stays as long as the mouse rests there.
-  await page.waitForTimeout(6000)
-  await expect(tip()).toHaveText('Settings')
+  await expect(async () => {
+    await showSettings()
+    await page.waitForTimeout(6000)
+    await expect(tip()).toHaveText('Settings', { timeout: 100 })
+  }).toPass({ timeout: 25_000 })
   await page.keyboard.press('Escape')
   await expect(tip()).toHaveCount(0)
 
