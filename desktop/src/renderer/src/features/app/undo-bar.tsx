@@ -10,8 +10,12 @@ export function UndoBar() {
         <div className="unfolds flex items-center gap-4 border-t border-border px-4 py-2.5 md:px-7">
           <p className="line-clamp-2 min-w-0 flex-1 wrap-anywhere">{removalText(removal)}</p>
           <div className="flex shrink-0 gap-2">
-            <Button onClick={() => void undo()}>Undo</Button>
-            <Button onClick={close}>Close</Button>
+            <Button size="small" onClick={() => void undo()}>
+              Undo
+            </Button>
+            <Button size="small" onClick={close}>
+              Close
+            </Button>
           </div>
         </div>
       )}

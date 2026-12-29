@@ -6,12 +6,12 @@ interface TickProps {
 /** A box to tick. The label around it names it. */
 export function Tick({ checked, onChange }: TickProps) {
   return (
-    <span className="relative grid size-6 shrink-0 place-items-center rounded-xs border-2 border-input has-checked:border-primary has-checked:bg-primary has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring">
+    <span className="relative grid size-6 shrink-0 place-items-center rounded-xs border-2 border-input has-checked:border-primary has-checked:bg-primary">
       <input
         type="checkbox"
         checked={checked}
         onChange={({ target }) => onChange(target.checked)}
-        className="absolute inset-0 size-full cursor-pointer opacity-0"
+        className="inner absolute inset-0 size-full cursor-pointer opacity-0"
       />
       {checked && (
         <svg

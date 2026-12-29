@@ -55,7 +55,7 @@ function TryAgain({ item: { id, title, failure } }: { item: Item }) {
   return (
     <Button
       variant="plain"
-      className="-ml-2"
+      className="-ml-3"
       aria-label={`Try again: ${title}`}
       onClick={() => void retry(id)}
     >

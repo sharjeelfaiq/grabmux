@@ -148,7 +148,7 @@ export function FailedTile({
         <p className="text-destructive">{reason}</p>
         <Button
           variant="plain"
-          className="-ml-2"
+          className="-ml-3"
           aria-label={`Try again: ${title}`}
           onClick={retry}
         >

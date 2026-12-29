@@ -31,7 +31,7 @@ export function UnfinishedDownloads() {
                   {qualityName(item.quality)}, {formatBytes(item.bytes)} on this PC
                 </p>
               </div>
-              <div className="-ml-2 flex flex-wrap">
+              <div className="-ml-3 flex flex-wrap">
                 <Button
                   variant="plain"
                   aria-label={`${item.isRecording ? 'Save recording' : 'Continue'}: ${item.title}`}

@@ -97,7 +97,7 @@ const Time = ({ name, suffix, value, placeholder, onChange }: TimeProps) => (
     <span className="text-sm text-muted-foreground">{name}</span>
     <TextField
       aria-label={`${name}${suffix}`}
-      className="h-11 font-semibold tabular-nums"
+      className="font-semibold tabular-nums"
       value={value}
       placeholder={placeholder}
       onChange={({ target }) => onChange(target.value)}

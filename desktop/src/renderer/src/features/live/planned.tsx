@@ -26,7 +26,7 @@ const Row = ({ title, state, next, open, remove, removeLabel }: PlannedRow) => (
         <p className="text-muted-foreground">{next}</p>
       </div>
     </div>
-    <div className="-ml-2 flex flex-wrap">
+    <div className="-ml-3 flex flex-wrap">
       {open && (
         <Button variant="plain" aria-label={`Open: ${title}`} onClick={open}>
           Open

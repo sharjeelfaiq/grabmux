@@ -10,7 +10,6 @@ import { Button } from '@/ui/button'
 import { IconButton } from '@/ui/icon'
 import { MenuBox, opensMenu } from './menu-box'
 import { linesOf } from './menu-keys'
-import { cn } from '@/lib/utils'
 
 const MenuId = createContext('')
 
@@ -54,22 +53,18 @@ export function MoreMenu(props: MoreMenuProps) {
   )
 }
 
-const ENTRY =
-  'block w-full text-left font-semibold no-underline hover:bg-muted hover:text-foreground'
-
 /** Does something and closes the menu. */
-export function MenuButton({ className, onClick, ...props }: ComponentProps<typeof Button>) {
+export function MenuButton({ onClick, ...props }: ComponentProps<typeof Button>) {
   const id = use(MenuId)
   return (
     <Button
-      variant="link"
+      variant="line"
       role="menuitem"
       onClick={(event) => {
         // First, because the entry may be gone after its work. The button of the menu gets the focus back.
         document.getElementById(id)?.hidePopover()
         onClick?.(event)
       }}
-      className={cn(ENTRY, className)}
       {...props}
     />
   )
@@ -80,7 +75,7 @@ interface StayingButtonProps extends Omit<ComponentProps<typeof Button>, 'onClic
 }
 
 /** Can be pressed several times. Its row may move meanwhile, which closes the menu for a moment. */
-export function StayingButton({ className, run, ...props }: StayingButtonProps) {
+export function StayingButton({ run, ...props }: StayingButtonProps) {
   const id = use(MenuId)
   const press = async ({ currentTarget: button }: MouseEvent<HTMLButtonElement>) => {
     await run()
@@ -97,13 +92,5 @@ export function StayingButton({ className, run, ...props }: StayingButtonProps) 
       next?.focus()
     })
   }
-  return (
-    <Button
-      variant="link"
-      role="menuitem"
-      onClick={(event) => void press(event)}
-      className={cn(ENTRY, className)}
-      {...props}
-    />
-  )
+  return <Button variant="line" role="menuitem" onClick={(event) => void press(event)} {...props} />
 }

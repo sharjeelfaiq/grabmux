@@ -24,7 +24,7 @@ export function ListenLine() {
         type="button"
         aria-label={`Show player: ${now.title}`}
         onClick={() => showLarge(true)}
-        className="flex min-w-0 flex-1 items-center gap-3 rounded-md text-left hover:underline"
+        className="flex min-w-0 flex-1 items-center gap-3 rounded-md text-left hover:text-muted-foreground"
       >
         <SavedPicture videoId={now.item.videoId} className="w-16 shrink-0 rounded-md" />
         <span className="truncate font-semibold">{now.title}</span>
@@ -64,7 +64,7 @@ function Large() {
         <FavouriteButton
           id={now.item.id}
           onProblem={(note) => useListenStore.setState({ note })}
-          className="rounded-full bg-tag text-tag-foreground hover:bg-tag"
+          className="bg-tag text-tag-foreground hover:bg-tag"
         />
       </div>
       <div className="flex items-center justify-between gap-2">
@@ -73,7 +73,6 @@ function Large() {
           label="The one before"
           disabled={!hasBefore}
           onClick={() => show(at - 1)}
-          className="disabled:opacity-40"
         />
         <Button aria-label={`Back ${STEP_SECONDS} seconds`} onClick={() => step(-STEP_SECONDS)}>
           −{STEP_SECONDS} s
@@ -82,7 +81,7 @@ function Large() {
           name={isPaused ? 'play' : 'pause'}
           label={isPaused ? 'Play' : 'Pause'}
           onClick={store.turn}
-          className="size-14 rounded-full bg-primary text-primary-foreground hover:bg-primary-hover"
+          className="size-14 rounded-xl bg-primary text-primary-foreground hover:bg-primary-hover"
         />
         <Button aria-label={`Forward ${STEP_SECONDS} seconds`} onClick={() => step(STEP_SECONDS)}>
           +{STEP_SECONDS} s
@@ -92,7 +91,6 @@ function Large() {
           label="The next one"
           disabled={!hasNext}
           onClick={() => show(at + 1)}
-          className="disabled:opacity-40"
         />
       </div>
       <p role="status" className="text-sm text-muted-foreground empty:hidden">

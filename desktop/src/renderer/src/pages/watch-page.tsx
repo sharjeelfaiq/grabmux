@@ -60,14 +60,14 @@ export function WatchPage() {
       </div>
       <FromPlace />
       <SideButtons now={now} time={time} />
-      <div className="absolute top-1/2 right-4 grid -translate-y-1/2 gap-2 md:right-7">
+      <div className="absolute top-1/2 right-5 grid -translate-y-1/2 gap-2 md:right-8">
         <IconButton
           name="up"
           label={beforeLabel}
           aria-keyshortcuts="ArrowUp"
           disabled={!hasBefore}
           onClick={() => show(at - 1)}
-          className="rounded-full bg-tag disabled:opacity-40"
+          className="bg-tag"
         />
         <IconButton
           name="down"
@@ -75,7 +75,7 @@ export function WatchPage() {
           aria-keyshortcuts="ArrowDown"
           disabled={!hasNext}
           onClick={() => show(at + 1)}
-          className="rounded-full bg-tag disabled:opacity-40"
+          className="bg-tag"
         />
       </div>
       {!isPhoto && (
@@ -153,7 +153,7 @@ export function WatchPage() {
           className={cn(
             'pointer-events-none absolute inset-x-0 flex flex-col items-center gap-2',
             // In a low window, the buttons on the right stand beside each other below it.
-            isBare ? 'bottom-6' : 'bottom-20 [@media(max-height:720px)]:bottom-34',
+            isBare ? 'bottom-6' : 'bottom-20 [@media(max-height:780px)]:bottom-34',
           )}
         >
           {note && (
@@ -182,7 +182,7 @@ function FromPlace() {
       className="absolute top-20 left-4 flex items-center gap-4 rounded-md bg-tag px-4 py-0.5 md:left-7"
     >
       From {formatDuration(from)}
-      <Button variant="link" onClick={startOver} className="text-foreground">
+      <Button variant="plain" size="small" onClick={startOver} className="-mr-3">
         From the beginning
       </Button>
     </p>

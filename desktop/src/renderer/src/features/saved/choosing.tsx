@@ -63,7 +63,7 @@ export function Choosable({ id, title, entries, open, children, ...props }: Choo
       })}
       onClick={(event) => void (pick(event, id, entries) || open?.())}
       className={cn(
-        'relative block w-full rounded-lg hover:outline-2 hover:outline-offset-2 hover:outline-input',
+        'on-picture relative block w-full rounded-lg hover:outline-2 hover:outline-offset-2 hover:outline-input',
         props.className,
       )}
     >
@@ -171,7 +171,7 @@ export function ChoiceBar() {
         <div
           role="group"
           aria-label="Chosen videos"
-          className="unfolds flex flex-wrap items-center gap-x-5 gap-y-2 bg-foreground px-4 py-2.5 text-background md:px-7"
+          className="unfolds flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-transparent bg-background px-4 py-2.5 text-foreground scheme-dark md:px-7 dark:scheme-light"
         >
           <div className="mr-auto">
             <p className="font-semibold tabular-nums">{choice.text}</p>
@@ -180,25 +180,21 @@ export function ChoiceBar() {
           </div>
           <div className="-mx-2 flex flex-wrap items-center gap-1">
             {actions.map(({ name, label, run }) => (
-              <Button
-                key={name}
-                variant="plain"
-                aria-label={label}
-                onClick={run}
-                className="hover:bg-background hover:text-foreground focus-visible:outline-background"
-              >
+              <Button key={name} variant="plain" aria-label={label} onClick={run}>
                 {name}
               </Button>
             ))}
           </div>
-          <MoreMenu id={CHOICE_MENU} title={choice.text} hasButton={false}>
-            {actions.map(({ name, label = name, run }) => (
-              <MenuButton key={name} onClick={run}>
-                {label}
-              </MenuButton>
-            ))}
-          </MoreMenu>
         </div>
+      )}
+      {choice && (
+        <MoreMenu id={CHOICE_MENU} title={choice.text} hasButton={false}>
+          {actions.map(({ name, label = name, run }) => (
+            <MenuButton key={name} onClick={run}>
+              {label}
+            </MenuButton>
+          ))}
+        </MoreMenu>
       )}
     </div>
   )

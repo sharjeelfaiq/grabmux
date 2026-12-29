@@ -151,7 +151,7 @@ function Failed({ download }: { download: FailedDownload }) {
           The unfinished files are kept, so the download can go on from where it stopped.
         </p>
       )}
-      <div className="mt-3 -ml-2 flex flex-wrap">
+      <div className="mt-3 -ml-3 flex flex-wrap">
         <Button variant="plain" onClick={goBack}>
           Choose another quality
         </Button>

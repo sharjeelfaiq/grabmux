@@ -91,7 +91,7 @@ function More({ failure: { kind, log } }: { failure: Failure }) {
   const [problem, setProblem] = useState<string | null>(null)
   const explain = async () => setProblem(await grabmux.openWebsite({ page: 'help', problem: kind }))
   return (
-    <div className="mt-2 -ml-2">
+    <div className="mt-2 -ml-3">
       <Button variant="plain" aria-label={WHAT_IT_MEANS_LABEL} onClick={() => void explain()}>
         {WHAT_IT_MEANS}
       </Button>
@@ -120,8 +120,7 @@ export function LogButtons({ log, title }: LogButtonsProps) {
   const use = async (action: 'open' | 'copy') => setNote(await showLog({ log, action }))
   const button = (name: string, action: 'open' | 'copy') => (
     <Button
-      variant="plain"
-      className="text-left"
+      variant={title ? 'line' : 'plain'}
       role={title && 'menuitem'}
       aria-label={title && `${name}: ${title}`}
       onClick={() => void use(action)}

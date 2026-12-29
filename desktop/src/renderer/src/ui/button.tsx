@@ -4,23 +4,31 @@ import { cn } from '@/lib/utils'
 
 // From shadcn/ui, with the colours and sizes of the Grabmux design.
 const buttonVariants = cva(
-  'min-h-9 shrink-0 rounded-md px-3.5 py-1.5 font-semibold whitespace-nowrap disabled:bg-muted disabled:text-muted-foreground',
+  'target relative shrink-0 py-1.5 font-semibold whitespace-nowrap active:rounded-md disabled:text-foreground/38',
   {
     variants: {
       variant: {
         default: 'bg-primary text-primary-foreground hover:bg-primary-hover',
         quiet: 'bg-muted hover:bg-muted-hover',
         // Beside a video or a sentence, where a grey box would be too loud.
-        plain: 'px-2 hover:bg-muted disabled:bg-transparent',
-        // For what is seldom needed, so that it does not compete with the other buttons.
-        link: 'px-0 font-normal underline underline-offset-3 hover:text-muted-foreground disabled:bg-transparent disabled:no-underline',
+        plain: 'hover:bg-muted',
+        /** Leads to a page or to the browser. What changes something here is never underlined. */
+        link: 'px-0 font-normal underline underline-offset-3 hover:text-muted-foreground',
+        /** One line of a menu. */
+        line: 'block w-full rounded-md px-2 text-left hover:bg-muted',
       },
       size: {
-        normal: '',
+        normal: 'min-h-10 rounded-[20px] px-4',
+        /** In menus and boxes. */
+        small: 'min-h-9 rounded-[18px] px-3',
         /** The one step that a panel is for. */
-        large: 'min-h-12 flex-1 rounded-lg px-6 text-base font-bold',
+        large: 'min-h-12 flex-1 rounded-[24px] px-6 text-base font-bold',
       },
     },
+    compoundVariants: [
+      { variant: ['default', 'quiet'], className: 'disabled:bg-foreground/10' },
+      { variant: 'plain', className: 'px-3 disabled:bg-transparent' },
+    ],
     defaultVariants: { variant: 'quiet', size: 'normal' },
   },
 )
@@ -28,7 +36,7 @@ const buttonVariants = cva(
 export function Button({
   className,
   variant,
-  size,
+  size = variant === 'line' ? 'small' : 'normal',
   type = 'button',
   ...props
 }: ComponentProps<'button'> & VariantProps<typeof buttonVariants>) {

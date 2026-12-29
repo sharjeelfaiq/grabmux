@@ -104,7 +104,7 @@ export function Saved() {
       </Moving>
       <div ref={below} aria-hidden style={{ height: under }} />
       {isEmpty && (
-        <Button variant="plain" className="-ml-2" onClick={() => useSendStore.getState().show()}>
+        <Button variant="plain" className="-ml-3" onClick={() => useSendStore.getState().show()}>
           {sendName()}
         </Button>
       )}

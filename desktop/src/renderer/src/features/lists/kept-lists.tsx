@@ -63,7 +63,7 @@ function KeptRow({ row }: { row: Row }) {
         <p className={isProblem ? 'text-destructive' : 'text-muted-foreground'}>{status}</p>
         {following && !isLooking && <p>{following}</p>}
       </div>
-      <div className="-ml-2 flex flex-wrap">
+      <div className="-ml-3 flex flex-wrap">
         {list.found > 0 && (
           <Button
             variant="plain"
@@ -109,12 +109,12 @@ export function KeepList() {
         {text}
       </p>
       {skip ? (
-        <Button variant="plain" className="-ml-2" onClick={() => void skip()}>
+        <Button variant="plain" className="-ml-3" onClick={() => void skip()}>
           Do not show these again
         </Button>
       ) : (
         !isKept && (
-          <Button variant="plain" className="-ml-2" disabled={!canKeep} onClick={begin}>
+          <Button variant="plain" className="-ml-3" disabled={!canKeep} onClick={begin}>
             {name}
           </Button>
         )

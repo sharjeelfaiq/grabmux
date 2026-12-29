@@ -42,7 +42,7 @@ export const IconButton = ({ name, label, tip = label, className, ...props }: Ic
     aria-label={label}
     data-tip={tip}
     className={cn(
-      'grid size-9 shrink-0 place-items-center rounded-md hover:bg-muted aria-[current]:bg-muted aria-expanded:bg-muted',
+      'target relative grid size-10 shrink-0 place-items-center rounded-[20px] hover:bg-muted active:rounded-md disabled:text-foreground/38 aria-expanded:bg-muted aria-pressed:bg-chosen aria-[current]:bg-chosen',
       className,
     )}
     {...props}
