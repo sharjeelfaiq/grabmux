@@ -230,9 +230,19 @@ test('keeps a crash on the phone for a report', async () => {
   await clearLog()
   await restart()
   await openSettings('Downloads and errors')
-  await touch('Copy report')
-  await waitFor(/^The report was copied/)
-  picture('crash-report')
+  // Android 13 and later show what was copied. With the long time of run-all.sh that stays over the app for minutes and
+  // takes so much of a virtual phone that each start of the app needs five seconds more.
+  const wait = (ms) => shell(`settings put secure accessibility_interactive_ui_timeout_ms ${ms}`)
+  wait(0)
+  try {
+    await touch('Copy report')
+    await waitFor(/^The report was copied/)
+    picture('crash-report')
+    const isShown = () => shell('dumpsys window windows').includes('ClipboardOverlay')
+    await until(() => !isShown(), 'Android no longer shows what was copied', 30)
+  } finally {
+    wait(600_000)
+  }
   const kept = shell(`su 0 cat /data/data/${APP}/files/crashes.jsonl`)
   check(/"where":"system"/.test(kept) && /android\.app\./.test(kept), `It has only: ${kept}`)
 })
