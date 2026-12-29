@@ -34,9 +34,12 @@ export function LinkField({ isLarge }: { isLarge?: boolean }) {
     if (pasteSeveral(event.clipboardData.getData('text'))) event.preventDefault()
   }
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (!hasFound) return
     const { key, target, currentTarget: box } = event
-    const lines = [...box.querySelectorAll<HTMLElement>('[role=menuitem]')]
+    // The menu of a video that was found has the same keys for itself.
+    if (!hasFound || (target as HTMLElement).closest('[popover]')) return
+    const lines = [...box.querySelectorAll<HTMLElement>('[role=menuitem]')].filter(
+      (line) => !line.closest('[popover]'),
+    )
     if (key === 'Escape') {
       // This order, because the list opens for whoever arrives in the field.
       field.current?.focus()

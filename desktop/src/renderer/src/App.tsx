@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { CollectionPanel } from '@/features/saved/collections'
 import { Tips } from '@/ui/tips'
+import { followRightClicks } from '@/ui/menus/right-click'
 import { KeptPanel } from '@/features/lists/kept-panel'
 import { BackupDialog } from '@/features/settings/backup'
 import { PresetPanel } from '@/features/settings/preset-settings'
@@ -55,6 +56,7 @@ export function App() {
   useEffect(loadAtStart, [])
   useEffect(followUse, [])
   useEffect(followUndo, [])
+  useEffect(followRightClicks, [])
   useGoBack()
   useEffect(() => plugSound(createSoundOutput()), [])
 

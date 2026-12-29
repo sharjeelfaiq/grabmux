@@ -21,8 +21,8 @@ const rows = read('docs/design/README.md')
 
 /** How a touch looks in the code of the two apps. The two views are those that move something with a finger. */
 const TOUCH =
-  /\bonLongPress[=:]|\bonStartShouldSetResponderCapture\b|\bonResponderGrant=|= useDragged\(|\bpagingEnabled\b|<SwipeAway\b|\bonWheel=|\bonContextMenu=|\bonPointerDown\b|\bonDoubleClick=|\bevent\.button !== 3\b|\bonDragStart=|\bonTouchMove\b|\bevent\.shiftKey\b|\bdataTransfer\b/
-const inCode = ['mobile/src', 'desktop/src/renderer/src'].flatMap((folder) =>
+  /\bonLongPress[=:]|\bonStartShouldSetResponderCapture\b|\bonResponderGrant=|= useDragged\(|\bpagingEnabled\b|<SwipeAway\b|\bonWheel=|\bonContextMenu[=:]|'contextmenu'|'context-menu'|\bonPointerDown\b|\bonDoubleClick=|\bevent\.button !== 3\b|\bonDragStart=|\bonTouchMove\b|\bevent\.shiftKey\b|\bdataTransfer\b/
+const inCode = ['mobile/src', 'desktop/src/renderer/src', 'desktop/src/main'].flatMap((folder) =>
   readdirSync(join(top, folder), { recursive: true, encoding: 'utf8' })
     .map((file) => `${folder}/${file.replaceAll('\\', '/')}`)
     .filter((file) => /\.tsx?$/.test(file) && TOUCH.test(read(file))),

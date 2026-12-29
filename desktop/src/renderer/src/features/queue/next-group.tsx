@@ -6,6 +6,7 @@ import { NextRow } from './next-row'
 import { SavedPicture } from '@/ui/picture'
 import { Button } from '@/ui/button'
 import { MenuButton, MoreMenu } from '@/ui/menus/more-menu'
+import { hasMenu } from '@/ui/menus/right-click'
 import { Moving } from '@/ui/moving'
 import { cn } from '@/lib/utils'
 import { MOVABLE, MoveButtons, useReorder, type RowPlace } from './reorder'
@@ -25,7 +26,7 @@ export function NextGroup({ row, queue, place }: NextGroupProps) {
   const { rows: videos, list: inside, place: spot } = useReorder(row.videos, shown)
   const main = list.isStarted ? 'Pause' : 'Start'
   return (
-    <li aria-label={name} className={cn('space-y-2', MOVABLE)} {...place}>
+    <li aria-label={name} className={cn('space-y-2', MOVABLE)} {...place} {...hasMenu()}>
       <div className="flex items-center gap-3.5">
         <SavedPicture isRow videoId={list.picture} className="w-28 shrink-0 rounded-md" />
         <div className="min-w-0 flex-1">

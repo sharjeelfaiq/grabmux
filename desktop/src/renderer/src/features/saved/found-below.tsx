@@ -4,12 +4,19 @@ import { Icon } from '@/ui/icon'
 import { TextMatches } from '@/features/text/text-matches'
 import { wordsIn } from '@shared/facts/search/search'
 import { useAppStore } from '@shared/ui/app/app-store'
-import { shortFacts, useCollectionMatches, useMatches } from '@shared/ui/saved/history-list'
+import {
+  shortFacts,
+  useCollectionMatches,
+  useCopied,
+  useMatches,
+} from '@shared/ui/saved/history-list'
 import { useHistoryStore } from '@shared/ui/saved/history-store'
 import { WHOLE_HISTORY, type SavedVideo } from '@shared/ui/saved/history-view'
 import { SEARCH_NOTE, useSearchOffer } from '@shared/ui/search/search-store'
 import { useVideoStore } from '@shared/ui/video/video-store'
 import { wayToOpen } from '@shared/ui/listen/listen-view'
+import { hasMenu } from '@/ui/menus/right-click'
+import { SavedMenu } from './saved-menu'
 
 /** So many saved videos are shown here. The others are one press away. */
 const SHOWN = 4
@@ -41,21 +48,7 @@ export function FoundBelow({ onDone }: { onDone: () => void }) {
         {videos.length > 0 && (
           <ul role="group" aria-label="Saved videos with these words">
             {videos.slice(0, SHOWN).map((item) => (
-              <li key={item.id} role="none">
-                <FoundLine item={item} onDone={onDone}>
-                  <SavedPicture
-                    videoId={item.videoId}
-                    saved={item.id}
-                    className="w-18 shrink-0 rounded-md"
-                  />
-                  <span className="min-w-0 flex-1 leading-snug">
-                    <span className="block truncate font-semibold">{item.title}</span>
-                    <span className="block text-sm text-muted-foreground tabular-nums">
-                      {shortFacts(item)}
-                    </span>
-                  </span>
-                </FoundLine>
-              </li>
+              <FoundLine key={item.id} item={item} onDone={onDone} />
             ))}
           </ul>
         )}
@@ -94,24 +87,28 @@ export function FoundBelow({ onDone }: { onDone: () => void }) {
   )
 }
 
-interface FoundLineProps {
-  item: SavedVideo
-  onDone: () => void
-  children: ReactNode
-}
-
-function FoundLine({ item, onDone, children }: FoundLineProps) {
+function FoundLine({ item, onDone }: { item: SavedVideo; onDone: () => void }) {
   const { name, run } = wayToOpen(item)
+  const note = useCopied(item)
   return (
-    <Line
-      aria-label={`${name}: ${item.title}`}
-      onClick={() => {
-        onDone()
-        run()
-      }}
-    >
-      {children}
-    </Line>
+    <li role="none" {...hasMenu()}>
+      <Line
+        aria-label={`${name}: ${item.title}`}
+        onClick={() => {
+          onDone()
+          run()
+        }}
+      >
+        <SavedPicture videoId={item.videoId} saved={item.id} className="w-18 shrink-0 rounded-md" />
+        <span className="min-w-0 flex-1 leading-snug">
+          <span className="block truncate font-semibold">{item.title}</span>
+          <span className="block text-sm text-muted-foreground tabular-nums">
+            {note ?? shortFacts(item)}
+          </span>
+        </span>
+      </Line>
+      <SavedMenu item={item} isInList={false} />
+    </li>
   )
 }
 

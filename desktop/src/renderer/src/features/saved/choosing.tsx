@@ -10,6 +10,8 @@ import { useSendStore } from '@shared/ui/send/send-store'
 import { sendName } from '@shared/ui/send/send-view'
 import { useEffect, type ComponentProps, type MouseEvent, type ReactNode } from 'react'
 import { Button } from '@/ui/button'
+import { MenuButton, MoreMenu } from '@/ui/menus/more-menu'
+import { hasMenu } from '@/ui/menus/right-click'
 import { cn } from '@/lib/utils'
 
 type Entries = readonly { key: string }[]
@@ -121,9 +123,48 @@ export function useChoosingKeys(entries: Entries): void {
   }, [entries])
 }
 
+const CHOICE_MENU = 'choice-menu'
+
+/** A right click on one of several chosen offers what the bar offers. On another one, it is chosen instead of them. */
+export function useRowMenu(id: string) {
+  const isChoosing = useIsChoosing()
+  const isChosen = useIsChosen(id)
+  const choose = useChoiceStore((state) => state.choose)
+  return {
+    ...hasMenu(isChoosing ? CHOICE_MENU : undefined),
+    onContextMenu: isChoosing && !isChosen ? () => choose([id]) : undefined,
+  }
+}
+
+interface ChoiceAction {
+  name: string
+  label?: string
+  run: () => void
+}
+
+/** What can be done with all that are chosen. */
+function actionsFor(choice: NonNullable<ReturnType<typeof useChoice>>): ChoiceAction[] {
+  const { there, saved, ids, all } = choice
+  const showFor = () => useCollectionStore.getState().showFor(saved)
+  return [
+    ...(there.length > 0
+      ? [
+          { name: 'Show in folder', run: choice.showInFolder },
+          { name: sendName(), run: () => useSendStore.getState().show(ids) },
+        ]
+      : []),
+    ...(saved.length > 0 ? [{ name: COLLECTIONS, run: showFor }] : []),
+    { name: 'Remove from list', run: choice.removeAll },
+    ...(there.length > 0 ? [{ name: 'Delete files', run: choice.askToDelete }] : []),
+    ...(all ? [{ name: 'All', label: CHOOSE_ALL, run: all }] : []),
+    { name: 'Cancel', run: choice.end },
+  ]
+}
+
 /** How many are chosen, how large they are, and what can be done with all of them. */
 export function ChoiceBar() {
   const choice = useChoice()
+  const actions = choice ? actionsFor(choice) : []
   return (
     <div aria-live="polite" className="shrink-0">
       {choice && (
@@ -138,38 +179,27 @@ export function ChoiceBar() {
             {choice.problem && <p role="alert">{choice.problem}</p>}
           </div>
           <div className="-mx-2 flex flex-wrap items-center gap-1">
-            {choice.there.length > 0 && (
-              <>
-                <Action onClick={choice.showInFolder}>Show in folder</Action>
-                <Action onClick={() => useSendStore.getState().show(choice.ids)}>
-                  {sendName()}
-                </Action>
-              </>
-            )}
-            {choice.saved.length > 0 && (
-              <Action onClick={() => useCollectionStore.getState().showFor(choice.saved)}>
-                {COLLECTIONS}
-              </Action>
-            )}
-            <Action onClick={choice.removeAll}>Remove from list</Action>
-            {choice.there.length > 0 && <Action onClick={choice.askToDelete}>Delete files</Action>}
-            {choice.all && (
-              <Action aria-label={CHOOSE_ALL} onClick={choice.all}>
-                All
-              </Action>
-            )}
-            <Action onClick={choice.end}>Cancel</Action>
+            {actions.map(({ name, label, run }) => (
+              <Button
+                key={name}
+                variant="plain"
+                aria-label={label}
+                onClick={run}
+                className="hover:bg-background hover:text-foreground focus-visible:outline-background"
+              >
+                {name}
+              </Button>
+            ))}
           </div>
+          <MoreMenu id={CHOICE_MENU} title={choice.text} hasButton={false}>
+            {actions.map(({ name, label = name, run }) => (
+              <MenuButton key={name} onClick={run}>
+                {label}
+              </MenuButton>
+            ))}
+          </MoreMenu>
         </div>
       )}
     </div>
   )
 }
-
-const Action = (props: ComponentProps<'button'>) => (
-  <Button
-    variant="plain"
-    className="hover:bg-background hover:text-foreground focus-visible:outline-background"
-    {...props}
-  />
-)

@@ -18,18 +18,25 @@ interface MoreMenuProps {
   /** For screen readers, because each entry has this button. */
   title: string
   className?: string
+  /** For a menu that something else opens too, or only that. */
+  id?: string
+  hasButton?: boolean
   /** Facts about the entry, below what can be done with it. */
   note?: ReactNode
   children: ReactNode
 }
 
 /** Everything else that can be done, behind three dots. A press outside closes it. */
-export function MoreMenu({ title, className, note, children }: MoreMenuProps) {
-  const id = useId()
+export function MoreMenu(props: MoreMenuProps) {
+  const { title, className, hasButton = true, note, children } = props
+  const own = useId()
+  const id = props.id ?? own
   const name = `More: ${title}`
   return (
     <MenuId value={id}>
-      <IconButton name="more" label={name} tip="More" className={className} {...opensMenu(id)} />
+      {hasButton && (
+        <IconButton name="more" label={name} tip="More" className={className} {...opensMenu(id)} />
+      )}
       <MenuBox id={id} className="w-64 [&_button]:px-2">
         <div role="menu" aria-label={name} aria-describedby={note ? `${id}-note` : undefined}>
           {children}

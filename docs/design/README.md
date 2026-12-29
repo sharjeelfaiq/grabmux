@@ -244,6 +244,9 @@ and there is always a second way with a button or a key, for people who cannot d
 | The window                     | -                             | Drop a link                          | Shows its video, as a pasted one                           | The field for a link, and Paste                                  | `desktop/src/renderer/src/features/sites/drop-file.tsx`   |
 | Every page, panel and menu     | -                             | The back button of a mouse           | Goes one step back                                         | The Back button, Alt with the left arrow, and Escape             | `desktop/src/renderer/src/features/app/go-back.ts`        |
 | The window                     | -                             | Drop a text file                     | Shows the links in it                                      | Open a file with links                                           | `desktop/src/renderer/src/features/sites/drop-file.tsx`   |
+| A saved or waiting video       | -                             | Right click                          | Opens its menu at the mouse                                | The three dots, Shift with F10, and the key for menus            | `desktop/src/renderer/src/ui/menus/right-click.ts`        |
+| Several chosen videos          | -                             | Right click                          | Offers what can be done with all of them                   | The dark line, Shift with F10, and the key for menus             | `desktop/src/renderer/src/features/saved/choosing.tsx`    |
+| A field, and marked words      | -                             | Right click                          | Opens Windows' own menu with Cut, Copy, Paste, Select all  | Ctrl with X, C, V and A                                          | `desktop/src/main/window/text-menu.ts`                    |
 | A name in the bar              | Hold                          | -                                    | Shows it in full size, when the text of the phone is large | A screen reader says it, and the page has it as its title        | `mobile/src/pages/bar/held-name.tsx`                      |
 | A status                       | Hold                          | -                                    | Chooses it, or takes it out                                | The tick on its picture                                          | `mobile/src/features/statuses/status-tiles.tsx`           |
 | A video while watching         | Tap                           | Click                                | Pauses and plays                                           | The space bar, and the button of a headset or a screen reader    | `mobile/src/features/watch/saved-video.tsx`               |
@@ -606,6 +609,9 @@ Since GM-476. Android draws them, and Grabmux gives the words, the picture and t
   it, Enter chooses, and Escape closes it and goes back to its button
   ([source](https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/)). Tab closes it and goes on. The list below the field for links does
   the same, and from there Escape goes back into the field.
+- A right click on a video opens the menu of its three dots at the mouse. On one of several chosen videos it has the lines of the dark
+  bar, and on another one it chooses that one instead, as in the folders of Windows
+  ([source](https://learn.microsoft.com/windows/apps/design/controls/menus-and-context-menus)). A result of a search has no menu.
 - A screen reader hears a menu and its lines. The facts about a file stand below them and are read with the name of the menu.
 - `desktop/src/renderer/src/ui/menus/menu-box.tsx` is the box of every menu, `menu-keys.ts` beside it has the keys, and
   `desktop/tests/window/menus.spec.ts` tries both in the smallest window.

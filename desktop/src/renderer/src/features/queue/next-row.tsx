@@ -12,6 +12,7 @@ import { LogButtons } from '@/features/problems/failure-message'
 import { SavedPicture } from '@/ui/picture'
 import { Button } from '@/ui/button'
 import { MenuButton, MoreMenu } from '@/ui/menus/more-menu'
+import { hasMenu } from '@/ui/menus/right-click'
 import { cn } from '@/lib/utils'
 import { MOVABLE, MoveButtons, type RowPlace } from './reorder'
 
@@ -22,7 +23,7 @@ export function NextRow({ row, place }: { row: VideoRow; place: RowPlace }) {
   const { item, isNext } = row
   const { videoId, title, quality, subtitles, state, missingSubtitles } = item
   return (
-    <li className={cn('flex items-center gap-3.5', MOVABLE)} {...place}>
+    <li className={cn('flex items-center gap-3.5', MOVABLE)} {...place} {...hasMenu()}>
       {/* A video from a list has its title and its picture only after it was read. */}
       <SavedPicture isRow key={title} videoId={videoId} className="w-28 shrink-0 rounded-md" />
       <div className="min-w-0 flex-1 text-sm">
