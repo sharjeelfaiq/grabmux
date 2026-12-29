@@ -8,6 +8,7 @@ import {
 } from 'react-native'
 import { Beneath, RADIUS, useColours, useRaised } from '../colours'
 import { Ground, Pressable } from '../pressable'
+import { useRoom } from '../room'
 import { Text } from '../text'
 
 /** Whether something is one of several rows. A row that stands alone is a group of one. */
@@ -31,6 +32,13 @@ export const Rows = ({ children, ...about }: Omit<ViewProps, 'style'>) => (
   </InRows>
 )
 
+/** With a second line it is 72 high. */
+const ROW = { minHeight: 56, paddingVertical: 15 }
+/** An entry of a menu, which can have many. */
+const LOW = { minHeight: 48, paddingVertical: 11 }
+/** From the edge of a row to its words. In the largest letters, a long word on a small phone needs all the room there is. */
+const useEdge = () => ({ paddingHorizontal: useRoom().width < 340 ? 12 : 16 })
+
 interface GroupProps {
   title: string
   children: ReactNode
@@ -39,29 +47,18 @@ interface GroupProps {
 /** What belongs together, below a small heading. */
 export const Group = ({ title, children }: GroupProps) => (
   <View style={{ gap: 8, paddingBottom: 10 }}>
-    <Text
-      size="small"
-      isBold
-      tone="muted"
-      accessibilityRole="header"
-      style={{ paddingHorizontal: ROW.paddingHorizontal }}
-    >
+    <Text size="small" isBold tone="muted" accessibilityRole="header" style={useEdge()}>
       {title}
     </Text>
     <Rows>{children}</Rows>
   </View>
 )
 
-/** With a second line it is 72 high. */
-const ROW = { minHeight: 56, paddingHorizontal: 16, paddingVertical: 15 }
-/** An entry of a menu, which can have many. */
-const LOW = { ...ROW, minHeight: 48, paddingVertical: 11 }
-
 /** A row with something in it that is no button itself, like a problem or what has unfolded. */
 export const RowBox = ({ children, style }: { children: ReactNode; style?: ViewStyle }) => (
   <View
     style={[
-      { ...ROW, gap: 10, justifyContent: 'center' },
+      { ...ROW, ...useEdge(), gap: 10, justifyContent: 'center' },
       { borderRadius: useCorners(), backgroundColor: useRaised() },
       style,
     ]}
@@ -82,7 +79,7 @@ interface RowButtonProps extends Omit<PressableProps, 'children' | 'style'> {
 
 /** A row that can be pressed. Then its corners get rounder. */
 export function RowButton({ children, isPart, isChosen, isLow, ...others }: RowButtonProps) {
-  const row = isLow ? LOW : ROW
+  const row = { ...(isLow ? LOW : ROW), ...useEdge() }
   const raised = useRaised()
   const { chosen } = useColours()
   const corners = useCorners()
@@ -148,7 +145,7 @@ export function RowPair({ children, control }: { children: ReactNode; control: R
     >
       {children}
       <View style={{ width: 1, height: 32, backgroundColor: colours.border }} />
-      <View style={{ paddingHorizontal: ROW.paddingHorizontal }}>{control}</View>
+      <View style={useEdge()}>{control}</View>
     </View>
   )
 }

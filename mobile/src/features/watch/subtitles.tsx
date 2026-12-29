@@ -45,7 +45,7 @@ export function Subtitles({ player }: { player: VideoPlayer }) {
             testID="subtitle"
             style={{
               ...{ fontSize: size, lineHeight: Math.round(size * 1.45 * lineRoom(text)) },
-              ...{ color: ON_PICTURE, textAlign: 'center' },
+              ...{ fontFamily: 'GoogleSans-Regular', color: ON_PICTURE, textAlign: 'center' },
             }}
           >
             {text}

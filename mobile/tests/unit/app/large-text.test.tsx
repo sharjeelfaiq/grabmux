@@ -24,12 +24,14 @@ const styleOf = (words: string) =>
 
 describe('titles in other languages', () => {
   it.each([
-    ['پرانے باغ میں ایک صبح', true, 1.6],
-    ['12. القمر من خلال تلسكوب', true, 1.6],
+    ['پرانے باغ میں ایک صبح', true, 1.2],
+    ['12. القمر من خلال تلسكوب', true, 1.2],
     // The first letter decides, and one word is enough for higher lines.
-    ['Lahore | پرانے باغ', false, 1.6],
+    ['Lahore | پرانے باغ', false, 1.2],
     ['बूढ़ी बिल्ली को नई तरकीबें', false, 1.2],
     ['Kites | पतंग', false, 1.2],
+    ['Đường phố Việt Nam', false, 1.2],
+    ['Как сохранить видео', false, 1],
     ['哈勃望远镜看到了什么', false, 1],
     ['3:32 Kites over Lahore', false, 1],
     ['', false, 1],
@@ -50,9 +52,9 @@ describe('titles in other languages', () => {
         <Text style={{ textAlign: 'center' }}>{'مکمل'}</Text>
       </>,
     )
-    expect(styleOf('خلا کی ویڈیوز')).toMatchObject({ textAlign: 'right', lineHeight: 22 * 1.6 })
+    expect(styleOf('خلا کی ویڈیوز')).toMatchObject({ textAlign: 'right', lineHeight: 22 * 1.2 })
     expect(styleOf('1. سحر کے وقت').textAlign).toBe('right')
-    expect(styleOf('پرانا باغ')).toMatchObject({ textAlign: 'right', lineHeight: 28 * 1.6 })
+    expect(styleOf('پرانا باغ')).toMatchObject({ textAlign: 'right', lineHeight: 28 * 1.2 })
     expect(styleOf('Kites').textAlign).toBeUndefined()
     expect(styleOf('Kites').lineHeight).toBe(22)
     expect(styleOf('مکمل').textAlign).toBe('center')
