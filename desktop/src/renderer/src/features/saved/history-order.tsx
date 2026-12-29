@@ -3,7 +3,7 @@ import type { HistorySearch } from '@shared/ui/saved/history-list'
 import { isWhole } from '@shared/ui/saved/history-view'
 import { RadioMark } from '@/ui/choice'
 import { IconButton } from '@/ui/icon'
-import { MenuBox, opensMenu } from '@/ui/menus/menu-box'
+import { MENU_PART, MenuBox, opensMenu } from '@/ui/menus/menu-box'
 
 /** Which of many saved videos are shown, and in which order. */
 export function OrderMenu({ search }: { search: HistorySearch }) {
@@ -20,7 +20,7 @@ export function OrderMenu({ search }: { search: HistorySearch }) {
         className={isUsual ? undefined : 'bg-chosen'}
       />
       <MenuBox id={id} className="w-56">
-        <div role="menu" aria-label={name} className="space-y-2">
+        <div role="menu" aria-label={name} className="space-y-1">
           <Choices
             name="Order"
             choices={orders}
@@ -50,8 +50,8 @@ interface ChoicesProps<T> {
 
 function Choices<T extends string>({ name, choices, chosen, onChange }: ChoicesProps<T>) {
   return (
-    <div role="group" aria-label={name}>
-      <p aria-hidden className="px-2 pt-1 pb-0.5 text-sm font-semibold text-muted-foreground">
+    <div role="group" aria-label={name} className={MENU_PART}>
+      <p aria-hidden className="px-3 pt-2 pb-1 text-sm font-semibold text-muted-foreground">
         {name}
       </p>
       {choices.map(({ value, label }) => (
@@ -61,7 +61,7 @@ function Choices<T extends string>({ name, choices, chosen, onChange }: ChoicesP
           role="menuitemradio"
           aria-checked={value === chosen}
           onClick={() => onChange(value)}
-          className="mt-0.5 flex min-h-9 w-full items-center gap-3 rounded-md px-2 text-left hover:bg-muted aria-checked:bg-chosen"
+          className="flex min-h-9 w-full items-center gap-3 rounded-xs px-3 text-left hover:bg-muted aria-checked:bg-chosen"
         >
           <RadioMark isChosen={value === chosen} />
           {label}

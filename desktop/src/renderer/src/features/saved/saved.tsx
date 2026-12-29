@@ -16,7 +16,7 @@ import { FailedTile, SavedTile } from './saved-tile'
 import { Button } from '@/ui/button'
 import { Filters } from '@/ui/connected'
 import { RemoveDialog } from '@/ui/dialog'
-import { MenuButton, MoreMenu } from '@/ui/menus/more-menu'
+import { MenuButton, MenuGroup, MoreMenu } from '@/ui/menus/more-menu'
 import { Moving } from '@/ui/moving'
 
 /** Every saved video with its picture, and the downloads that failed for good. */
@@ -42,8 +42,12 @@ export function Saved() {
           <div className={total ? '-mr-2 flex' : '-mr-2 ml-auto flex'}>
             {search && <OrderMenu search={search} />}
             <MoreMenu title="All saved videos">
-              <MenuButton onClick={() => useSendStore.getState().show()}>{sendName()}</MenuButton>
-              <MenuButton onClick={() => setIsAsking(true)}>Clear history</MenuButton>
+              <MenuGroup name="Open and share">
+                <MenuButton onClick={() => useSendStore.getState().show()}>{sendName()}</MenuButton>
+              </MenuGroup>
+              <MenuGroup name="Remove">
+                <MenuButton onClick={() => setIsAsking(true)}>Clear history</MenuButton>
+              </MenuGroup>
             </MoreMenu>
           </div>
         </div>

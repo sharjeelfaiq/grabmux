@@ -1,4 +1,6 @@
+import type { MenuGroupName } from '@shared/ui/common/menu-groups'
 import {
+  Children,
   createContext,
   use,
   useId,
@@ -8,7 +10,7 @@ import {
 } from 'react'
 import { Button } from '@/ui/button'
 import { IconButton } from '@/ui/icon'
-import { MenuBox, opensMenu } from './menu-box'
+import { MENU_PART, MenuBox, opensMenu } from './menu-box'
 import { linesOf } from './menu-keys'
 
 const MenuId = createContext('')
@@ -20,8 +22,9 @@ interface MoreMenuProps {
   /** For a menu that something else opens too, or only that. */
   id?: string
   hasButton?: boolean
-  /** Facts about the entry, below what can be done with it. */
+  /** Facts about the entry. */
   note?: ReactNode
+  /** Each is a <MenuGroup>. */
   children: ReactNode
 }
 
@@ -36,30 +39,54 @@ export function MoreMenu(props: MoreMenuProps) {
       {hasButton && (
         <IconButton name="more" label={name} tip="More" className={className} {...opensMenu(id)} />
       )}
-      <MenuBox id={id} className="w-64 [&_button]:px-2">
-        <div role="menu" aria-label={name} aria-describedby={note ? `${id}-note` : undefined}>
+      <MenuBox id={id} className="w-64">
+        <div className="px-3 pt-2 pb-2.5 wrap-anywhere">
+          <p className="line-clamp-2 leading-snug font-semibold">{title}</p>
+          {note && (
+            <div id={`${id}-note`} className="mt-1 space-y-0.5 text-sm text-muted-foreground">
+              {note}
+            </div>
+          )}
+        </div>
+        <div
+          role="menu"
+          aria-label={name}
+          aria-describedby={note ? `${id}-note` : undefined}
+          className="space-y-1"
+        >
           {children}
         </div>
-        {note && (
-          <div
-            id={`${id}-note`}
-            className="mt-1 space-y-0.5 border-t border-border px-2 pt-2 pb-1 text-sm text-muted-foreground wrap-anywhere"
-          >
-            {note}
-          </div>
-        )}
       </MenuBox>
     </MenuId>
   )
 }
 
+interface MenuGroupProps {
+  name: MenuGroupName
+  children: ReactNode
+}
+
+/** Lines that do something alike. Without any, there is no group. */
+export const MenuGroup = ({ name, children }: MenuGroupProps) =>
+  Children.toArray(children).length > 0 && (
+    <div role="group" aria-label={name} className={MENU_PART}>
+      {children}
+    </div>
+  )
+
+interface MenuButtonProps extends ComponentProps<typeof Button> {
+  /** It deletes something. */
+  isDeleting?: boolean
+}
+
 /** Does something and closes the menu. */
-export function MenuButton({ onClick, ...props }: ComponentProps<typeof Button>) {
+export function MenuButton({ onClick, isDeleting, ...props }: MenuButtonProps) {
   const id = use(MenuId)
   return (
     <Button
       variant="line"
       role="menuitem"
+      className={isDeleting ? 'text-destructive' : undefined}
       onClick={(event) => {
         // First, because the entry may be gone after its work. The button of the menu gets the focus back.
         document.getElementById(id)?.hidePopover()

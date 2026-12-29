@@ -3,7 +3,8 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react-n
 import { Dimensions, View } from 'react-native'
 import { startBackend } from '@/backend/start-backend'
 import { openDatabase } from '@/backend/open-database'
-import { MENU_GROUPS, MenuButton, MenuGroup, MoreMenu } from '@/ui/above/more-menu'
+import { MENU_GROUPS, type MenuGroupName } from '@shared/ui/common/menu-groups'
+import { MenuButton, MenuGroup, MoreMenu } from '@/ui/above/more-menu'
 import { WIDTHS } from '@/ui/above/at-button'
 import { COLOURS } from '@/ui/colours'
 import { Select } from '@/ui/select'
@@ -42,9 +43,7 @@ afterEach(() => jest.restoreAllMocks())
 
 /** The groups that are there, in the order of every menu. */
 function expectOrder() {
-  const names = groups().map(
-    (one) => one.props['accessibilityLabel'] as (typeof MENU_GROUPS)[number],
-  )
+  const names = groups().map((one) => one.props['accessibilityLabel'] as MenuGroupName)
   expect(names).toEqual(MENU_GROUPS.filter((name) => names.includes(name)))
   return names
 }

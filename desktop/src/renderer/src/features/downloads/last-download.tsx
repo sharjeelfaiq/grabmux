@@ -7,7 +7,7 @@ import { subtitleTexts, type SubtitleResult } from '@shared/facts/text/subtitles
 import { FailureMessage } from '@/features/problems/failure-message'
 import { Frame, LargeImage, useLargePicture } from '@/ui/picture'
 import { Button } from '@/ui/button'
-import { MenuButton, MoreMenu } from '@/ui/menus/more-menu'
+import { MenuButton, MenuGroup, MoreMenu } from '@/ui/menus/more-menu'
 import { hasMenu } from '@/ui/menus/right-click'
 import { NOTICE } from '@/ui/notice'
 import {
@@ -89,7 +89,9 @@ function Finished({ download }: { download: FinishedDownload }) {
             </>
           }
         >
-          <MenuButton onClick={() => void open('show')}>Show in folder</MenuButton>
+          <MenuGroup name="Open and share">
+            <MenuButton onClick={() => void open('show')}>Show in folder</MenuButton>
+          </MenuGroup>
         </MoreMenu>
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-2">

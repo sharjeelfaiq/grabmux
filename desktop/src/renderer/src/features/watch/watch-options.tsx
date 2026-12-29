@@ -14,11 +14,13 @@ import { FILL_SCREEN, SKIPS, skipTo } from '@shared/ui/watch/skip'
 import { KEYS_AND_MOUSE } from '@shared/ui/watch/watch-ways'
 import { Button } from '@/ui/button'
 import { IconButton } from '@/ui/icon'
-import { MenuBox, opensMenu } from '@/ui/menus/menu-box'
+import { MENU_PART, MenuBox, opensMenu } from '@/ui/menus/menu-box'
+import { MenuGroup } from '@/ui/menus/more-menu'
 import { WaysList } from './ways-list'
 import { turnWhole, useIsWhole, WHOLE_SCREEN } from './whole-screen'
 import { Connected } from '@/ui/connected'
 import { Switch } from '@/ui/switch'
+import { cn } from '@/lib/utils'
 
 interface WatchOptionsProps {
   now: Watched
@@ -41,11 +43,12 @@ export function WatchOptions({ now, time, className }: WatchOptionsProps) {
     if (areOptionsOpen) menu.current?.showPopover({ source: button.current! })
     else menu.current?.hidePopover()
   }, [areOptionsOpen])
-  const entry = (name: string, run: () => void, key?: string) => (
+  const entry = (name: string, run: () => void, key?: string, className?: string) => (
     <Button
       variant="line"
       role="menuitem"
       aria-keyshortcuts={key}
+      className={className}
       onClick={() => {
         change({ areOptionsOpen: false })
         run()
@@ -78,10 +81,10 @@ export function WatchOptions({ now, time, className }: WatchOptionsProps) {
         aria-label="Options"
         onToggle={({ newState }) => change({ areOptionsOpen: newState === 'open' })}
         // The bar with its button is at the end of the window, so there is always enough room above it.
-        className="max-h-[calc(100%-0.5rem)] w-80 space-y-3 p-3 [position-area:block-start_span-inline-start] [position-try-fallbacks:none]"
+        className="max-h-[calc(100%-0.5rem)] w-80 space-y-1 [position-area:block-start_span-inline-start] [position-try-fallbacks:none]"
       >
         {isVideo && (
-          <>
+          <div className={cn(MENU_PART, 'space-y-3 px-3 pt-2 pb-3')}>
             <Choice
               label="Speed"
               choices={SPEEDS}
@@ -120,31 +123,37 @@ export function WatchOptions({ now, time, className }: WatchOptionsProps) {
                 onChange={(fills) => change({ fills })}
               />
             </div>
-          </>
+          </div>
         )}
-        <div role="menu" aria-label="More options" className="-mx-1.5">
-          {entry(isWhole ? 'Back to the window' : WHOLE_SCREEN, turnWhole, 'F')}
-          {isVideo &&
-            SKIPS.map(({ by, name }) => (
-              <Button
-                key={name}
-                variant="line"
-                role="menuitem"
-                onClick={() => skipTo(time.now + by, time.all)}
-              >
-                {name}
-              </Button>
-            ))}
-          {isVideo && entry(LISTEN_ONLY, () => listen(now.item, time.now, now.index))}
-          {isVideo && !isStatus(now.item.videoId) && entry(READ_TEXT, () => showTextOf(now.item))}
-          {isVideo &&
-            entry('Only the video', () =>
-              change({ isBare: true, note: 'A right click brings the buttons back.' }),
-            )}
-          {entry('Open in another app', () => void openElsewhere('open'))}
-          {entry('Delete file', () => askToDelete([now.item]))}
+        <div role="menu" aria-label="More options">
+          <MenuGroup name="Open and share">
+            {entry(isWhole ? 'Back to the window' : WHOLE_SCREEN, turnWhole, 'F')}
+            {isVideo &&
+              SKIPS.map(({ by, name }) => (
+                <Button
+                  key={name}
+                  variant="line"
+                  role="menuitem"
+                  onClick={() => skipTo(time.now + by, time.all)}
+                >
+                  {name}
+                </Button>
+              ))}
+            {isVideo && entry(LISTEN_ONLY, () => listen(now.item, time.now, now.index))}
+            {isVideo && !isStatus(now.item.videoId) && entry(READ_TEXT, () => showTextOf(now.item))}
+            {isVideo &&
+              entry('Only the video', () =>
+                change({ isBare: true, note: 'A right click brings the buttons back.' }),
+              )}
+            {entry('Open in another app', () => void openElsewhere('open'))}
+          </MenuGroup>
         </div>
         {isVideo && <Ways />}
+        <div role="menu" aria-label="Delete">
+          <MenuGroup name="Delete">
+            {entry('Delete file', () => askToDelete([now.item]), undefined, 'text-destructive')}
+          </MenuGroup>
+        </div>
       </MenuBox>
     </>
   )
@@ -168,7 +177,7 @@ function Ways() {
   const { name } = KEYS_AND_MOUSE
   const change = useWatchStore((state) => state.change)
   return (
-    <div className="-mx-1.5 -mt-3">
+    <div className={MENU_PART}>
       <Button
         variant="line"
         aria-expanded={isOpen}
@@ -180,7 +189,7 @@ function Ways() {
       >
         {name}
       </Button>
-      {isOpen && <WaysList id={id} className="unfolds px-2 pt-1 pb-2" />}
+      {isOpen && <WaysList id={id} className="unfolds px-3 pt-1 pb-2" />}
     </div>
   )
 }

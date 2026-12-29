@@ -1,3 +1,4 @@
+import { MENU_GROUPS, type MenuGroupName } from '@shared/ui/common/menu-groups'
 import { COLLECTIONS, useCollectionStore } from '@shared/ui/saved/collection-store'
 import {
   CHOOSE_ALL,
@@ -13,7 +14,7 @@ import { Button } from '@/ui/button'
 import { IconButton } from '@/ui/icon'
 import { opensMenu } from '@/ui/menus/menu-box'
 import { TickSign } from '@/ui/choice'
-import { MenuButton, MoreMenu } from '@/ui/menus/more-menu'
+import { MenuButton, MenuGroup, MoreMenu } from '@/ui/menus/more-menu'
 import { hasMenu } from '@/ui/menus/right-click'
 import { cn } from '@/lib/utils'
 
@@ -139,10 +140,13 @@ export function useRowMenu(id: string) {
 interface ChoiceAction {
   name: string
   label?: string
+  group: MenuGroupName
   run: () => void
   /** Stays in the bar where there is no room for all of them. */
   isFew?: true
 }
+
+const OPEN = MENU_GROUPS[0]
 
 /** What can be done with all that are chosen. */
 function actionsFor(choice: NonNullable<ReturnType<typeof useChoice>>): ChoiceAction[] {
@@ -151,15 +155,19 @@ function actionsFor(choice: NonNullable<ReturnType<typeof useChoice>>): ChoiceAc
   return [
     ...(there.length > 0
       ? [
-          { name: 'Show in folder', run: choice.showInFolder },
-          { name: sendName(), run: () => useSendStore.getState().show(ids) },
+          { name: 'Show in folder', group: OPEN, run: choice.showInFolder },
+          { name: sendName(), group: OPEN, run: () => useSendStore.getState().show(ids) },
         ]
       : []),
-    ...(saved.length > 0 ? [{ name: COLLECTIONS, run: showFor }] : []),
-    { name: 'Remove from list', run: choice.removeAll },
-    ...(there.length > 0 ? [{ name: 'Delete files', run: choice.askToDelete }] : []),
-    ...(all ? [{ name: 'All', label: CHOOSE_ALL, run: all, isFew: true } as const] : []),
-    { name: 'Cancel', run: choice.end, isFew: true },
+    ...(saved.length > 0 ? [{ name: COLLECTIONS, group: 'Change', run: showFor } as const] : []),
+    { name: 'Remove from list', group: 'Remove', run: choice.removeAll },
+    ...(there.length > 0
+      ? [{ name: 'Delete files', group: 'Delete', run: choice.askToDelete } as const]
+      : []),
+    ...(all
+      ? [{ name: 'All', label: CHOOSE_ALL, group: OPEN, run: all, isFew: true } as const]
+      : []),
+    { name: 'Cancel', group: OPEN, run: choice.end, isFew: true },
   ]
 }
 
@@ -204,10 +212,16 @@ export function ChoiceBar() {
       )}
       {choice && (
         <MoreMenu id={CHOICE_MENU} title={choice.text} hasButton={false}>
-          {actions.map(({ name, label = name, run }) => (
-            <MenuButton key={name} onClick={run}>
-              {label}
-            </MenuButton>
+          {MENU_GROUPS.map((group) => (
+            <MenuGroup key={group} name={group}>
+              {actions
+                .filter((action) => action.group === group)
+                .map(({ name, label = name, run }) => (
+                  <MenuButton key={name} isDeleting={group === 'Delete'} onClick={run}>
+                    {label}
+                  </MenuButton>
+                ))}
+            </MenuGroup>
           ))}
         </MoreMenu>
       )}

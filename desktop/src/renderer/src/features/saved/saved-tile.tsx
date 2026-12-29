@@ -15,7 +15,7 @@ import { SavedFiles } from './saved-files'
 import { SavedMenu } from './saved-menu'
 import { SavedPicture, Tag } from '@/ui/picture'
 import { Button } from '@/ui/button'
-import { MenuButton, MoreMenu } from '@/ui/menus/more-menu'
+import { MenuButton, MenuGroup, MoreMenu } from '@/ui/menus/more-menu'
 import { dragOut } from './drag-out'
 import { cn } from '@/lib/utils'
 
@@ -131,19 +131,23 @@ export function FailedTile({
               </>
             }
           >
-            <MenuButton
-              aria-label={`${SELECT}: ${title}`}
-              onClick={() => select(`failed-${item.id}`)}
-            >
-              {SELECT}
-            </MenuButton>
-            <MenuButton aria-label={`Copy link: ${title}`} onClick={copyLink}>
-              Copy link
-            </MenuButton>
-            <MenuButton aria-label={`Remove from list: ${title}`} onClick={remove}>
-              Remove from list
-            </MenuButton>
-            {log && <LogButtons log={log} title={title} />}
+            <MenuGroup name="Open and share">
+              <MenuButton
+                aria-label={`${SELECT}: ${title}`}
+                onClick={() => select(`failed-${item.id}`)}
+              >
+                {SELECT}
+              </MenuButton>
+              <MenuButton aria-label={`Copy link: ${title}`} onClick={copyLink}>
+                Copy link
+              </MenuButton>
+              {log && <LogButtons log={log} title={title} />}
+            </MenuGroup>
+            <MenuGroup name="Remove">
+              <MenuButton aria-label={`Remove from list: ${title}`} onClick={remove}>
+                Remove from list
+              </MenuButton>
+            </MenuGroup>
           </MoreMenu>
         }
       >

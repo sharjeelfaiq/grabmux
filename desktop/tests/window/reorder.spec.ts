@@ -45,7 +45,8 @@ const order = () =>
   )
 /** The words of the row, where the mouse picks it up. */
 const wordsOf = async (title: string) => {
-  const box = (await row(title).getByText(title, { exact: true }).boundingBox())!
+  // The closed menu has the title too.
+  const box = (await row(title).getByText(title, { exact: true }).first().boundingBox())!
   return { x: box.x + 10, y: box.y + box.height / 2 }
 }
 /** So far below or above another row, with the button still down. */

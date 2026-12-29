@@ -12,7 +12,7 @@ test('opens quickly with thousands of videos', async () => {
   const app = await launchApp(profile)
   const page = await app.firstWindow()
   await openPart(page, 'Downloading')
-  await expect(page.getByText('Waiting video 1', { exact: true })).toBeVisible()
+  await expect(page.getByText('Waiting video 1', { exact: true }).first()).toBeVisible()
   expect(Date.now() - start).toBeLessThan(LONGEST_MS)
   await expect(queueRows(page)).toHaveCount(50)
   await button(page, 'Show more').click()

@@ -206,9 +206,8 @@ export function useReorder<R extends Row>(all: readonly R[], count: number) {
 export type RowPlace = ReturnType<ReturnType<typeof useReorder>['place']>
 
 /** Moves a waiting video or a whole list without dragging. */
-export function MoveButtons({ row, title }: { row: Row; title: string }) {
-  if (!canMove(row)) return null
-  return MOVES.map(({ to, name }) => (
+export const MoveButtons = ({ row, title }: { row: Row; title: string }) =>
+  MOVES.map(({ to, name }) => (
     <StayingButton
       key={to}
       aria-label={`${name}: ${title}`}
@@ -218,4 +217,3 @@ export function MoveButtons({ row, title }: { row: Row; title: string }) {
       {name}
     </StayingButton>
   ))
-}

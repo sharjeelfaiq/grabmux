@@ -2,8 +2,8 @@ import { useEffect, useRef } from 'react'
 
 /** So long the pointer or the keyboard rests on a button before its name appears. */
 const REST_MS = 500
-/** It lies above the page, so it goes by itself. */
-const SHOWN_MS = 5000
+/** So often it looks whether its button is still there. */
+const LOOK_MS = 500
 
 /** As people call them. */
 const KEYS: Partial<Record<string, string>> = {
@@ -36,12 +36,17 @@ function watchButtons(box: HTMLElement): () => void {
     clearTimeout(timer)
     box.hidePopover()
   }
+  /** It stays as long as the pointer or the keyboard rests on its button. */
+  const stay = () => {
+    if (button?.checkVisibility()) timer = setTimeout(stay, LOOK_MS)
+    else hide()
+  }
   const show = () => {
     // Its menu is open, or it is gone.
     if (!button?.isConnected || button.matches(':has(+ :popover-open)')) return
     box.textContent = wordsOf(button)
     box.showPopover({ source: button })
-    timer = setTimeout(hide, SHOWN_MS)
+    stay()
   }
   const restOn = (next: HTMLElement | null, byMouse: boolean) => {
     // A mouse that is moved away does not close what the keyboard is on.
@@ -86,7 +91,7 @@ export function Tips() {
       ref={box}
       popover="manual"
       aria-hidden
-      className="appears pointer-events-none inset-auto m-1.5 max-w-60 rounded-md bg-foreground px-2.5 py-1 text-sm text-background wrap-anywhere [position-area:block-end_span-all] [position-try-fallbacks:flip-block]"
+      className="appears pointer-events-none inset-auto m-1 max-w-60 rounded-xs bg-foreground px-2.5 py-1 text-sm text-background wrap-anywhere [position-area:block-end_span-all] [position-try-fallbacks:flip-block]"
     />
   )
 }

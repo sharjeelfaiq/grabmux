@@ -749,6 +749,12 @@ People with weak sight choose a contrast theme in Windows. All colours are their
 
 ### Menus on Windows
 
+- A menu has the same groups as on the phone, in the same order: open and share, change, remove, and last delete, which is in the
+  colour Destructive. The names stand in `shared/src/ui/common/menu-groups.ts`, and a screen reader says them.
+- The title and the facts stand above the groups. The box has corners of 16 and the toned ground, the groups have corners of 12 and a
+  gap of 4, and their lines have corners of 4. A line is 36 high, and 48 with a touch screen.
+- The button stays grey as long as its menu is open. A menu at the mouse marks no button.
+- The options while watching have the same parts: the choices, what can be done, the keys, and deleting.
 - A menu is never taller than the window. Where it has too little room below its button and above it, it lies over the button. The rest
   is reached by scrolling, and its scroll bar is always in view.
 - Opened with the keyboard, its first line has the focus. The arrows up and down, Home, End and the first letter of a line go through
@@ -758,7 +764,9 @@ People with weak sight choose a contrast theme in Windows. All colours are their
 - A right click on a video opens the menu of its three dots at the mouse. On one of several chosen videos it has the lines of the dark
   bar, and on another one it chooses that one instead, as in the folders of Windows
   ([source](https://learn.microsoft.com/windows/apps/design/controls/menus-and-context-menus)). A result of a search has no menu.
-- A screen reader hears a menu and its lines. The facts about a file stand below them and are read with the name of the menu.
+- A screen reader hears a menu, its groups and its lines. The facts about a file are read with the name of the menu.
+- The name of a button without words appears after half a second, 4 below it and with corners of 4. It stays as long as the mouse or the
+  keyboard rests on the button.
 - `desktop/src/renderer/src/ui/menus/menu-box.tsx` is the box of every menu, `menu-keys.ts` beside it has the keys, and
   `desktop/tests/window/menus.spec.ts` tries both in the smallest window.
 

@@ -17,7 +17,7 @@ import { NextRow } from './next-row'
 import { useMoved, useReorder } from './reorder'
 import { ScheduleDialog, ScheduleNotice } from './schedule'
 import { Button } from '@/ui/button'
-import { MenuButton, MoreMenu } from '@/ui/menus/more-menu'
+import { MenuButton, MenuGroup, MoreMenu } from '@/ui/menus/more-menu'
 import { Moving } from '@/ui/moving'
 import { NOTICE } from '@/ui/notice'
 
@@ -44,10 +44,12 @@ export function NextList({ queue }: { queue: QueueState }) {
         )}
         {(hasPlan || canChangeAll) && (
           <MoreMenu title="All waiting videos">
-            {hasPlan && <MenuButton onClick={plan}>Start later</MenuButton>}
-            {canChangeAll && (
-              <MenuButton onClick={() => void changeAll()}>Change all waiting videos</MenuButton>
-            )}
+            <MenuGroup name="Change">
+              {hasPlan && <MenuButton onClick={plan}>Start later</MenuButton>}
+              {canChangeAll && (
+                <MenuButton onClick={() => void changeAll()}>Change all waiting videos</MenuButton>
+              )}
+            </MenuGroup>
           </MoreMenu>
         )}
       </div>

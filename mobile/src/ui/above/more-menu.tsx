@@ -1,3 +1,4 @@
+import type { MenuGroupName } from '@shared/ui/common/menu-groups'
 import {
   Children,
   createContext,
@@ -17,9 +18,6 @@ import { AtButton, placeOf, useHasRoom, type Place } from './at-button'
 import { Sheet, SheetTitle } from './sheet'
 
 const CloseMenu = createContext<() => void>(() => undefined)
-
-/** What a menu can have, in the order of every menu. A screen reader says the names. */
-export const MENU_GROUPS = ['Open and share', 'Change', 'Remove', 'Delete'] as const
 
 interface MoreMenuProps {
   /** What the entries are about. Each row has this button, so a screen reader says it too. */
@@ -77,7 +75,7 @@ export function MoreMenu({ title, facts, colour, children }: MoreMenuProps) {
 }
 
 interface MenuGroupProps {
-  name: (typeof MENU_GROUPS)[number]
+  name: MenuGroupName
   children: ReactNode
 }
 
