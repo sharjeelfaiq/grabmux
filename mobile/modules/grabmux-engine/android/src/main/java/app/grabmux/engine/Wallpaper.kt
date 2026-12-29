@@ -1,7 +1,9 @@
 package app.grabmux.engine
 
 import android.R.color
+import android.content.ComponentCallbacks
 import android.content.Context
+import android.content.res.Configuration
 import android.os.Build
 import java.util.Locale
 
@@ -30,4 +32,27 @@ internal object Wallpaper {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return null
     return TONES.mapValues { (_, id) -> String.format(Locale.ROOT, "#%06x", context.getColor(id) and 0xFFFFFF) }
   }
+}
+
+/** Tells of new colours. Android sends every app another configuration then, also the one in front. */
+internal class WallpaperWatch(private val context: Context, private val onNew: () -> Unit) : ComponentCallbacks {
+  private var latest: Map<String, String>? = null
+
+  fun start() {
+    latest = Wallpaper.tones(context)
+    context.applicationContext.registerComponentCallbacks(this)
+  }
+
+  fun stop() = context.applicationContext.unregisterComponentCallbacks(this)
+
+  override fun onConfigurationChanged(newConfig: Configuration) {
+    // It also comes when the phone is turned, for example.
+    val now = Wallpaper.tones(context)
+    if (now == latest) return
+    latest = now
+    onNew()
+  }
+
+  @Deprecated("Android asks for it")
+  override fun onLowMemory() = Unit
 }

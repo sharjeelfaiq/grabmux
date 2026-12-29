@@ -29,4 +29,6 @@ export type Events = {
   onReminder: () => void
   /** Only after watchHeadphones. */
   onHeadphonesOut: () => void
+  /** Android has other colours now, see wallpaperTones. */
+  onWallpaper: () => void
 }

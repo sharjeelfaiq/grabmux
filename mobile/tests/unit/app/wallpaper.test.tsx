@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
-import { applyTheme } from '@/backend/apply-theme'
+import { applyTheme, followWallpaper } from '@/backend/apply-theme'
 import { coloursFrom, COLOURS, useColours, useWallpaper, type ColourName } from '@/ui/colours'
 import { Text } from '@/ui/text'
 import { contrast } from '../../../../shared/tests/contrast'
@@ -89,6 +89,16 @@ it('follows a new wallpaper at once, and only while the user wants it', async ()
   phone.wallpaper = null
   await act(() => applyTheme(on))
   expect(screen.getByText('#ffc629')).toBeTruthy()
+})
+
+it('hears of a new wallpaper while it stays in front', async () => {
+  phone.wallpaper = wallpapers['blue']!
+  await render(<Shown />)
+  await act(() => followWallpaper(() => on))
+  expect(screen.getByText(phone.wallpaper.accent1_200)).toBeTruthy()
+  phone.wallpaper = wallpapers['green']!
+  await act(() => phone.send('onWallpaper'))
+  expect(screen.getByText(phone.wallpaper.accent1_200)).toBeTruthy()
 })
 
 it('is a choice below the theme, where Android makes such colours', async () => {
