@@ -1,4 +1,5 @@
 import { usePlannedList, type PlannedRow } from '@shared/ui/live/planned-list'
+import { RowBox } from '@/ui/block'
 import { Button } from '@/ui/button'
 import { Moving } from '@/ui/moving'
 
@@ -7,8 +8,12 @@ export function PlannedVideos() {
   const { rows, note } = usePlannedList()
   return (
     <>
-      {note && <p className="text-sm text-muted-foreground">{note}</p>}
-      <Moving as="ul" className="divide-y divide-border">
+      {note && (
+        <RowBox>
+          <p className="text-sm text-muted-foreground">{note}</p>
+        </RowBox>
+      )}
+      <Moving as="ul" isClear className="flex flex-col gap-0.5">
         {rows.map((row) => (
           <Row key={row.videoId} {...row} />
         ))}
@@ -18,7 +23,7 @@ export function PlannedVideos() {
 }
 
 const Row = ({ title, state, next, open, remove, removeLabel }: PlannedRow) => (
-  <li className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
+  <RowBox as="li" className="flex flex-wrap items-center gap-x-4 gap-y-2">
     <div className="min-w-0 flex-1 basis-60">
       <p className="line-clamp-2 font-semibold wrap-anywhere">{title}</p>
       <div role="status">
@@ -36,5 +41,5 @@ const Row = ({ title, state, next, open, remove, removeLabel }: PlannedRow) => (
         {removeLabel}
       </Button>
     </div>
-  </li>
+  </RowBox>
 )

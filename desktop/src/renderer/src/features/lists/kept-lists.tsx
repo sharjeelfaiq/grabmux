@@ -3,6 +3,7 @@ import { countNew, useKeepList, useKeptLists } from '@shared/ui/lists/kept-lists
 import { useKeptStore } from '@shared/ui/lists/kept-store'
 import { useVideoStore } from '@shared/ui/video/video-store'
 import { FailureMessage } from '@/features/problems/failure-message'
+import { RowBox } from '@/ui/block'
 import { Button } from '@/ui/button'
 import { Moving } from '@/ui/moving'
 
@@ -12,37 +13,47 @@ type Row = ReturnType<typeof useKeptLists>['rows'][number]
 export function KeptLists() {
   const { rows, progress } = useKeptLists()
   const { looking, failure, problem, look, lookOn, stop } = useKeptStore()
-  if (rows.length === 0) return <p className="text-muted-foreground">{FOLLOWING_EMPTY}</p>
+  const hasLook = looking ?? rows.length > 1
+  if (rows.length === 0)
+    return (
+      <RowBox>
+        <p className="text-muted-foreground">{FOLLOWING_EMPTY}</p>
+      </RowBox>
+    )
   return (
     <>
-      {(looking ?? rows.length > 1) && (
-        <div className="flex flex-wrap items-center gap-3">
-          {looking ? (
-            <Button onClick={stop}>Stop looking</Button>
-          ) : (
-            <Button onClick={() => void look()}>{LOOK_FOR_NEW} in all</Button>
+      {(hasLook || failure || problem) && (
+        <RowBox className="space-y-3">
+          {hasLook && (
+            <div className="flex flex-wrap items-center gap-3">
+              {looking ? (
+                <Button onClick={stop}>Stop looking</Button>
+              ) : (
+                <Button onClick={() => void look()}>{LOOK_FOR_NEW} in all</Button>
+              )}
+              {progress && (
+                <p role="status" className="text-muted-foreground">
+                  {progress}
+                </p>
+              )}
+            </div>
           )}
-          {progress && (
-            <p role="status" className="text-muted-foreground">
-              {progress}
+          {failure && (
+            <FailureMessage
+              failure={failure}
+              onTryAgain={() => void lookOn()}
+              onReadAgain={() => void lookOn()}
+              onAnotherLink={() => document.getElementById('link')?.focus()}
+            />
+          )}
+          {problem && (
+            <p role="alert" className="text-destructive">
+              {problem}
             </p>
           )}
-        </div>
+        </RowBox>
       )}
-      {failure && (
-        <FailureMessage
-          failure={failure}
-          onTryAgain={() => void lookOn()}
-          onReadAgain={() => void lookOn()}
-          onAnotherLink={() => document.getElementById('link')?.focus()}
-        />
-      )}
-      {problem && (
-        <p role="alert" className="text-destructive">
-          {problem}
-        </p>
-      )}
-      <Moving as="ul" aria-label={FOLLOWING} className="divide-y divide-border">
+      <Moving as="ul" isClear aria-label={FOLLOWING} className="flex flex-col gap-0.5">
         {rows.map((row) => (
           <KeptRow key={row.list.id} row={row} />
         ))}
@@ -56,7 +67,7 @@ function KeptRow({ row }: { row: Row }) {
   const { looking, look, change, pause } = useKeptStore()
   const showNew = useVideoStore((state) => state.showNew)
   return (
-    <li className="space-y-1 py-3">
+    <RowBox as="li" className="space-y-1">
       <div className="text-sm">
         <p className="line-clamp-2 text-base font-semibold wrap-anywhere">{name}</p>
         <p className="text-muted-foreground wrap-anywhere">{facts}</p>
@@ -95,7 +106,7 @@ function KeptRow({ row }: { row: Row }) {
           Change
         </Button>
       </div>
-    </li>
+    </RowBox>
   )
 }
 

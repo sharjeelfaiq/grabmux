@@ -1,13 +1,20 @@
 import type { ReactNode } from 'react'
+import { BLOCK, RowBox } from './block'
 
-/** A list of facts, one below the other. */
-export const Rows = ({ children }: { children: ReactNode }) => (
-  <div className="space-y-4">{children}</div>
-)
+interface FactsProps {
+  name: string
+  children: ReactNode
+  /** Lines that belong to it. */
+  lines?: ReactNode
+}
 
-export const Row = ({ name, children }: { name: string; children: ReactNode }) => (
-  <section aria-label={name} className="space-y-1 py-4 wrap-anywhere">
-    <h2 className="font-semibold">{name}</h2>
-    {children}
+/** Something to read, with its own heading. */
+export const Facts = ({ name, children, lines }: FactsProps) => (
+  <section aria-label={name} className={BLOCK}>
+    <RowBox className="space-y-1 wrap-anywhere">
+      <h2 className="font-semibold">{name}</h2>
+      {children}
+    </RowBox>
+    {lines}
   </section>
 )

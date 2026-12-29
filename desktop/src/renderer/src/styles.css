@@ -76,6 +76,14 @@
   align-self: end;
 }
 
+/* What stands in a row of a block and can be pressed differs from the row by a layer of the text colour. */
+@utility on-row {
+  & > * {
+    --color-muted: color-mix(in srgb, var(--color-foreground) 8%, transparent);
+    --color-muted-hover: color-mix(in srgb, var(--color-foreground) 14%, transparent);
+  }
+}
+
 @layer base {
   /* Follows Windows, or the choice in Settings, which the backend applies. */
   :root {

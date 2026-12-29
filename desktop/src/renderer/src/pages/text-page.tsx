@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { useAppStore } from '@shared/ui/app/app-store'
+import { PANE } from '@/ui/block'
 import { IconButton } from '@/ui/icon'
 
 interface TextPageProps {
@@ -24,7 +25,7 @@ export function TextPage({ title, above = 'settings', children }: TextPageProps)
           />
           <h1 className="text-2xl font-bold">{title}</h1>
         </div>
-        {children}
+        <div className={PANE}>{children}</div>
       </div>
     </main>
   )

@@ -4,6 +4,7 @@ import { HelpSettings } from '@/features/settings/help-settings'
 import { InternetSettings } from '@/features/settings/internet-settings'
 import { ListSettings } from '@/features/settings/list-settings'
 import { SavingSettings } from '@/features/settings/saving-settings'
+import { PANE } from '@/ui/block'
 import { OpenedLine } from '@/ui/line'
 import { useAppStore } from '@shared/ui/app/app-store'
 import { SETTINGS_GROUPS, type SettingsGroup } from '@shared/ui/settings/settings-choices'
@@ -40,7 +41,11 @@ export function SettingsPage() {
             </button>
           ))}
         </nav>
-        <section key={open} aria-label={open} className="beside -mt-1.5 max-w-170 min-w-0 flex-1">
+        <section
+          key={open}
+          aria-label={open}
+          className={`beside max-w-170 flex-1 self-start ${PANE}`}
+        >
           <OpenedLine value={settingsLine}>{settings && <Group />}</OpenedLine>
         </section>
       </div>

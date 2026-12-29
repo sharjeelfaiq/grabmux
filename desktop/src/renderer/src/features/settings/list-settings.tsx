@@ -3,16 +3,21 @@ import { BackupLine } from './backup'
 import { DevicesLine } from './devices'
 import { Note, Problem, SettingLine } from '../../ui/line'
 import { LinkFileLine } from './link-file'
+import { Block } from '@/ui/block'
 import { Button } from '@/ui/button'
 import { useMemory } from '@shared/ui/saved/saved-before'
 
 /** What Grabmux knows, and what can be taken along. */
 export const ListSettings = () => (
   <>
-    <Memory />
-    <LinkFileLine />
-    <DevicesLine />
-    <BackupLine />
+    <Block>
+      <Memory />
+      <LinkFileLine />
+    </Block>
+    <Block>
+      <DevicesLine />
+      <BackupLine />
+    </Block>
   </>
 )
 

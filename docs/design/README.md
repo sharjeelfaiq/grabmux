@@ -470,6 +470,24 @@ widths are [those of Google's apps](https://developer.android.com/develop/ui/com
   row. After letting go it lands with the spring Page.
 - Everything that can be pressed or dragged has a target of at least 48, also when its drawing is smaller.
 
+### Groups on Windows
+
+Since GM-487 they are those of the phone, with what a mouse and a wide window need:
+
+- Settings and the pages behind it have the toned ground, with corners of 28 around it and 12 at its sides. On it are blocks of rows in
+  Row: 2 between the rows, 12 between the blocks, corners of 16 around a block and of 4 at each row. A page without that ground, and
+  a panel, have rows in Muted.
+- What belongs together is one block. Blocks have no names, so no word of Settings changed for them.
+- A row is 52 high, its name at the left and what is chosen at the right, as in the settings of Windows.
+- What unfolds are the next rows of the same block. An open line has corners of 16 around itself and these rows, and its arrow points up.
+- An arrow down unfolds, an arrow to the right opens a page or a panel, and one that points outwards opens the browser or another
+  program.
+- In a line with a switch, a thin line parts the switch from the arrow. The words unfold what it means, and only the switch switches.
+- What can be pressed in a row has 8% of the text colour, and 14% while it is pointed at. `on-row` in
+  `desktop/src/renderer/src/styles.css` does this.
+- The line of the keyboard is inside a row, because the block cuts off what lies around it.
+- `desktop/src/renderer/src/ui/block.tsx` draws all of them.
+
 ### Buttons on Windows
 
 They follow those of the phone since GM-483, and are lower, because a mouse hits better than a finger.

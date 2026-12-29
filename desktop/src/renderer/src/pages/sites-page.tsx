@@ -1,13 +1,14 @@
 import { SITE_IDS, SITES } from '@shared/facts/sites/sites'
 import { brokenText, SITE_FACTS, triedText } from '@shared/facts/sites/site-list'
 import { TextPage } from './text-page'
+import { Block } from '@/ui/block'
 import { SettingLine } from '@/ui/line'
 import { UntestedSearch } from '@/features/search/untested-search'
 
 export function SitesPage() {
   return (
     <TextPage title="Which sites work">
-      <div className="-mx-3">
+      <Block>
         {SITE_IDS.map((site) => {
           const { works, not, signIn } = SITE_FACTS[site]
           const broken = brokenText(site)
@@ -21,7 +22,7 @@ export function SitesPage() {
             </SettingLine>
           )
         })}
-      </div>
+      </Block>
       <UntestedSearch />
     </TextPage>
   )

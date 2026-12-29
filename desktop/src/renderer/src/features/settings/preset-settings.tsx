@@ -14,20 +14,25 @@ export function PresetsLine() {
   const presets = useAppStore((state) => state.settings?.presets) ?? []
   const { open, bringBack } = usePresetStore()
   return (
-    <SettingLine name="Presets" value={`${presets.length}`}>
+    <SettingLine
+      name="Presets"
+      value={`${presets.length}`}
+      rows={
+        <ul aria-label="Presets" className="flex flex-col gap-0.5">
+          {presets.map((preset) => (
+            <li key={preset.id}>
+              <LineButton
+                name={preset.name}
+                value={presetText(preset)}
+                aria-label={`Change: ${preset.name}`}
+                onClick={() => open(preset)}
+              />
+            </li>
+          ))}
+        </ul>
+      }
+    >
       <Note>{PRESETS_NOTE}</Note>
-      <ul aria-label="Presets" className="-mx-3">
-        {presets.map((preset) => (
-          <li key={preset.id}>
-            <LineButton
-              name={preset.name}
-              value={presetText(preset)}
-              aria-label={`Change: ${preset.name}`}
-              onClick={() => open(preset)}
-            />
-          </li>
-        ))}
-      </ul>
       {firstPresetsMissing(presets).length > 0 && (
         <Button onClick={() => void bringBack()}>Bring back the first ones</Button>
       )}

@@ -1,5 +1,6 @@
 import { formatBytes } from '@shared/common/format-bytes'
 import { qualityName } from '@shared/facts/video/quality'
+import { RowBox } from '@/ui/block'
 import { Button } from '@/ui/button'
 import { Moving } from '@/ui/moving'
 import { useIsDownloading } from '@shared/ui/downloads/running-now'
@@ -11,20 +12,24 @@ export function UnfinishedDownloads() {
   const isBusy = useIsDownloading()
   return (
     <>
-      {isBusy && (
-        <p className="text-sm text-muted-foreground">
-          You can continue these when the current download has ended.
-        </p>
-      )}
-      {problem && (
-        <p role="alert" className="text-destructive">
-          {problem}
-        </p>
+      {(isBusy || problem) && (
+        <RowBox className="space-y-3">
+          {isBusy && (
+            <p className="text-sm text-muted-foreground">
+              You can continue these when the current download has ended.
+            </p>
+          )}
+          {problem && (
+            <p role="alert" className="text-destructive">
+              {problem}
+            </p>
+          )}
+        </RowBox>
       )}
       {items.length > 0 && (
-        <Moving as="ul" className="divide-y divide-border">
+        <Moving as="ul" isClear className="flex flex-col gap-0.5">
           {items.map((item) => (
-            <li key={item.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
+            <RowBox as="li" key={item.id} className="flex flex-wrap items-center gap-x-4 gap-y-2">
               <div className="min-w-0 flex-1 basis-60">
                 <p className="line-clamp-2 font-semibold wrap-anywhere">{item.title}</p>
                 <p className="text-muted-foreground">
@@ -48,7 +53,7 @@ export function UnfinishedDownloads() {
                   Delete files
                 </Button>
               </div>
-            </li>
+            </RowBox>
           ))}
         </Moving>
       )}

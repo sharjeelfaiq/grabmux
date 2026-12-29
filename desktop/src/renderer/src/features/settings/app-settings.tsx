@@ -7,6 +7,7 @@ import { Buttons, Note, SettingLine, SwitchLine } from '../../ui/line'
 import { PickOne } from './pick-one'
 import { SignInSettings } from './sign-in-settings'
 import { TerminalSettings } from './terminal-settings'
+import { Block } from '@/ui/block'
 import { Button } from '@/ui/button'
 import { Connected } from '@/ui/connected'
 import { playSound } from '@/features/listen/play-sound'
@@ -38,69 +39,77 @@ export function AppSettings() {
   const { theme, copiedLinks, whenClosed } = settings
   return (
     <>
-      <SettingLine name="Theme" value={chosenOf(THEMES, theme)?.label}>
-        <Connected
-          label="Theme"
-          choices={THEMES}
-          chosen={theme}
-          onChange={(theme) => void setTheme(theme)}
+      <Block>
+        <SettingLine name="Theme" value={chosenOf(THEMES, theme)?.label}>
+          <Connected
+            label="Theme"
+            choices={THEMES}
+            chosen={theme}
+            onChange={(theme) => void setTheme(theme)}
+          />
+        </SettingLine>
+      </Block>
+      <Block>
+        <SettingLine name="Use copied links" value={chosenOf(COPIED_LINKS, copiedLinks)?.short}>
+          <PickOne
+            label="Use copied links"
+            choices={COPIED_LINKS}
+            chosen={copiedLinks}
+            onChange={(copiedLinks) => void setCopiedLinks(copiedLinks)}
+          />
+          <Note>
+            When you go to Grabmux after copying a video link, the link is already filled in.
+            Windows can also show a notification as soon as you copy one, while Grabmux is open.
+            Anything else that you copied is ignored and never kept.
+          </Note>
+        </SettingLine>
+        <SwitchLine
+          name="Notifications"
+          note="Windows tells you when a download or the queue ends while another window is in front."
+          isOn={settings.notifications}
+          onChange={(isOn) => void setNotifications(isOn)}
         />
-      </SettingLine>
-      <SettingLine name="Use copied links" value={chosenOf(COPIED_LINKS, copiedLinks)?.short}>
-        <PickOne
-          label="Use copied links"
-          choices={COPIED_LINKS}
-          chosen={copiedLinks}
-          onChange={(copiedLinks) => void setCopiedLinks(copiedLinks)}
-        />
-        <Note>
-          When you go to Grabmux after copying a video link, the link is already filled in. Windows
-          can also show a notification as soon as you copy one, while Grabmux is open. Anything else
-          that you copied is ignored and never kept.
-        </Note>
-      </SettingLine>
-      <SwitchLine
-        name="Notifications"
-        note="Windows tells you when a download or the queue ends while another window is in front."
-        isOn={settings.notifications}
-        onChange={(isOn) => void setNotifications(isOn)}
-      />
-      <SwitchLine
-        name="Sounds"
-        note={SOUNDS_NOTE}
-        isOn={settings.sounds}
-        onChange={(isOn) => void setSounds(isOn)}
-      >
-        <Buttons>
-          {SOUND_CHOICES.map(({ sound, label }) => (
-            <Button key={sound} onClick={() => playSound(sound)}>
-              {label}
-            </Button>
-          ))}
-        </Buttons>
-      </SwitchLine>
-      <SettingLine name="Close button" value={chosenOf(WHEN_CLOSED, whenClosed)?.label}>
-        <Connected
-          label="Close button"
-          choices={WHEN_CLOSED}
-          chosen={whenClosed}
-          onChange={(whenClosed) => void setWhenClosed(whenClosed)}
-        />
-        <Note>
-          While it keeps running, Grabmux is with the hidden icons beside the clock. A minimised
-          window goes there too. Before a running download is stopped, Grabmux always asks.
-        </Note>
-      </SettingLine>
-      <SignInSettings />
-      <TerminalSettings />
-      <AiSettings />
-      <SettingLine
-        name={FUNCTIONS.versions.name}
-        value={status?.update ? `${status.update} is available` : status?.installed}
-      >
-        <AppVersion />
-        <EngineVersions />
-      </SettingLine>
+        <SwitchLine
+          name="Sounds"
+          note={SOUNDS_NOTE}
+          isOn={settings.sounds}
+          onChange={(isOn) => void setSounds(isOn)}
+        >
+          <Buttons>
+            {SOUND_CHOICES.map(({ sound, label }) => (
+              <Button key={sound} onClick={() => playSound(sound)}>
+                {label}
+              </Button>
+            ))}
+          </Buttons>
+        </SwitchLine>
+        <SettingLine name="Close button" value={chosenOf(WHEN_CLOSED, whenClosed)?.label}>
+          <Connected
+            label="Close button"
+            choices={WHEN_CLOSED}
+            chosen={whenClosed}
+            onChange={(whenClosed) => void setWhenClosed(whenClosed)}
+          />
+          <Note>
+            While it keeps running, Grabmux is with the hidden icons beside the clock. A minimised
+            window goes there too. Before a running download is stopped, Grabmux always asks.
+          </Note>
+        </SettingLine>
+      </Block>
+      <Block>
+        <SignInSettings />
+        <TerminalSettings />
+        <AiSettings />
+      </Block>
+      <Block>
+        <SettingLine
+          name={FUNCTIONS.versions.name}
+          value={status?.update ? `${status.update} is available` : status?.installed}
+        >
+          <AppVersion />
+          <EngineVersions />
+        </SettingLine>
+      </Block>
     </>
   )
 }
