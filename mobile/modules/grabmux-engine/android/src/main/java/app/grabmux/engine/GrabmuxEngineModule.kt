@@ -262,8 +262,16 @@ class GrabmuxEngineModule : Module() {
 
     // What opened the app: a tap on a notification, or a link from another app
     AsyncFunction("readNewCopy") { copied.readNew() }.runOnQueue(Queues.MAIN)
-    AsyncFunction("takeOpened") { appContext.currentActivity?.intent?.let(::readOpened) }
+    // Android calls a new screen the current one on this thread.
+    AsyncFunction("takeOpened") { appContext.currentActivity?.intent?.let(::readOpened) }.runOnQueue(Queues.MAIN)
     OnNewIntent { intent -> readOpened(intent)?.let { sendEvent("onOpened", it) } }
+
+    // The panel above an app that shares a link
+    Function("isSharing") { ShareActivity.isOpen }
+    Function("wantSharePanel") { isWanted: Boolean -> ShareEntry.wantPanel(context, isWanted) }
+    AsyncFunction("shareShown") { ShareActivity.shown() }.runOnQueue(Queues.MAIN)
+    AsyncFunction("closeShare") { ShareActivity.close() }.runOnQueue(Queues.MAIN)
+    AsyncFunction("openFromShare") { text: String? -> ShareActivity.goOn(context, text) }.runOnQueue(Queues.MAIN)
 
     AsyncFunction("showShortcuts") { words: Map<String, String> -> Shortcuts.show(context, words) }
     AsyncFunction("takeShortcut") { Shortcuts.take() }.runOnQueue(Queues.MAIN)

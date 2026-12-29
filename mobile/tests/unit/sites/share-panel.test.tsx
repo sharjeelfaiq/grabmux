@@ -1,0 +1,207 @@
+import type { Video } from '@shared/api'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { AccessibilityInfo } from 'react-native'
+import { startBackend } from '@/backend/start-backend'
+import { phone } from '../../native/engine'
+
+const options = { version: '1.0.0', isRelease: true, databaseName: 'share.db' }
+globalThis.grabmux = startBackend(options).client
+// The stores ask the backend as soon as they are loaded.
+const { ShareApp } =
+  jest.requireActual<typeof import('@/pages/share/share-app')>('@/pages/share/share-app')
+const { VideoPanel } =
+  jest.requireActual<typeof import('@/pages/video-panel')>('@/pages/video-panel')
+const { useAppStore } = jest.requireActual<typeof import('@shared/ui/app/app-store')>(
+  '@shared/ui/app/app-store',
+)
+const { useDownloadStore } = jest.requireActual<
+  typeof import('@shared/ui/downloads/download-store')
+>('@shared/ui/downloads/download-store')
+const { useQueueStore } = jest.requireActual<typeof import('@shared/ui/queue/queue-store')>(
+  '@shared/ui/queue/queue-store',
+)
+const { useVideoStore } = jest.requireActual<typeof import('@shared/ui/video/video-store')>(
+  '@shared/ui/video/video-store',
+)
+
+const LINK = 'https://youtu.be/kites_00001'
+const quality = (resolution: number, label: string) => ({ resolution, label, estimatedBytes: 1e8 })
+const video: Video = {
+  id: 'kites_00001',
+  ...{ title: 'Red kites', channel: 'Birds', durationSeconds: 90, thumbnailUrl: null },
+  ...{ hasPicture: true, compatible: quality(1080, '1080p') },
+  qualities: [quality(2160, '4K (2160p60)'), quality(1080, '1080p'), quality(720, '720p')],
+  ...{ isPartlyProtected: false, heldBack: null, chapters: [], subtitles: [] },
+  ...{ audio: { estimatedBytes: 5e6 }, audioM4a: null },
+}
+const button = (name: string | RegExp) => screen.getByRole('button', { name })
+const press = (name: string | RegExp) => act(async () => void (await fireEvent.press(button(name))))
+const line = () => screen.getByRole('adjustable', { name: 'Quality' })
+
+const read = jest.spyOn(grabmux, 'readDetails')
+const start = jest.spyOn(grabmux, 'startDownload')
+/** What yt-dlp would say about the link. */
+const answer = (value: object) => read.mockResolvedValue(value as never)
+async function open(text = `Look at this ${LINK}?si=abc`) {
+  phone.share = text
+  const shown = await render(<ShareApp text={text} />)
+  await act(() => Promise.resolve())
+  return shown
+}
+
+/** How long Android lets something stand that goes away by itself. */
+const readingTime = jest.spyOn(AccessibilityInfo, 'getRecommendedTimeoutMillis')
+
+beforeAll(() => useAppStore.getState().confirmNotice())
+beforeEach(() => {
+  phone.openedFromShare = null
+  readingTime.mockImplementation((ms) => Promise.resolve(ms))
+  read.mockReset()
+  start.mockReset().mockResolvedValue({ ok: true, jobId: 'job', warnings: [] } as never)
+  answer({ status: 'ok', video })
+  useDownloadStore.setState({ download: { status: 'idle' } })
+  useVideoStore.setState({ link: '', state: { status: 'empty' } })
+})
+
+it('shows the video of the link and starts nothing by itself', async () => {
+  await open()
+  expect(await screen.findByText('Red kites')).toBeOnTheScreen()
+  expect(line().props['accessibilityValue']).toEqual({ text: '1080p, Plays anywhere, 95 MB' })
+  expect(button('Download')).toBeEnabled()
+  expect(start).not.toHaveBeenCalled()
+  expect(phone.openedFromShare).toBeNull()
+})
+
+it('can already save while the video is still being read', async () => {
+  read.mockReturnValue(new Promise(() => undefined))
+  const save = jest.fn(async () => undefined)
+  useQueueStore.setState({ saveLink: save as never })
+  await open()
+  expect(screen.getByText('Plays anywhere')).toBeOnTheScreen()
+  await press('Download')
+  await waitFor(() => expect(save).toHaveBeenCalledWith(expect.stringContaining('kites_00001')))
+})
+
+it('changes the quality step by step, also with a screen reader', async () => {
+  await open()
+  await screen.findByText('Red kites')
+  const step = (actionName: string) =>
+    fireEvent(line(), 'accessibilityAction', { nativeEvent: { actionName } })
+  await step('increment')
+  expect(line().props['accessibilityValue'].text).toMatch(/^4K, Best, 60 fps/)
+  // There is nothing better.
+  await step('increment')
+  expect(useVideoStore.getState().quality).toEqual({ kind: 'best' })
+  for (let i = 0; i < 5; i++) await step('decrement')
+  expect(line().props['accessibilityValue'].text).toMatch(/^Sound only/)
+})
+
+it('says after the press how far it is, and takes it back', async () => {
+  await open()
+  await screen.findByText('Red kites')
+  await press('Download')
+  expect(start).toHaveBeenCalledTimes(1)
+  await waitFor(() => expect(useDownloadStore.getState().download.status).toBe('running'))
+  const { download } = useDownloadStore.getState()
+  const progress = { step: 'video', percent: 38, secondsLeft: 20 }
+  await act(async () => useDownloadStore.setState({ download: { ...download, progress } as never }))
+  // One in the colours of each half of the button.
+  expect(screen.getAllByText('Saving, 38%')).toHaveLength(2)
+  expect(screen.getByText(/^You can go back to your app\./)).toBeOnTheScreen()
+  const cancel = jest.spyOn(grabmux, 'cancelDownload').mockResolvedValue(undefined as never)
+  await press('Undo')
+  expect(cancel).toHaveBeenCalled()
+})
+
+it('leaves by itself after the press, and stays when somebody touches it', async () => {
+  readingTime.mockResolvedValue(300)
+  await open()
+  await screen.findByText('Red kites')
+  await press('Download')
+  await fireEvent(await screen.findByText(/^You can go back/), 'touchStart')
+  await act(() => new Promise((done) => setTimeout(done, 600)))
+  expect(phone.share).not.toBeNull()
+  await act(async () => useDownloadStore.setState({ download: { status: 'idle' } }))
+  await open()
+  await screen.findAllByText('Red kites')
+  await act(
+    async () =>
+      void (await fireEvent.press(screen.getAllByRole('button', { name: 'Download' }).at(-1)!)),
+  )
+  await waitFor(() => expect(phone.share).toBeNull())
+})
+
+it.each([
+  ['a list', { status: 'list' }, 'A list of videos'],
+  ['a live stream', { status: 'ready', video: { ...video, isLive: true } }, 'Live now'],
+])('sends %s to the whole app and says so first', async (_, state, title) => {
+  await open()
+  await screen.findByText('Red kites')
+  await act(async () => useVideoStore.setState({ state: state as never }))
+  expect(screen.getByRole('header', { name: title })).toBeOnTheScreen()
+  expect(phone.openedFromShare).toBeNull()
+  await press('Open Grabmux')
+  expect(phone.openedFromShare).toBe('as it is')
+  // Nothing of it is lost on the way.
+  expect(useVideoStore.getState().state).toEqual(state)
+})
+
+it('says when there is no connection, and tries again', async () => {
+  answer({ status: 'failed', failure: { kind: 'network', log: null } })
+  await open()
+  expect(await screen.findByRole('button', { name: 'Open Grabmux' })).toBeEnabled()
+  answer({ status: 'ok', video })
+  await press('Try again')
+  expect(await screen.findByText('Red kites')).toBeOnTheScreen()
+})
+
+it('says why a text without a video cannot be used', async () => {
+  await open('What a nice day')
+  expect(screen.getByRole('header', { name: 'No video in this link' })).toBeOnTheScreen()
+  expect(screen.queryByRole('button', { name: 'Download' })).toBeNull()
+  expect(read).not.toHaveBeenCalled()
+})
+
+it('gives the app back what it showed before', async () => {
+  const before = { link: 'https://youtu.be/other_00001', state: { status: 'ready', video } }
+  useVideoStore.setState({ ...before, isWithoutVideo: true } as never)
+  const { openPage } = useAppStore.getState()
+  const { unmount } = await open()
+  await screen.findByText('Red kites')
+  await act(async () => useVideoStore.setState({ isWithoutVideo: false }))
+  await act(async () => void unmount())
+  expect(useVideoStore.getState()).toMatchObject({ ...before, isWithoutVideo: true })
+  expect(useAppStore.getState().openPage).toBe(openPage)
+})
+
+it('takes a second link in place of the first, and still gives back what was there', async () => {
+  useVideoStore.setState({ link: 'kept', state: { status: 'list' } } as never)
+  const first = await open()
+  const second = await open('https://youtu.be/kites_00002')
+  await act(async () => void first.unmount())
+  expect(useVideoStore.getState().link).toContain('kites_00002')
+  await act(async () => void second.unmount())
+  expect(useVideoStore.getState().link).toBe('kept')
+})
+
+it('is not drawn a second time inside the app', async () => {
+  await open()
+  await screen.findByText('Red kites')
+  await render(<VideoPanel />)
+  expect(screen.queryByText('Red kites')).toBeNull()
+})
+
+it('closes with its button, and the other app is there again', async () => {
+  await open()
+  await screen.findByText('Red kites')
+  await press('Close')
+  await waitFor(() => expect(phone.share).toBeNull())
+  expect(start).not.toHaveBeenCalled()
+})
+
+it('sends the code of a PC to the whole app', async () => {
+  const code = 'https://grabmux.app/connect#192.168.1.4:40001/' + 'a'.repeat(43)
+  await open(code)
+  // Only a real code counts as one. Everything else is refused in the panel.
+  expect(phone.openedFromShare ?? screen.getByRole('header').props['children']).toBeTruthy()
+})

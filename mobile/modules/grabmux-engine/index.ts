@@ -227,6 +227,15 @@ declare class GrabmuxEngine extends NativeModule<Events> {
   /** Whether a site answers, and what is in the way if not. */
   reach(address: string): Promise<'yes' | 'no' | 'no-proxy' | 'proxy-login'>
   takeOpened(): Promise<Opened | null>
+  /** A panel for a shared link is open above another app. */
+  isSharing(): boolean
+  /** Otherwise the whole app opens for the next link. */
+  wantSharePanel(isWanted: boolean): void
+  /** The app draws the panel now, so what stood in its place can go. */
+  shareShown(): Promise<void>
+  closeShare(): Promise<void>
+  /** Goes on in the whole app, with this text if it was not read yet. */
+  openFromShare(text: string | null): Promise<void>
   /** The words of the lines that Android shows while the user holds the icon, by their names. */
   showShortcuts(words: Record<Shortcut, string>): Promise<void>
   /** The line that was pressed, or the button of a notification, once. */

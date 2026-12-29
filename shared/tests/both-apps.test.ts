@@ -36,6 +36,7 @@ const ONLY_ONE: Record<string, string> = {
   timeOfDayText: 'Android: Windows writes the time into a field of its own (GM-462)',
   setWallpaperColours: 'Android: Windows makes no colours for apps from the wallpaper (GM-479)',
   setStatusBar: 'Android: Windows shows the progress in its taskbar (GM-477)',
+  setSharePanel: 'Android: Windows offers a copied link in a notification (GM-332)',
   hearEnd: 'Android: it ends a player some time after a pause. A window keeps its own',
 }
 

@@ -75,6 +75,10 @@ export const phone = {
   shortcuts: {} as Record<string, string>,
   pressed: null as string | null,
   hasFocus: true,
+  /** The text of the panel above another app, and what the whole app was opened with from there. */
+  share: null as string | null,
+  openedFromShare: null as string | null,
+  wantsSharePanel: true,
   downloadsFromWeb: new Map<string, Buffer>(),
   installed: [] as string[],
   /** Why no file can be saved. */
@@ -395,6 +399,12 @@ const engine = {
     return createHash('sha256').update(file).digest('hex')
   },
   setButtonsForDark: async () => undefined,
+  isSharing: () => phone.share !== null,
+  wantSharePanel: (isWanted: boolean) => void (phone.wantsSharePanel = isWanted),
+  shareShown: async () => undefined,
+  closeShare: async () => void (phone.share = null),
+  openFromShare: async (text: string | null) =>
+    void ((phone.share = null), (phone.openedFromShare = text ?? 'as it is')),
   feel: (moment: string) => void phone.felt.push(moment),
   install: async (file: string) => void phone.installed.push(file),
 }

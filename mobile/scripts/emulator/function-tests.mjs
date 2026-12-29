@@ -14,6 +14,7 @@ import {
   alarms,
   isWorking,
   look,
+  openLink,
   open,
   openDownloads,
   openOption,
@@ -182,7 +183,7 @@ test('stops a download, keeps its files and goes on from them after a restart', 
 test('saves a shared video before its details are read', async () => {
   await restart('?unhurried')
   const before = saved().length
-  share(LINK)
+  openLink(LINK)
   await touch('Save now', 20)
   await until(() => saved().length === before + 1, 'the saved video', 90)
   picture('save-now')
@@ -191,7 +192,7 @@ test('saves a shared video before its details are read', async () => {
 
 test('keeps every button in its place when the details of a video come', async () => {
   await restart('?unhurried')
-  share(LINK)
+  openLink(LINK)
   await waitStill('Save now', 20)
   /** Where Close, the large button and the folder are. */
   const places = () => {

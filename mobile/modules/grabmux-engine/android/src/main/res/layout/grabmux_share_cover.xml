@@ -1,0 +1,29 @@
+<!-- What a shared link sees first after Grabmux was closed. The sizes are those of the panel in src/ui/above. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="#66000000">
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_gravity="bottom"
+    android:background="@drawable/grabmux_share_ground"
+    android:fitsSystemWindows="true"
+    android:gravity="center_vertical"
+    android:minHeight="176dp"
+    android:orientation="horizontal"
+    android:paddingHorizontal="20dp">
+    <ProgressBar
+      android:layout_width="40dp"
+      android:layout_height="40dp"
+      android:indeterminateTint="@color/grabmux_words" />
+    <TextView
+      android:id="@+id/grabmux_share_words"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_marginStart="16dp"
+      android:text="@string/grabmux_share_waits"
+      android:textColor="@color/grabmux_words"
+      android:textSize="16sp" />
+  </LinearLayout>
+</FrameLayout>

@@ -103,6 +103,14 @@ describe('the source code', () => {
     expect(colours).toEqual(COLOURS.foreground)
   })
 
+  it('gives the panel for a shared link the colours of the app before the app has started', () => {
+    const shared = files.filter(({ text }) => text.includes('name="grabmux_ground"'))
+    const colour = (name: string) =>
+      shared.map(({ text }) => new RegExp(`${name}">(#\\w+)<`).exec(text)?.[1])
+    expect(colour('grabmux_ground')).toEqual(COLOURS.ground)
+    expect(colour('grabmux_words')).toEqual(COLOURS.foreground)
+  })
+
   it('takes every size of type from one table', () => {
     expect(filesWith(/fontSize: ?[\d(]/)).toEqual(['text.tsx'])
   })

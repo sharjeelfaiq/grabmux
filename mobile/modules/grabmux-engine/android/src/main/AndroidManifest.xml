@@ -48,6 +48,30 @@
       android:exported="false"
       android:taskAffinity=""
       android:theme="@android:style/Theme.NoDisplay" />
+    <!-- Grabmux in the share menu of other apps. It shows nothing and takes only text, which the app checks for a link.
+         Each link has a task of its own beside that of the whole app, because Android would drop a second one otherwise. -->
+    <activity
+      android:name=".ShareEntry"
+      android:documentLaunchMode="always"
+      android:excludeFromRecents="true"
+      android:exported="true"
+      android:taskAffinity=""
+      android:theme="@android:style/Theme.NoDisplay">
+      <intent-filter>
+        <action android:name="android.intent.action.SEND" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <data android:mimeType="text/plain" />
+      </intent-filter>
+    </activity>
+    <!-- The panel for a shared link. It lies over the app that shared it, and other apps cannot open it. -->
+    <activity
+      android:name=".ShareActivity"
+      android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|uiMode"
+      android:excludeFromRecents="true"
+      android:exported="false"
+      android:taskAffinity=""
+      android:theme="@style/GrabmuxShare"
+      android:windowSoftInputMode="adjustResize" />
     <receiver
       android:name=".AlarmReceiver"
       android:exported="false" />

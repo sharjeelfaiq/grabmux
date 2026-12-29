@@ -29,7 +29,7 @@ import { StatusBarSetting } from './status-bar-setting'
 import { ThemeSetting } from './theme-setting'
 
 export function AppSettings() {
-  const { settings, setCopiedLinks } = useAppStore()
+  const { settings, setCopiedLinks, setSharePanel } = useAppStore()
   const { status } = useAppUpdateStore()
   if (!settings) return null
   return (
@@ -40,6 +40,12 @@ export function AppSettings() {
         note="When you open Grabmux after copying a video link, the link is already filled in. Android may tell you that Grabmux read what you copied. Anything else that you copied is ignored and never kept."
         isOn={settings.copiedLinks !== 'off'}
         onChange={(isOn) => void setCopiedLinks(isOn ? 'fill' : 'off')}
+      />
+      <SwitchLine
+        name="Show a small panel when sharing"
+        note="When you share a link to Grabmux, you choose the quality above the other app and stay there. Without it, all of Grabmux opens."
+        isOn={settings.sharePanel}
+        onChange={(isOn) => void setSharePanel(isOn)}
       />
       <Notifications isOn={settings.notifications} />
       <StatusBarSetting isOn={settings.statusBar} />

@@ -33,7 +33,7 @@ is no server and no Grabmux account.
 | F19 | Try again in the queue      | The same                                                                                                                                                                                                                                                                                                                               | GM-113         |
 | F20 | Audio as M4A                | The same                                                                                                                                                                                                                                                                                                                               | GM-108         |
 | F21 | Feedback form               | The same                                                                                                                                                                                                                                                                                                                               | GM-121         |
-| F22 | Open a video from a link    | `grabmux://video/<video ID>` and `grabmux://open/<encoded link>` work, and Grabmux is in the share menu of other apps. Neither starts a download                                                                                                                                                                                       | GM-118         |
+| F22 | Open a video from a link    | `grabmux://video/<video ID>` and `grabmux://open/<encoded link>` work, and Grabmux is in the share menu of other apps, with a small panel. Neither starts a download                                                                                                                                                                   | GM-118         |
 | F23 | Save without waiting        | The same, also after a link was shared from another app                                                                                                                                                                                                                                                                                | GM-220         |
 | F24 | Use a copied link           | The same, when Grabmux comes to the screen. Android lets no app read the clipboard from behind other apps, so there is no notification. The share menu does that job                                                                                                                                                                   | GM-223         |
 | -   | Move to another device      | The same file. Android's own picker chooses where it goes. An entry of the copy finds its file in Downloads only if this installation saved it, because Android hides the files of others                                                                                                                                              | GM-217         |
@@ -324,6 +324,25 @@ Google calls it a Live Update.
 - Who swipes the notification away does not get it back for this video, as Google asks. The download goes on.
 - Settings, App, Progress in the status bar switches it off, and Android has a page of its own for it. The line is there only where
   Android knows such a sign. The first Android 16 did not, and got it with an update.
+
+## The panel for a shared link (GM-332)
+
+Who shares a link to Grabmux stays in the other app. A panel comes up from the bottom, and the other app is in view behind it.
+
+- It has the picture, the title, the usual quality with a line to change it, Download and Later. Download works before the details
+  are read. Subtitles, a part and everything else open inside the panel.
+- After Download the panel says how far it is, can take the download back, and leaves by itself after four seconds. For people who
+  asked Android for more time, it stays longer.
+- Lists, posts with several videos, streams and what needs more room go on in the whole app. The panel says so first, and
+  everything that was chosen goes along.
+- A pull, the way back, a press beside it and Close end it, and nothing is saved then. Nothing ever starts by itself.
+- It is a second screen of the same app, `ShareActivity.kt`, with the same downloads, queue and database. The whole app stays
+  as the user left it, and the panel is not in the list of open apps. A newer link closes the panel of an older one.
+- `ShareEntry.kt` is what other apps see. It opens the whole app instead if the user switched the panel off in Settings, App,
+  if a text file was shared, or if Grabmux is in the other half of the screen.
+- After Grabmux was closed it needs a moment to start. If that takes longer than a quarter of a second, Android itself draws the
+  place of the panel first, see `ShareCover.kt`.
+- Only the phone has it. On Windows nobody shares links from app to app: they are copied, and a notification offers a copied one.
 
 ## The colours of the wallpaper (GM-479)
 

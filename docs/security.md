@@ -439,7 +439,9 @@ here too, because the same code in `shared/` does it. This is different:
   given only to Android. Apps that the user lets read notifications see them like those of every app.
 - **Other apps** can open Grabmux with a text, a `grabmux://` address or a page name. From a text it
   takes only a link, which then has to be a video of a supported site. A page name must be one of two. Nothing
-  starts by itself. A shared text file (GM-204) is read only from the other app, so nobody can make Grabmux open a file of
+  starts by itself. What is shared goes through `ShareEntry.kt`, the only new door for others (GM-332): it passes on at most 4,000
+  letters and the address of a file, and nothing else that came along. The panel itself opens only from there. It shows the video
+  and waits for a press. A shared text file (GM-204) is read only from the other app, so nobody can make Grabmux open a file of
   its own.
 - **The optional sign-in** is encrypted with a key that never leaves Android's Keystore. The copy of
   the chosen file is deleted straight after reading. The file itself goes only when the user says so, and if Android does not allow

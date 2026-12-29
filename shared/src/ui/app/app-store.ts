@@ -60,6 +60,7 @@ interface AppState {
   setNotifications: (notifications: boolean) => Promise<void>
   setSounds: (sounds: boolean) => Promise<void>
   setStatusBar: (statusBar: boolean) => Promise<void>
+  setSharePanel: (sharePanel: boolean) => Promise<void>
   setCopiedLinks: (copiedLinks: CopiedLinks) => Promise<void>
   setOnlyFreeConnection: (onlyFreeConnection: boolean) => Promise<void>
   setConnection: (change: Partial<Pick<Settings, 'proxy' | 'onlyIPv4'>>) => Promise<void>
@@ -115,6 +116,7 @@ export const useAppStore = create<AppState>((set) => ({
     set({ settings: await grabmux.setSettings({ notifications }) }),
   setSounds: async (sounds) => set({ settings: await grabmux.setSettings({ sounds }) }),
   setStatusBar: async (statusBar) => set({ settings: await grabmux.setSettings({ statusBar }) }),
+  setSharePanel: async (sharePanel) => set({ settings: await grabmux.setSettings({ sharePanel }) }),
   setCopiedLinks: async (copiedLinks) =>
     set({ settings: await grabmux.setSettings({ copiedLinks }) }),
   setOnlyFreeConnection: async (onlyFreeConnection) =>

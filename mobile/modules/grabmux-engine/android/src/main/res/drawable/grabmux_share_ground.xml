@@ -1,0 +1,4 @@
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+  <corners android:topLeftRadius="28dp" android:topRightRadius="28dp" />
+  <solid android:color="@color/grabmux_ground" />
+</shape>

@@ -6,6 +6,9 @@ const wallpaper = /wallpaper-(\w+)/.exec(location.hash)?.[1] ?? ''
 export default {
   wallpaperTones: () => wallpapers[wallpaper] ?? null,
   feel: () => undefined,
+  isSharing: () => location.hash.includes('shared'),
+  closeShare: () => Promise.resolve(),
+  openFromShare: () => Promise.resolve(),
   has24Hours: () => location.search.includes('24'),
   pickTime: () => Promise.resolve('07:45'),
   canStartOnTime: () => Promise.resolve(!location.search.includes('refused')),

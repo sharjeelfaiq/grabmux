@@ -19,8 +19,8 @@ export const HOW_TO: Partial<Record<FunctionId, HowTo | Both>> = {
   ],
   share: [
     'Press Share in YouTube, another app or your browser.',
-    'Choose Grabmux.',
-    'Press Download.',
+    'Choose Grabmux. A small panel opens above the other app.',
+    'Press Download, and go on where you were.',
   ],
   openInGrabmux: [
     'Open grabmux.app in your browser.',

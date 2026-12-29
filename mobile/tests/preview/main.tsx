@@ -73,6 +73,7 @@ const settings: SettingsReply = {
   notifications: true,
   sounds: true,
   statusBar: true,
+  sharePanel: true,
   copiedLinks: 'fill',
   onlyFreeConnection: false,
   proxy: is('proxy') ? 'own' : 'system',
@@ -1005,7 +1006,14 @@ async function alonePage() {
     </CrashGate>
   )
 }
-const Alone = await alonePage()
+/** The panel for a shared link, above the app that shared it. */
+async function sharedPage() {
+  if (!is('shared')) return null
+  await useAppStore.getState().loadSettings()
+  const { OtherApp } = await import('./other-app')
+  return () => <OtherApp {...{ video, link, is }} picture={photo('2')} />
+}
+const Alone = (await alonePage()) ?? (await sharedPage())
 AppRegistry.registerComponent('app', () => Alone ?? App)
 AppRegistry.runApplication('app', {
   rootTag: document.getElementById('root'),

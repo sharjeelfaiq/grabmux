@@ -3,12 +3,7 @@ import type { partChoices } from '@shared/ui/parts/part-choices'
 import { useState } from 'react'
 import { View } from 'react-native'
 import { useColours } from '../../ui/colours'
-import { Handle, SLIDER, useDragged, Value } from '../../ui/slider'
-
-/** So far from the middle of a handle the line goes on. */
-const AWAY = SLIDER.handle.width / 2 + SLIDER.gap
-/** At a handle the line has nearly straight ends, and round ones where the video begins and ends. */
-const [ROUND, STRAIGHT] = [SLIDER.line / 2, 2]
+import { AWAY, Handle, Line, SLIDER, useDragged, Value } from '../../ui/slider'
 
 /** The whole video as a line with the chosen part in it. Its two ends can be dragged. */
 export function PartRange(range: NonNullable<ReturnType<typeof partChoices>['range']>) {
@@ -31,9 +26,9 @@ export function PartRange(range: NonNullable<ReturnType<typeof partChoices>['ran
         marginTop: 12,
       }}
     >
-      <Line from={0} to={left - AWAY} colour={colours.track} ends={[ROUND, STRAIGHT]} />
+      <Line from={0} to={left - AWAY} colour={colours.track} isStart />
       <Line from={left + AWAY} to={right - AWAY} colour={colours.primary} />
-      <Line from={right + AWAY} to={width} colour={colours.track} ends={[STRAIGHT, ROUND]} />
+      <Line from={right + AWAY} to={width} colour={colours.track} isEnd />
       <End
         {...{ width, perPoint, place: left, time: from, least: 0, most: startUntil }}
         target={left + half - SLIDER.height}
@@ -47,24 +42,6 @@ export function PartRange(range: NonNullable<ReturnType<typeof partChoices>['ran
     </View>
   )
 }
-
-interface LineProps {
-  from: number
-  to: number
-  colour: string
-  ends?: readonly [left: number, right: number]
-}
-const Line = ({ from, to, colour, ends: [left, right] = [STRAIGHT, STRAIGHT] }: LineProps) =>
-  to > from && (
-    <View
-      style={{
-        ...{ position: 'absolute', left: from, width: to - from, height: SLIDER.line },
-        ...{ borderTopLeftRadius: left, borderBottomLeftRadius: left },
-        ...{ borderTopRightRadius: right, borderBottomRightRadius: right },
-        backgroundColor: colour,
-      }}
-    />
-  )
 
 interface EndProps {
   /** Of the whole line. */

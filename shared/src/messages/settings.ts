@@ -60,6 +60,8 @@ export const settingsSchema = z.object({
   sounds: z.boolean(),
   /** How far a download is, in the status bar of Android 16. Windows has the taskbar for it. */
   statusBar: z.boolean(),
+  /** A link that another app shares opens a panel above that app. On Windows, links are copied and not shared. */
+  sharePanel: z.boolean(),
   copiedLinks: copiedLinksSchema,
   /** Downloads wait while the connection can cost data. */
   onlyFreeConnection: z.boolean(),

@@ -1,17 +1,13 @@
 import type { Post, Video } from '@shared/api'
 import { canKeep, keepLink } from '@shared/ui/sign-in/bot-check'
-import { useDownloadButtons, useReadVideo } from '@shared/ui/download-page'
-import { useDownloadStore } from '@shared/ui/downloads/download-store'
+import { useReadVideo } from '@shared/ui/download-page'
 import { STORY_NOTICE } from '@shared/ui/sites/story-notice'
 import { UNTESTED_NOTICE } from '@shared/ui/sites/untested'
 import { useVideoStore } from '@shared/ui/video/video-store'
 import { useIsTextStep } from '@shared/ui/text/video-text-store'
-import { View } from 'react-native'
-import { askForNotifications } from '../features/app/notification-permission'
-import { Button } from '../ui/button'
 import { SheetTitle } from '../ui/above/sheet'
 import { SheetRoom } from '../ui/above/sheet-room'
-import { Alert, Text } from '../ui/text'
+import { Text } from '../ui/text'
 import { ChoicePanel } from '../features/video/choice-panel'
 import { FailureMessage } from '../features/problems/failure-message'
 import { ListPanel } from '../features/lists/list-panel'
@@ -23,7 +19,9 @@ import { AddLinksButton, SeveralLinks } from '../features/sites/several-links'
 import { Notice } from '../features/video/notice'
 import { OfferPart, VideoOffers } from '../features/video/video-offers'
 import { TextStep } from '../features/text/video-text'
+import { DownloadButtons, DownloadRefusal } from './download-buttons'
 import { ReadingPanel } from './reading-panel'
+import { useIsShared } from './share/share-store'
 import { CopiedNote, KnownBefore, useIsLow, VideoHead } from './video-head'
 
 /** Everything about a pasted link, above the page that stays as it is. */
@@ -31,8 +29,11 @@ export function VideoPanel() {
   const isOpen = useVideoStore(
     ({ state: { status } }) => status !== 'empty' && status !== 'rejected',
   )
+  // Then it is shown above the other app.
+  const isShared = useIsShared()
   return (
-    isOpen && (
+    isOpen &&
+    !isShared && (
       <SheetRoom>
         <LinkSheet />
       </SheetRoom>
@@ -148,46 +149,5 @@ function ReadyVideo({ video, post }: { video: Video; post?: Post }) {
     >
       {isLive && <LiveChoices choices={choices} />}
     </ChoicePanel>
-  )
-}
-
-/** Beside the button that was pressed, because the choices can be longer than the screen. */
-function DownloadRefusal() {
-  const { download } = useDownloadStore()
-  return download.status === 'idle' && download.refusal ? <Alert>{download.refusal}</Alert> : null
-}
-
-/** While something is being downloaded, another video can only wait for its turn. */
-function DownloadButtons() {
-  const { canStart, isOff, start, add, startLabel, addLabel } = useDownloadButtons()
-  if (!canStart && addLabel) {
-    return (
-      <Button variant="default" isLarge disabled={isOff} onPress={() => void add()}>
-        {addLabel}
-      </Button>
-    )
-  }
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-      <Button
-        variant="default"
-        isLarge
-        style={{ flex: 1 }}
-        disabled={isOff}
-        onPress={() => void askForNotifications().then(start)}
-      >
-        {startLabel}
-      </Button>
-      {addLabel && (
-        <Button
-          variant="plain"
-          accessibilityLabel={`Later: ${addLabel}`}
-          disabled={isOff}
-          onPress={() => void add()}
-        >
-          Later
-        </Button>
-      )}
-    </View>
   )
 }
