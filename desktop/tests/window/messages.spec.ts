@@ -54,8 +54,12 @@ test('says short news at the bottom, without moving the page, for some seconds',
 test('keeps short news while the mouse is on them', async () => {
   await addToQueue(page, 'works_00001')
   const text = 'Added to the queue: Kites'
-  await news(text).hover()
-  await page.waitForTimeout(9000)
+  // The computer of the tests has a mouse of its own, which can take the pointer away. So this one keeps moving.
+  const { x, y } = (await news(text).boundingBox())!
+  for (let i = 0; i < 18; i++) {
+    await page.mouse.move(x + 5 + (i % 2), y + 5)
+    await page.waitForTimeout(500)
+  }
   await expect(news(text)).toBeVisible()
   await page.mouse.move(5, 5)
   await expect(news(text)).toHaveCount(0)

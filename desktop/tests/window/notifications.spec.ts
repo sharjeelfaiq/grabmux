@@ -41,6 +41,10 @@ test.beforeEach(async () => {
     const bar: unknown[] = []
     Object.assign(globalThis, { bar })
     window.setProgressBar = (value, options) => void bar.push(options?.mode ?? value)
+    // The computer of the tests can give the window the focus late. Only comeToFront does that here.
+    const { emit } = window
+    window.emit = (name: string, ...rest: unknown[]) =>
+      (name !== 'focus' || rest[0] === 'by the test') && emit.call(window, name, ...rest)
   })
   await setInFront(false)
   await saveTo(app, page, newProfile())
@@ -72,7 +76,9 @@ const clickNotification = () =>
 const taskbar = () => app.evaluate(() => (globalThis as unknown as { bar: unknown[] }).bar)
 /** As if somebody looked at Grabmux. The failure in the taskbar has been seen then. */
 const comeToFront = () =>
-  app.evaluate(({ BrowserWindow }) => void BrowserWindow.getAllWindows()[0]!.emit('focus'))
+  app.evaluate(
+    ({ BrowserWindow }) => void BrowserWindow.getAllWindows()[0]!.emit('focus', 'by the test'),
+  )
 
 async function startQueue(...ids: string[]) {
   await addToQueue(page, ...ids)

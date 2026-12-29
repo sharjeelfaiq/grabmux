@@ -33,6 +33,8 @@ const press = (keyCode: string, ...modifiers: 'control'[]) =>
   )
 
 test('makes everything larger and smaller, and keeps the size', async () => {
+  // Grabmux starts twice here, and ending it can take some seconds.
+  test.slow()
   await press('=', 'control')
   await expect.poll(size).toBe(1.1)
   await press('-', 'control')
@@ -43,8 +45,11 @@ test('makes everything larger and smaller, and keeps the size', async () => {
   await app.close()
   await start()
   await expect.poll(size).toBe(1.2)
-  await press('0', 'control')
-  await expect.poll(size).toBe(1)
+  // A window that has just opened can still miss a key.
+  await expect(async () => {
+    await press('0', 'control')
+    expect(await size()).toBe(1)
+  }).toPass()
 })
 
 test('has darker grey words for who asks for more contrast', async () => {

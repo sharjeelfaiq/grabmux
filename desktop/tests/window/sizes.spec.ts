@@ -236,6 +236,10 @@ test('keeps the page and the place on it when the size changes', async () => {
     })
   await main.evaluate((main) => (main.scrollTop = main.scrollHeight / 2))
   await expect.poll(nearTop).toBeGreaterThan(10)
+  // The page hears of its new place only with the next picture, and nobody changes the window before that.
+  await page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => setTimeout(done, 50))),
+  )
   const line = await nearTop()
   await setSize(640, 440, 2)
   await expect.poll(async () => Math.abs((await nearTop()) - line)).toBeLessThanOrEqual(1)
