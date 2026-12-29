@@ -106,6 +106,8 @@ test('opens what was saved with the button of the notification', async () => {
 })
 
 test('pauses the queue with the button of the notification, and goes on later', async () => {
+  // Without the news of an earlier video, which has the same title.
+  await startOver()
   const before = saved().length
   await showClip()
   await addToQueue()

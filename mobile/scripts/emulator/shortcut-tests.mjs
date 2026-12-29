@@ -40,15 +40,23 @@ async function press(word, isNotifying = false) {
   const lines = isNotifying && api === 29 ? WORDS.slice(0, 2) : WORDS
   shell('input keyevent KEYCODE_HOME')
   await sleep(1500)
+  // On a slow virtual phone Android 16.1 takes a quick swipe back. Then a slow one, and Android's own key, open it.
+  const ways = [250, 900]
   const isOpen = async () => {
     if (find(ICON) && !find(DATE)) return true
+    const time = ways.shift()
+    if (!time) {
+      shell('input keyevent KEYCODE_ALL_APPS')
+      await sleep(2000)
+      return
+    }
     // It has another size until the home screen has turned back.
     const { width, height } = size()
     const [from, to] = [Math.round(height * 0.75), Math.round(height * 0.15)]
-    shell(`input swipe ${width >> 1} ${from} ${width >> 1} ${to} 250`)
+    shell(`input swipe ${width >> 1} ${from} ${width >> 1} ${to} ${time}`)
     await sleep(1500)
   }
-  await until(isOpen, 'the list of all apps', 40)
+  await until(isOpen, 'the list of all apps', 60)
   const { box: icon } = await waitFor(ICON, 20)
   const [x, y] = [(icon.left + icon.right) >> 1, (icon.top + icon.bottom) >> 1]
   shell(`input swipe ${x} ${y} ${x} ${y} 1200`)
