@@ -1,12 +1,5 @@
-import type { ExtensionBrowser } from '@shared/api'
 import type { SignInSite } from '@shared/facts/sites/sites'
-import {
-  addSignIn,
-  deleteSignInFile,
-  LAST_STEP,
-  LEFT_FILE,
-  signInTexts,
-} from '@shared/ui/sign-in/sign-in'
+import { createSignInQuestion, LAST_STEP, LEFT_FILE, signInTexts } from '@shared/ui/sign-in/sign-in'
 import { useState } from 'react'
 import { View } from 'react-native'
 import { Button } from '../../ui/button'
@@ -33,18 +26,9 @@ const steps = ({ signIn, plainPage }: ReturnType<typeof signInTexts>) => [
 
 export function SignInDialog({ site, onClose, onAdded }: SignInDialogProps) {
   const texts = signInTexts(site)
-  const [problem, setProblem] = useState<string | null>(null)
-  /** The name of the file, after its sign-in was added. */
-  const [left, setLeft] = useState<string | null>(null)
-  const choose = async () => {
-    const reply = await addSignIn(site)
-    if (reply?.file) setLeft(reply.file)
-    else if (reply?.isAdded) onAdded()
-    else setProblem(reply ? reply.problem : 'The sign-in could not be saved.')
-  }
-  const open = async (browser: ExtensionBrowser) =>
-    setProblem(await grabmux.openExtension({ browser }).catch(() => null))
-  if (left) return <LeftFile name={left} onDone={onAdded} />
+  const [useQuestion] = useState(() => createSignInQuestion(site, onAdded))
+  const { problem, left, open, choose, remove } = useQuestion()
+  if (left) return <LeftFile name={left} problem={problem} remove={remove} onDone={onAdded} />
   return (
     <Dialog title={texts.title} onClose={onClose}>
       <Text isBold>{texts.warning}</Text>
@@ -76,14 +60,15 @@ export function SignInDialog({ site, onClose, onAdded }: SignInDialogProps) {
   )
 }
 
+interface LeftFileProps {
+  name: string
+  problem: string | null
+  remove: () => Promise<void>
+  onDone: () => void
+}
+
 /** Nothing is deleted without a press. Closing it keeps the file. */
-function LeftFile({ name, onDone }: { name: string; onDone: () => void }) {
-  const [problem, setProblem] = useState<string | null>(null)
-  const remove = async () => {
-    const problem = await deleteSignInFile()
-    if (problem) setProblem(problem)
-    else onDone()
-  }
+function LeftFile({ name, problem, remove, onDone }: LeftFileProps) {
   return (
     <Dialog title={LEFT_FILE.title} onClose={onDone}>
       <Text>{LEFT_FILE.text(name, 'phone')}</Text>

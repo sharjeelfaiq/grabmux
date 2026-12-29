@@ -19,32 +19,29 @@ function RenameForm({ item }: { item: HistoryList[number] }) {
   const [name, setName] = useState(value)
   const close = () => askForName(null)
   return (
-    <Dialog title={RENAME} onClose={close}>
-      <form
-        className="mt-3 grid gap-3"
-        onSubmit={(event) => {
-          event.preventDefault()
-          void rename(name)
-        }}
-      >
-        <Field
-          label="Name"
-          autoFocus
-          dir="auto"
-          value={name}
-          maxLength={MAX_VIDEO_NAME}
-          problem={renameProblem}
-          onChange={({ target }) => setName(target.value)}
-        />
-        {onSite && <p className="wrap-anywhere">{onSite}</p>}
-        <p className="text-sm text-muted-foreground">{note}</p>
-        <div className="mt-2 flex flex-wrap gap-2">
+    <Dialog
+      title={RENAME}
+      onClose={close}
+      onSubmit={() => void rename(name)}
+      buttons={
+        <>
           <Button type="submit" variant="default">
             {RENAME}
           </Button>
           <Button onClick={close}>Cancel</Button>
-        </div>
-      </form>
+        </>
+      }
+    >
+      <Field
+        label="Name"
+        dir="auto"
+        value={name}
+        maxLength={MAX_VIDEO_NAME}
+        problem={renameProblem}
+        onChange={({ target }) => setName(target.value)}
+      />
+      {onSite && <p>{onSite}</p>}
+      <p className="text-sm text-muted-foreground">{note}</p>
     </Dialog>
   )
 }

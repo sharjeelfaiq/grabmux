@@ -15,7 +15,7 @@ import { RenameDialog } from './rename-dialog'
 import { FailedTile, SavedTile } from './saved-tile'
 import { Button } from '@/ui/button'
 import { Filters } from '@/ui/connected'
-import { Dialog } from '@/ui/dialog'
+import { RemoveDialog } from '@/ui/dialog'
 import { MenuButton, MoreMenu } from '@/ui/menus/more-menu'
 import { Moving } from '@/ui/moving'
 
@@ -116,24 +116,20 @@ export function Saved() {
 function ClearDialog({ onClose }: { onClose: () => void }) {
   const clear = useHistoryStore((state) => state.clear)
   return (
-    <Dialog title="Clear the history?" onClose={onClose}>
-      <p className="mt-2">
+    <RemoveDialog
+      title="Clear the history?"
+      keep="Keep history"
+      remove="Clear history"
+      onClose={onClose}
+      onRemove={() => {
+        onClose()
+        void clear()
+      }}
+    >
+      <p>
         The list is only on this PC, and it becomes empty. Your videos stay in their folders and are
         not deleted. {STILL_KNOWN}
       </p>
-      <div className="mt-5 flex flex-wrap gap-2">
-        <Button variant="default" onClick={onClose}>
-          Keep history
-        </Button>
-        <Button
-          onClick={() => {
-            onClose()
-            void clear()
-          }}
-        >
-          Clear history
-        </Button>
-      </div>
-    </Dialog>
+    </RemoveDialog>
   )
 }

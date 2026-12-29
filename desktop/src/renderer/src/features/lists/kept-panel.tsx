@@ -3,6 +3,7 @@ import type { KeptList } from '@shared/api'
 import { REMOVE_NOTE, useKeptChange } from '@shared/ui/lists/kept-lists'
 import { useKeptStore } from '@shared/ui/lists/kept-store'
 import { Button } from '@/ui/button'
+import { RemoveDialog } from '@/ui/dialog'
 import { Panel } from '@/ui/panel'
 import { FollowTimes, NewVideos } from './follow-form'
 
@@ -42,16 +43,19 @@ function Change({ list }: { list: KeptList }) {
       <FollowTimes />
       <div className="flex flex-wrap items-center gap-2">
         <Button onClick={kept.showAll}>Show the whole list</Button>
-        {!isAsked && <Button onClick={() => setIsAsked(true)}>Remove list</Button>}
+        <Button onClick={() => setIsAsked(true)}>Remove list</Button>
       </div>
       {isAsked && (
-        <div role="alert" className="space-y-3">
+        <RemoveDialog
+          title="Remove this list?"
+          keep="Keep the list"
+          remove="Remove the list"
+          onClose={() => setIsAsked(false)}
+          onRemove={() => void kept.remove(list.id)}
+        >
+          <p className="font-semibold">{title}</p>
           <p>{REMOVE_NOTE}</p>
-          <div className="flex flex-wrap gap-2">
-            <Button onClick={() => void kept.remove(list.id)}>Yes, remove list</Button>
-            <Button onClick={() => setIsAsked(false)}>Keep it</Button>
-          </div>
-        </div>
+        </RemoveDialog>
       )}
     </Panel>
   )

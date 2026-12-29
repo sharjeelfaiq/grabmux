@@ -43,7 +43,8 @@
     }
   }
 
-  .panel {
+  .panel,
+  .question {
     border: 1px solid CanvasText;
   }
 

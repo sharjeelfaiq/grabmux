@@ -688,6 +688,20 @@ and its options.
 - `desktop/src/renderer/src/pages/reading-panel.tsx`, `desktop/src/renderer/src/features/video/quiet-choices.tsx` and
   `desktop/src/renderer/src/features/lists/reading-list.tsx` draw the quiet shapes.
 
+### Questions on Windows
+
+Since GM-490. `desktop/src/renderer/src/ui/dialog.tsx` draws all of them.
+
+- A question stands in the middle on the toned ground, with corners of 28, a title of 20 and text of 15. The page behind it is about a
+  third darker, as behind a panel, so everybody still sees what the question is about.
+- The title and the answers stay in view, and only what stands between them scrolls. Below a height of 400 all of it scrolls.
+- The yellow answer comes first. Before something is deleted, removed or stopped it is the one that changes nothing. Below a
+  width of 600 the answers stand below each other.
+- An answer that deletes or removes is in the colour Destructive. The file of a sign-in is the one exception: deleting it is the
+  safe answer there, so it is yellow.
+- The field has the focus where something is typed, and the first answer everywhere else. Enter in a field gives the first answer.
+- Escape closes only the question, and never the panel below it. The keyboard then goes on at what opened it.
+
 ### Downloading on the phone
 
 Since GM-466. The words come from `shared/src/ui/queue/queue-view.ts`.

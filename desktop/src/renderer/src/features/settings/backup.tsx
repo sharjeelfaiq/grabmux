@@ -56,8 +56,23 @@ export function BackupDialog() {
   if (!opened) return null
   const texts = backupTexts(opened)
   return (
-    <Dialog title="Add this copy?" onClose={close}>
-      <p className="mt-2">{texts.about} Nothing of your list is deleted.</p>
+    <Dialog
+      title="Add this copy?"
+      onClose={close}
+      buttons={
+        <>
+          <Button
+            variant="default"
+            disabled={isBusy || !(withVideos || withSettings)}
+            onClick={() => void add()}
+          >
+            Add
+          </Button>
+          <Button onClick={close}>Cancel</Button>
+        </>
+      }
+    >
+      <p>{texts.about} Nothing of your list is deleted.</p>
       {texts.canAddVideos ? (
         <TickLine
           name={texts.videos}
@@ -66,7 +81,7 @@ export function BackupDialog() {
           onChange={(withVideos) => choose({ withVideos })}
         />
       ) : (
-        <p className="mt-4">{texts.videos}.</p>
+        <p>{texts.videos}.</p>
       )}
       <TickLine
         name={texts.settings}
@@ -74,16 +89,6 @@ export function BackupDialog() {
         checked={withSettings}
         onChange={(withSettings) => choose({ withSettings })}
       />
-      <div className="mt-5 flex flex-wrap gap-2">
-        <Button
-          variant="default"
-          disabled={isBusy || !(withVideos || withSettings)}
-          onClick={() => void add()}
-        >
-          Add
-        </Button>
-        <Button onClick={close}>Cancel</Button>
-      </div>
     </Dialog>
   )
 }
