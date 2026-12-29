@@ -119,7 +119,11 @@ function Tab(props: TabProps) {
     >
       <>
         {isLow && <Answer radius={height / 2} inset={{ y: top }} hasGround />}
-        <View style={{ height, minWidth: width, alignItems: 'center', justifyContent: 'center' }}>
+        {/* A sign goes when a download ends. React Native would lose a finger that comes down on it just then. */}
+        <View
+          pointerEvents="none"
+          style={{ height, minWidth: width, alignItems: 'center', justifyContent: 'center' }}
+        >
           {!isLow && <Answer radius={height / 2} hasGround />}
           {sign ?? (
             <Icon
@@ -214,7 +218,7 @@ function DownloadingTab(props: PartProps) {
           </Text>
         }
       >
-        <View style={{ position: 'absolute', width: 48, bottom: 3 }}>
+        <View pointerEvents="none" style={{ position: 'absolute', width: 48, bottom: 3 }}>
           <ProgressBar percent={percentOf(progress) ?? 0} />
         </View>
       </Tab>

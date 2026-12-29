@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Keyboard, KeyboardAvoidingView } from 'react-native'
 import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context'
 
@@ -13,6 +13,27 @@ export function useIsTyping(): boolean {
     }
   }, [])
   return isTyping
+}
+
+/**
+ * Back closes an open keyboard. On a slow phone the app hears of the same press too, once the keyboard has begun
+ * to go. What lies below the keyboard stays then, and the next press counts for it.
+ */
+export function useBackBelowKeyboard(onBack: () => void): () => void {
+  const isOpen = useRef(false)
+  useEffect(() => {
+    const shown = Keyboard.addListener('keyboardDidShow', () => void (isOpen.current = true))
+    const hidden = Keyboard.addListener('keyboardDidHide', () => void (isOpen.current = false))
+    return () => {
+      shown.remove()
+      hidden.remove()
+    }
+  }, [])
+  return () => {
+    if (!isOpen.current) return onBack()
+    isOpen.current = false
+    Keyboard.dismiss()
+  }
 }
 
 /** For a window that Android does not make smaller while the keyboard is there. */

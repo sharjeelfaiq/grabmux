@@ -5,6 +5,7 @@ import {
   APP,
   check,
   control,
+  find,
   goHome,
   look,
   picture,
@@ -18,9 +19,11 @@ import {
   test,
   touch,
   waitFor,
+  waitStill,
 } from './phone.mjs'
 import { canBeFelt, tapsGiven } from './fingers.mjs'
 import { isPart, swipeAside } from './swiping.mjs'
+import { closeKeyboard, openKeyboard } from './typing.mjs'
 
 const setFeedback = (isOn) => shell(`settings put system haptic_feedback_enabled ${isOn ? 1 : 0}`)
 
@@ -60,6 +63,27 @@ test('shows a keyboard where it is, and only on the page that is open', async ()
     !reached.some((words) => /^(Paste|Saved|Statuses|Downloading)$/.test(words)),
     'It went behind the page',
   )
+  await goHome()
+})
+
+test('closes only the keyboard with Back, and keeps the panel', async () => {
+  const field = 'Name of a new collection'
+  await goHome()
+  if (!find('More: Local: clip')) {
+    await showClip()
+    await pressDownload()
+    await waitFor('Saved and checked', 90)
+    await goHome()
+  }
+  await touch('More: Local: clip')
+  await touch('Collections: Local: clip')
+  await waitStill(field)
+  // A slow phone lets the app hear of some of these presses, so one alone would say little.
+  for (let i = 0; i < 4; i++) {
+    check(await openKeyboard(field), 'There is no keyboard')
+    await closeKeyboard()
+    await waitFor(field, 5)
+  }
   await goHome()
 })
 

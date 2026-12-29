@@ -1,5 +1,5 @@
 import type { HistoryList, QueueState, Video } from '@shared/api'
-import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native'
 import { AccessibilityInfo } from 'react-native'
 import { startBackend } from '@/backend/start-backend'
 import type { Box } from '@/features/saved/picture-places'
@@ -171,6 +171,20 @@ it('moves nothing when Android shows no animations', async () => {
   })
   expect(screen.getByRole('button', { name: 'Cancel: Kites 1' })).toBeOnTheScreen()
   expect(travelling()).toBe(0)
+})
+
+it('lets the tab take a touch and never its sign, which goes when the download ends', async () => {
+  await start()
+  await act(() => useDownloadStore.setState({ download: running }))
+  await act(() => showPart('saved'))
+  await goOn()
+  const tab = screen.getByRole('tab', { name: /^Downloading, / })
+  const signs = within(tab).getAllByText(/^(\d+%|…)$/)
+  expect(signs).toHaveLength(1)
+  let above = signs[0]!.parent
+  while (above && above !== tab && above.props['pointerEvents'] !== 'none') above = above.parent
+  expect(above).not.toBe(tab)
+  expect(above?.props['pointerEvents']).toBe('none')
 })
 
 it('says how many videos are new until Saved is opened', async () => {

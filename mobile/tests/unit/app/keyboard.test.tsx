@@ -34,3 +34,19 @@ it.each([
   await type('keyboardDidHide')
   expect(window).toHaveStyle({ paddingBottom: 0 })
 })
+
+it('closes only the keyboard when a slow phone tells the app of the same Back', async () => {
+  const onClose = jest.fn()
+  await render(<Sheet label="Name" onClose={onClose} children={<Text>Words</Text>} />)
+  const back = () => fireEvent(screen.getByText('Words'), 'requestClose')
+  await type('keyboardDidShow')
+  await back()
+  expect(onClose).not.toHaveBeenCalled()
+  // Also when nobody says that the keyboard has gone.
+  await back()
+  expect(onClose).toHaveBeenCalledTimes(1)
+  await type('keyboardDidShow')
+  await type('keyboardDidHide')
+  await back()
+  expect(onClose).toHaveBeenCalledTimes(2)
+})
