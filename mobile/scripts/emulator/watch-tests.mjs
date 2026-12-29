@@ -1,5 +1,5 @@
 // The page Watch on a real Android: its player, its touches, and what stops it.
-import { pinch } from './fingers.mjs'
+import { pinch, tapTwiceAt } from './fingers.mjs'
 import {
   adb,
   api,
@@ -201,9 +201,8 @@ async function position() {
 /** Two quick taps. When the virtual phone is too slow for that, they pause and play, and are made again. */
 async function tapTwice(share, isThere) {
   const { width, height } = size()
-  const tap = `input tap ${Math.round(width * share)} ${Math.round(height * 0.4)}`
   for (let i = 0; i < 6; i++) {
-    shell(`${tap} & ${tap} & wait`)
+    tapTwiceAt({ x: width * share, y: height * 0.4 })
     await sleep(1500)
     if (isPlaying()) await pausedOn('Local: second clip')
     if (isThere(await position())) return

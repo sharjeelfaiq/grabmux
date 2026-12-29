@@ -104,17 +104,16 @@ test('waits when Android ends the work of this day, and goes on when it is opene
 })
 
 test('sorts files into folders, and gives them the day they were published', async () => {
-  /** The switch itself, and not its name beside it. */
-  const turn = async (name) => {
+  /** The whole row is the switch. */
+  const turn = async (name, isWanted) => {
     await touchBelow(name)
     const isSwitch = ({ words, type }) => type.endsWith('Switch') && words.includes(name)
-    const { left, top, right, bottom } = look().find(isSwitch).box
-    shell(`input tap ${(left + right) >> 1} ${(top + bottom) >> 1}`)
+    await until(() => look().find(isSwitch)?.isOn === isWanted, `${name}: ${isWanted}`, 20)
   }
   const folders = ['Folder for each site', 'Folder for each channel']
   await restart()
   await openSettings(/^Names and folders/)
-  for (const name of folders) await turn(name)
+  for (const name of folders) await turn(name, true)
   picture('names-and-folders')
   await touchBelow('Day of the download')
   await touch('Day it was published')
@@ -126,7 +125,7 @@ test('sorts files into folders, and gives them the day they were published', asy
   check(day === '2026-12-24', `The file is from ${day}`)
 
   await openSettings(/^Names and folders/)
-  for (const name of folders) await turn(name)
+  for (const name of folders) await turn(name, false)
   await touchBelow('Day it was published')
   await touch('Day of the download')
 })

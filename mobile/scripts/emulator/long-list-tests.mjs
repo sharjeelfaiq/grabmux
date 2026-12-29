@@ -16,7 +16,7 @@ import {
   size,
   sleep,
   test,
-  touch,
+  touchPart,
   until,
   waitFor,
 } from './phone.mjs'
@@ -85,7 +85,7 @@ test('leads to Search from far down, after a little way up', async () => {
 })
 
 test('goes to the oldest one with the handle at the edge', async () => {
-  await touch(/^Saved(,|$)/)
+  await touchPart('Saved')
   await waitFor('Video 5000', 20)
   const { width, height } = size()
   const dp = Number(/(\d+)\s*$/.exec(shell('wm density').trim())[1]) / 160
@@ -108,12 +108,12 @@ test('keeps its place in another part, and goes to the newest one with a press o
   await sleep(2000)
   const before = newest()
   check(before !== null && before < 1000, `It is at ${before}`)
-  await touch(/^Downloading(,|$)/)
+  await touchPart('Downloading')
   await waitFor('Next')
-  await touch(/^Saved(,|$)/)
+  await touchPart('Saved')
   await sleep(1000)
   check(newest() === before, `It was at ${before} and is at ${newest()}`)
-  await touch(/^Saved(,|$)/)
+  await touchPart('Saved')
   await waitFor('Video 5000', 20)
 })
 
@@ -125,7 +125,7 @@ test('scrolls through them while a video downloads', async () => {
   await goHome()
   console.log(`     During a download: ${scrolled()}`)
   await control('')
-  await touch(/^Downloading(,|$)/)
+  await touchPart('Downloading')
   await waitFor('Saved and checked', 120)
   await restart()
 })

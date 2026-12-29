@@ -40,7 +40,7 @@ test('goes from the panel to Downloading, and a point says that something is new
   await waitFor(/^Saved, \d+ new$/)
   await touch(/^Saved, \d+ new$/)
   await waitFor('Watch: Local: clip')
-  check(find('Saved'), 'The point is still there')
+  check(!find(/^Saved, \d+ new$/), 'The point is still there')
   picture('travel-seen')
 })
 
