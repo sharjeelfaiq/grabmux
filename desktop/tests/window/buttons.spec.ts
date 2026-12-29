@@ -57,8 +57,8 @@ test('has three heights, and fields are as high as buttons', async () => {
   await showOptions(page)
   await openOption(page, 'Name')
   expect(await heightOf(panel(page).getByRole('textbox').first())).toBe(40)
-  // Only Download is yellow in this panel.
-  await expect(button(page, 'Done')).toHaveCSS('background-color', await colour('muted'))
+  // Only Download is yellow in this panel. On its toned ground the others are as light as a row.
+  await expect(button(page, 'Done')).toHaveCSS('background-color', await colour('row'))
 })
 
 for (const theme of ['light', 'dark'] as const) {
