@@ -264,20 +264,25 @@ export function startBackend(options: StartOptions) {
     } else if (page && isNoticePage(page)) events.send(PAGE_EVENT, page)
   }
   engine.addListener('onOpened', readOpened)
-  void engine.takeOpened().then((opened) => opened && readOpened(opened))
+  const takeOpened = () => void engine.takeOpened().then((opened) => opened && readOpened(opened))
+  takeOpened()
 
   const ask = async (name: RequestName, input: unknown): Promise<unknown> => {
     try {
       return await answerRequest(backend, name, input)
     } finally {
       if (name === 'session:add' && pickedFile) await engine.remove(pickedFile.path)
-      if (name === 'settings:set') alarm.setAgain()
+      if (name === 'settings:set') {
+        alarm.setAgain()
+        engine.wantSharePanel(settings.get().sharePanel)
+      }
     }
   }
   const client = createClient(ask, events.listen)
   return {
     backend,
     client,
+    takeOpened,
     saveStatus: createSaveStatus({
       history,
       pictures,

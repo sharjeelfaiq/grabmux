@@ -10,6 +10,7 @@ import {
   hasTransferJob,
   isWorking,
   look,
+  openLink,
   notices,
   open,
   openSettings,
@@ -17,7 +18,6 @@ import {
   pressDownload,
   restart,
   runTests,
-  share,
   shell,
   showClip,
   test,
@@ -34,7 +34,7 @@ const inFolder = () => shell(`ls ${FOLDER} 2>/dev/null || true`).split(/\r?\n/).
 
 async function showList() {
   await goHome()
-  share('https://www.youtube.com/playlist?list=PLrAXtmErZgOeiKm4sgNOknGvNjby9efdf')
+  openLink('https://www.youtube.com/playlist?list=PLrAXtmErZgOeiKm4sgNOknGvNjby9efdf')
   await waitFor('Local list', 60)
   await waitFor('Grabmux tests, 1 video')
 }

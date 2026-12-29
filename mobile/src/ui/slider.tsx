@@ -8,6 +8,35 @@ import { Text } from './text'
 /** The sizes of Google's slider. The drawing is as high as the target of a finger, or a little less. */
 export const SLIDER = { height: 48, line: 16, gap: 6, handle: { width: 4, height: 44 } } as const
 
+/** So far from the middle of a handle the line goes on. */
+export const AWAY = SLIDER.handle.width / 2 + SLIDER.gap
+/** At a handle the line has nearly straight ends, and round ones where it begins and ends. */
+const [ROUND, STRAIGHT] = [SLIDER.line / 2, 2]
+
+interface LineProps {
+  from: number
+  to: number
+  colour: string
+  isStart?: boolean
+  isEnd?: boolean
+}
+
+/** A piece of the line, before, between or after its handles. */
+export function Line({ from, to, colour, isStart, isEnd }: LineProps) {
+  if (to <= from) return null
+  const [left, right] = [isStart ? ROUND : STRAIGHT, isEnd ? ROUND : STRAIGHT]
+  return (
+    <View
+      style={{
+        ...{ position: 'absolute', left: from, width: to - from, height: SLIDER.line },
+        ...{ borderTopLeftRadius: left, borderBottomLeftRadius: left },
+        ...{ borderTopRightRadius: right, borderBottomRightRadius: right },
+        backgroundColor: colour,
+      }}
+    />
+  )
+}
+
 interface Wishes {
   /** The value when a finger comes, and its ends. */
   now: number

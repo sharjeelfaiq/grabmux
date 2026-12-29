@@ -83,6 +83,8 @@ function useConnections(): void {
   useEffect(
     () =>
       onStarted((where) => {
+        // The user is in another app, and the page here stays as it was.
+        if (engine.isSharing()) return
         showPart('downloading')
         if (where === 'planned') openExtra('planned')
       }),
@@ -105,6 +107,8 @@ function useConnections(): void {
       useVideoStore.getState().changeLink(link, true)
     }
     const showCopied = async () => {
+      // Then something above another app was touched, and not Grabmux.
+      if (engine.isSharing()) return
       if (await offerCopiedLink()) showHome()
     }
     // A video that another app sends comes before one that was only copied.
@@ -137,6 +141,8 @@ function Frame() {
   const isWatching = path.includes('watch') && !shown
   const isDark = useColorScheme() === 'dark' || isWatching
   useEffect(() => {
+    // It would colour the panel that is open above another app.
+    if (engine.isSharing()) return
     void setBackgroundColorAsync(ground)
     void engine.setButtonsForDark(isDark)
   }, [ground, isDark])

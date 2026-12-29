@@ -97,6 +97,7 @@ describe('openDatabase', () => {
       notifications: true,
       sounds: true,
       statusBar: true,
+      sharePanel: true,
       copiedLinks: 'fill',
       onlyFreeConnection: false,
       proxy: 'system',

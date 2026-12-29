@@ -19,6 +19,7 @@ import {
   notices,
   open,
   openDownloads,
+  openLink,
   openSettings,
   picture,
   pressDownload,
@@ -28,7 +29,6 @@ import {
   saved,
   screenPoints,
   scroll,
-  share,
   shell,
   showClip,
   size,
@@ -53,8 +53,8 @@ test('opens on its first page and shows the notice about permission', async () =
   check(!find('I understand'), 'The notice is still there')
 })
 
-test('takes a link from the share menu of another app', async () => {
-  share(`Look at this ${LINK}?si=abc`)
+test('opens a link from another program', async () => {
+  openLink(`${LINK}?si=abc`)
   await waitFor('Audio only', 60)
   await waitFor('Local: clip')
   picture('video')

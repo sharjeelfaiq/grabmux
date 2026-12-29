@@ -33,8 +33,6 @@ const config: ExpoConfig = {
       backgroundColor: '#ffc629',
     },
     intentFilters: [
-      // The share menu of other apps. It accepts text, which is then checked for a video link.
-      { action: 'SEND', category: ['DEFAULT'], data: [{ mimeType: 'text/plain' }] },
       // The code on a PC, which the camera reads. The website names this app, so Android opens it at once.
       {
         action: 'VIEW',

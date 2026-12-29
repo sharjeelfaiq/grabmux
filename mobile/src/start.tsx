@@ -39,11 +39,11 @@ function chooseWords(): void {
   })
 }
 
-/** Everything that has to be there before the first screen. */
-export function start(changes: Partial<Parameters<typeof startBackend>[0]> = {}): void {
+/** Everything that has to be there before the first screen. Answers how to look for a link that Android opened. */
+export function start(changes: Partial<Parameters<typeof startBackend>[0]> = {}): () => void {
   chooseWords()
   registerWorkTask()
-  const { client, saveStatus, lookForUpdates } = startBackend({
+  const { client, saveStatus, lookForUpdates, takeOpened } = startBackend({
     version: Constants.expoConfig?.version ?? '0.0.0',
     isRelease: Constants.expoConfig?.extra?.['isRelease'] === true,
     ...changes,
@@ -59,4 +59,5 @@ export function start(changes: Partial<Parameters<typeof startBackend>[0]> = {})
   setSaveStatus(saveStatus)
   // Later, so that it cannot slow the start down.
   setTimeout(lookForUpdates, 5000)
+  return takeOpened
 }

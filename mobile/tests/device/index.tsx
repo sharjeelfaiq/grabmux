@@ -3,7 +3,7 @@ import { useEffect, useState, type ComponentType } from 'react'
 import { Linking, Text } from 'react-native'
 import engine from '../../modules/grabmux-engine'
 import type { Web } from '../../src/backend/app-updater'
-import { loadApp } from '../../src/load-app'
+import { loadApp, loadShare } from '../../src/load-app'
 import { ChosenFile } from './chosen-file'
 import { useMadeUpSignIn } from './sign-in'
 import { runAll } from './harness'
@@ -49,11 +49,24 @@ const OWN_GITHUB: Web = {
 /** Kept, because Android can make the screen again while the app stays. */
 let chosen: Promise<ComponentType> | undefined
 
-/** Android has opened the app only for the queue, so there is no screen that could choose. */
-if (engine.isWoken()) {
-  chosen = useLocalVideo({ isHuge: false, isUnhurried: false }).then((changePrograms) =>
+const withClip = () =>
+  useLocalVideo({ isHuge: false, isUnhurried: false }).then((changePrograms) =>
     loadApp({ changePrograms }),
   )
+
+/** Android has opened the app only for the queue, so there is no screen that could choose. */
+if (engine.isWoken()) {
+  chosen = withClip()
+}
+
+/** A shared link opened the app, or the app is open already with the clip of the video server. */
+export function ShareOrTests(props: { text: string }) {
+  const [Shown, setShown] = useState<ComponentType<{ text: string }> | null>(null)
+  useEffect(() => {
+    chosen ??= withClip()
+    void chosen.then(() => setShown(() => loadShare()))
+  }, [])
+  return Shown && <Shown {...props} />
 }
 
 export function AppOrTests() {

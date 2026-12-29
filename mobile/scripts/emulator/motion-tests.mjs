@@ -63,7 +63,7 @@ async function signsWhileReading() {
   if (find('Not now')) await touch('Not now')
   // Its own command waits until the panel is there, and a slow virtual phone has read the details by then.
   shell(
-    `am start -n ${APP}/.MainActivity -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT '${LINK}' > /dev/null 2>&1 &`,
+    `am start -n ${APP}/.MainActivity -a android.intent.action.VIEW -d 'grabmux://open/${encodeURIComponent(LINK)}' > /dev/null 2>&1 &`,
   )
   const looks = []
   for (let i = 0; i < 10; i++) looks.push(signNow())

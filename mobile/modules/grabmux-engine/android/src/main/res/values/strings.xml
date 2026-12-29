@@ -1,4 +1,6 @@
 <resources>
   <!-- A category in Android's page about the notifications of Grabmux. -->
   <string name="grabmux_listening" translatable="false">Listening</string>
+  <!-- Until the app itself can say more. -->
+  <string name="grabmux_share_waits" translatable="false">Grabmux reads the link</string>
 </resources>

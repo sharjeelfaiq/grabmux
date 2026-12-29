@@ -184,9 +184,15 @@ export const check = (is, text) => {
 /** Node would use a connection again that the server has closed while a command of adb was running. */
 export const control = (query) =>
   fetch(`http://127.0.0.1:8787/control?${query}`, { headers: { connection: 'close' } })
+/** Opens the whole app with a link, as a website can. */
+export const openLink = (link) => {
+  const address = `grabmux://open/${encodeURIComponent(link)}`
+  return shell(`am start -W -n ${APP}/.MainActivity -a android.intent.action.VIEW -d '${address}'`)
+}
+/** What the share menu of another app does. */
 export const share = (text) =>
   shell(
-    `am start -W -n ${APP}/.MainActivity -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT '${text}'`,
+    `am start -n ${APP}/app.grabmux.engine.ShareEntry -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT '${text}'`,
   )
 export const saved = () =>
   shell('ls /sdcard/Download/Grabmux 2>/dev/null || true').split(/\r?\n/).filter(Boolean)
@@ -389,7 +395,7 @@ export async function saveToFolder(name) {
 /** Shows the panel of the clip, ready to choose. */
 export async function showClip() {
   await goHome()
-  share(LINK)
+  openLink(LINK)
   // Only the panel has this choice.
   await waitStill('Audio only', 60)
 }
