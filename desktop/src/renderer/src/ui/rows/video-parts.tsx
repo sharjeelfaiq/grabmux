@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { SavedPicture } from '../picture'
 import { SoftPicture } from '../soft-picture'
+import { Title } from '../title'
 
 /** Where a menu or a line has less room than a list. */
 export const SMALL_PICTURE = 'w-16 shrink-0 rounded-sm'
@@ -47,9 +48,12 @@ export function VideoParts(props: VideoPartsProps) {
         )
       )}
       <div className="min-w-0 flex-1 text-left text-sm">
-        <p title={title} className="line-clamp-2 text-base leading-5 font-semibold wrap-anywhere">
+        <Title
+          title={title}
+          className="line-clamp-2 text-base leading-5 font-semibold wrap-anywhere"
+        >
           {title}
-        </p>
+        </Title>
         {facts && <p className="text-muted-foreground tabular-nums">{facts}</p>}
         {children}
       </div>

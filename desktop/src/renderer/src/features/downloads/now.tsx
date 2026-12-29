@@ -27,6 +27,7 @@ import {
   useRunningNow,
   type RunningCard,
 } from '@shared/ui/downloads/running-now'
+import { Title } from '@/ui/title'
 
 /** The video that is being saved now, whether from the queue or not. */
 export function DownloadingNow() {
@@ -99,7 +100,9 @@ function Running(props: RunningCard) {
       <SavingPicture {...props} />
       <div className="mt-4 flex items-start justify-between gap-6">
         <div className="min-w-0">
-          <h3 className="line-clamp-2 text-lg leading-snug font-bold wrap-anywhere">{title}</h3>
+          <Title as="h3" className="line-clamp-2 text-lg leading-snug font-bold wrap-anywhere">
+            {title}
+          </Title>
           <p className="text-muted-foreground tabular-nums">
             {isStopping ? 'Stopping' : (step ?? leftText(progress))}
           </p>

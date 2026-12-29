@@ -15,6 +15,7 @@ import { Subtitles } from '@/features/watch/subtitles'
 import { useWatchKeys } from '@/features/watch/watch-keys'
 import { turnWhole, useIsQuiet, useIsWhole, wholeName } from '@/features/watch/whole-screen'
 import { cn } from '@/lib/utils'
+import { Title } from '@/ui/title'
 
 /** After so long a press counts as holding. */
 const HOLD_MS = 300
@@ -56,7 +57,9 @@ export function WatchPage() {
           onClick={close}
           className={ON_PICTURE}
         />
-        <h1 className="min-w-0 flex-1 truncate font-semibold">{now.title}</h1>
+        <Title as="h1" className="min-w-0 flex-1 truncate font-semibold">
+          {now.title}
+        </Title>
         {!isPhoto && (
           <IconButton
             name={isMuted ? 'muted' : 'sound'}

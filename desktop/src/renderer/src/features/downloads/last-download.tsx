@@ -22,6 +22,7 @@ import type { SavedVideo } from '@shared/ui/saved/history-view'
 import { keepVideo } from '@shared/ui/sign-in/bot-check'
 import { SAVED_NOTES } from '@shared/ui/downloads/progress-text'
 import { useVideoStore } from '@shared/ui/video/video-store'
+import { Title } from '@/ui/title'
 
 /** How the download ended that the user started, until it is closed or the next one starts. */
 export function LastDownload() {
@@ -80,9 +81,9 @@ function Finished({ download }: { download: FinishedDownload }) {
     <Ended video={video} isSaved>
       <div className="flex items-start gap-2">
         <div role="status" className="min-w-0 flex-1">
-          <h2 className="line-clamp-2 text-lg leading-snug font-bold wrap-anywhere">
+          <Title as="h2" className="line-clamp-2 text-lg leading-snug font-bold wrap-anywhere">
             {titleOf(download)}
-          </h2>
+          </Title>
           <p className="text-success">Saved and checked</p>
           {notes?.map((note) => (
             <p key={note} className="mt-1 text-sm">
@@ -137,7 +138,7 @@ function Failed({ download }: { download: FailedDownload }) {
   const { video, failure, canMergeAgain, canResume } = download
   return (
     <Ended video={video}>
-      <p className="mb-1.5 line-clamp-2 font-semibold wrap-anywhere">{titleOf(download)}</p>
+      <Title className="mb-1.5 line-clamp-2 font-semibold wrap-anywhere">{titleOf(download)}</Title>
       <FailureMessage
         failure={failure}
         onUpdate={() => {

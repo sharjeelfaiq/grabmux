@@ -3,6 +3,7 @@ import { IN_THE_TEXT, useTextMatches } from '@shared/ui/text/text-search'
 import { SavedPicture } from '@/ui/picture'
 import { SMALL_PICTURE } from '@/ui/rows/video-parts'
 import { Marked } from './marked'
+import { Title } from '@/ui/title'
 
 /** So many videos are shown at first. */
 const SHOWN = 4
@@ -36,9 +37,9 @@ export function TextMatches({ onDone }: { onDone: () => void }) {
             >
               <SavedPicture videoId={item.videoId} className={`mt-1 self-start ${SMALL_PICTURE}`} />
               <div className="min-w-0 flex-1 leading-snug">
-                <h3 className="truncate font-semibold" dir="auto">
+                <Title as="h3" className="truncate font-semibold">
                   {item.title}
-                </h3>
+                </Title>
                 {note && <p className="text-sm text-muted-foreground">{note}</p>}
                 <div className="-mx-2">
                   <ul role="none">

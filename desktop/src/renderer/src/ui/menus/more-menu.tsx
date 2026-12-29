@@ -12,6 +12,7 @@ import { Button } from '@/ui/button'
 import { IconButton } from '@/ui/icon'
 import { MENU_PART, MenuBox, opensMenu } from './menu-box'
 import { linesOf } from './menu-keys'
+import { Title } from '../title'
 
 const MenuId = createContext('')
 
@@ -41,7 +42,7 @@ export function MoreMenu(props: MoreMenuProps) {
       )}
       <MenuBox id={id} className="w-64">
         <div className="px-3 pt-2 pb-2.5 wrap-anywhere">
-          <p className="line-clamp-2 leading-snug font-semibold">{title}</p>
+          <Title className="line-clamp-2 leading-snug font-semibold">{title}</Title>
           {note && (
             <div id={`${id}-note`} className="mt-1 space-y-0.5 text-sm text-muted-foreground">
               {note}

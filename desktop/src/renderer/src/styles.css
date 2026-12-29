@@ -1,5 +1,5 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/figtree';
+@import '../../../../shared/fonts/google-sans.css';
 @import './motion.css';
 @import './contrast.css';
 
@@ -52,7 +52,7 @@
   --color-stage: #000000;
   --color-backdrop: light-dark(rgb(12 15 13 / 34%), rgb(0 0 0 / 50%));
 
-  --font-sans: 'Figtree Variable', 'Segoe UI Variable Text', 'Segoe UI', sans-serif;
+  --font-sans: 'Google Sans', 'Segoe UI Variable Text', 'Segoe UI', sans-serif;
 
   /* The sizes of type from docs/design, under names that Tailwind knows. */
   --text-*: initial;

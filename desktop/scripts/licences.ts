@@ -32,7 +32,7 @@ const WITHOUT_TEXT: Record<string, string> = {
 }
 
 /** Part of every build, although no module of theirs is listed. */
-const ALWAYS = ['@fontsource-variable/figtree', 'electron', 'tailwindcss', 'vite']
+const ALWAYS = ['electron', 'tailwindcss', 'vite']
 
 /** Names the npm package that a bundled file belongs to. */
 export function packageOf(file: string): string | undefined {
@@ -68,10 +68,12 @@ export function packageNotices(root: string, bundled: Iterable<string>): string 
     if (!text) throw new Error(`${name} has no licence text, so it cannot be shipped`)
     return notice(`${name} ${version}`, license, text)
   })
+  const font = readFileSync(join(root, '../shared/fonts/google-sans-licence.txt'), 'utf8')
   return [
     'Grabmux includes these open source packages.',
     ...notices,
     notice('Parts of shadcn/ui', 'MIT', SHADCN),
+    notice('Font Google Sans', 'OFL-1.1', font),
   ].join('\n\n')
 }
 

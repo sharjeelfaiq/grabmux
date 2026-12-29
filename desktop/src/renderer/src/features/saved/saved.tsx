@@ -86,7 +86,7 @@ export function Saved() {
         // Of all, so that nothing glides only because others are drawn.
         order={entries.map(({ key }) => key).join()}
         aria-label="Saved videos"
-        className="grid grid-cols-[repeat(auto-fill,minmax(205px,1fr))] gap-x-5 gap-y-6"
+        className="grid grid-cols-[repeat(auto-fill,minmax(205px,1fr))] gap-x-5 gap-y-4"
       >
         {above > 0 && <li aria-hidden style={{ gridColumn: '1 / -1', height: above }} />}
         {entries

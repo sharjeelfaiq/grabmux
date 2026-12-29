@@ -6,6 +6,7 @@ import { Moving } from '@/ui/moving'
 import { useIsDownloading } from '@shared/ui/downloads/running-now'
 import { useUnfinishedStore } from '@shared/ui/downloads/unfinished-store'
 import { Alert } from '@/ui/notice'
+import { Title } from '@/ui/title'
 
 /** Downloads that a restart, a crash or a lost connection stopped before the end. */
 export function UnfinishedDownloads() {
@@ -28,7 +29,7 @@ export function UnfinishedDownloads() {
           {items.map((item) => (
             <RowBox as="li" key={item.id} className="flex flex-wrap items-center gap-x-4 gap-y-2">
               <div className="min-w-0 flex-1 basis-60">
-                <p className="line-clamp-2 font-semibold wrap-anywhere">{item.title}</p>
+                <Title className="line-clamp-2 font-semibold wrap-anywhere">{item.title}</Title>
                 <p className="text-muted-foreground">
                   {qualityName(item.quality)}, {formatBytes(item.bytes)} on this PC
                 </p>

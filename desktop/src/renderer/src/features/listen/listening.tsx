@@ -9,6 +9,7 @@ import { IconButton } from '@/ui/icon'
 import { Panel } from '@/ui/panel'
 import { Position } from '@/ui/position'
 import { Connected } from '@/ui/connected'
+import { Title } from '@/ui/title'
 
 /** What is being heard, below every page. */
 export function ListenLine() {
@@ -28,7 +29,9 @@ export function ListenLine() {
         className="flex min-w-0 flex-1 items-center gap-3 rounded-md text-left hover:text-muted-foreground"
       >
         <SavedPicture videoId={now.item.videoId} className={SMALL_PICTURE} />
-        <span className="truncate font-semibold">{now.title}</span>
+        <Title as="span" className="truncate font-semibold">
+          {now.title}
+        </Title>
       </button>
       <p role="status" className="min-w-0 truncate text-sm text-muted-foreground empty:hidden">
         {note}
