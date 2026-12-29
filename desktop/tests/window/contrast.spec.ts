@@ -155,7 +155,9 @@ for (const theme of ['light', 'dark'] as const) {
     const groundOf = (part: Locator) => part.locator('xpath=..')
     const sounds = page.getByRole('switch', { name: 'Sounds' })
     for (const isOn of [false, true]) {
-      await sounds.setChecked(isOn)
+      // The answer of the backend changes it, which can take a moment.
+      if ((await sounds.isChecked()) !== isOn) await sounds.click()
+      await expect(sounds).toBeChecked({ checked: isOn })
       const [ground, knob] = isOn ? ['Highlight', 'HighlightText'] : ['Canvas', 'CanvasText']
       if (isOn) await expect(groundOf(sounds)).toHaveCSS('background-color', await system(ground!))
       else await expect(groundOf(sounds)).toHaveCSS('background-color', /, 0\)$/)

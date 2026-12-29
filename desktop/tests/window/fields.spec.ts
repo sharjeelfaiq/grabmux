@@ -36,7 +36,9 @@ test('tells a switch that is on by the size of its knob too', async () => {
     return Math.round(inside.x - around.x + inside.width / 2)
   }
   expect(await drawn(track)).toMatchObject({ width: 52, height: 32 })
-  await sounds.setChecked(false)
+  await expect(sounds).toBeChecked()
+  await sounds.click()
+  await expect(sounds).not.toBeChecked()
   await page.mouse.move(2, 600)
   await expect(track).toHaveCSS('background-color', NOTHING)
   await expect(track).toHaveCSS('border-top-width', '2px')

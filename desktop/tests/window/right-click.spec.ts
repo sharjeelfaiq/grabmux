@@ -147,6 +147,13 @@ test('offers the menu of Windows in a field and for marked words', async () => {
       const window = BrowserWindow.getAllWindows()[0]!
       menu.items.find((item) => item.label === label)!.click({}, window, window.webContents)
     }, label)
+  // Windows allows it only while there is something on the clipboard, which the tests leave alone.
+  await app.evaluate(({ BrowserWindow }) => {
+    const page = BrowserWindow.getAllWindows()[0]!.webContents
+    page.prependListener('context-menu', (_event, { isEditable, editFlags }) => {
+      editFlags.canPaste = isEditable
+    })
+  })
   await linkField(page).fill('kites')
   await linkField(page).click({ button: 'right' })
   await expect.poll(offered).toContain('Paste')
