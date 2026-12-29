@@ -8,9 +8,10 @@ import { SoftPicture } from './soft-picture'
 const NONE_WIDTH = 120
 
 /** The large picture of a video, or the small one where there is no other. Null while neither is known. */
-export function useLargePicture(videoId: string, small: string | null | undefined) {
+export function useLargePicture(videoId: string | null, small: string | null | undefined) {
   const [broken, setBroken] = useState<string[]>([])
-  const url = [largePicture(videoId), small].find((one) => one && !broken.includes(one)) ?? null
+  const url =
+    [videoId && largePicture(videoId), small].find((one) => one && !broken.includes(one)) ?? null
   return { url, skip: () => url && setBroken((before) => [...before, url]) }
 }
 
@@ -40,7 +41,7 @@ interface FrameProps {
   /** The number of the saved video, whose picture can grow into it. */
   saved?: number | undefined
   /** For a picture that goes on to the next place with its video. */
-  travels?: { videoId: string; kind: string }
+  travels?: { videoId: string; kind: string } | undefined
   className?: string
   children: ReactNode
 }

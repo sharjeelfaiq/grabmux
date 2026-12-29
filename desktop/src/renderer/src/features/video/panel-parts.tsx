@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { PermissionNotice } from '@/features/app/permission-notice'
 import { SaveFolderLine } from '@/features/files/save-folder'
 import { Button } from '@/ui/button'
-import { Panel, PanelTitle } from '@/ui/panel'
+import { Panel } from '@/ui/panel'
 import { WaitingLine } from '@/ui/progress'
 import { useQueueStore } from '@shared/ui/queue/queue-store'
 import { useBackToResults } from '@shared/ui/search/search-store'
@@ -32,8 +32,7 @@ interface SimpleProps {
 
 export function Simple({ title, isWaiting, children, footer }: SimpleProps) {
   return (
-    <Panel label={title} onClose={closePanel} footer={footer}>
-      <PanelTitle title={title} onClose={closePanel} />
+    <Panel title={title} onClose={closePanel} footer={footer}>
       {isWaiting && <WaitingLine />}
       <BackToResults />
       {children}

@@ -11,6 +11,7 @@ import {
   TRANSLATION_NOTE,
   translationsFor,
 } from '@shared/ui/text/subtitle-choices'
+import { BLOCK } from '@/ui/block'
 import { Button } from '@/ui/button'
 import { Connected } from '@/ui/connected'
 import { Field } from '@/ui/text-field'
@@ -82,7 +83,7 @@ interface LanguagesProps {
 }
 
 const Languages = ({ label, tracks, choices }: LanguagesProps) => (
-  <ul aria-label={label} className="space-y-0.5">
+  <ul aria-label={label} className={`shrink-0 ${BLOCK}`}>
     {tracks.map((track) => (
       <li key={track.id}>
         <TickRow

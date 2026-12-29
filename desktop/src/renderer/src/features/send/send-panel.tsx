@@ -3,9 +3,10 @@ import { formatBytes } from '@shared/common/format-bytes'
 import { useSendStore } from '@shared/ui/send/send-store'
 import { sendName, sendView, useSendChoice } from '@shared/ui/send/send-view'
 import { QrCode } from './qr-code'
+import { BLOCK, ROW } from '@/ui/block'
 import { SavedPicture } from '@/ui/picture'
 import { Button } from '@/ui/button'
-import { Panel, PanelTitle } from '@/ui/panel'
+import { Panel } from '@/ui/panel'
 import { useGlide, WaitingLine } from '@/ui/progress'
 import { TickRow } from '@/ui/choice'
 
@@ -22,7 +23,7 @@ function Choose() {
   const { items, chosen, choose, note, size, action, start } = useSendChoice()
   return (
     <Panel
-      label={sendName()}
+      title={sendName()}
       onClose={close}
       footer={
         <div className="flex items-center gap-4">
@@ -33,9 +34,8 @@ function Choose() {
         </div>
       }
     >
-      <PanelTitle title={sendName()} onClose={close} />
       <p className="text-sm text-muted-foreground">{note}</p>
-      <ul aria-label="Saved videos" className="space-y-0.5">
+      <ul aria-label="Saved videos" className={`shrink-0 ${BLOCK}`}>
         {items.map(({ id, videoId, title, bytes }) => (
           <li key={id}>
             <TickRow checked={chosen.has(id)} onChange={() => choose(id)}>
@@ -59,8 +59,7 @@ const CODE_TITLE = 'Read this code with your phone'
 function Code({ address }: { address: string }) {
   const { close, again } = useSendStore()
   return (
-    <Panel label={CODE_TITLE} onBack={again} onClose={close} depth={1}>
-      <PanelTitle title={CODE_TITLE} onBack={again} onClose={close} />
+    <Panel title={CODE_TITLE} onBack={again} onClose={close} depth={1}>
       <QrCode text={address} className="max-w-80 self-center" />
       <p>Point the camera of your phone at the code and open the link. Grabmux opens there.</p>
       <p className="text-sm text-muted-foreground">
@@ -82,7 +81,7 @@ function Step({ state }: { state: SendState }) {
   const hasEnded = state.step === 'done' || state.step === 'failed'
   return (
     <Panel
-      label={title}
+      title={title}
       onClose={close}
       depth={2}
       footer={
@@ -103,7 +102,6 @@ function Step({ state }: { state: SendState }) {
         </div>
       }
     >
-      <PanelTitle title={title} onClose={close} />
       {state.step === 'compare' && (
         <p className="text-5xl font-bold tracking-widest tabular-nums">{state.digits}</p>
       )}
@@ -120,9 +118,9 @@ function Step({ state }: { state: SendState }) {
           </p>
         ))}
       {list.length > 0 && (
-        <ul className="space-y-2">
+        <ul className={`shrink-0 ${BLOCK}`}>
           {list.map(({ title, size }, index) => (
-            <li key={index} className="flex gap-4">
+            <li key={index} className={`flex gap-4 px-4 py-3 ${ROW}`}>
               <span className="min-w-0 flex-1 wrap-anywhere">{title}</span>
               <span className="text-muted-foreground tabular-nums">{size}</span>
             </li>

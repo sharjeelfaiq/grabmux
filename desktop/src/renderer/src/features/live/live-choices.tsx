@@ -1,5 +1,6 @@
 import type { Choices } from '@shared/ui/video/choices'
 import { useLiveChoices } from '@shared/ui/live/live'
+import { Block, RowBox } from '@/ui/block'
 import { Button } from '@/ui/button'
 import { NativeSelect } from '@/ui/native-select'
 
@@ -8,16 +9,20 @@ export function LiveChoices({ choices }: { choices: Choices }) {
   const { note, stops, busy, showVideos } = useLiveChoices(choices)
   return (
     <>
-      <label className="flex items-center justify-between gap-4 border-y border-border py-2">
-        <span className="font-semibold">{stops.label}</span>
-        <NativeSelect value={stops.value} onChange={({ target }) => stops.choose(target.value)}>
-          {stops.options.map(({ value, label }) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </NativeSelect>
-      </label>
+      <Block className="shrink-0">
+        <RowBox className="py-1.5">
+          <label className="flex items-center justify-between gap-4">
+            <span className="font-semibold">{stops.label}</span>
+            <NativeSelect value={stops.value} onChange={({ target }) => stops.choose(target.value)}>
+              {stops.options.map(({ value, label }) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </NativeSelect>
+          </label>
+        </RowBox>
+      </Block>
       <p className="text-muted-foreground">{note}</p>
       {busy && <p role="status">{busy}</p>}
       {showVideos && (

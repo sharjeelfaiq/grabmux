@@ -3,6 +3,7 @@ import { countVideos } from '@shared/common/count-videos'
 import { findPreset, usualName } from '@shared/facts/video/preset'
 import type { SeveralLinks as Links } from '@shared/facts/sites/video-link'
 import { PresetBar } from '@/features/video/preset-bar'
+import { BLOCK, ROW } from '@/ui/block'
 import { Button } from '@/ui/button'
 import { TickRow } from '@/ui/choice'
 import { useAppStore } from '@shared/ui/app/app-store'
@@ -32,7 +33,7 @@ export function SeveralLinks({ found }: { found: Links }) {
               {group && <p className="text-sm text-muted-foreground wrap-anywhere">{group}</p>}
               <LinkList label="Videos to add">
                 {shown.lines.map((link) => (
-                  <li key={link} className="py-2 wrap-anywhere">
+                  <li key={link} className={`px-4 py-3 wrap-anywhere ${ROW}`}>
                     {link}
                   </li>
                 ))}
@@ -59,7 +60,7 @@ export function SeveralLinks({ found }: { found: Links }) {
           {found.links.length > 0 && <h2 className="font-semibold">Left out</h2>}
           <LinkList label="Links that cannot be used">
             {refused.lines.map(({ text, message }, index) => (
-              <li key={index} className="py-2">
+              <li key={index} className={`px-4 py-3 ${ROW}`}>
                 <p className="truncate">{text}</p>
                 <p className="text-destructive">{message}</p>
               </li>
@@ -87,7 +88,7 @@ export function UsualQuality({ note, preset }: { note?: string; preset?: string 
 
 function LinkList({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <ul aria-label={label} className="divide-y divide-border">
+    <ul aria-label={label} className={`shrink-0 ${BLOCK}`}>
       {children}
     </ul>
   )

@@ -3,7 +3,7 @@ import type { KeptList } from '@shared/api'
 import { REMOVE_NOTE, useKeptChange } from '@shared/ui/lists/kept-lists'
 import { useKeptStore } from '@shared/ui/lists/kept-store'
 import { Button } from '@/ui/button'
-import { Panel, PanelTitle } from '@/ui/panel'
+import { Panel } from '@/ui/panel'
 import { FollowTimes, NewVideos } from './follow-form'
 
 /** The quality and the folder of a list that the user keeps. */
@@ -18,7 +18,7 @@ function Change({ list }: { list: KeptList }) {
   const [isAsked, setIsAsked] = useState(false)
   return (
     <Panel
-      label={title}
+      title={title}
       onClose={close}
       footer={
         <>
@@ -38,12 +38,9 @@ function Change({ list }: { list: KeptList }) {
         </>
       }
     >
-      <PanelTitle title={title} onClose={close} />
       <NewVideos kept={kept} />
-      <div className="border-t border-border pt-4">
-        <FollowTimes />
-      </div>
-      <div className="flex flex-wrap items-center gap-2 border-t border-border pt-4">
+      <FollowTimes />
+      <div className="flex flex-wrap items-center gap-2">
         <Button onClick={kept.showAll}>Show the whole list</Button>
         {!isAsked && <Button onClick={() => setIsAsked(true)}>Remove list</Button>}
       </div>

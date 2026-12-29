@@ -21,6 +21,7 @@ test.afterEach(() => app.close())
 
 const CHOSEN = 'rgb(255, 231, 163)'
 const INK = 'rgb(18, 21, 18)'
+const ROW = 'rgb(255, 255, 255)'
 const NOTHING = 'rgba(0, 0, 0, 0)'
 const groundOf = (part: Locator) => part.evaluate((part) => getComputedStyle(part).backgroundColor)
 /** The corners at the start and at the end. */
@@ -123,7 +124,7 @@ test('gives a chosen row, picture and preset two signs', async () => {
   await page.mouse.move(2, 300)
   for (const row of await rows.all()) {
     const isChosen = await row.isChecked()
-    expect(await groundOf(rowOf(row))).toBe(isChosen ? CHOSEN : NOTHING)
+    expect(await groundOf(rowOf(row))).toBe(isChosen ? CHOSEN : ROW)
     const mark = rowOf(row).locator('.rounded-full').first()
     expect(await groundOf(mark)).toBe(isChosen ? INK : NOTHING)
   }

@@ -1,6 +1,7 @@
 import type { Video } from '@shared/api'
 import type { Choices } from '@shared/ui/video/choices'
 import { EXACT_NOTE, ONLY_WHOLE_NOTE, partChoices } from '@shared/ui/parts/part-choices'
+import { BLOCK, Block, RowBox } from '@/ui/block'
 import { Button } from '@/ui/button'
 import { Switch } from '@/ui/switch'
 import { Field } from '@/ui/text-field'
@@ -67,13 +68,15 @@ export function PartPicker({ video, choices, hasSeveral }: PartPickerProps) {
       )}
       {chapters.length > 0 && <Chapters chapters={chapters} />}
       {exact && (
-        <div className="flex items-center justify-between gap-4 border-y border-border py-3">
-          <div>
-            <p className="font-semibold">Cut to the exact second</p>
-            <p className="text-sm text-muted-foreground">{EXACT_NOTE}</p>
-          </div>
-          <Switch label="Cut to the exact second" isOn={exact.isOn} onChange={exact.choose} />
-        </div>
+        <Block className="shrink-0">
+          <RowBox className="flex items-center justify-between gap-4">
+            <div>
+              <p className="font-semibold">Cut to the exact second</p>
+              <p className="text-sm text-muted-foreground">{EXACT_NOTE}</p>
+            </div>
+            <Switch label="Cut to the exact second" isOn={exact.isOn} onChange={exact.choose} />
+          </RowBox>
+        </Block>
       )}
       {video.isOnlyWhole && <p role="status">{ONLY_WHOLE_NOTE}</p>}
     </>
@@ -135,7 +138,7 @@ function Range({ range }: { range: NonNullable<Part['range']> }) {
 }
 
 const Chapters = ({ chapters }: Pick<Part, 'chapters'>) => (
-  <ul aria-label="Chapters" className="space-y-0.5">
+  <ul aria-label="Chapters" className={`shrink-0 ${BLOCK}`}>
     {chapters.map(({ key, title, times, isChosen, toggle }) => (
       <li key={key}>
         <TickRow checked={isChosen} onChange={toggle}>

@@ -2,7 +2,7 @@ import type { ComponentProps, ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 
 /** Rows that belong together. The block is rounder than each of them, and cuts off their corners at its ends. */
-export const BLOCK = 'flex flex-col gap-0.5 overflow-clip rounded-lg'
+export const BLOCK = 'rows flex flex-col gap-0.5 overflow-clip rounded-lg'
 
 /** On the toned ground a row is light. On the plain page it is toned itself. */
 export const ROW = 'rounded-xs bg-muted in-[.bg-ground]:bg-row'

@@ -2,6 +2,7 @@ import { useId } from 'react'
 import { PRESET_NAME_LENGTH } from '@shared/facts/video/preset'
 import type { Choices } from '@shared/ui/video/choices'
 import { usePresets, type ChoicesFor, type NameForm } from '@shared/ui/video/preset-choices'
+import { BLOCK } from '@/ui/block'
 import { Button } from '@/ui/button'
 import { Chips } from '@/ui/chips'
 import { Radio } from '@/ui/choice'
@@ -52,7 +53,7 @@ export function PresetPicker({ choices, ...about }: ChoicesFor & { choices: Choi
   const { rows, none, notes, canSave, beginNaming, form } = usePresets(choices, about)
   return (
     <>
-      <div role="radiogroup" aria-label="Preset" className="space-y-0.5">
+      <div role="radiogroup" aria-label="Preset" className={`shrink-0 ${BLOCK}`}>
         {[...(none ? [{ ...none, id: '', name: 'None' }] : []), ...rows].map(
           ({ id, name, isChosen, choose }) => (
             <Radio key={id} name={group} isChosen={isChosen} onChoose={choose}>

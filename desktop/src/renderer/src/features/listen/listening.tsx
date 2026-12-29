@@ -5,7 +5,7 @@ import { FavouriteButton } from '@/features/saved/favourite'
 import { SavedPicture } from '@/ui/picture'
 import { Button } from '@/ui/button'
 import { IconButton } from '@/ui/icon'
-import { Panel, PanelTitle } from '@/ui/panel'
+import { Panel } from '@/ui/panel'
 import { Position } from '@/ui/position'
 import { Connected } from '@/ui/connected'
 
@@ -56,8 +56,7 @@ function Large() {
   const { now, note, turns, place, hasBefore, hasNext } = heard
   const close = () => store.showLarge(false)
   return (
-    <Panel label="Listening" onClose={close}>
-      <PanelTitle title={now.title} onClose={close} />
+    <Panel label="Listening" title={now.title} onClose={close}>
       <SavedPicture videoId={now.item.videoId} className="shrink-0" />
       <div className="flex items-center gap-4">
         <Position now={seconds} all={all} onSeek={store.seek} />

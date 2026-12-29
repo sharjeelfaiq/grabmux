@@ -5,6 +5,8 @@
 
 /* A window with little height, where the choices matter more than the picture. */
 @custom-variant short (@media (max-height: 600px));
+/* A panel has no room for a large picture above four qualities. */
+@custom-variant cramped (@media (max-height: 719px));
 /* An enlarged window that is so low that nothing may keep its place while the rest scrolls. */
 @custom-variant low (@media (max-height: 399px));
 /* Too narrow for two things beside each other, like the parts of Settings and their lines. */
@@ -90,10 +92,23 @@
   }
 }
 
+/* On the toned ground of a panel, what is grey elsewhere is as light as a row. A menu and a question above it have a
+   plain ground of their own. */
+.panel {
+  --color-muted: var(--color-row);
+  --color-muted-hover: var(--color-row-hover);
+  & :is(.menu, .question) {
+    --color-muted: var(--grey);
+    --color-muted-hover: var(--grey-hover);
+  }
+}
+
 @layer base {
   /* Follows Windows, or the choice in Settings, which the backend applies. */
   :root {
     color-scheme: light dark;
+    --grey: var(--color-muted);
+    --grey-hover: var(--color-muted-hover);
     /* So much room Windows takes for its three buttons, at the right end of the title bar. */
     --window-buttons: calc(
       100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, calc(100vw - 138px))
@@ -127,7 +142,8 @@
     outline-offset: 1px;
     box-shadow: 0 0 0 1px var(--color-background);
   }
-  .inner:focus-visible {
+  .inner:focus-visible,
+  dialog:focus-visible {
     outline: none;
     box-shadow: none;
   }

@@ -23,7 +23,10 @@ export function SettingsPage() {
   const { settings, settingsGroup: open, settingsLine, openGroup } = useAppStore()
   const Group = GROUPS[open]
   return (
-    <main ref={keepLine} className="min-h-0 flex-1 overflow-auto px-4 pt-3 pb-8 md:px-7">
+    <main
+      ref={keepLine}
+      className="min-h-0 flex-1 overflow-auto [scrollbar-gutter:stable] px-4 pt-3 pb-8 md:px-7"
+    >
       <div className="mx-auto flex max-w-236 flex-wrap items-start gap-x-6 gap-y-4 md:gap-x-12">
         <h1 className="basis-full text-2xl font-bold">Settings</h1>
         <nav

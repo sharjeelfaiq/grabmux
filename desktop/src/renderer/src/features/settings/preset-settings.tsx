@@ -6,7 +6,7 @@ import { GeneralQuality } from '@/features/video/general-quality'
 import { Note, SettingLine } from '../../ui/line'
 import { Button } from '@/ui/button'
 import { LineButton } from '@/ui/line-button'
-import { Panel, PanelTitle } from '@/ui/panel'
+import { Panel } from '@/ui/panel'
 import { Field } from '@/ui/text-field'
 
 /** The presets in Settings, where they get another name and are deleted. */
@@ -47,7 +47,7 @@ export function PresetPanel() {
   const title = isNew ? 'New preset' : changing.name
   return (
     <Panel
-      label={title}
+      title={title}
       onClose={close}
       footer={
         <>
@@ -62,7 +62,6 @@ export function PresetPanel() {
         </>
       }
     >
-      <PanelTitle title={title} onClose={close} />
       <Field
         label="Name of the preset"
         value={name}
