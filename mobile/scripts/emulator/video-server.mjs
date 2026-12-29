@@ -75,10 +75,11 @@ createServer((request, response) => {
     }),
   })
   const body = file.subarray(start)
+  // The preview picture can come at any time, and would use up a drop that a test counts. A slow one would be given up.
+  if (pathname.endsWith('.webp')) return response.end(body)
   const most = Number(control.get('stalls')) > 1 ? Number(control.get('stalls')) : 4096
   if (control.has('stalls')) return response.write(body.subarray(0, most))
-  // The preview picture can come at any time, and would use up a drop that a test counts.
-  if (drops > 0 && !pathname.endsWith('.webp')) {
+  if (drops > 0) {
     drops--
     return response.write(body.subarray(0, 2048), () => setTimeout(() => response.destroy(), 50))
   }

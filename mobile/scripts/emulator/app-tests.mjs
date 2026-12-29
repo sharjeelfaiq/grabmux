@@ -94,18 +94,19 @@ test('goes on behind other apps with the screen off, and tells when it ends', as
   while (saved().length === before && Date.now() < end) await sleep(1000)
   check(saved().length === before + 1, 'It did not end behind other apps')
   await sleep(1500)
+  // First, because a dark screen would let every test after this one fail too.
+  shell('input keyevent KEYCODE_WAKEUP')
+  shell('wm dismiss-keyguard')
+  await control('')
   check(!isWorking(), 'The service is still there after the end')
   const shown = noticeOf(/Saved and checked/)
   check(shown, 'There is no notification about the end')
-  const [, channel] = / channel=(\S+)/.exec(shown) ?? []
+  const [, channel] = /\bchannel=(\w+)/.exec(shown) ?? []
   check(channel === 'saved', `The notification has the category ${channel}`)
   check(shown.includes(`${APP}/raw/grabmux_saved`), 'It does not have the sound of Grabmux')
   // The notification plays it, and the app stays silent.
   check(soundsPlayed() <= 1, 'The sound was played twice')
   writeFileSync(join(results, 'notifications.txt'), notices())
-  shell('input keyevent KEYCODE_WAKEUP')
-  shell('wm dismiss-keyguard')
-  await control('')
 })
 
 const isOpen = () =>
