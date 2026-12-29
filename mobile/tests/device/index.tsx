@@ -1,5 +1,5 @@
 import * as Clipboard from 'expo-clipboard'
-import { useEffect, useState, type ComponentType } from 'react'
+import { useEffect, useState, type ComponentProps, type ComponentType } from 'react'
 import { Linking, Text } from 'react-native'
 import engine from '../../modules/grabmux-engine'
 import type { Web } from '../../src/backend/app-updater'
@@ -60,8 +60,9 @@ if (engine.isWoken()) {
 }
 
 /** A shared link opened the app, or the app is open already with the clip of the video server. */
-export function ShareOrTests(props: { text: string }) {
-  const [Shown, setShown] = useState<ComponentType<{ text: string }> | null>(null)
+type ShareProps = ComponentProps<ReturnType<typeof loadShare>>
+export function ShareOrTests(props: ShareProps) {
+  const [Shown, setShown] = useState<ComponentType<ShareProps> | null>(null)
   useEffect(() => {
     chosen ??= withClip()
     void chosen.then(() => setShown(() => loadShare()))

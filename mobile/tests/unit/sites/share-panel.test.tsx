@@ -42,9 +42,9 @@ const read = jest.spyOn(grabmux, 'readDetails')
 const start = jest.spyOn(grabmux, 'startDownload')
 /** What yt-dlp would say about the link. */
 const answer = (value: object) => read.mockResolvedValue(value as never)
-async function open(text = `Look at this ${LINK}?si=abc`) {
+async function open(text = `Look at this ${LINK}?si=abc`, order = phone.shareOrder) {
   phone.share = text
-  const shown = await render(<ShareApp text={text} />)
+  const shown = await render(<ShareApp text={text} order={order} />)
   await act(() => Promise.resolve())
   return shown
 }
@@ -182,6 +182,13 @@ it('takes a second link in place of the first, and still gives back what was the
   expect(useVideoStore.getState().link).toContain('kites_00002')
   await act(async () => void second.unmount())
   expect(useVideoStore.getState().link).toBe('kept')
+})
+
+it('leaves out a link that another one has overtaken', async () => {
+  await open('https://youtu.be/kites_00002', phone.shareOrder - 1)
+  expect(screen.queryByRole('button', { name: 'Close' })).toBeNull()
+  expect(useVideoStore.getState().link).toBe('')
+  expect(read).not.toHaveBeenCalled()
 })
 
 it('is not drawn a second time inside the app', async () => {

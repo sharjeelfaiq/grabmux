@@ -231,9 +231,11 @@ declare class GrabmuxEngine extends NativeModule<Events> {
   isSharing(): boolean
   /** Otherwise the whole app opens for the next link. */
   wantSharePanel(isWanted: boolean): void
+  /** Waits until the panel of this start is in front. False when another one has taken its place. */
+  shareReady(order: number): Promise<boolean>
   /** The app draws the panel now, so what stood in its place can go. */
   shareShown(): Promise<void>
-  closeShare(): Promise<void>
+  closeShare(order: number): Promise<void>
   /** Goes on in the whole app, with this text if it was not read yet. */
   openFromShare(text: string | null): Promise<void>
   /** The words of the lines that Android shows while the user holds the icon, by their names. */

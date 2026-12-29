@@ -19,6 +19,10 @@ class ShareActivity : ReactActivity() {
   /** The whole app came to the front beside it, and React Native follows that one now. */
   private var isReplaced = false
   private var cover: ShareCover? = null
+  /** Each start has a number of its own, so that a panel knows whether it is still the one that counts. */
+  private val order = ++starts
+  private var isInFront = false
+  private var whenInFront: ((Boolean) -> Unit)? = null
 
   private val others = object : ActivityLifecycleCallbacks {
     override fun onActivityResumed(activity: Activity) {
@@ -36,7 +40,10 @@ class ShareActivity : ReactActivity() {
 
   override fun createReactActivityDelegate(): ReactActivityDelegate =
     object : DefaultReactActivityDelegate(this, "share") {
-      override fun getLaunchOptions() = Bundle().apply { putString("text", intent.getStringExtra(TEXT).orEmpty()) }
+      override fun getLaunchOptions() = Bundle().apply {
+        putString("text", intent.getStringExtra(TEXT).orEmpty())
+        putInt("order", order)
+      }
       // React Native ends the app when something pauses that it does not follow.
       override fun onPause() {
         if (!isReplaced) super.onPause()
@@ -54,6 +61,22 @@ class ShareActivity : ReactActivity() {
     cover = ShareCover(this, ::finish)
   }
 
+  override fun onResume() {
+    super.onResume()
+    isInFront = true
+    tell(true)
+  }
+
+  override fun finish() {
+    tell(false)
+    super.finish()
+  }
+
+  private fun tell(isNewest: Boolean) {
+    whenInFront?.invoke(isNewest)
+    whenInFront = null
+  }
+
   // The usual way would ask the page of the whole app, which nobody sees now.
   @Deprecated("Android calls it")
   override fun onBackPressed() = finish()
@@ -68,11 +91,25 @@ class ShareActivity : ReactActivity() {
   internal companion object {
     private const val TEXT = "app.grabmux.TEXT"
     private var now: WeakReference<ShareActivity>? = null
+    private var starts = 0
 
     fun intent(context: Context, text: String): Intent =
       Intent(context, ShareActivity::class.java).putExtra(TEXT, text)
 
     val isOpen: Boolean get() = now?.get()?.isFinishing == false
+
+    /**
+     * Answers once this start is in front, or with false when another one has taken its place. React Native hangs a
+     * panel on the screen that is in front at that moment. Drawn too early, it went away together with the one before.
+     */
+    fun ready(order: Int, answer: (Boolean) -> Unit) {
+      val open = now?.get()
+      when {
+        open == null || open.order != order || open.isFinishing -> answer(false)
+        open.isInFront -> answer(true)
+        else -> open.whenInFront = answer
+      }
+    }
 
     /** The panel of the app is drawn. */
     fun shown() {
@@ -82,8 +119,8 @@ class ShareActivity : ReactActivity() {
       open.window.decorView.post { open.reportFullyDrawn() }
     }
 
-    fun close() {
-      now?.get()?.finish()
+    fun close(order: Int) {
+      now?.get()?.takeIf { it.order == order }?.finish()
     }
 
     /** Goes on in the whole app, with this text if the app has not read it yet. */

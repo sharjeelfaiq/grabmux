@@ -115,8 +115,8 @@ class SwipeAway(context: Context, appContext: AppContext) : ExpoView(context, ap
       MotionEvent.ACTION_MOVE -> move(event)
       // Two fingers mean something else.
       MotionEvent.ACTION_POINTER_DOWN -> isDecided = true
-      MotionEvent.ACTION_POINTER_UP -> if (event.getPointerId(event.actionIndex) == finger) letGo(event, true)
-      MotionEvent.ACTION_UP -> letGo(event, true)
+      MotionEvent.ACTION_POINTER_UP -> if (event.getPointerId(event.actionIndex) == finger) end(event)
+      MotionEvent.ACTION_UP -> end(event)
       // Android took the finger for itself, for example for its own back gesture.
       MotionEvent.ACTION_CANCEL -> letGo(event, false)
     }
@@ -199,13 +199,18 @@ class SwipeAway(context: Context, appContext: AppContext) : ExpoView(context, ap
     parent?.requestDisallowInterceptTouchEvent(true)
   }
 
+  /** A busy phone can tell of the last part of the way only together with the end. */
+  private fun end(event: MotionEvent) {
+    move(event)
+    letGo(event, true)
+  }
+
   private fun letGo(event: MotionEvent, counts: Boolean) {
     isDecided = true
     if (!isPulling) return
     isPulling = false
     NativeGestureUtil.notifyNativeGestureEnded(this, event)
     val speed = speeds?.run {
-      addMovement(event)
       computeCurrentVelocity(1000)
       if (isDown) getYVelocity(finger) else getXVelocity(finger) * side()
     } ?: 0f

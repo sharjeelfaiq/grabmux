@@ -7,6 +7,7 @@ export default {
   wallpaperTones: () => wallpapers[wallpaper] ?? null,
   feel: () => undefined,
   isSharing: () => location.hash.includes('shared'),
+  shareReady: () => Promise.resolve(true),
   closeShare: () => Promise.resolve(),
   openFromShare: () => Promise.resolve(),
   has24Hours: () => location.search.includes('24'),
