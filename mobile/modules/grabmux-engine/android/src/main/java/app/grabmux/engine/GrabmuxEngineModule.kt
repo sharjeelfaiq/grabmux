@@ -41,6 +41,7 @@ class GrabmuxEngineModule : Module() {
   }
   private val connections by lazy { Connections(context) { sendEvent("onConnection", mapOf("connection" to it)) } }
   private val headphones by lazy { Headphones(context) { sendEvent("onHeadphonesOut") } }
+  private val wallpaper by lazy { WallpaperWatch(context) { sendEvent("onWallpaper") } }
   private val picking by lazy { Picking(context) }
 
   private suspend fun <T> inBackground(work: () -> T): T = withContext(Dispatchers.IO) { work() }
@@ -49,7 +50,7 @@ class GrabmuxEngineModule : Module() {
     Name("GrabmuxEngine")
     Events(
       "onOutput", "onExit", "onCancelWork", "onPauseWork", "onWorkTimeOver", "onOpened", "onDownloadBytes", "onInstallProblem",
-      "onConnection", "onAlarm", "onReminder", "onHeadphonesOut", "onShortcut",
+      "onConnection", "onAlarm", "onReminder", "onHeadphonesOut", "onShortcut", "onWallpaper",
     )
 
     View(SteadySwipe::class) {}
@@ -81,6 +82,7 @@ class GrabmuxEngineModule : Module() {
       QueueAlarm.onAlarm = { mayStart -> sendEvent("onAlarm", mapOf("mayStart" to mayStart)) }
       QueueAlarm.onReminder = { sendEvent("onReminder") }
       Shortcuts.onPress = { sendEvent("onShortcut") }
+      wallpaper.start()
     }
 
     // Work that began behind another app could not be handed over then.
@@ -306,6 +308,7 @@ class GrabmuxEngineModule : Module() {
       QueueAlarm.onAlarm = null
       QueueAlarm.onReminder = null
       Shortcuts.onPress = null
+      wallpaper.stop()
     }
   }
 

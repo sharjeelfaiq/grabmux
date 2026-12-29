@@ -357,6 +357,8 @@ test('takes the colours of the wallpaper, and a new one at once', async () => {
     await goHome()
     await until(() => isOnScreen(usual), `the colour ${usual}`, 20)
     check(!isOnScreen(YELLOW), 'The usual colour is still there')
+    // The virtual phone of Android 12 makes no colours itself. Its log then has "Applying overlays:" and nothing behind it.
+    if (api === 31) return
     // The app stays in front.
     choose('1E8E3E')
     await until(() => tone() !== usual, 'the new colours of Android', 30)

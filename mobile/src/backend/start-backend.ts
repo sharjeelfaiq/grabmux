@@ -41,7 +41,7 @@ import type { Opened } from '../../modules/grabmux-engine/events'
 import { databaseFiles, openDatabase, textsIn } from './open-database'
 import { EngineStore, YT_DLP } from './engine-store'
 import { selfTest } from './self-test'
-import { applyTheme } from './apply-theme'
+import { applyTheme, followWallpaper } from './apply-theme'
 import { DOWNLOADS, filesBeside, readBeside, renameFile, savedFile } from '../platform/saving'
 import { createUpdater, type Web } from './app-updater'
 import { pickSessionFile } from './chosen-file'
@@ -149,9 +149,7 @@ export function startBackend(options: StartOptions) {
   )
   const planned = new PlannedNotice()
   const isWoken = engine.isWoken()
-  applyTheme(settings.get())
-  // Android tells no app of a new wallpaper, but Grabmux comes to the front again after it.
-  AppState.addEventListener('change', (state) => state === 'active' && applyTheme(settings.get()))
+  followWallpaper(() => settings.get())
 
   const history = new HistoryStore(database)
   const failed = new FailedStore(database)
