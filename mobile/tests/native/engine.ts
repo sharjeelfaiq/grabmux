@@ -77,6 +77,8 @@ export const phone = {
   hasFocus: true,
   /** The text of the panel above another app, and what the whole app was opened with from there. */
   share: null as string | null,
+  /** The number of the panel that was opened last. */
+  shareOrder: 1,
   openedFromShare: null as string | null,
   wantsSharePanel: true,
   downloadsFromWeb: new Map<string, Buffer>(),
@@ -401,6 +403,7 @@ const engine = {
   setButtonsForDark: async () => undefined,
   isSharing: () => phone.share !== null,
   wantSharePanel: (isWanted: boolean) => void (phone.wantsSharePanel = isWanted),
+  shareReady: async (order: number) => order === phone.shareOrder,
   shareShown: async () => undefined,
   closeShare: async () => void (phone.share = null),
   openFromShare: async (text: string | null) =>

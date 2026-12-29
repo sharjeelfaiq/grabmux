@@ -269,8 +269,11 @@ class GrabmuxEngineModule : Module() {
     // The panel above an app that shares a link
     Function("isSharing") { ShareActivity.isOpen }
     Function("wantSharePanel") { isWanted: Boolean -> ShareEntry.wantPanel(context, isWanted) }
+    AsyncFunction("shareReady") { order: Int, promise: Promise ->
+      ShareActivity.ready(order) { promise.resolve(it) }
+    }.runOnQueue(Queues.MAIN)
     AsyncFunction("shareShown") { ShareActivity.shown() }.runOnQueue(Queues.MAIN)
-    AsyncFunction("closeShare") { ShareActivity.close() }.runOnQueue(Queues.MAIN)
+    AsyncFunction("closeShare") { order: Int -> ShareActivity.close(order) }.runOnQueue(Queues.MAIN)
     AsyncFunction("openFromShare") { text: String? -> ShareActivity.goOn(context, text) }.runOnQueue(Queues.MAIN)
 
     AsyncFunction("showShortcuts") { words: Map<String, String> -> Shortcuts.show(context, words) }

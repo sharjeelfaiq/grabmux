@@ -13,9 +13,10 @@ import { beginShare, useIsShared } from './share-store'
 watchMotion()
 
 /** What Android opens above another app that shares something. It has the same downloads and settings as the whole app. */
-export function ShareApp({ text }: { text: string }) {
+export function ShareApp({ text, order }: { text: string; order: number }) {
   // Before that, the page would show what the app itself had read.
   const isRead = useIsShared()
+  const [isReady, setIsReady] = useState(false)
   const [isClosing, setIsClosing] = useState(false)
   useEffect(() => {
     const link = linkIn(text)
@@ -24,18 +25,27 @@ export function ShareApp({ text }: { text: string }) {
     void useAppStore.getState().loadSettings()
     void useQueueStore.getState().load()
     void useHistoryStore.getState().load()
-    const end = beginShare(link)
-    void engine.shareShown()
-    return end
-  }, [text])
+    let end: (() => void) | undefined
+    let isOver = false
+    void engine.shareReady(order).then((isNewest) => {
+      if (!isNewest || isOver) return
+      end = beginShare(link)
+      setIsReady(true)
+      void engine.shareShown()
+    })
+    return () => {
+      isOver = true
+      end?.()
+    }
+  }, [text, order])
   const close = () => {
     setIsClosing(true)
     // Android fades it out before the other app gets the fingers again.
-    setTimeout(() => void engine.closeShare(), TIMES.short)
+    setTimeout(() => void engine.closeShare(order), TIMES.short)
   }
   return (
     <SafeAreaProvider initialMetrics={initialWindowMetrics}>
-      {isRead && !isClosing && <SharePanel onClose={close} />}
+      {isReady && isRead && !isClosing && <SharePanel onClose={close} />}
     </SafeAreaProvider>
   )
 }

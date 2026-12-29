@@ -49,7 +49,7 @@ function WholeApp() {
 }
 
 /** The panel above an app that shares a link. Call it after loadApp. */
-export function loadShare(): ComponentType<{ text: string }> {
+export function loadShare(): ComponentType<{ text: string; order: number }> {
   if (!takeOpened) return OnlyWholeApp
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { ShareApp } = require('./pages/share/share-app') as SharePage
