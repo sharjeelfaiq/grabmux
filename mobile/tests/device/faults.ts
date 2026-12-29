@@ -27,8 +27,9 @@ test('goes on by itself after short drops', async () => {
   await control('drops=2')
   const { events, end } = await download(started, best)
   same((await end()).type, 'finished', 'The end')
-  same(retries(events), [1, 2], 'The retries')
-  const pictures = (await requests()).filter((name) => name.startsWith('/vp9.webm'))
+  const all = await requests()
+  same(retries(events), [1, 2], `The retries after ${all.join(', ')}`)
+  const pictures = all.filter((name) => name.startsWith('/vp9.webm'))
   same(pictures.length, 3, 'The requests for the picture')
 })
 

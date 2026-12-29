@@ -79,7 +79,8 @@ createServer((request, response) => {
   if (pathname.endsWith('.webp')) return response.end(body)
   const most = Number(control.get('stalls')) > 1 ? Number(control.get('stalls')) : 4096
   if (control.has('stalls')) return response.write(body.subarray(0, most))
-  if (drops > 0) {
+  // Nor does the text of a video that an earlier test has saved. Grabmux reads it behind everything else.
+  if (drops > 0 && !pathname.endsWith('.srt')) {
     drops--
     return response.write(body.subarray(0, 2048), () => setTimeout(() => response.destroy(), 50))
   }
