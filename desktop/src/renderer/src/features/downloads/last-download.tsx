@@ -8,6 +8,7 @@ import { FailureMessage } from '@/features/problems/failure-message'
 import { Frame, LargeImage, useLargePicture } from '@/ui/picture'
 import { Button } from '@/ui/button'
 import { MenuButton, MoreMenu } from '@/ui/menus/more-menu'
+import { hasMenu } from '@/ui/menus/right-click'
 import { NOTICE } from '@/ui/notice'
 import {
   titleOf,
@@ -171,7 +172,7 @@ interface EndedProps {
 function Ended({ video, isSaved, children }: EndedProps) {
   const picture = useLargePicture(video.id, video.thumbnailUrl)
   return (
-    <section aria-label="Last download" className="flex gap-4 md:gap-5">
+    <section aria-label="Last download" {...(isSaved && hasMenu())} className="flex gap-4 md:gap-5">
       <Frame
         hasPicture={picture.url !== null}
         // A message about a problem stands still.

@@ -71,6 +71,8 @@
 /* For a menu that has too little room below its button and above it. */
 @position-try --over-button {
   position-area: span-all span-inline-start;
+  /* Down to the end of the window, so that its first line stays as close as it can. */
+  align-self: end;
 }
 
 @layer base {
