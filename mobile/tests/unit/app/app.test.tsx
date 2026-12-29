@@ -371,7 +371,9 @@ withEngine('with a video', () => {
     expect(await screen.findByText('Saved and checked', {}, SLOW)).toBeOnTheScreen()
     await press('Share')
     expect(phone.shared.at(-1)).toMatch(/video\/mp4$/)
-    await press('Open file')
+    expect(screen.getByRole('button', { name: 'Watch' })).toBeOnTheScreen()
+    await more('Local: clip')
+    await press('Open in another app')
     expect(phone.opened.at(-1)).toMatch(/video\/mp4$/)
 
     const [saved] = await grabmux.getHistory()
@@ -379,7 +381,7 @@ withEngine('with a video', () => {
     const close = screen.getByRole('button', { name: 'Close' })
     await act(async () => void (await fireEvent.press(close)))
     expect(screen.queryByText('Saved and checked')).toBeNull()
-    expect(screen.getByText(/^Nothing is being saved/)).toBeOnTheScreen()
+    expect(screen.getByText(/^What is being saved, and what waits,/)).toBeOnTheScreen()
 
     await openHome()
     expect(await screen.findByLabelText('Watch: Local: clip')).toBeOnTheScreen()
@@ -481,7 +483,7 @@ withEngine('with a video', () => {
     await act(async () => void (await grabmux.addLinksToQueue({ links: [title] })))
     await act(async () => void (await grabmux.startQueue()))
     await openDownloads()
-    const inQueue = 'Something went wrong'
+    const inQueue = 'Failed: Something went wrong'
     expect(await screen.findByText(inQueue, {}, SLOW)).toBeOnTheScreen()
     // While it is in the queue, it is shown only there.
     await openHome()
@@ -508,7 +510,7 @@ withEngine('with a video', () => {
     await openHome()
     const reason = /^Not saved: /
     expect(await screen.findByText(reason)).toBeOnTheScreen()
-    await press('Not saved')
+    await press('Not saved', 'radio')
     expect(screen.queryByLabelText('Watch: Local: clip')).toBeNull()
 
     await more(title)
@@ -518,7 +520,7 @@ withEngine('with a video', () => {
     await waitFor(() => expect(screen.queryByText(reason)).toBeNull())
     await press('Undo')
     expect(await screen.findByText(reason)).toBeOnTheScreen()
-    await press('All')
+    await press('All', 'radio')
     expect(screen.getAllByLabelText('Watch: Local: clip').length).toBeGreaterThan(0)
   }, 60_000)
 })
