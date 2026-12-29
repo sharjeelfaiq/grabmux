@@ -161,6 +161,7 @@ function SheetInRoom(props: SheetProps) {
       accessibilityViewIsModal
       accessibilityLabel={label}
       onLayout={onLayout}
+      {...rise?.touches}
       style={{
         width: '100%',
         maxWidth: SHEET_WIDTH,

@@ -3,7 +3,7 @@ import { basename, join } from 'node:path'
 import { newestApp } from '@/backend/app-updater'
 import { linkIn } from '@/backend/opened-link'
 import { COLOURS } from '@/ui/colours'
-import { CURVES, SPRINGS, springing, TIMES } from '@/ui/motion'
+import { SPRINGS, springing, TIMES } from '@/ui/motion'
 import { SIZES } from '@/ui/text'
 
 const root = join(__dirname, '../..')
@@ -44,18 +44,16 @@ it('has the springs of docs/design', () => {
   // The number that Google's own table for these two gives.
   expect(springing('press').damping).toBeCloseTo(33.94, 2)
   expect(springing('page').damping).toBeCloseTo(47.62, 2)
+  // What is large ends at its place, and only a small part swings past it.
+  expect(springing('page').overshootClamping).toBe(true)
+  expect(springing('press').overshootClamping).toBe(false)
 })
 
 it('moves as docs/design says', () => {
-  const values = { ...TIMES, ...CURVES }
-  for (const [name, value] of Object.entries(values)) {
+  for (const [name, value] of Object.entries(TIMES)) {
     const row = new RegExp(`^\\| ${name} +\\|[^|]+\\| `, 'mi').source
-    const text = typeof value === 'number' ? `${value} ms` : value.join(', ')
-    expect(design).toMatch(new RegExp(`${row}\`${text}\``, 'mi'))
+    expect(design).toMatch(new RegExp(`${row}\`${value} ms\``, 'mi'))
   }
-  // Nothing goes past its place and comes back.
-  const points = Object.values(CURVES).flat()
-  expect(points.every((point) => point >= 0 && point <= 1)).toBe(true)
 })
 
 describe('the source code', () => {

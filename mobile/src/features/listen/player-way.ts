@@ -1,7 +1,7 @@
 import { useListenStore } from '@shared/ui/listen/listen-store'
-import { Animated } from 'react-native'
+import { Animated, type GestureResponderEvent, type GestureResponderHandlers } from 'react-native'
 import { create } from 'zustand'
-import { hasMotion, PULL, timing } from '../../ui/motion'
+import { FingerSpeed, hasMotion, PULL, springing } from '../../ui/motion'
 import { boxOf, type Box, type ShownView } from '../saved/picture-places'
 
 /** How far the large view of the player is open: 0 while there is only the line, and 1 when it is at its place. */
@@ -30,6 +30,10 @@ export function seePicture(view: ShownView | null): () => void {
 let height = 0
 let now = 0
 let isWanted = false
+/** How fast the finger was that let go, in heights of the view in a second. */
+let thrown = 0
+/** Whether Android moves it now, and no finger. */
+let isGliding = false
 
 const goTo = (share: number) => {
   now = Math.min(Math.max(share, 0), 1)
@@ -44,6 +48,7 @@ const begin = () => {
 }
 function glide(end: 0 | 1): void {
   const arrive = () => {
+    isGliding = false
     goTo(end)
     if (end === 1) usePlayerWay.setState({ state: 'open' })
     else usePlayerWay.setState(CLOSED)
@@ -51,7 +56,8 @@ function glide(end: 0 | 1): void {
   if (!hasMotion() || now === end) return arrive()
   // On the way, only Android knows how far it is.
   now = Number.NaN
-  Animated.timing(way, { toValue: end, ...timing('long', 'comes') }).start(
+  isGliding = true
+  Animated.spring(way, { toValue: end, ...springing('page', thrown) }).start(
     ({ finished }) => finished && arrive(),
   )
 }
@@ -62,9 +68,51 @@ export function pullUp(by: number): boolean {
   if (height > 0) goTo(by / height)
   return now > PULL.far
 }
-export function letGo(opens: boolean): void {
-  if (opens) useListenStore.getState().showLarge(true)
-  else glide(0)
+/** Upwards with so many dp in a second. */
+export function letGo(opens: boolean, speed: number): void {
+  const { isLarge, showLarge } = useListenStore.getState()
+  thrown = height > 0 ? speed / height : 0
+  if (isLarge === opens) glide(opens ? 1 : 0)
+  else showLarge(opens)
+  thrown = 0
+}
+
+/** A finger on the large view while that still moves. "up" is how far it was open then, once Android has told it. */
+let held: { y: number; up: number | null; speed: FingerSpeed } | null = null
+/** What still moves stops under the finger, and goes along with it. Afterwards, SwipeAway knows the finger. */
+const catchIt = ({ nativeEvent }: GestureResponderEvent): boolean => {
+  if (!isGliding) return false
+  isGliding = false
+  const finger: typeof held = { y: nativeEvent.pageY, up: null, speed: new FingerSpeed() }
+  held = finger
+  way.stopAnimation((share) => {
+    now = share
+    finger.up = share * height
+  })
+  return true
+}
+const upOf = ({ nativeEvent }: GestureResponderEvent) =>
+  held && held.up !== null ? held.up + held.y - nativeEvent.pageY : null
+const end = (event: GestureResponderEvent) => {
+  held?.speed.add(event)
+  const speed = -(held?.speed.get().y ?? 0)
+  const up = upOf(event)
+  held = null
+  // It was only a short touch, so it goes on.
+  if (up === null) return glide(useListenStore.getState().isLarge ? 1 : 0)
+  const isFar = up > (useListenStore.getState().isLarge ? 1 - PULL.far : PULL.far) * height
+  letGo(speed > PULL.fast || (isFar && speed > -PULL.fast), speed)
+}
+export const catching: GestureResponderHandlers = {
+  onStartShouldSetResponderCapture: catchIt,
+  onResponderMove: (event) => {
+    held?.speed.add(event)
+    const up = upOf(event)
+    if (up !== null) goTo(up / height)
+  },
+  onResponderTerminationRequest: () => false,
+  onResponderRelease: end,
+  onResponderTerminate: end,
 }
 /** Android moves the open view itself, and tells how much of it has gone. */
 export function pullDown(gone: number): void {

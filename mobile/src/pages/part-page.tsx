@@ -92,7 +92,7 @@ function LowLine({ title, shown, onGone }: LowLineProps) {
   })
   useEffect(() => {
     if (shown === 'away') {
-      go(Animated.timing(place, { ...timing('short', 'moves'), toValue: -TITLE }))
+      go(Animated.spring(place, { ...springing('page'), toValue: -TITLE }))
     } else if (shown === 'ends') {
       go(Animated.timing(opacity, { ...timing('fade'), toValue: 0 }))
     } else {

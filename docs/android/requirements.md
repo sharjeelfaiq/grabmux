@@ -233,6 +233,7 @@ Grabmux can do, Search, Planned, Unfinished downloads, Following, and a log or a
 - The page goes when the finger went a third of the width or was quick, from `PULL` in `mobile/src/ui/motion.ts`.
 - A swipe that starts on something that moves to the side itself, or on marked words, stays with that. The edges belong to
   Android. When it takes the finger for its own gesture, the page glides back, so nothing counts twice.
+- After letting go, `Spring.kt` moves the page on as fast as the finger was. A finger that touches it on its way stops it there.
 - What was half typed in Search is there again when it is opened the next time, however it was left.
 - Android's own preview of the page behind (predictive back) stays off. React Native listens to it only from Android 16 on, so
   with it Back would close the app on Android 13 to 15. And while an app handles Back itself, Android shows no preview.

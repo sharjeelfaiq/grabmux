@@ -1,6 +1,13 @@
 import type { Way } from '@shared/ui/common/way'
 import { useEffect, useRef, useState } from 'react'
-import { AccessibilityInfo, Animated, Easing, LayoutAnimation } from 'react-native'
+import {
+  AccessibilityInfo,
+  Animated,
+  Easing,
+  LayoutAnimation,
+  type GestureResponderEvent,
+  type NativeTouchEvent,
+} from 'react-native'
 import { create } from 'zustand'
 
 /** How long things move, in milliseconds, from docs/design. A test compares them with that page. */
@@ -13,31 +20,29 @@ export const TIMES = {
   long: 300,
 } as const
 
-type Curve = [x1: number, y1: number, x2: number, y2: number]
-export const CURVES: Record<'comes' | 'moves', Curve> = {
-  comes: [0.05, 0.7, 0.1, 1],
-  moves: [0.2, 0, 0, 1],
-}
-
-/** For Animated. Only what the native driver can move, so that a busy app does not slow it down. */
-export const timing = (time: keyof typeof TIMES, curve?: keyof typeof CURVES) => ({
+/** For Animated: what appears, goes or changes its colour. The native driver moves it, however busy the app is. */
+export const timing = (time: keyof typeof TIMES) => ({
   duration: TIMES[time],
-  easing: curve ? Easing.bezier(...CURVES[curve]) : Easing.linear,
+  easing: Easing.linear,
   useNativeDriver: true,
 })
 
 /** Springs for place and shape, from docs/design. Only "press", for small parts, goes past its place. */
 export const SPRINGS = {
-  /** Pages, panels and questions. */
+  /** Pages, panels, pictures and rows. It ends as soon as they are at their place. */
   page: { damping: 0.9, stiffness: 700 },
   /** A small part that is pressed or chosen. */
   press: { damping: 0.6, stiffness: 800 },
 } as const
 
-/** For Animated.spring, which wants the friction in place of the part of it that stops all swinging. */
-export const springing = (name: keyof typeof SPRINGS) => {
+/**
+ * For Animated.spring, which wants the friction in place of the part of it that stops all swinging. What a finger has
+ * let go of begins as fast as the finger was, in a second.
+ */
+export const springing = (name: keyof typeof SPRINGS, velocity = 0) => {
   const { damping, stiffness } = SPRINGS[name]
-  return { stiffness, damping: 2 * damping * Math.sqrt(stiffness), mass: 1, useNativeDriver: true }
+  const own = { stiffness, damping: 2 * damping * Math.sqrt(stiffness), mass: 1, velocity }
+  return { ...own, overshootClamping: name === 'page', useNativeDriver: true }
 }
 
 /**
@@ -52,12 +57,31 @@ export const PULL = {
 } as const
 /** After so many milliseconds a press counts as holding, while a video plays. */
 export const HOLD_MS = 300
-/** For SwipeAway. What follows the finger has no time of its own, and glides only once it was let go. */
+/** For SwipeAway, which has the spring itself. Without a stiffness, what was let go is at its end at once. */
 export const pulling = () => ({
   ...PULL,
-  glideMs: hasMotion() ? TIMES.short : 0,
-  curve: CURVES.comes,
+  ...SPRINGS.page,
+  ...(!hasMotion() && { stiffness: 0 }),
 })
+
+const RECENT_MS = 100
+type Touch = Pick<NativeTouchEvent, 'pageX' | 'pageY' | 'timestamp'>
+/** How fast a finger was in the last moment, in dp in a second. One that has stood still before it went is not fast. */
+export class FingerSpeed {
+  private recent: Touch[] = []
+
+  add({ nativeEvent: { pageX, pageY, timestamp } }: GestureResponderEvent): void {
+    this.recent = this.recent.filter((one) => timestamp - one.timestamp < RECENT_MS)
+    this.recent.push({ pageX, pageY, timestamp })
+  }
+
+  get(): { x: number; y: number } {
+    const [first, last] = [this.recent[0], this.recent.at(-1)]
+    const seconds = first && last ? (last.timestamp - first.timestamp) / 1000 : 0
+    if (!first || !last || !(seconds > 0)) return { x: 0, y: 0 }
+    return { x: (last.pageX - first.pageX) / seconds, y: (last.pageY - first.pageY) / seconds }
+  }
+}
 
 /** So far sideways a page or a step comes from, in dp. */
 export const sideOf = (way: Way | undefined): number =>

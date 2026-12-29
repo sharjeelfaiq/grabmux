@@ -72,3 +72,17 @@ seconds of a short download, for the app itself:
 - The wave is drawn once, and Android only moves the drawing.
 - Nothing is animated while the app is not visible.
 - `mobile/scripts/emulator/motion-tests.mjs` measures it in each run.
+
+Since GM-306 `touch-tests.mjs` also measures what follows a finger. On 2026-12-29, on the same virtual phones, half of the
+pictures came within this time, and 90 % within the second one:
+
+| Movement             | Android 16, virtual | Android 16, during a download | Android 10, virtual | Android 10, during a download |
+| -------------------- | ------------------- | ----------------------------- | ------------------- | ----------------------------- |
+| Between the parts    | 61 and 101 ms       | 69 and 101 ms                 | 36 and 69 ms        | 42 and 77 ms                  |
+| Back from a page     | 73 and 200 ms       | 77 and 101 ms                 | 53 and 73 ms        | 53 and 69 ms                  |
+| A panel              | 101 and 150 ms      | 109 and 150 ms                | 69 and 89 ms        | 57 and 85 ms                  |
+| Scrolling Saved fast | 81 and 125 ms       | 77 and 117 ms                 | 53 and 81 ms        | 48 and 69 ms                  |
+
+- A phone with 60 pictures in a second has 17 ms for each. Without a graphics chip nearly all of them are late, so these
+  numbers only show whether a change makes it slower. The same run can differ by a third from one time to the next.
+- A download makes nothing slower than that.
