@@ -28,6 +28,7 @@ import { BackupDialog } from './features/settings/backup'
 import { TravellingPicture } from './features/downloads/travelling-picture'
 import { PresetPanel } from './features/settings/preset-settings'
 import { SendPanel } from './features/send/send-panel'
+import { endShare } from './pages/share/share-store'
 import { VideoPanel } from './pages/video-panel'
 import { SavedText } from './features/text/video-text'
 import { usePageGround } from './pages/page-ground'
@@ -102,6 +103,7 @@ function useConnections(): void {
         if (await useLinkFileStore.getState().take()) showHome()
         return
       }
+      endShare()
       if (targetIn(link)) return void useSendStore.getState().start(link)
       showHome()
       useVideoStore.getState().changeLink(link, true)

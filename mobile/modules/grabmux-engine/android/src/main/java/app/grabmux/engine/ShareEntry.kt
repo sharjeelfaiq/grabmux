@@ -30,9 +30,10 @@ class ShareEntry : Activity() {
     finish()
   }
 
-  /** It is in the other half of the screen. Then the link belongs there. */
+  /** It is in the other half of the screen. Then the link belongs there. React Native also counts an open panel. */
   private fun isAppInFront(): Boolean =
-    (application as ReactApplication).reactHost?.lifecycleState == LifecycleState.RESUMED
+    !ShareActivity.isOpen &&
+      (application as ReactApplication).reactHost?.lifecycleState == LifecycleState.RESUMED
 
   private fun isPanelWanted(): Boolean = wishes(this).getBoolean(PANEL, true)
 

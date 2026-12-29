@@ -63,6 +63,9 @@ export function beginShare(link: string | undefined): () => void {
   }
 }
 
+/** The whole app has something of its own to show now. A panel that closes a moment later leaves that alone. */
+export const endShare = (): void => giveBack(false)
+
 /** Shows the same in the whole app, with everything that was chosen. */
 export function openWholeApp(): void {
   giveBack(true)
