@@ -297,6 +297,10 @@ test('stops behind other apps, for a call and without headphones', async () => {
   } finally {
     adb('emu', 'gsm', 'cancel', '5551234')
   }
+  // After a call the video goes on by itself, and Android reads no words while something moves.
+  await sleep(3000)
+  if (isPlaying()) touchPicture()
+  await isSilent()
   await waitFor('Local: second clip')
 })
 
