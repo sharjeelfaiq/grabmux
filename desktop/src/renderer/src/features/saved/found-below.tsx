@@ -9,7 +9,7 @@ import { useHistoryStore } from '@shared/ui/saved/history-store'
 import { WHOLE_HISTORY, type SavedVideo } from '@shared/ui/saved/history-view'
 import { SEARCH_NOTE, useSearchOffer } from '@shared/ui/search/search-store'
 import { useVideoStore } from '@shared/ui/video/video-store'
-import { useOpenSaved } from '@shared/ui/listen/listen-view'
+import { wayToOpen } from '@shared/ui/listen/listen-view'
 
 /** So many saved videos are shown here. The others are one press away. */
 const SHOWN = 4
@@ -101,7 +101,7 @@ interface FoundLineProps {
 }
 
 function FoundLine({ item, onDone, children }: FoundLineProps) {
-  const { name, run } = useOpenSaved(item)
+  const { name, run } = wayToOpen(item)
   return (
     <Line
       aria-label={`${name}: ${item.title}`}

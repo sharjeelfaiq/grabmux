@@ -14,7 +14,7 @@ import { busy, notInQueue, refused, type DownloadChoice, type Job, type Launched
 import { listPlaced, notePlaced } from './placed'
 import { coverOf, prepareJob, prepareMerge } from './prepare-job'
 import { noteRecording, readRecording } from '@shared/backend/live/recordings'
-import { runJob, titleOf } from './run-job'
+import { runJob, videoOf } from './run-job'
 import { discard } from './unfinished-files'
 
 type DownloadOptions = Pick<
@@ -62,17 +62,17 @@ export class Downloads {
     /** Called after each start and each end. */
     private readonly onChange: () => void,
     /** Called after the window has heard about the end. */
-    private readonly onEnd: (title: string, event: DownloadEvent) => void,
+    private readonly onEnd: (video: ReturnType<typeof videoOf>, event: DownloadEvent) => void,
     /** The internet was lost. Answers whether this one waits until it is back. */
     private readonly mayWait: (job: Job, isQueued: boolean) => boolean,
   ) {
     listPlaced(options)
   }
 
-  get current(): { jobId: string; title: string; workFolder?: string } | undefined {
+  get current() {
     if (!this.active) return undefined
     const { jobId, job, workFolder } = this.active
-    return { jobId, title: titleOf(job), workFolder }
+    return { jobId, ...videoOf(job), workFolder }
   }
 
   /** What is being saved without the queue. */
@@ -294,7 +294,7 @@ export class Downloads {
     this.active = undefined
     this.onChange()
     this.options.send(event)
-    this.onEnd(titleOf(running.job), event)
+    this.onEnd(videoOf(running.job), event)
     return event
   }
 

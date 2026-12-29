@@ -66,7 +66,7 @@ test('finds damage inside the partial file, says so and starts again', async () 
     part = `${engine.folders().work}/${folder}/video.f243.webm.part`
     return folder && ((await engine.stat(part))?.size ?? 0) > 8000
   }, 'The partial file')
-  await backend.cancelCurrent()
+  await backend.running.cancel()
   same((await first.end()).type, 'cancelled', 'The end')
 
   const { python } = await engine.prepare(false)

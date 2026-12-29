@@ -23,6 +23,12 @@ const { useAppStore } = jest.requireActual<typeof import('@shared/ui/app/app-sto
 const { useVideoStore } = jest.requireActual<typeof import('@shared/ui/video/video-store')>(
   '@shared/ui/video/video-store',
 )
+const { useHistoryStore } = jest.requireActual<typeof import('@shared/ui/saved/history-store')>(
+  '@shared/ui/saved/history-store',
+)
+const { useWatchStore } = jest.requireActual<typeof import('@shared/ui/watch/watch-store')>(
+  '@shared/ui/watch/watch-store',
+)
 const { useStatusStore } = jest.requireActual<typeof import('@/features/statuses/status-store')>(
   '@/features/statuses/status-store',
 )
@@ -159,11 +165,39 @@ it('leaves alone what is open already', async () => {
   expect(toast.mock.calls[0]?.[0]).toBe('This is still open. Close it, then press Paste.')
 })
 
+it('does what the button of a notification says', async () => {
+  const kites = {
+    id: 7,
+    videoId: 'kites_00001',
+    title: 'Kites',
+    quality: { kind: 'best' },
+  } as const
+  const file = 'content://media/7#kites.mp4'
+  const item = { ...kites, file, finishedAt: 1, durationSeconds: 60, bytes: 1 }
+  jest.spyOn(grabmux, 'getHistory').mockResolvedValue([item])
+  const retry = jest.spyOn(grabmux, 'retryFailed').mockResolvedValue(true)
+  const watch = jest.spyOn(useWatchStore.getState(), 'open').mockReturnValue(undefined)
+  await render(<App />)
+  await act(async () => void useAppStore.getState().openPage('settings'))
+  await press('watch 7')
+  await waitFor(() => expect(watch).toHaveBeenCalledWith(item))
+  expect(useAppStore.getState()).toMatchObject({ page: 'home', part: 'saved' })
+  // It was taken out of the list meanwhile.
+  await press('watch 8')
+  expect(watch).toHaveBeenCalledTimes(1)
+  await press('again 4')
+  expect(retry).toHaveBeenCalledWith({ id: 4 })
+  expect(await page('Downloading')).toBeOnTheScreen()
+  jest.restoreAllMocks()
+  await act(async () => void (await useHistoryStore.getState().load()))
+})
+
 it('ignores every other name', async () => {
   await render(<App />)
   await press('settings')
   await press(LINK)
   await press('toString')
+  await press('delete 7')
   expect(await page('Save a video to this phone')).toBeOnTheScreen()
   expect(status()).toBe('empty')
 })

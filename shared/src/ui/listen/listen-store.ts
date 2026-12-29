@@ -1,6 +1,7 @@
+import { kindOf } from '@shared/facts/saved/kind'
 import { create } from 'zustand'
 import { useHistoryStore } from '@shared/ui/saved/history-store'
-import { historyEntries, kindOf, type SavedVideo } from '@shared/ui/saved/history-view'
+import { historyEntries, type SavedVideo } from '@shared/ui/saved/history-view'
 import { beforePlace, isPlaceDue, keepPlace, placeOf } from '@shared/ui/saved/place-store'
 import { filesOf, useWatchStore, whyLeftOut, type Watched } from '@shared/ui/watch/watch-store'
 

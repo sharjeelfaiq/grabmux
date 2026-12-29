@@ -82,7 +82,7 @@ export async function liveThroughAccidents(app: App) {
   while (!isEnough() && Date.now() < start + 3 * HOURS * 60 * MINUTE) {
     await pass(app, 5 * MINUTE)
     await lookAt(app)
-    if (app.backend().queue.runningTitle && chance() < 0.1) {
+    if (app.backend().running.video && chance() < 0.1) {
       note('switched off while saving')
       await app.switchOff()
     }

@@ -12,21 +12,24 @@ const failure = { kind: 'private', log: null } as const
 const jobId = 'job'
 
 it('names the video that was saved or not, and is silent after a cancel', () => {
-  expect(downloadNotice('Clip', { type: 'finished', jobId, file: 'x', bytes: 1 })).toEqual({
+  const clip = { id: 'kites_00001', title: 'Clip' }
+  expect(downloadNotice(clip, { type: 'finished', jobId, file: 'x', bytes: 1 })).toEqual({
     title: 'Saved and checked',
     body: 'Clip',
     page: 'download',
     moment: 'A download or a recording was saved',
+    video: { id: 'kites_00001', file: 'x' },
   })
   const failed = { type: 'failed', jobId, failure, canResume: false, canMergeAgain: false } as const
-  expect(downloadNotice('Clip', failed)).toEqual({
+  expect(downloadNotice(clip, failed)).toEqual({
     title: FAILURES.private.title,
     body: 'Not saved: Clip',
     page: 'download',
     moment: 'A download was not saved',
     problem: 'private',
+    video: { id: 'kites_00001' },
   })
-  expect(downloadNotice('Clip', { type: 'cancelled', jobId })).toBeUndefined()
+  expect(downloadNotice(clip, { type: 'cancelled', jobId })).toBeUndefined()
 })
 
 it.each([

@@ -1,19 +1,20 @@
+import { kindOf } from '@shared/facts/saved/kind'
 import { useAppStore } from '@shared/ui/app/app-store'
 import { useHistoryStore } from '@shared/ui/saved/history-store'
-import { kindOf, type SavedVideo } from '@shared/ui/saved/history-view'
+import type { SavedVideo } from '@shared/ui/saved/history-view'
 import { canListen, useListenStore } from './listen-store'
 import { canWatch, isPhoto, isWatching, useWatchStore } from '@shared/ui/watch/watch-store'
 
 /** What a press on the picture of a saved video or photo does. Other files open in the app that Windows or Android has. */
-export function useOpenSaved(item: SavedVideo) {
-  const watch = useWatchStore((state) => state.open)
-  const listen = useListenStore((state) => state.open)
-  const openFile = useHistoryStore((state) => state.open)
+export function wayToOpen(item: SavedVideo) {
+  const watch = () => useWatchStore.getState().open(item)
   const isSound = kindOf(item) === 'sound' && canListen(item)
-  if (canWatch(item)) return { name: 'Watch', isPlayed: true, run: () => watch(item) }
-  if (isPhoto(item)) return { name: 'Open photo', isPlayed: false, run: () => watch(item) }
-  if (isSound) return { name: 'Play', isPlayed: true, run: () => listen(item) }
-  return { name: 'Open file', isPlayed: false, run: () => void openFile(item, 'open') }
+  if (canWatch(item)) return { name: 'Watch', isPlayed: true, run: watch }
+  if (isPhoto(item)) return { name: 'Open photo', isPlayed: false, run: watch }
+  if (isSound)
+    return { name: 'Play', isPlayed: true, run: () => useListenStore.getState().open(item) }
+  const run = () => void useHistoryStore.getState().open(item, 'open')
+  return { name: 'Open file', isPlayed: false, run }
 }
 
 /** The same for one file of a video that was split into its chapters. */

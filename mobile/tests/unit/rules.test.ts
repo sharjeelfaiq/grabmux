@@ -5,6 +5,7 @@ import { linkIn } from '@/backend/opened-link'
 import { COLOURS } from '@/ui/colours'
 import { SPRINGS, springing, TIMES } from '@/ui/motion'
 import { SIZES } from '@/ui/text'
+import { contrast } from '../../../shared/tests/contrast'
 
 const root = join(__dirname, '../..')
 
@@ -21,6 +22,17 @@ describe('the colours', () => {
 })
 
 const design = readFileSync(join(root, '../docs/design/README.md'), 'utf8')
+
+it('has the yellow of docs/design in notifications, which Android draws on its own grounds', () => {
+  const engine = join(root, 'modules/grabmux-engine/android/src/main/java/app/grabmux/engine')
+  const code = readFileSync(join(engine, 'Notices.kt'), 'utf8')
+  const colour = `#${/COLOUR = 0xFF(\w{6})/.exec(code)?.[1]?.toLowerCase()}`
+  expect(design).toContain(`The yellow of a notification is \`${colour}\``)
+  // White, and the greys of Android's light and dark themes.
+  for (const ground of ['#ffffff', '#f0f0f0', '#303030', '#1f1f1f']) {
+    expect(contrast(colour, ground)).toBeGreaterThanOrEqual(3)
+  }
+})
 
 it('has the sizes of type of docs/design', () => {
   for (const [name, { fontSize, lineHeight }] of Object.entries(SIZES)) {

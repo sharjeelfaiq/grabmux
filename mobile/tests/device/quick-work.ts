@@ -3,7 +3,13 @@ import { pause, test } from './harness'
 
 test('is not closed by Android when work ends as soon as it has begun, 200 times', async () => {
   const nothing = () => undefined
-  const notice = new WorkNotice(() => 'Local: clip', nothing, nothing)
+  const video = { id: 'localvid_01', title: 'Local: clip' }
+  const work = { video, canPause: false, cancel: () => Promise.resolve(), pause: nothing }
+  const notice = new WorkNotice(
+    () => work,
+    () => ({ known: () => null }),
+    nothing,
+  )
   for (let i = 0; i < 200; i++) {
     notice.keepAwake(true)
     // Sometimes Android has begun by then, and sometimes not.

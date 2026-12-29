@@ -184,7 +184,7 @@ test('stops, keeps the files and goes on from them', async () => {
     const names = await engine.list(`${engine.folders().work}/${folder}`)
     return names.some((name) => name.endsWith('.part'))
   }, 'The first partial file')
-  await backend.cancelCurrent()
+  await backend.running.cancel()
   same((await first.end()).type, 'cancelled', 'The end')
   same(await engine.listPrograms(), [], 'What still runs')
   same((await client.getUnfinished()).length, 1, 'The unfinished downloads')

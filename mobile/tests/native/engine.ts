@@ -5,6 +5,7 @@ import * as fs from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, dirname, extname, join } from 'node:path'
 import { createInterface } from 'node:readline'
+import type { NoticeVideo, WorkFacts } from '../../modules/grabmux-engine/notices'
 import { statusEngine } from './statuses'
 
 // The native part of the app for tests on this computer. Files and programs are real ones:
@@ -22,7 +23,13 @@ export const phone = {
   /** Chosen folders by address. */
   folders: new Map<string, { path: string; name: string; freeBytes: number | null }>(),
   freeBytes: 50e9,
-  notices: [] as { title: string; body: string; page: string; sound: string | null }[],
+  notices: [] as {
+    title: string
+    body: string
+    page: string
+    sound: string | null
+    video: NoticeVideo | null
+  }[],
   /** Those without a notification, because the app was in front. */
   sounds: [] as string[],
   /** The light taps that a hand would feel. */
@@ -37,7 +44,9 @@ export const phone = {
     phone.connection = connection
     if (phone.isWatchingConnection) events.emit('onConnection', { connection })
   },
-  work: [] as { title: string; text: string; percent: number | null }[],
+  work: [] as WorkFacts[],
+  /** What the notification of the work shows beside its words. */
+  workPicture: null as string | null,
   isWorking: false,
   alarmAt: null as number | null,
   reminder: null as { at: number; title: string } | null,
@@ -304,12 +313,12 @@ const engine = {
   ownDownloads: async () =>
     [...saved.entries()].map(([uri, path]) => ({ uri, name: basename(path) })),
 
-  async startWork(title: string, text: string, percent: number | null) {
+  async startWork(facts: WorkFacts) {
     phone.isWorking = true
-    phone.work.push({ title, text, percent })
+    phone.work.push(facts)
   },
-  updateWork: async (title: string, text: string, percent: number | null) =>
-    void phone.work.push({ title, text, percent }),
+  updateWork: async (facts: WorkFacts) => void phone.work.push(facts),
+  showWorkPicture: async (picture: string | null) => void (phone.workPicture = picture),
   endWork: async () => void (phone.isWorking = false),
   setAlarm: async (
     ...[at, , , , sound]: [number | null, string, string, string, string | null]
@@ -336,8 +345,15 @@ const engine = {
   lastEnd: async () => phone.lastEnd,
   canStartOnTime: async () => phone.canStartOnTime,
   askToStartOnTime: async () => void (phone.canStartOnTime = true),
-  notify: async (title: string, body: string, page: string, sound: string | null) =>
-    void phone.notices.push({ title, body, page, sound }),
+  notify: async (
+    ...[title, body, page, sound, video]: [
+      string,
+      string,
+      string,
+      string | null,
+      NoticeVideo | null,
+    ]
+  ) => void phone.notices.push({ title, body, page, sound, video }),
   openNoticeSettings: async () => void (phone.isInNoticeSettings = true),
   playSound: async (sound: string) => void phone.sounds.push(sound),
   async watchHeadphones(isWanted: boolean) {

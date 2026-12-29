@@ -1,4 +1,6 @@
 import { useAppStore } from '@shared/ui/app/app-store'
+import { wayToOpen } from '@shared/ui/listen/listen-view'
+import { useHistoryStore } from '@shared/ui/saved/history-store'
 import { useVideoStore } from '@shared/ui/video/video-store'
 import { AppState, ToastAndroid } from 'react-native'
 import engine, { type Shortcut } from '../../../modules/grabmux-engine'
@@ -46,13 +48,29 @@ function openStatuses(): void {
   useAppStore.getState().openPage('home')
 }
 
+/** A button of a notification. What it is about can be gone from the list by now. */
+async function openButton(name: string): Promise<void> {
+  const [press, number] = name.split(' ')
+  const id = Number(number)
+  if (press === 'again') {
+    showPart('downloading')
+    return useHistoryStore.getState().retry(id)
+  }
+  showPart('saved')
+  await useHistoryStore.getState().load()
+  const item = useHistoryStore.getState().items?.find((item) => item.id === id)
+  if (item) wayToOpen(item).run()
+}
+
 async function openPressed(): Promise<void> {
   const name = await engine.takeShortcut()
-  if (!name || !(name in OPEN)) return
+  const isButton = name !== null && /^(watch|again) \d+$/.test(name)
+  if (!isButton && !(name && name in OPEN)) return
   const { noticeRead } = useAppStore.getState().settings ?? (await grabmux.getSettings())
   // The first page with its notice comes before everything.
-  if (noticeRead) OPEN[name]()
-  else showPart('saved')
+  if (!noticeRead) showPart('saved')
+  else if (isButton) await openButton(name)
+  else OPEN[name as Shortcut]()
 }
 
 export function followShortcuts(): () => void {

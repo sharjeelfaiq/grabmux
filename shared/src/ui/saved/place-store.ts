@@ -1,8 +1,9 @@
+import { kindOf } from '@shared/facts/saved/kind'
 import '@shared/ui/common/grabmux'
 import { create } from 'zustand'
 import { formatDuration } from '@shared/common/format-duration'
 import { useHistoryStore } from './history-store'
-import { kindOf, type SavedVideo } from './history-view'
+import type { SavedVideo } from './history-view'
 
 type Place = NonNullable<SavedVideo['place']>
 

@@ -56,8 +56,11 @@ withEngine('the sounds', () => {
     await new Promise((done) => setTimeout(done, 1000))
     await save()
     expect(heard).toHaveLength(1)
-    expect(phone.notices).toEqual([
-      { title: 'Saved and checked', body: 'Local: clip', page: 'download', sound: 'saved' },
+    expect(phone.notices).toMatchObject([
+      {
+        ...{ title: 'Saved and checked', body: 'Local: clip', page: 'download', sound: 'saved' },
+        video: { id: 'localvid_01', word: 'Watch', type: 'video/mp4' },
+      },
     ])
     await client.setSettings({ notifications: false })
     await save()

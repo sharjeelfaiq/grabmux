@@ -15,16 +15,22 @@ export interface Notice {
   moment: Moment
   /** The same one several times in a row is heard once. */
   problem?: FailureKind
+  /** The only one that it is about. Android has buttons for it there. */
+  video?: { id: string; file?: string }
 }
 
 /** What to say about a download without the queue. The user stopped a cancelled one. */
-export function downloadNotice(title: string, event: DownloadEvent): Notice | undefined {
+export function downloadNotice(
+  { id, title }: { id: string; title: string },
+  event: DownloadEvent,
+): Notice | undefined {
   if (event.type === 'finished')
     return {
       title: 'Saved and checked',
       body: title,
       page: 'download',
       moment: 'A download or a recording was saved',
+      video: { id, file: event.file },
     }
   if (event.type !== 'failed') return undefined
   return {
@@ -33,6 +39,7 @@ export function downloadNotice(title: string, event: DownloadEvent): Notice | un
     page: 'download',
     moment: 'A download was not saved',
     problem: event.failure.kind,
+    video: { id },
   }
 }
 

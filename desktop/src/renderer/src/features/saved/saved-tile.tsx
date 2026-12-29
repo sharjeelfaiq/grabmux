@@ -24,7 +24,7 @@ import { sendName } from '@shared/ui/send/send-view'
 import { useVideoStore } from '@shared/ui/video/video-store'
 import { READ_TEXT, showTextOf } from '@shared/ui/text/video-text-store'
 import { canListen, LISTEN_ONLY, useListenStore } from '@shared/ui/listen/listen-store'
-import { useOpenSaved } from '@shared/ui/listen/listen-view'
+import { wayToOpen } from '@shared/ui/listen/listen-view'
 import { canWatch, isPhoto } from '@shared/ui/watch/watch-store'
 import { LogButtons } from '@/features/problems/failure-message'
 import { Choosable, select } from './choosing'
@@ -55,7 +55,7 @@ interface SavedTileProps {
 /** A saved video. Its picture plays it, or opens a file of another kind. */
 export function SavedTile({ item, at, isLead, entries }: SavedTileProps) {
   const isChoosing = useIsChoosing()
-  const press = useOpenSaved(item)
+  const press = wayToOpen(item)
   const note = useCopied(item)
   const isFavourite = useIsFavourite(item.id)
   const watched = useWatchedPart(item)

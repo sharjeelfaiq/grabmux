@@ -19,6 +19,7 @@ import { KeepTexts } from '@shared/backend/text/keep-texts'
 import { VideoTexts } from '@shared/backend/text/video-texts'
 import { SavedVideos } from '@shared/backend/saved/saved-videos'
 import { StayAwake } from '@shared/backend/app/stay-awake'
+import { RunningWork } from './app/running-work'
 import { Teller } from '@shared/backend/app/teller'
 import { changeSettings, takeCopiedLink } from '@shared/backend/settings/user-settings'
 
@@ -43,6 +44,7 @@ export class Backend extends QueueRequests implements Handlers {
   private readonly guard: ConnectionGuard
   private readonly awake: StayAwake
   readonly queue: VideoQueue
+  readonly running: RunningWork
   private readonly saved: SavedVideos
   private readonly failed: FailedVideos
   private readonly teller: Teller
@@ -80,7 +82,7 @@ export class Backend extends QueueRequests implements Handlers {
       signal,
       (videoId) => this.readings.again(videoId),
       () => this.updateAwake(),
-      (title, event) => this.downloadEnded(title, event),
+      (video, event) => this.downloadEnded(video, event),
       (job, isQueued) => this.internetLost(job, isQueued),
     )
     this.queue = new VideoQueue(
@@ -95,6 +97,7 @@ export class Backend extends QueueRequests implements Handlers {
       () => this.teller.tell(holdNotice(this.guard)),
       this.teller.tell,
     )
+    this.running = new RunningWork(this.downloads, this.queue)
     this.saved = new SavedVideos(options, this.failed, this.keeping, signal)
     options.pictures.prune()
   }
@@ -188,20 +191,6 @@ export class Backend extends QueueRequests implements Handlers {
     return this.downloads.isRecording
   }
 
-  /** Of what is being saved. */
-  get currentTitle(): string | undefined {
-    return this.downloads.current?.title ?? this.queue.runningTitle
-  }
-
-  /** Stops the running download, and the queue goes on. Partial files stay. */
-  async cancelCurrent(): Promise<void> {
-    const { current } = this.downloads
-    // A download that was started without the queue goes first.
-    const isQueued = this.queue.isRunning && (!current || current.jobId === this.queue.jobId)
-    if (isQueued) await this.queue.cancelRunning()
-    else await this.downloads.stopForLater()
-  }
-
   /**
    * On a phone, the system can end work behind other apps after some hours. Then everything waits
    * until the user is back.
@@ -281,9 +270,9 @@ export class Backend extends QueueRequests implements Handlers {
     this.teller.tell(this.followed.notice(run) ?? queueNotice(run), run.isQuiet)
   }
 
-  private downloadEnded(title: string, event: DownloadEvent): void {
+  private downloadEnded(video: { id: string; title: string }, event: DownloadEvent): void {
     // The queue has one notification for all its videos.
-    if (event.jobId !== this.queue.jobId) this.teller.tell(downloadNotice(title, event))
+    if (event.jobId !== this.queue.jobId) this.teller.tell(downloadNotice(video, event))
   }
 
   /** After each start and end. */
