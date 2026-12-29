@@ -17,12 +17,17 @@ import { useVideoStore } from '@shared/ui/video/video-store'
 import { wayToOpen } from '@shared/ui/listen/listen-view'
 import { hasMenu } from '@/ui/menus/right-click'
 import { SavedMenu } from './saved-menu'
+import { cn } from '@/lib/utils'
 
 /** So many saved videos are shown here. The others are one press away. */
 const SHOWN = 4
 
+/** What was saved, and searching at a site, are parted by a gap. */
+const GROUP =
+  'shrink-0 rounded-xs border border-border bg-card p-1.5 first:rounded-t-lg last:rounded-b-lg'
+
 /** For the words in the field: first what was saved, and then YouTube, which is asked only on a press. */
-export function FoundBelow({ onDone }: { onDone: () => void }) {
+export function FoundBelow({ className, onDone }: { className: string; onDone: () => void }) {
   const { link, changeLink } = useVideoStore()
   const words = wordsIn(link) ?? ''
   const search = useSearchOffer()
@@ -42,9 +47,14 @@ export function FoundBelow({ onDone }: { onDone: () => void }) {
   return (
     <div
       tabIndex={-1}
-      className="appears absolute top-full left-0 mt-2 max-h-[calc(100vh-88px)] w-full min-w-86 overflow-auto rounded-lg border border-border bg-card p-1.5 outline-none"
+      role="menu"
+      aria-label="Found for these words"
+      className={cn(
+        'appears absolute mt-2 flex max-h-[calc(100vh-72px)] flex-col gap-0.5 overflow-auto outline-none',
+        className,
+      )}
     >
-      <div role="menu" aria-label="Found for these words">
+      <div role="group" aria-label="In Saved" className={cn(GROUP, 'empty:hidden')}>
         {videos.length > 0 && (
           <ul role="group" aria-label="Saved videos with these words">
             {videos.slice(0, SHOWN).map((item) => (
@@ -71,6 +81,8 @@ export function FoundBelow({ onDone }: { onDone: () => void }) {
           </Line>
         )}
         <TextMatches key={words} onDone={onDone} />
+      </div>
+      <div role="group" aria-label="Search" className={cn(GROUP, '[:empty+&]:rounded-t-lg')}>
         <Line aria-label="Search YouTube" onClick={search ?? undefined}>
           <Sign>
             <Icon name="search" />
@@ -79,10 +91,10 @@ export function FoundBelow({ onDone }: { onDone: () => void }) {
             Search YouTube for “{words}”
           </span>
         </Line>
+        <p role="none" id="search-note" className="px-2 pt-1 pb-1.5 text-sm text-muted-foreground">
+          {SEARCH_NOTE}
+        </p>
       </div>
-      <p id="search-note" className="px-2 pt-1 pb-1.5 text-sm text-muted-foreground">
-        {SEARCH_NOTE}
-      </p>
     </div>
   )
 }

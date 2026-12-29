@@ -8,11 +8,18 @@ import {
 } from 'react'
 import { FoundBelow } from '@/features/saved/found-below'
 import { Button } from '@/ui/button'
+import { IconButton } from '@/ui/icon'
 import { moveByKey } from '@/ui/menus/menu-keys'
 import { cn } from '@/lib/utils'
 import { useAppStore } from '@shared/ui/app/app-store'
 import { useSearchOffer } from '@shared/ui/search/search-store'
 import { useVideoStore } from '@shared/ui/video/video-store'
+
+/** Below the field and at least as wide, but never beyond the window. In the bar that may be wider than the field. */
+const BELOW = {
+  large: 'inset-x-0 top-full',
+  bar: 'inset-x-2 top-[anchor(bottom)] w-[max(anchor-size(width),344px)] max-w-[calc(100%-16px)] [justify-self:anchor-center] [position-anchor:--link]',
+}
 
 /** One field for a link, several links or words. It is on every page. */
 export function LinkField({ isLarge }: { isLarge?: boolean }) {
@@ -22,6 +29,7 @@ export function LinkField({ isLarge }: { isLarge?: boolean }) {
   const [isOpen, setIsOpen] = useState(false)
   const field = useRef<HTMLInputElement>(null)
   const problem = state.status === 'rejected' ? state.message : undefined
+  const below = BELOW[isLarge ? 'large' : 'bar']
   const hasFound = isOpen && search !== null && state.status === 'empty'
 
   const onChange = (event: ChangeEvent<HTMLInputElement>) => {
@@ -55,7 +63,7 @@ export function LinkField({ isLarge }: { isLarge?: boolean }) {
 
   return (
     <div
-      className={cn('relative min-w-0 flex-1 [app-region:no-drag]', !isLarge && 'max-w-140')}
+      className={cn('min-w-0 flex-1 [app-region:no-drag]', isLarge ? 'relative' : 'max-w-140')}
       onKeyDown={onKeyDown}
       onFocus={() => setIsOpen(true)}
       onBlur={onBlur}
@@ -65,14 +73,17 @@ export function LinkField({ isLarge }: { isLarge?: boolean }) {
       </label>
       <div
         className={cn(
-          'flex items-center rounded-lg bg-muted has-aria-invalid:outline-2 has-aria-invalid:outline-destructive',
-          isLarge ? 'h-14 text-lg' : 'h-11',
+          '@container flex items-center bg-muted has-aria-invalid:outline-2 has-aria-invalid:outline-destructive',
+          isLarge ? 'h-14 rounded-[28px] text-lg' : 'h-10 rounded-[20px] [anchor-name:--link]',
         )}
       >
         <input
           ref={field}
           id="link"
-          className="inner h-full min-w-0 flex-1 bg-transparent px-4 placeholder:text-muted-foreground"
+          className={cn(
+            'inner h-full min-w-0 flex-1 bg-transparent placeholder:text-muted-foreground',
+            isLarge ? 'pl-6' : 'pl-4',
+          )}
           autoFocus={isHome}
           autoComplete="off"
           spellCheck={false}
@@ -90,20 +101,35 @@ export function LinkField({ isLarge }: { isLarge?: boolean }) {
           aria-invalid={problem ? true : undefined}
           aria-describedby={problem ? 'link-problem' : hasFound ? 'search-note' : undefined}
         />
+        {link !== '' && (
+          <IconButton
+            name="close"
+            label="Empty the field"
+            // The words need the room more.
+            className="mr-1 hidden size-8 hover:bg-muted-hover @min-[190px]:grid"
+            onClick={() => {
+              changeLink('', true)
+              field.current?.focus()
+            }}
+          />
+        )}
         <Button
           variant="default"
-          className={cn('h-full font-bold', isLarge ? 'px-7' : 'px-5')}
+          className={cn('h-full font-bold', isLarge ? 'rounded-[28px] px-7' : 'px-5')}
           onClick={() => void pasteLink()}
         >
           Paste
         </Button>
       </div>
-      {hasFound && <FoundBelow onDone={() => setIsOpen(false)} />}
+      {hasFound && <FoundBelow className={below} onDone={() => setIsOpen(false)} />}
       {problem && (
         <p
           id="link-problem"
           role="alert"
-          className="absolute inset-x-0 top-full mt-2 rounded-lg border border-border bg-card px-4 py-3 text-destructive"
+          className={cn(
+            'absolute mt-2 rounded-lg border border-border bg-card px-4 py-3 text-destructive',
+            below,
+          )}
         >
           {problem}
         </p>
