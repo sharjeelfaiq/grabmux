@@ -33,6 +33,8 @@ const videos = {
 const start = async (profile: string) => {
   app = await launchApp(profile, [], fakeEngine(join(newProfile(), 'engine'), videos))
   page = await app.firstWindow()
+  // Grabmux gives the window the size it had before once the page is there. Only then can a test change it.
+  await page.waitForLoadState()
   await page.emulateMedia({ reducedMotion: 'reduce' })
 }
 test.afterEach(() => app.close())

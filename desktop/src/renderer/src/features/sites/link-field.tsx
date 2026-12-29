@@ -81,7 +81,9 @@ export function LinkField({ isLarge }: { isLarge?: boolean }) {
           ref={field}
           id="link"
           className={cn(
-            'inner h-full min-w-0 flex-1 bg-transparent placeholder:text-muted-foreground',
+            'inner h-full min-w-0 flex-1 bg-transparent text-ellipsis placeholder:text-muted-foreground',
+            // Beside the button there would be only two or three letters of it.
+            '@max-[180px]:placeholder:text-transparent',
             isLarge ? 'pl-6' : 'pl-4',
           )}
           autoFocus={isHome}
