@@ -10,6 +10,7 @@ import { bringBack } from './bring-back'
 import { HiddenIcon } from './hidden-icon'
 import { openWindow } from './open-window'
 import { hideWhenMinimised } from './stay-hidden'
+import { giveKeys } from './window-keys'
 
 /** What the window needs, once everything behind it runs. */
 export interface Running {
@@ -30,6 +31,7 @@ export function openMainWindow(
   { work, crashes, settings, notify }: Running,
 ): MainWindow {
   const window = openWindow(address)
+  giveKeys(window, settings)
   reviveWindow(window, crashes)
   const icon = new HiddenIcon({
     title: () => work.running.video?.title,

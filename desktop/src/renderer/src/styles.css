@@ -79,6 +79,15 @@
   --radius-xl: 28px;
 }
 
+/* Who asks for more contrast without a contrast theme gets darker grey words and lines, and nothing else. */
+@media (prefers-contrast: more) and (forced-colors: none) {
+  :root {
+    --color-muted-foreground: light-dark(#3f4641, #d6dbd7);
+    --color-border: light-dark(#747c75, #828b85);
+    --color-input: light-dark(#747c75, #828b85);
+  }
+}
+
 /* For a menu that has too little room below its button and above it. */
 @position-try --over-button {
   position-area: span-all span-inline-start;

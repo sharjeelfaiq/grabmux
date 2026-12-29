@@ -31,6 +31,9 @@ const fileDateSchema = z.enum(['saved', 'published'])
 /** The size of subtitles while watching. */
 const subtitleSizeSchema = z.enum(['small', 'normal', 'large'])
 
+/** In steps of Chromium: 0 is the normal size, and each whole step is a fifth more. */
+export const WINDOW_ZOOM = { least: -2, most: 5 }
+
 export const settingsSchema = z.object({
   /** Windows Downloads until the user chooses another folder. */
   saveFolder: z.string().min(1),
@@ -46,6 +49,8 @@ export const settingsSchema = z.object({
   /** True once Windows has said where a minimised Grabmux is. A phone has no such place. */
   hiddenNoticeRead: z.boolean(),
   whenClosed: whenClosedSchema,
+  /** How large everything in the window is. Android has its own size of text for all apps. */
+  windowZoom: z.number().min(WINDOW_ZOOM.least).max(WINDOW_ZOOM.most),
   theme: themeSchema,
   /** The colours that Android makes from the wallpaper. Windows has no such colours. */
   wallpaperColours: z.boolean(),

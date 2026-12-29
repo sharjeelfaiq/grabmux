@@ -10,6 +10,7 @@ export const OTHER_WORDS: Partial<Record<FunctionId, string>> = {
   versions: 'upgrade engine yt-dlp new version',
   renewal: 'automatic auto update upgrade engine yt-dlp deno',
   theme: 'dark mode light night colour color',
+  largerWindow: 'zoom big small letters font size scale keyboard eyes',
   wallpaperColours: 'material you dynamic theme colour design',
   quality: 'resolution 4k 1080p 720p hd best format mp4 mkv',
   audio: 'mp3 m4a sound music song only convert opus flac wav',

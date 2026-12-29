@@ -4,6 +4,7 @@ import {
   LISTS,
   LOOK,
   onlyPhone,
+  onlyWindows,
   windowsFrom,
   type AppFunction,
 } from './function-parts'
@@ -83,6 +84,13 @@ export const START_AND_SAVE = {
     group: 'start',
     covers: ['Light and dark theme'],
     ...both(windowsFrom('1.4.0'), ['Settings', 'App', 'Theme']),
+  },
+  largerWindow: {
+    name: 'Everything larger or smaller',
+    text: 'Make words, buttons and pictures larger with two keys.',
+    group: 'start',
+    covers: ['Everything larger or smaller'],
+    ...onlyWindows(LOOK, 'Options', 'Keys and mouse'),
   },
   wallpaperColours: {
     name: 'Colors of the wallpaper',

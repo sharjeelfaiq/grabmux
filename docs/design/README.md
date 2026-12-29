@@ -745,6 +745,38 @@ Since GM-495. `desktop/src/renderer/src/features/saved/choosing.tsx` draws it.
 - A chosen picture has a frame of two lines, one dark and one bright, so it is seen on every picture. Its tick is yellow.
 - "Watch" on the newest video has a small triangle and the same look as the length.
 
+### Watching on Windows
+
+Since GM-496.
+
+- While a video or photo is open, the title bar and Windows' own three buttons are dark in both themes, so nothing bright stands
+  beside the picture. The page says it with its `theme-color`, and `desktop/src/main/window/open-window.ts` colours the buttons.
+- Buttons on the picture are 40 or 48 large on a solid dark ground. What cannot be pressed has a pale sign and keeps its ground.
+- The button for the whole screen is at the right end of the line, beside the time.
+- Play is round, and pause has corners of 16. So the form says it too, as on the phone.
+- Title and buttons leave after 3 seconds without the mouse while a video plays. They are back at once with the mouse, a key or a
+  pause. They stay while a menu is open, while the keyboard is on one of them, and always for a screen reader.
+
+### The place in a video or sound on Windows
+
+Since GM-497, as [Google's sliders](https://m3.material.io/components/sliders/specs). `desktop/src/renderer/src/ui/position.tsx`
+is the same part for watching and for listening.
+
+- The line is 6 high, with a handle of 4 by 24 and a gap of 4 on both sides. 40 of its height can be pressed.
+- The time below the mouse stands above the line. It never goes past the ends of the line.
+- The two ends of Only a part are larger, because each has to be found on its own.
+
+### The taskbar, the size and more contrast on Windows
+
+Since GM-498.
+
+- The line in the taskbar is red after a failure until Grabmux is in front, and yellow while a queue that ran is paused. Videos that
+  were only put aside for later are no pause.
+- Ctrl with +, − and 0 change the size of everything. It is a setting, so it is the
+  same at the next start.
+- Who asks for more contrast without a contrast theme gets grey words with at least 7 to 1 and lines with at least 3 to 1. It was
+  tried with Chromium's imitation only: no setting of Windows was found that asks for it without a contrast theme.
+
 ### Downloading on the phone
 
 Since GM-466. The words come from `shared/src/ui/queue/queue-view.ts`.

@@ -83,6 +83,7 @@ it('brings the history and the settings to another device, and deletes nothing t
     'aiSavedVideos',
     'hiddenNoticeRead',
     'whenClosed',
+    'windowZoom',
   ]) {
     expect(reply.settings).not.toHaveProperty(own)
   }

@@ -39,6 +39,11 @@ export const HOW_TO: Partial<Record<FunctionId, HowTo | Both>> = {
     'Hold the icon of Grabmux on your home screen.',
     'Press Paste, Statuses or Downloading.',
   ],
+  largerWindow: [
+    'Hold Ctrl, and press + or −.',
+    'Ctrl and 0 brings the normal size back.',
+    'Grabmux keeps the size for the next start.',
+  ],
   audio: [PASTE, 'Press Audio only. For MP3, press Options and File type.', 'Press Download.'],
   soundLanguage: option('Language of the sound'),
   sizeLimit: option('Largest file size'),

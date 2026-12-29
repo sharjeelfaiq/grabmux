@@ -70,6 +70,9 @@ const clickNotification = () =>
     shownNotifications.at(-1)!.emit('click')
   })
 const taskbar = () => app.evaluate(() => (globalThis as unknown as { bar: unknown[] }).bar)
+/** As if somebody looked at Grabmux. The failure in the taskbar has been seen then. */
+const comeToFront = () =>
+  app.evaluate(({ BrowserWindow }) => void BrowserWindow.getAllWindows()[0]!.emit('focus'))
 
 async function startQueue(...ids: string[]) {
   await addToQueue(page, ...ids)
@@ -115,6 +118,8 @@ test('tells why a video was not saved, and is silent after a cancel', async () =
   const expected = [`${FAILURES.private.title} | Not saved: Refused video`]
   await expect.poll(shown).toEqual(expected)
   await expect.poll(heard).toEqual(['needs_you'])
+  expect((await taskbar()).at(-1)).toBe('error')
+  await comeToFront()
   await button(page, 'Use another link').click()
 
   await download(page, 'hangs_00001')
@@ -131,8 +136,10 @@ test('tells about the queue once, when it ends', async () => {
   await startQueue('works_00001', 'refused_001', 'works_00002')
   await expect.poll(shown).toEqual(['The queue has ended | 2 videos saved, 1 not saved'])
   await expect.poll(heard).toEqual(['needs_you'])
+  expect((await taskbar()).at(-1)).toBe('error')
   await openSettings(page, 'App')
   await clickNotification()
+  await comeToFront()
   await expect(await savedTiles(page)).toHaveCount(2)
   expect((await taskbar()).at(-1)).toBe(-1)
 })

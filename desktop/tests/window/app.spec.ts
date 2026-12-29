@@ -188,6 +188,7 @@ test('connects the page to the backend and refuses wrong messages', async () => 
       renewsItself: false,
       renewalOffered: false,
       hiddenNoticeRead: false,
+      windowZoom: 0,
       whenClosed: 'ask',
       sponsorParts: 'off',
       sponsorKinds: ['sponsor', 'selfpromo', 'interaction'],

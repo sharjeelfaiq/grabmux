@@ -9,8 +9,11 @@ const styles = readFileSync(
   'utf8',
 )
 
-function colour(name: string, theme: 'light' | 'dark'): string {
-  const value = new RegExp(`--color-${name}: ([^;]+);`).exec(styles)?.[1] ?? ''
+/** Only the colours for more contrast. */
+const stronger = styles.slice(styles.indexOf('prefers-contrast: more'))
+
+function colour(name: string, theme: 'light' | 'dark', from = styles): string {
+  const value = new RegExp(`--color-${name}: ([^;]+);`).exec(from)?.[1] ?? ''
   const found = value.match(/#[0-9a-f]{6}/g) ?? []
   const used = theme === 'dark' ? (found[1] ?? found[0]) : found[0]
   if (!used) throw new Error(`No colour ${name}`)
@@ -57,6 +60,18 @@ describe.each(['light', 'dark'] as const)('the %s theme', (theme) => {
       const ratio = contrast(colour(line, theme), colour(background, theme))
       expect(ratio, background).toBeGreaterThanOrEqual(3)
     }
+  })
+
+  it('has darker words and lines for more contrast', () => {
+    const words = colour('muted-foreground', theme, stronger)
+    for (const ground of GROUNDS)
+      expect(contrast(words, colour(ground, theme)), ground).toBeGreaterThanOrEqual(7)
+    for (const line of ['border', 'input'])
+      for (const ground of ['background', 'card', 'muted', 'ground', 'row'])
+        expect(
+          contrast(colour(line, theme, stronger), colour(ground, theme)),
+          `${line} on ${ground}`,
+        ).toBeGreaterThanOrEqual(3)
   })
 
   it('gives Windows the colours of the page', () => {
