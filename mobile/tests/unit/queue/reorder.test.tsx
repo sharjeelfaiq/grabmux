@@ -198,23 +198,42 @@ it('picks up nothing that failed, and moves a video of a list inside it', async 
 
 it('glides with motion, and is told of the new order once', async () => {
   useMotionStore.setState({ hasMotion: true })
-  const glide = jest.spyOn(Animated, 'timing')
-  const lands = jest.spyOn(Animated, 'spring')
+  const spring = jest.spyOn(Animated, 'spring')
   await show(item(1), item(2))
   await hold('Kites 1', 30)
   await fireEvent(list(), 'touchMove', at(120))
   // The page itself draws these, so that the last step and the new order come together.
-  expect(glide.mock.lastCall![1]).toMatchObject({
-    toValue: -76,
-    duration: 300,
-    useNativeDriver: false,
-  })
+  const calm = { stiffness: 700, overshootClamping: true, useNativeDriver: false }
+  expect(spring.mock.lastCall![1]).toMatchObject({ toValue: -76, velocity: 0, ...calm })
   await fireEvent(list(), 'touchEnd', at(120))
-  // The calm one, which never goes past its place.
-  expect(lands.mock.lastCall![1]).toMatchObject({ toValue: 76, stiffness: 700 })
+  expect(spring.mock.lastCall![1]).toMatchObject({ toValue: 76, ...calm })
   await settle(1000)
   expect(titles()).toEqual(['Kites 2', 'Kites 1'])
   expect(moveInQueue).toHaveBeenCalledTimes(1)
+})
+
+it('goes on as fast as the finger was that let it go', async () => {
+  useMotionStore.setState({ hasMotion: true })
+  const spring = jest.spyOn(Animated, 'spring')
+  await show(item(1), item(2))
+  const timed = (y: number, timestamp: number) => ({
+    nativeEvent: { pageX: 100, pageY: y, timestamp, touches: [{}] },
+  })
+  await hold('Kites 1', 30)
+  for (const step of [0, 1, 2, 3])
+    await fireEvent(list(), 'touchMove', timed(60 + step * 16, step * 20))
+  await fireEvent(list(), 'touchEnd', timed(108, 60))
+  // 48 in 60 milliseconds.
+  expect(spring.mock.lastCall![1]).toMatchObject({ toValue: 76, velocity: 800 })
+  await settle(1000)
+
+  // One that has stood still before it went has no speed.
+  await hold('Kites 1', 100)
+  for (const step of [0, 1, 2, 3])
+    await fireEvent(list(), 'touchMove', timed(100 - step * 16, step * 20))
+  await fireEvent(list(), 'touchEnd', timed(52, 400))
+  expect(spring.mock.lastCall![1]).toMatchObject({ velocity: 0 })
+  await settle(1000)
 })
 
 it('has the same in the menu', async () => {

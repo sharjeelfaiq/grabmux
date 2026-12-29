@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import { AccessibilityInfo, BackHandler, Keyboard } from 'react-native'
 import { startBackend } from '@/backend/start-backend'
-import { PULL, TIMES } from '@/ui/motion'
+import { PULL } from '@/ui/motion'
 
 // The whole app with the real backend. Fingers are tried in scripts/emulator/swipe-back-tests.mjs.
 const options = { version: '1.0.0', isRelease: false, databaseName: 'swipe-back.db' }
@@ -132,7 +132,7 @@ it('keeps what was half typed in the search', async () => {
 it.each([true, false])('glides only when Android shows animations: %s', async (hasMotion) => {
   jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(!hasMotion)
   await start(settings)
-  expect(pages().props).toMatchObject({ glideMs: hasMotion ? TIMES.short : 0, ...PULL })
+  expect(pages().props).toMatchObject({ damping: 0.9, stiffness: hasMotion ? 700 : 0, ...PULL })
 })
 
 it('leaves the back gesture of Android as it was', async () => {

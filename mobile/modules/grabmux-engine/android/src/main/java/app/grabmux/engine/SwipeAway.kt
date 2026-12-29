@@ -8,9 +8,6 @@ import android.view.VelocityTracker
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.ViewGroup
-import android.view.animation.Interpolator
-import android.view.animation.LinearInterpolator
-import android.view.animation.PathInterpolator
 import android.widget.EditText
 import android.widget.TextView
 import androidx.core.view.ViewCompat
@@ -45,15 +42,14 @@ class SwipeAway(context: Context, appContext: AppContext) : ExpoView(context, ap
       field = value
       cover()
     }
-  /** How long it glides after the finger let go. */
-  var glideMs = 0
   /** The part of its own size after which letting go counts. */
   var far = 1f
   /** So many dp in a second count too, however short the way was. */
   var fast = Float.MAX_VALUE
-  private var curve: Interpolator = LinearInterpolator()
   /** Something else in the app moves along while the upper view is pulled. */
   var tellsPull = false
+  /** Brings it to its end after the finger let go, and goes on as fast as the finger was. */
+  val spring = Spring(::putAt)
   private val onAway by EventDispatcher()
   private val onPull by EventDispatcher()
 
@@ -61,6 +57,7 @@ class SwipeAway(context: Context, appContext: AppContext) : ExpoView(context, ap
   private val density = resources.displayMetrics.density
   private var speeds: VelocityTracker? = null
   private var finger = MotionEvent.INVALID_POINTER_ID
+  private var downAt = -1L
   private var startX = 0f
   private var startY = 0f
   /** So far the finger had gone when it became clear that it pulls. */
@@ -77,10 +74,6 @@ class SwipeAway(context: Context, appContext: AppContext) : ExpoView(context, ap
 
   /** The app wants it back at its place, because it has not taken it away. */
   fun setRound(@Suppress("UNUSED_PARAMETER") round: Int) = putBack()
-
-  fun setCurve(points: List<Float>) {
-    curve = PathInterpolator(points[0], points[1], points[2], points[3])
-  }
 
   /**
    * React Native gives each view its size and place, and those in it may have theirs before this one. An ExpoView would
@@ -130,13 +123,24 @@ class SwipeAway(context: Context, appContext: AppContext) : ExpoView(context, ap
   }
 
   private fun begin(event: MotionEvent) {
+    // Android can tell both functions about the same finger.
+    if (event.downTime == downAt) return
+    downAt = event.downTime
     speeds?.recycle()
     speeds = VelocityTracker.obtain().also { it.addMovement(event) }
     finger = event.getPointerId(0)
     startX = event.x
     startY = event.y
+    if (isOn && spring.isMoving && isOnPulled(event)) return grab(event)
     val canBegin = if (isDown) isOnPanel(event) else !isAtEdge(event)
     isDecided = !isOn || childCount < 2 || pulled != null || !canBegin
+  }
+
+  /** What still moves stops under the finger and goes along with it. */
+  private fun grab(event: MotionEvent) {
+    spring.stop()
+    before = -way()
+    hold(event)
   }
 
   private fun move(event: MotionEvent) {
@@ -154,7 +158,12 @@ class SwipeAway(context: Context, appContext: AppContext) : ExpoView(context, ap
     val isFar = way > extent() * far
     if (isFar && !isPast) Feeling.pass(this)
     isPast = isFar
-    if (isDown) pulled?.translationY = way else pulled?.translationX = way * side()
+    putAt(way)
+  }
+
+  private fun putAt(way: Float) {
+    val place = way.coerceIn(0f, extent())
+    if (isDown) pulled?.translationY = place else pulled?.translationX = place * side()
     fade()
   }
 
@@ -175,11 +184,15 @@ class SwipeAway(context: Context, appContext: AppContext) : ExpoView(context, ap
     // The other way pulls nothing, but it is no press on what lies under the finger either.
     if (!isDown && -ahead > aside && !isHeld()) NativeGestureUtil.notifyNativeGestureStarted(this, event)
     if (ahead <= aside || (!isOnLine() && isHeld())) return
-    isPulling = true
-    isPast = false
     before = ahead
     pulled = upper()
     cover()
+    hold(event)
+  }
+
+  private fun hold(event: MotionEvent) {
+    isPulling = true
+    isPast = way() > extent() * far
     // A button under the finger is not pressed any more.
     NativeGestureUtil.notifyNativeGestureStarted(this, event)
     parent?.requestDisallowInterceptTouchEvent(true)
@@ -190,30 +203,23 @@ class SwipeAway(context: Context, appContext: AppContext) : ExpoView(context, ap
     if (!isPulling) return
     isPulling = false
     NativeGestureUtil.notifyNativeGestureEnded(this, event)
-    val page = pulled ?: return
     val speed = speeds?.run {
       addMovement(event)
       computeCurrentVelocity(1000)
-      (if (isDown) getYVelocity(finger) else getXVelocity(finger) * side()) / density
+      if (isDown) getYVelocity(finger) else getXVelocity(finger) * side()
     } ?: 0f
-    val isFar = way() > extent() * far && speed > -fast
-    val isAway = counts && (speed > fast || isFar)
-    val end = if (isAway) extent() else 0f
-    page.animate()
-      .run { if (isDown) translationY(end) else translationX(end * side()) }
-      .setDuration(glideMs.toLong())
-      .setInterpolator(curve)
-      .setUpdateListener { fade() }
-      .withEndAction { if (isAway) onAway(emptyMap()) else putBack() }
+    val isFar = way() > extent() * far && speed > -fast * density
+    val isAway = counts && (speed > fast * density || isFar)
+    spring.start(way(), if (isAway) extent() else 0f, speed) { if (isAway) onAway(emptyMap()) else putBack() }
   }
 
   /** It is at its place, or not one of these any more. */
   private fun putBack() {
     isPulling = false
     isDecided = true
+    spring.stop()
     pulled?.run {
       pulled = null
-      animate().setUpdateListener(null).cancel()
       translationX = 0f
       translationY = 0f
     }
@@ -243,6 +249,11 @@ class SwipeAway(context: Context, appContext: AppContext) : ExpoView(context, ap
     val edges = ViewCompat.getRootWindowInsets(this)?.getInsets(WindowInsetsCompat.Type.systemGestures()) ?: return false
     val x = placeInWindow()[0] + event.x
     return x < edges.left || x > rootView.width - edges.right
+  }
+
+  private fun isOnPulled(event: MotionEvent): Boolean {
+    if (isDown) return event.y >= (panel()?.top ?: 0) + way()
+    return if (side() > 0) event.x >= way() else event.x < width - way()
   }
 
   private fun isOnPanel(event: MotionEvent) =

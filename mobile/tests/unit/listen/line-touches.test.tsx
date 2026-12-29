@@ -1,8 +1,9 @@
 import type { HistoryList } from '@shared/api'
 import { WHOLE_HISTORY } from '@shared/ui/saved/history-view'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
-import { StyleSheet, View } from 'react-native'
+import { Animated, StyleSheet, View } from 'react-native'
 import type { Box } from '@/features/saved/picture-places'
+import { useMotionStore } from '@/ui/motion'
 import engine from '../../native/engine'
 import { player } from '../../native/listening'
 
@@ -210,4 +211,114 @@ it('takes no press and no pull down for a swipe', async () => {
   expect(await drag(4, -4)).toBe(false)
   expect(await drag(0, 80)).toBe(false)
   expect(store()).toMatchObject({ at: 0, isLarge: false })
+})
+
+describe('with motion', () => {
+  /** What Android would be asked to move, and how it is told that it has arrived. */
+  const goals: { to: number; velocity: number; arrive: () => void }[] = []
+  /** Android stops it here when a finger touches it. */
+  let stopsAt = 0
+  beforeEach(() => {
+    goals.length = 0
+    useMotionStore.setState({ hasMotion: true })
+    jest.spyOn(Animated, 'spring').mockImplementation((_value, config) => {
+      const { toValue, velocity } = config as { toValue: number; velocity: number }
+      const goal = { to: toValue, velocity, arrive: () => undefined as void }
+      const start = (end?: (result: { finished: boolean }) => void) => {
+        goal.arrive = () => end?.({ finished: true })
+        goals.push(goal)
+      }
+      return { start, stop: jest.fn(), reset: jest.fn() } as never
+    })
+    jest
+      .spyOn(Animated.Value.prototype, 'stopAnimation')
+      .mockImplementation((tell) => tell?.(stopsAt))
+  })
+  afterEach(() => {
+    jest.restoreAllMocks()
+    useMotionStore.setState({ hasMotion: null })
+  })
+  const arrive = () => act(() => goals.at(-1)!.arrive())
+  const touch = (pageX: number, pageY: number, timestamp: number) => ({
+    nativeEvent: { pageX, pageY, timestamp, touches: [{}] },
+  })
+
+  it('goes on as fast as the finger was, to the next one and back', async () => {
+    await listen(3)
+    // 120 in 100 milliseconds, and the last ones count.
+    await drag(-120, 0, 10)
+    expect(goals.at(-1)).toMatchObject({ to: -WIDTH, velocity: -1200 })
+    expect(store().at).toBe(0)
+    await arrive()
+    expect(store().at).toBe(1)
+    await drag(20, 0, 50)
+    expect(goals.at(-1)).toMatchObject({ to: -WIDTH, velocity: 40 })
+  })
+
+  it('stops under a finger, and goes along with it', async () => {
+    await listen(3)
+    await drag(-120, 0, 10)
+    stopsAt = -150
+    const { props } = line()
+    const catches = (props['onStartShouldSetResponderCapture'] as (event: object) => boolean)(
+      touch(300, 720, 2000),
+    )
+    expect(catches).toBe(true)
+    // Its first goal means nothing any more.
+    await arrive()
+    expect(store().at).toBe(0)
+    await fireEvent(line(), 'responderGrant', touch(300, 720, 2000))
+    await fireEvent(line(), 'responderMove', touch(330, 720, 2050))
+    expect(aside()).toBeCloseTo(-120)
+    // It was pulled back, so it stays with this one.
+    await fireEvent(line(), 'responderMove', touch(420, 720, 2150))
+    await fireEvent(line(), 'responderRelease', touch(420, 720, 2400))
+    expect(goals.at(-1)).toMatchObject({ to: 0, velocity: 0 })
+    await arrive()
+    expect(store().at).toBe(0)
+  })
+
+  it('goes on to the next one after a short touch', async () => {
+    await listen(3)
+    await drag(-120, 0, 10)
+    stopsAt = -150
+    const { props } = line()
+    ;(props['onStartShouldSetResponderCapture'] as (event: object) => boolean)(
+      touch(300, 720, 2000),
+    )
+    await fireEvent(line(), 'responderGrant', touch(300, 720, 2000))
+    await fireEvent(line(), 'responderRelease', touch(300, 720, 2080))
+    expect(goals.at(-1)!.to).toBe(-WIDTH)
+    await arrive()
+    expect(store().at).toBe(1)
+  })
+
+  it('lets a finger catch the large view while it opens', async () => {
+    const all = { includeHiddenElements: true }
+    await listen(2)
+    await act(() => store().showLarge(true))
+    await act(() => hearHeight(HEIGHT))
+    expect(goals.at(-1)!.to).toBe(1)
+    const sheet = () => screen.getAllByLabelText('Listening', all).at(-1)!
+    const ask = () =>
+      (sheet().props['onStartShouldSetResponderCapture'] as (event: object) => boolean)(
+        touch(200, 500, 3000),
+      )
+    stopsAt = 0.6
+    expect(ask()).toBe(true)
+    await fireEvent(sheet(), 'responderMove', touch(200, 600, 3100))
+    expect(share()).toBeCloseTo(0.4)
+    await fireEvent(sheet(), 'responderRelease', touch(200, 600, 3400))
+    // It was pulled far enough down.
+    expect(store().isLarge).toBe(false)
+    expect(goals.at(-1)!.to).toBe(0)
+    await arrive()
+    expect(isLargeShown()).toBe(false)
+    // While nothing moves, a finger means what is under it.
+    await act(() => store().showLarge(true))
+    await act(() => hearHeight(HEIGHT))
+    await arrive()
+    expect(usePlayerWay.getState().state).toBe('open')
+    expect(ask()).toBe(false)
+  })
 })

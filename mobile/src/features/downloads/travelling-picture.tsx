@@ -9,7 +9,7 @@ import {
 import { Component, createRef, use, useEffect, useLayoutEffect, useState } from 'react'
 import { Animated, Image, View } from 'react-native'
 import { create } from 'zustand'
-import { hasMotion, timing } from '../../ui/motion'
+import { hasMotion, springing } from '../../ui/motion'
 import { IsCovered } from '../../ui/moving-page'
 import { FILL } from '../../ui/picture'
 import { boxOf, type Box, type ShownView } from '../saved/picture-places'
@@ -142,7 +142,7 @@ function Travelling({ journey }: { journey: Journey }) {
       useJourneys.setState(({ journeys }) => ({
         journeys: journeys.filter((one) => one.id !== id),
       }))
-    const moves = Animated.timing(progress, { toValue: 1, ...timing('long', 'moves') })
+    const moves = Animated.spring(progress, { toValue: 1, ...springing('page') })
     moves.start(end)
     return () => moves.stop()
   }, [progress, id])

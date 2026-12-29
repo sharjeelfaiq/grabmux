@@ -10,10 +10,9 @@ export interface SwipeAwayProps extends ViewProps {
   isDown?: boolean
   /** With another number, it comes back to its place. */
   round?: number
-  /** How long it glides after the finger let go. */
-  glideMs: number
-  /** The four numbers of its curve. */
-  curve: readonly number[]
+  /** The spring that brings it to its end after the finger let go. Without a stiffness it is there at once. */
+  damping: number
+  stiffness: number
   /** The part of its own size after which letting go counts. */
   far: number
   /** So many dp in a second count too, however short the way was. */

@@ -14,7 +14,7 @@ import { SelectRow } from '../../ui/select'
 import type { Box } from '../saved/picture-places'
 import { PositionLine } from '../watch/position-line'
 import { PlayButtons } from './play-buttons'
-import { hearHeight, pullDown, usePlayerWay, way } from './player-way'
+import { catching, hearHeight, pullDown, usePlayerWay, way } from './player-way'
 
 /** The large view of it, with everything that can be chosen. */
 export function ListenPanel() {
@@ -43,7 +43,7 @@ function Large() {
       label="Listening"
       onClose={close}
       rise={{
-        ...{ way, isMoving: state === 'moving', onPull: pullDown },
+        ...{ way, isMoving: state === 'moving', onPull: pullDown, touches: catching },
         onRest: (box) => {
           setRest(box)
           hearHeight(box.height)

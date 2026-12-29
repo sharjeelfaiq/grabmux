@@ -1,7 +1,7 @@
 import { useWatchStore } from '@shared/ui/watch/watch-store'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Animated, View, type GestureResponderEvent } from 'react-native'
-import { hasMotion, timing } from '../../ui/motion'
+import { hasMotion, springing } from '../../ui/motion'
 import { useFills } from './fills'
 import { growth, type Size } from './size'
 
@@ -24,7 +24,7 @@ export function usePinch(video: Size | null, screen: Size, isShown: boolean) {
   const last = useRef({ video, screen })
   const fingers = useRef<{ start: number; now: number; from: number } | null>(null)
   const glideTo = (size: number) => {
-    if (hasMotion()) Animated.timing(scale, { ...timing('short', 'moves'), toValue: size }).start()
+    if (hasMotion()) Animated.spring(scale, { ...springing('page'), toValue: size }).start()
     else scale.setValue(size)
   }
   useEffect(() => {
@@ -32,7 +32,7 @@ export function usePinch(video: Size | null, screen: Size, isShown: boolean) {
     last.current = { video, screen }
     // Only what the user has chosen moves, and not a phone that was turned.
     if (isSame && hasMotion())
-      Animated.timing(scale, { ...timing('short', 'moves'), toValue: size }).start()
+      Animated.spring(scale, { ...springing('page'), toValue: size }).start()
     else scale.setValue(size)
   }, [scale, size, video, screen])
 

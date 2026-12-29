@@ -134,21 +134,29 @@ still. Since GM-451, place and shape move with Google's springs
 | Spring | Damping | Stiffness | Goes past its place | Used for                                                                                |
 | ------ | ------- | --------- | ------------------- | --------------------------------------------------------------------------------------- |
 | Press  | `0.6`   | `800`     | By 9.5%             | A small part that is pressed or chosen, like the knob of a switch, in both              |
-| Page   | `0.9`   | `700`     | By 0.2%, never seen | Pages, panels, questions and a row that was let go, on Android. Windows keeps its times |
+| Page   | `0.9`   | `700`     | No, it ends there   | Pages, panels, questions, pictures, rows and the mark in the bar, on Android. In 234 ms |
 
 Only Press may go past its place, and by less than a tenth. Pages, panels, pictures, colours and words never do. On Windows
-Press is a curve of 21 points in `motion.css`, which a test calculates again.
+Press is a curve of 21 points in `motion.css`, which a test calculates again. Everything else there keeps the times below.
 
-The same action moves in the same way in both apps, and each app has the times and curves of its system:
+On Android a spring moves every place and size since GM-475, and times are only for colours and for what appears or goes:
+
+- What a finger lets go of goes on as fast as the finger was: a page, a panel, a waiting video, the line of a sound. A finger
+  that has stood still before it went counts as slow.
+- A page, a panel or the line that still moves stops as soon as a finger touches it, and goes along with it.
+- `mobile/src/ui/motion.ts` has both springs. `Spring.kt` calculates the same one for `SwipeAway.kt`, because Android itself moves
+  what a finger pulls. Rows that give way to news still glide with Long, because Android's own layout motion has no such spring.
+
+The same action moves in the same way in both apps, and each app has the times and curves or springs of its system:
 Microsoft's Fluent on Windows and Google's Material on Android.
 
-| Name  | Windows            | Android             | Used for                                         |
-| ----- | ------------------ | ------------------- | ------------------------------------------------ |
-| Fade  | `83 ms`            | `100 ms`            | Colours, and what only appears                   |
-| Short | `167 ms`           | `200 ms`            | Small things, and everything that leaves         |
-| Long  | `250 ms`           | `300 ms`            | What crosses a large part of the window          |
-| Comes | `0, 0, 0, 1`       | `0.05, 0.7, 0.1, 1` | The curve of what comes or leaves: fast at first |
-| Moves | `0.55, 0.55, 0, 1` | `0.2, 0, 0, 1`      | The curve of what goes from one place to another |
+| Name  | Windows            | Android         | Used for                                         |
+| ----- | ------------------ | --------------- | ------------------------------------------------ |
+| Fade  | `83 ms`            | `100 ms`        | Colours, and what only appears                   |
+| Short | `167 ms`           | `200 ms`        | Small things, and everything that leaves         |
+| Long  | `250 ms`           | `300 ms`        | What crosses a large part of the window          |
+| Comes | `0, 0, 0, 1`       | The spring Page | The curve of what comes or leaves: fast at first |
+| Moves | `0.55, 0.55, 0, 1` | The spring Page | The curve of what goes from one place to another |
 
 | What happens                    | Windows                                                | Android                                                              |
 | ------------------------------- | ------------------------------------------------------ | -------------------------------------------------------------------- |
@@ -193,10 +201,10 @@ Since GM-465 ([line](https://m3.material.io/components/progress-indicators/specs
   Android "Remove animations".
 - A motion never holds anything up. The app does its work first, and a press counts while something moves.
 - On Android everything that can be pressed answers at once, and only its release is soft. See [A press](#a-press).
-- The picture of a saved video grows from its place into the middle, with Long and Moves, while the page becomes black
-  (GM-307). The video takes over at its first picture. Closing goes the other way, to the video that was watched last, and the
+- The picture of a saved video grows from its place into the middle, with Long and Moves or the spring Page, while the page
+  becomes black (GM-307). The video takes over at its first picture. Closing goes the other way, to the video that was watched last, and the
   list is scrolled to it. The picture is never stretched. Without a picture, or when it is out of view, the page only fades.
-- The picture of a video goes with it, with Long and Moves (GM-309): from its panel to the top of Downloading or to its row in
+- The picture of a video goes with it, in the same way (GM-309): from its panel to the top of Downloading or to its row in
   the queue, from the row to the top when its turn comes, and from there into the line "Saved and checked". It moves only if
   both places are in view. Nothing moves for a download that failed, on another page, or behind a panel that is open.
 - A small point beside Saved, in the colour of the words, says that something was saved since Saved was open. A screen reader
@@ -242,6 +250,7 @@ and there is always a second way with a button or a key, for people who cannot d
 | The line of a video or a sound | Drag                          | Drag                                 | Moves to another place in it                               | A press on the line, arrow keys, a screen reader                 | `mobile/src/features/watch/position-line.tsx`             |
 | The line of a playing sound    | Pull up                       | -                                    | Opens its large view                                       | A press on the line                                              | `mobile/src/features/listen/listen-line.tsx`              |
 | The same line                  | Swipe to the side             | -                                    | Plays the next one, or the one before                      | Two buttons in the large view                                    | `mobile/src/features/listen/listen-line.tsx`              |
+| The large view of a sound      | Touch it while it moves       | -                                    | Stops it, and it goes along with the finger                | Close, and it takes less than a quarter of a second              | `mobile/src/features/listen/player-way.ts`                |
 | The part of a video to save    | Drag one of its ends          | Drag one of its ends                 | Chooses where the part begins                              | The fields for the times                                         | `mobile/src/features/parts/part-range.tsx`                |
 
 A phone answers with one light tap in these moments only, and Windows has nothing like it:
@@ -256,8 +265,8 @@ touches. So it needs no permission, and whoever has switched it off in the setti
 setting of its own for it. The code is `Feeling.kt`.
 
 How far, how fast and how long a finger has to go is in `mobile/src/ui/motion.ts`. What follows the finger has no time of its
-own. After letting go it glides with the times under [Motion](#motion), without going past its place, and with less motion it is at its
-end at once.
+own. After letting go it moves with the spring Page under [Motion](#motion), without going past its place, and with less motion it is
+at its end at once.
 
 ## Sound
 

@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { AccessibilityInfo } from 'react-native'
 import { Dialog } from '@/ui/above/dialog'
-import { PULL, TIMES, watchMotion } from '@/ui/motion'
+import { PULL, watchMotion } from '@/ui/motion'
 import { Sheet, SheetTitle } from '@/ui/above/sheet'
 import { SheetRoom } from '@/ui/above/sheet-room'
 import { Text } from '@/ui/text'
@@ -71,6 +71,6 @@ it.each([true, false])('glides only when Android shows animations: %s', async (h
   let stop = () => undefined as void
   await act(async () => void (stop = watchMotion()))
   await render(<Sheet label="Quality" onClose={() => undefined} />)
-  expect(room().props['glideMs']).toBe(hasMotion ? TIMES.short : 0)
+  expect(room().props).toMatchObject({ damping: 0.9, stiffness: hasMotion ? 700 : 0 })
   stop()
 })

@@ -18,7 +18,7 @@ import {
 } from 'react-native'
 import engine from '../../../modules/grabmux-engine'
 import { RADIUS, useRaised } from '../../ui/colours'
-import { hasMotion, keepStill, springing, timing } from '../../ui/motion'
+import { FingerSpeed, hasMotion, keepStill, springing } from '../../ui/motion'
 import { Pressable } from '../../ui/pressable'
 import { scrollAtEdge, setDragging, STEP_MS, useDragPage } from '../saved/drag-page'
 import { boxOf, type ShownView } from '../saved/picture-places'
@@ -30,6 +30,7 @@ interface Finger {
   /** From the upper edge of the row to the finger. */
   grip: number
   scrolled: number
+  speed: FingerSpeed
   room: Room | null
 }
 /** What the list looks like meanwhile. */
@@ -49,18 +50,13 @@ const offsetOf = ({ offsets }: Pick<Held<Row>, 'offsets'>, key: string): Animate
  * Not with the native driver: the page takes the offsets away in the same step in which it draws the new order.
  * Otherwise the rows would be seen in wrong places for a moment.
  */
-function glide(offset: Animated.Value, toValue: number, isHeld = false): Promise<void> {
+function glide(offset: Animated.Value, toValue: number, speed = 0): Promise<void> {
   if (!hasMotion()) return Promise.resolve(offset.setValue(toValue))
   const own = { toValue, useNativeDriver: false }
   return new Promise((done) =>
-    (isHeld
-      ? Animated.spring(offset, { ...springing('page'), ...LIES, ...own })
-      : Animated.timing(offset, { ...timing('long', 'moves'), ...own })
-    ).start(() => done()),
+    Animated.spring(offset, { ...springing('page', speed), ...own }).start(() => done()),
   )
 }
-/** Nobody sees less than half a point, so the new order does not wait for it. */
-const LIES = { restDisplacementThreshold: 0.5, restSpeedThreshold: 10 }
 
 /** Holding a waiting row picks it up, and it follows the finger. The others make room. */
 export function useReorder<R extends Row>(all: readonly R[], count: number) {
@@ -71,15 +67,20 @@ export function useReorder<R extends Row>(all: readonly R[], count: number) {
   const [held, setHeld] = useState<Held<R> | null>(null)
   const rows = held?.dropped ?? all.slice(0, count)
 
+  /** Says how fast the finger was. */
   const letGo = () => {
+    const speed = finger.current?.speed.get().y
     finger.current = null
     setDragging(false)
+    return speed
   }
   /** Puts it where it was. */
   const putBack = async () => {
     if (!held || !finger.current) return
-    letGo()
-    await Promise.all([...held.offsets].map(([key, offset]) => glide(offset, 0, key === held.key)))
+    const speed = letGo()
+    await Promise.all(
+      [...held.offsets].map(([key, offset]) => glide(offset, 0, key === held.key ? speed : 0)),
+    )
     setHeld((now) => (now === held ? null : now))
   }
   const follow = (held: Held<R>) => {
@@ -115,12 +116,12 @@ export function useReorder<R extends Row>(all: readonly R[], count: number) {
     const row = rows.find((row) => keyOf(row) === held.key)
     const to = now.room && targetOf(all, held.key, now.room.at)
     if (!row || !now.room || to === undefined || to === null) return putBack()
-    letGo()
+    const speed = letGo()
     setHeld({ ...held, dropped: rows })
     keepStill(true)
     const [place] = await Promise.all([
       moveRow(row, to),
-      glide(offsetOf(held, held.key), now.room.lands, true),
+      glide(offsetOf(held, held.key), now.room.lands, speed),
     ])
     setHeld(null)
     keepStill(false)
@@ -168,6 +169,7 @@ export function useReorder<R extends Row>(all: readonly R[], count: number) {
     finger.current = {
       ...{ key, y, grip: y - own.y - slot.top, room: null },
       scrolled: (page?.place.y ?? 0) + own.y,
+      speed: new FingerSpeed(),
     }
     setHeld({ key, offsets: new Map(), dropped: null })
     setDragging(true)
@@ -180,12 +182,16 @@ export function useReorder<R extends Row>(all: readonly R[], count: number) {
       onTouchStart: ({ nativeEvent }: GestureResponderEvent) => {
         if (nativeEvent.touches.length > 1) void putBack()
       },
-      onTouchMove: ({ nativeEvent }: GestureResponderEvent) => {
+      onTouchMove: (event: GestureResponderEvent) => {
         if (!held || !finger.current) return
-        finger.current.y = nativeEvent.pageY
+        finger.current.y = event.nativeEvent.pageY
+        finger.current.speed.add(event)
         follow(held)
       },
-      onTouchEnd: () => void putDown(),
+      onTouchEnd: (event: GestureResponderEvent) => {
+        finger.current?.speed.add(event)
+        void putDown()
+      },
       onTouchCancel: () => void putBack(),
     },
     /** What each row needs. */

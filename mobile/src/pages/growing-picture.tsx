@@ -10,7 +10,7 @@ import {
 } from 'react'
 import { Animated, Image, View } from 'react-native'
 import { boxOf, placeOn, setAway, type Box, type ShownView } from '../features/saved/picture-places'
-import { hasMotion, timing } from '../ui/motion'
+import { hasMotion, springing, timing } from '../ui/motion'
 import { FILL } from '../ui/picture'
 
 /** 0 is the list, and 1 the page Watch. In the middle of opening, the way back begins where it is. */
@@ -126,7 +126,7 @@ export function useOpening(now: string | undefined, room: RefObject<ShownView | 
     setPicture(picture)
     if (picture) setAway(last)
     progress.setValue(0)
-    const grows = Animated.timing(progress, { toValue: 1, ...timing('long', 'moves') })
+    const grows = Animated.spring(progress, { toValue: 1, ...springing('page') })
     grows.start(({ finished }) => finished && end())
     return () => setAway(null)
   }, [room])
@@ -160,7 +160,7 @@ export function ClosingPicture({ page, onEnd }: { page: string; onEnd: () => voi
     const picture = pictureIn(boxOf(room.current), page, last)
     setPicture(picture)
     if (picture) setAway(last)
-    const shrinks = Animated.timing(progress, { toValue: 0, ...timing('long', 'moves') })
+    const shrinks = Animated.spring(progress, { toValue: 0, ...springing('page') })
     shrinks.start(({ finished }) => finished && end.current())
     return () => {
       shrinks.stop()

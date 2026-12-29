@@ -6,7 +6,7 @@ import { Animated, View, type GestureResponderEvent } from 'react-native'
 import engine from '../../../modules/grabmux-engine'
 import { RADIUS, useColours, useRaised } from '../../ui/colours'
 import { IconButton } from '../../ui/icon'
-import { hasMotion, PULL, timing } from '../../ui/motion'
+import { FingerSpeed, hasMotion, PULL, springing } from '../../ui/motion'
 import { IsCovered } from '../../ui/moving-page'
 import { FILL, SavedPicture } from '../../ui/picture'
 import { Pressable } from '../../ui/pressable'
@@ -19,9 +19,10 @@ const LINE_HEIGHT = 60
 const SLOP = 10
 /** At the first and the last one, the line gives way by so much. */
 const GIVES = 24
+/** And it goes only this part of the way of the finger. */
+const GIVES_LESS = 4
 /** The player has not gone on by then, so the line shows again what is heard. */
 const LATE_MS = 2000
-const RECENT_MS = 100
 
 /** What is being heard. It stands above the bar, and at the end of the other pages. */
 export function ListenLine({ isCard }: { isCard?: boolean }) {
@@ -163,8 +164,14 @@ interface Finger {
   isUp: boolean
   /** Letting go would count. */
   isPast: boolean
-  /** The last moments, for its speed. */
-  recent: { x: number; y: number; time: number }[]
+  speed: FingerSpeed
+  /** So far aside the line was when it was touched. Null until Android has told it of one that still moved. */
+  from: number | null
+}
+/** Where the line goes by itself. */
+interface Goal {
+  to: number
+  end?: (() => void) | undefined
 }
 
 /** Pulling the line up opens the large view, and swiping it goes to the next one or to the one before. */
@@ -176,6 +183,7 @@ function useLineTouches(key: string) {
   const [width, setWidth] = useState(0)
   const [isSwiping, setIsSwiping] = useState(false)
   const finger = useRef<Finger | null>(null)
+  const goal = useRef<Goal | null>(null)
   const late = useRef<ReturnType<typeof setTimeout>>(undefined)
   const rest = (base - at) * width
   useLayoutEffect(() => {
@@ -184,33 +192,44 @@ function useLineTouches(key: string) {
   }, [x, rest, key])
   useEffect(() => () => clearTimeout(late.current), [])
 
-  const glideTo = (toValue: number, end?: () => void) => {
-    if (hasMotion()) {
-      Animated.timing(x, { toValue, ...timing('short', 'comes') }).start(end)
-      return
+  const glideTo = (now: Goal, speed = 0) => {
+    goal.current = now
+    const arrive = () => {
+      // A finger has caught it, or it has another goal.
+      if (goal.current !== now) return
+      goal.current = null
+      now.end?.()
     }
-    x.setValue(toValue)
-    end?.()
+    if (hasMotion())
+      return Animated.spring(x, { toValue: now.to, ...springing('page', speed) }).start(arrive)
+    x.setValue(now.to)
+    arrive()
+  }
+  const hasOther = (side: number) => Boolean(list?.[side < 0 ? at + 1 : at - 1])
+  /** What still moves stops under the finger, and goes along with it. */
+  const catchLine = (now: Finger) => {
+    goal.current = null
+    x.stopAnimation((place) => {
+      const side = place - rest
+      now.from = hasOther(side) ? side : side * GIVES_LESS
+    })
   }
   const wayOf = ({ nativeEvent: { pageX, pageY } }: GestureResponderEvent, start: Finger) => ({
-    side: pageX - start.x,
+    side: pageX - start.x + (start.from ?? 0),
     up: start.y - pageY,
   })
+  const isFar = (side: number) => hasOther(side) && Math.abs(side) > PULL.far * width
   /** True once letting go would go to another one. */
   const swipe = (side: number): boolean => {
-    const hasOther = Boolean(list?.[side < 0 ? at + 1 : at - 1])
-    const gives = Math.sign(side) * Math.min(Math.abs(side) / 4, GIVES)
-    x.setValue(rest + (hasOther ? side : gives))
-    return hasOther && Math.abs(side) > PULL.far * width
+    const gives = Math.sign(side) * Math.min(Math.abs(side) / GIVES_LESS, GIVES)
+    x.setValue(rest + (hasOther(side) ? side : gives))
+    return isFar(side)
   }
   const move = (event: GestureResponderEvent) => {
     const now = finger.current
     if (!now) return
-    const { pageX, pageY, timestamp: time } = event.nativeEvent
-    now.recent = [
-      ...now.recent.filter((one) => time - one.time < RECENT_MS),
-      { x: pageX, y: pageY, time },
-    ]
+    now.speed.add(event)
+    if (now.from === null) return
     const { side, up } = wayOf(event, now)
     const isPast = now.isUp ? pullUp(Math.max(up, 0)) : swipe(side)
     if (isPast && !now.isPast) engine.feel('pass')
@@ -221,27 +240,37 @@ function useLineTouches(key: string) {
     finger.current = null
     if (!now) return
     const { side, up } = wayOf(event, now)
-    const [first, last] = [now.recent[0], now.recent.at(-1)]
-    const seconds = first && last ? (last.time - first.time) / 1000 : 0
-    /** In dp in a second, to where the finger went at all. */
-    const speed =
-      seconds > 0
-        ? (now.isUp ? first!.y - last!.y : (last!.x - first!.x) * Math.sign(side)) / seconds
-        : 0
-    const isEnough = counts && (speed > PULL.fast || (now.isPast && speed > -PULL.fast))
-    if (now.isUp) return letGo(isEnough && up > 0)
+    now.speed.add(event)
+    const { x: aside, y: down } = now.speed.get()
+    /** To where the finger went at all. */
+    const speed = now.isUp ? -down : aside * Math.sign(side)
+    const isPast = now.isPast || (!now.isUp && isFar(side))
+    const isEnough = counts && (speed > PULL.fast || (isPast && speed > -PULL.fast))
+    if (now.isUp) return letGo(isEnough && up > 0, speed)
+    if (!isEnough || !hasOther(side)) {
+      const back = { to: rest, end: () => setIsSwiping(false) }
+      return glideTo(back, hasOther(side) ? aside : aside / GIVES_LESS)
+    }
     const other = side < 0 ? at + 1 : at - 1
-    if (!isEnough || !list?.[other]) return glideTo(rest, () => setIsSwiping(false))
-    glideTo((base - other) * width, () => {
+    const show = () => {
       useListenStore.getState().show(other)
-      late.current = setTimeout(() => glideTo(rest), LATE_MS)
-    })
+      late.current = setTimeout(() => glideTo({ to: rest }), LATE_MS)
+    }
+    glideTo({ to: (base - other) * width, end: show }, aside)
   }
   const touches = {
     onStartShouldSetResponderCapture: ({ nativeEvent }: GestureResponderEvent) => {
       const { pageX, pageY } = nativeEvent
-      finger.current = { x: pageX, y: pageY, isUp: false, isPast: false, recent: [] }
-      return false
+      const isMoving = goal.current !== null
+      const now = {
+        isUp: false,
+        isPast: false,
+        speed: new FingerSpeed(),
+        from: isMoving ? null : 0,
+      }
+      finger.current = { x: pageX, y: pageY, ...now }
+      if (isMoving) catchLine(finger.current)
+      return isMoving
     },
     onMoveShouldSetResponderCapture: (event: GestureResponderEvent) => {
       const start = finger.current

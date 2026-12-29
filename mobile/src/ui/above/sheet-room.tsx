@@ -1,5 +1,11 @@
 import { createContext, useState, type ReactNode } from 'react'
-import { Animated, StyleSheet, useWindowDimensions, View } from 'react-native'
+import {
+  Animated,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+  type GestureResponderHandlers,
+} from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { SwipeAway } from '../../../modules/grabmux-engine/swipe-away'
 import { pulling } from '../motion'
@@ -19,6 +25,8 @@ export interface SheetRise {
   onRest: (box: { x: number; y: number; width: number; height: number }) => void
   /** Android moves it down under a finger, or back. So much of it has gone. */
   onPull: (gone: number) => void
+  /** A finger that touches the sheet on its way. */
+  touches: GestureResponderHandlers
   /** Lies over the sheet and goes along with it. What is in the sheet comes only in the second half of the way. */
   cover?: ReactNode
 }
@@ -78,7 +86,7 @@ export function SheetRoom({ children, rise }: { children: ReactNode; rise?: Shee
       <SwipeAway
         testID="room"
         style={{ flex: 1 }}
-        isOn
+        isOn={!rise?.isMoving}
         isDown
         round={round}
         {...pulling()}
