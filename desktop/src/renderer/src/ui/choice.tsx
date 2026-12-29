@@ -29,22 +29,28 @@ interface TickProps {
   onChange: (checked: boolean) => void
 }
 
-/** A box to tick. The label around it names it. */
+/** What answers the pointer around a mark, while it is over anything of its row or presses it. */
+const ROUND =
+  'relative before:pointer-events-none before:absolute before:-inset-2.5 before:rounded-full group-hover/row:before:bg-foreground/8 group-active/row:before:bg-foreground/12'
+
+/** A box to tick. The label around it names it, and has the class group/row. */
 export const Tick = ({ checked, onChange }: TickProps) => (
-  <span className="relative grid size-6 shrink-0 place-items-center rounded-xs border-2 border-input text-mark-foreground has-checked:border-mark has-checked:bg-mark">
-    <input
-      type="checkbox"
-      checked={checked}
-      onChange={({ target }) => onChange(target.checked)}
-      className={UNSEEN}
-    />
-    {checked && <TickSign />}
+  <span className={ROUND}>
+    <span className="grid size-5 shrink-0 place-items-center rounded-xs border-2 border-input text-mark-foreground has-checked:border-mark has-checked:bg-mark">
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={({ target }) => onChange(target.checked)}
+        className={UNSEEN}
+      />
+      {checked && <TickSign />}
+    </span>
   </span>
 )
 
 /** A row from which one or several are chosen. All of it can be pressed, and all of it says that it is chosen. */
 const ROW =
-  '-mx-3 flex min-h-10 cursor-pointer items-center gap-3 rounded-md px-3 py-2 hover:bg-muted has-checked:bg-chosen'
+  'group/row -mx-3 flex min-h-10 cursor-pointer items-center gap-3 rounded-md px-3 py-2 hover:bg-muted has-checked:bg-chosen'
 
 interface RowProps {
   className?: string
@@ -71,7 +77,7 @@ interface RadioProps extends RowProps {
 /** One line of a list from which only one can be chosen. */
 export const Radio = ({ name, isChosen, onChoose, label, className, children }: RadioProps) => (
   <label className={cn(ROW, className)}>
-    <span className="relative">
+    <span className={ROUND}>
       <input
         type="radio"
         name={name}

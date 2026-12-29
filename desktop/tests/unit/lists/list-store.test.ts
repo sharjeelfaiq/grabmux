@@ -65,6 +65,17 @@ it('saves only what is shown, and brings the ticks back with the others', async 
   expect(viewTexts(store())).toMatchObject({ matching: null, canClear: false })
 })
 
+it('says which of the two lengths is wrong', async () => {
+  await open([entry('a')])
+  store().changeFilter({ shortest: '1:30', longest: 'soon' })
+  expect(viewTexts(store())).toMatchObject({
+    shortestProblem: null,
+    longestProblem: expect.stringContaining('Write a length in minutes') as string,
+  })
+  store().changeFilter({ longest: '' })
+  expect(viewTexts(store()).longestProblem).toBeNull()
+})
+
 it('takes the newest ones of a channel that match', async () => {
   const videos = Array.from({ length: 40 }, (_, index) =>
     entry(`${index}`, { title: index % 2 ? 'Kites' : 'Boats' }),

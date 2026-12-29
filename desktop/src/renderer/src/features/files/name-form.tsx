@@ -4,7 +4,7 @@ import type { Choices } from '@shared/ui/video/choices'
 import { NAME_NOTE, nameChoices, useNameExample } from '@shared/ui/files/name-choices'
 import { MAX_VIDEO_NAME } from '@shared/facts/files/video-name'
 import { Button } from '@/ui/button'
-import { TextField } from '@/ui/text-field'
+import { Field } from '@/ui/text-field'
 
 /** Another name for a video before it is saved. */
 export function NameForm({ video, choices }: { video: Video; choices: Choices }) {
@@ -15,16 +15,13 @@ export function NameForm({ video, choices }: { video: Video; choices: Choices })
   if (!name) return null
   return (
     <div className="grid justify-items-start gap-4">
-      <label className="grid w-full gap-1.5 font-semibold">
-        Name
-        <TextField
-          className="font-normal"
-          dir="auto"
-          value={value}
-          maxLength={MAX_VIDEO_NAME}
-          onChange={({ target }) => name.change(target.value)}
-        />
-      </label>
+      <Field
+        label="Name"
+        dir="auto"
+        value={value}
+        maxLength={MAX_VIDEO_NAME}
+        onChange={({ target }) => name.change(target.value)}
+      />
       {file && (
         <p className="wrap-anywhere">
           Name of the file: <bdi>{file}</bdi>

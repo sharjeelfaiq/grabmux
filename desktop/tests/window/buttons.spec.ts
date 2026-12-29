@@ -143,5 +143,5 @@ test('gives a finger 48 to hit', async () => {
   await page.keyboard.press('Escape')
   await openSettings(page, 'App')
   const { width, height } = (await page.getByRole('switch', { name: 'Sounds' }).boundingBox())!
-  expect([width, height]).toEqual([48, 48])
+  expect([width, height]).toEqual([52, 48])
 })

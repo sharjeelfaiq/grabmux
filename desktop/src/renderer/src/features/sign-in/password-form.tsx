@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/ui/button'
-import { TextField } from '@/ui/text-field'
+import { Field } from '@/ui/text-field'
 
 /** Asks for the password of a video. It leaves this form only for the next reading. */
 export function PasswordForm({ onSend }: { onSend: (password: string) => void }) {
@@ -10,28 +10,27 @@ export function PasswordForm({ onSend }: { onSend: (password: string) => void })
   useEffect(() => field.current?.focus(), [])
   return (
     <form
-      className="flex w-full flex-wrap items-end gap-2"
+      className="w-full"
       onSubmit={(event) => {
         event.preventDefault()
         if (password) onSend(password)
       }}
     >
-      <label className="min-w-48 flex-1">
-        <span className="mb-1 block text-xs text-muted-foreground">Password of the video</span>
-        <TextField
-          type="password"
-          ref={field}
-          // It belongs to this video, not to an account.
-          autoComplete="off"
-          maxLength={200}
-          className="w-full"
-          value={password}
-          onChange={({ target }) => setPassword(target.value)}
-        />
-      </label>
-      <Button type="submit" variant="default" disabled={!password}>
-        Read the video
-      </Button>
+      <Field
+        label="Password of the video"
+        type="password"
+        ref={field}
+        // It belongs to this video, not to an account.
+        autoComplete="off"
+        maxLength={200}
+        value={password}
+        onChange={({ target }) => setPassword(target.value)}
+        beside={
+          <Button type="submit" variant="default" disabled={!password}>
+            Read the video
+          </Button>
+        }
+      />
     </form>
   )
 }

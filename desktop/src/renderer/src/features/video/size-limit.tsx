@@ -11,7 +11,7 @@ import {
 } from '@shared/ui/video/size-limit'
 import { Named } from '@/ui/named'
 import { NativeSelect } from '@/ui/native-select'
-import { TextField } from '@/ui/text-field'
+import { Field } from '@/ui/text-field'
 
 /** The largest size of the file. Among other choices, its name stands beside it. */
 export function SizeLimit({ isNamed, ...choices }: SizeLimitChoices & { isNamed?: boolean }) {
@@ -42,26 +42,20 @@ export function SizeLimit({ isNamed, ...choices }: SizeLimitChoices & { isNamed?
     <>
       {isNamed ? <Named name={FUNCTIONS.sizeLimit.name}>{select}</Named> : select}
       {isOwn && (
-        <label className="flex items-center gap-2">
-          <TextField
-            aria-label={`${FUNCTIONS.sizeLimit.name} in MB`}
-            inputMode="numeric"
-            className="w-24"
-            value={text}
-            onChange={({ target }) => {
-              setText(target.value)
-              const isFine = typeLimit(target.value, choices)
-              setIsWrong(!isFine && target.value !== '')
-              if (!isFine) chooseMaxMb(null)
-            }}
-          />
-          MB
-        </label>
-      )}
-      {isWrong && (
-        <p role="alert" className="text-destructive">
-          {LIMIT_PROBLEM}
-        </p>
+        <Field
+          aria-label={`${FUNCTIONS.sizeLimit.name} in MB`}
+          inputMode="numeric"
+          className="w-24 flex-none"
+          value={text}
+          problem={isWrong && LIMIT_PROBLEM}
+          onChange={({ target }) => {
+            setText(target.value)
+            const isFine = typeLimit(target.value, choices)
+            setIsWrong(!isFine && target.value !== '')
+            if (!isFine) chooseMaxMb(null)
+          }}
+          beside="MB"
+        />
       )}
       {maxMb !== null && <p className="text-sm text-muted-foreground">{LIMIT_NOTE}</p>}
     </>

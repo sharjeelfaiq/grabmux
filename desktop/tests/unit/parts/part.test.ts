@@ -108,15 +108,20 @@ function choicesWith(pieces: Piece[], hasSeveral = true) {
 }
 
 it.each([
-  [{ start: '1:10', end: '1:05' }, 'The end has to come after the start.'],
-  [{ start: '1:40', end: '' }, 'This video ends at 1:40.'],
-  [{ start: '0:10', end: '2:00' }, 'This video ends at 1:40.'],
-  [{ start: 'x', end: '1:00' }, 'Write each time like 1:05 or 1:02:03.'],
-  [{ start: '', end: '1:00' }, 'Write each time like 1:05 or 1:02:03.'],
-])('says what is wrong with %j', (piece, problem) => {
+  [{ start: '1:10', end: '1:05' }, 'The end has to come after the start.', 'end'],
+  [{ start: '1:40', end: '' }, 'This video ends at 1:40.', 'start'],
+  [{ start: '0:10', end: '2:00' }, 'This video ends at 1:40.', 'end'],
+  [{ start: 'x', end: '1:00' }, 'Write each time like 1:05 or 1:02:03.', 'start'],
+  [{ start: '', end: '1:00' }, 'Write each time like 1:05 or 1:02:03.', 'start'],
+  [{ start: 'x', end: 'y' }, 'Write each time like 1:05 or 1:02:03.', 'both'],
+])('says what is wrong with %j', (piece, problem, place) => {
   const { choices, show } = choicesWith([piece])
   expect(partsIn(choices, 100.4)).toEqual({ parts: [], problem })
   expect(show()).toMatchObject({ problem, text: problem, summary: null, range: null, add: null })
+  expect(show().pieces[0]).toMatchObject({
+    startProblem: place === 'end' ? null : problem,
+    endProblem: place === 'start' ? null : problem,
+  })
 })
 
 it('begins with the whole video, and takes the end as the end', () => {

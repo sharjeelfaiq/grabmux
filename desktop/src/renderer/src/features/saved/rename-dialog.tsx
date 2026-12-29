@@ -5,7 +5,7 @@ import { RENAME, renameTexts } from '@shared/ui/files/name-choices'
 import { MAX_VIDEO_NAME } from '@shared/facts/files/video-name'
 import { Button } from '@/ui/button'
 import { Dialog } from '@/ui/dialog'
-import { TextField } from '@/ui/text-field'
+import { Field } from '@/ui/text-field'
 
 /** Another name for a saved video and its files. */
 export function RenameDialog() {
@@ -27,24 +27,17 @@ function RenameForm({ item }: { item: HistoryList[number] }) {
           void rename(name)
         }}
       >
-        <label className="grid gap-1.5 font-semibold">
-          Name
-          <TextField
-            autoFocus
-            className="font-normal"
-            dir="auto"
-            value={name}
-            maxLength={MAX_VIDEO_NAME}
-            onChange={({ target }) => setName(target.value)}
-          />
-        </label>
+        <Field
+          label="Name"
+          autoFocus
+          dir="auto"
+          value={name}
+          maxLength={MAX_VIDEO_NAME}
+          problem={renameProblem}
+          onChange={({ target }) => setName(target.value)}
+        />
         {onSite && <p className="wrap-anywhere">{onSite}</p>}
         <p className="text-sm text-muted-foreground">{note}</p>
-        {renameProblem && (
-          <p role="alert" className="text-destructive">
-            {renameProblem}
-          </p>
-        )}
         <div className="mt-2 flex flex-wrap gap-2">
           <Button type="submit" variant="default">
             {RENAME}

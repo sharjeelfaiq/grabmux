@@ -157,8 +157,9 @@ for (const theme of ['light', 'dark'] as const) {
     for (const isOn of [false, true]) {
       await sounds.setChecked(isOn)
       const [ground, knob] = isOn ? ['Highlight', 'HighlightText'] : ['Canvas', 'CanvasText']
-      await expect(groundOf(sounds)).toHaveCSS('background-color', await system(ground!))
-      await expect(groundOf(sounds)).not.toHaveCSS('outline-style', 'none')
+      if (isOn) await expect(groundOf(sounds)).toHaveCSS('background-color', await system(ground!))
+      else await expect(groundOf(sounds)).toHaveCSS('background-color', /, 0\)$/)
+      await expect(groundOf(sounds)).toHaveCSS('border-top-width', '2px')
       await expect(knobOf(sounds)).toHaveCSS('background-color', await system(knob!))
     }
   })

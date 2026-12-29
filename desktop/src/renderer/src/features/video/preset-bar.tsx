@@ -5,7 +5,7 @@ import { usePresets, type ChoicesFor, type NameForm } from '@shared/ui/video/pre
 import { Button } from '@/ui/button'
 import { Chips } from '@/ui/chips'
 import { Radio } from '@/ui/choice'
-import { TextField } from '@/ui/text-field'
+import { Field } from '@/ui/text-field'
 
 /** The choices that the user has saved under a name, each one press away. */
 export function PresetBar({ choices, ...about }: ChoicesFor & { choices: Choices }) {
@@ -86,21 +86,15 @@ function Naming({ form }: { form: NameForm }) {
         void save()
       }}
     >
-      <label className="grid gap-1">
-        <span className="text-sm text-muted-foreground">Name of the preset</span>
-        <TextField
-          autoFocus
-          value={name}
-          maxLength={PRESET_NAME_LENGTH}
-          onChange={({ target }) => change(target.value)}
-        />
-      </label>
+      <Field
+        label="Name of the preset"
+        autoFocus
+        value={name}
+        maxLength={PRESET_NAME_LENGTH}
+        problem={problem}
+        onChange={({ target }) => change(target.value)}
+      />
       {note && <p>{note}</p>}
-      {problem && (
-        <p role="alert" className="text-destructive">
-          {problem}
-        </p>
-      )}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" disabled={!canSave}>
           {button}

@@ -114,7 +114,7 @@ function All() {
 }
 
 function NewCollection({ action }: { action: string }) {
-  const { name, nameLength, typeName, make, canMake, full, problem } = useCollectionList()
+  const { name, nameLength, typeName, make, canMake, full, problem, isTaken } = useCollectionList()
   return (
     <>
       {make ? (
@@ -125,7 +125,7 @@ function NewCollection({ action }: { action: string }) {
           onChangeText={typeName}
           onSubmitEditing={make}
           returnKeyType="done"
-          problem={problem}
+          problem={isTaken && problem}
           beside={
             <Button disabled={!canMake} onPress={make}>
               {action}
@@ -135,7 +135,7 @@ function NewCollection({ action }: { action: string }) {
       ) : (
         <Text>{full}</Text>
       )}
-      {!make && problem && <Alert>{problem}</Alert>}
+      {problem && !isTaken && <Alert>{problem}</Alert>}
       <Text size="small" tone="muted">
         {COLLECTIONS_NOTE}
       </Text>

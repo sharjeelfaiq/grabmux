@@ -49,6 +49,9 @@ export const NEW_VIEW = {
   readProblem: null,
 }
 
+const lengthProblem = (text: string) =>
+  readLength(text) === undefined ? 'Write a length in minutes like 5 or 2.5, or like 1:30.' : null
+
 const isFiltered = (filter: ListFilter): boolean =>
   filter.words.trim() !== '' || needsLength(filter) || filter.period !== 'any'
 
@@ -201,10 +204,8 @@ export function viewTexts(view: Viewed & Pick<ListView, 'reading'>, site: Site =
             button: `Read ${countVideos(missing.length, site)}`,
           }
         : null,
-    problem:
-      readLength(filter.shortest) === undefined || readLength(filter.longest) === undefined
-        ? 'Write a length in minutes like 5 or 2.5, or like 1:30.'
-        : null,
+    shortestProblem: lengthProblem(filter.shortest),
+    longestProblem: lengthProblem(filter.longest),
     reading: reading && `${reading.done} of ${countVideos(reading.all, site)} read...`,
     notes: [
       silent.length > 0 &&
