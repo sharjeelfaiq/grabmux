@@ -59,11 +59,13 @@ export function SavedTile({ item, at, isLead, entries }: SavedTileProps) {
       )}
       {isFavourite && <FavouriteMark />}
       {watched && (
-        <span
-          data-watched
-          style={{ width: `${watched.share * 100}%` }}
-          className="absolute bottom-0 left-0 h-1 bg-primary"
-        />
+        <span className="absolute inset-x-0 bottom-0 h-1 bg-tag">
+          <span
+            data-watched
+            style={{ width: `${watched.share * 100}%` }}
+            className="block h-full bg-primary"
+          />
+        </span>
       )}
     </SavedPicture>
   )

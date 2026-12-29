@@ -67,24 +67,28 @@
     outline-color: GrayText;
   }
 
-  /* A video that is chosen has a wide edge in the same colour, see choosing.tsx. */
+  /* A video that is chosen has a wide edge in the same colour, see choosing.tsx. A switch is no choice. */
   [aria-current],
+  .bg-chosen,
   [aria-pressed='true'],
   [role='menuitemradio'][aria-checked='true'],
-  label:has(> .opacity-0:checked) {
+  label:has(:checked:not([role='switch'])) {
     --color-background: Highlight;
     --color-foreground: HighlightText;
     --color-muted-foreground: HighlightText;
     --color-input: HighlightText;
+    --color-mark: HighlightText;
+    --color-mark-foreground: Highlight;
     background-color: Highlight;
     color: HighlightText;
   }
 
   /* Otherwise Chromium lays the colour of the page behind each word. */
   [aria-current],
+  .bg-chosen,
   [aria-pressed='true'],
   [role='menuitemradio'][aria-checked='true'],
-  label:has(> .opacity-0:checked),
+  label:has(:checked:not([role='switch'])),
   .bg-foreground {
     forced-color-adjust: none;
   }

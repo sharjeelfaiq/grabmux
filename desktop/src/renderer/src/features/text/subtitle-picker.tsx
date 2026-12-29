@@ -12,9 +12,9 @@ import {
   translationsFor,
 } from '@shared/ui/text/subtitle-choices'
 import { Button } from '@/ui/button'
-import { RadioChoices } from '@/ui/radio-choices'
+import { Connected } from '@/ui/connected'
 import { TextField } from '@/ui/text-field'
-import { Tick } from '@/ui/tick'
+import { TickRow } from '@/ui/choice'
 
 interface SubtitlePickerProps {
   video: Video
@@ -30,7 +30,7 @@ export function SubtitlePicker({ video, choices }: SubtitlePickerProps) {
   return (
     <>
       {languages.length > 0 && quality.kind !== 'audio' && !choices.isWithoutVideo && (
-        <RadioChoices
+        <Connected
           label="Where to save the subtitles"
           choices={SUBTITLE_PLACES}
           chosen={embedSubtitles}
@@ -39,7 +39,7 @@ export function SubtitlePicker({ video, choices }: SubtitlePickerProps) {
       )}
       {languages.length > 0 && areFiles(choices) && (
         <div className="grid gap-1">
-          <RadioChoices
+          <Connected
             label="Type of the files"
             choices={SUBTITLE_FORMATS}
             chosen={subtitleFormat}
@@ -83,16 +83,15 @@ interface LanguagesProps {
 }
 
 const Languages = ({ label, tracks, choices }: LanguagesProps) => (
-  <ul aria-label={label} className="divide-y divide-border">
+  <ul aria-label={label} className="space-y-0.5">
     {tracks.map((track) => (
       <li key={track.id}>
-        <label className="flex min-h-11 cursor-pointer items-center gap-3 py-2">
-          <Tick
-            checked={choices.languages.includes(track.id)}
-            onChange={(isWanted) => choices.chooseLanguage(track.id, isWanted)}
-          />
+        <TickRow
+          checked={choices.languages.includes(track.id)}
+          onChange={(isWanted) => choices.chooseLanguage(track.id, isWanted)}
+        >
           <span className="min-w-0 wrap-anywhere">{trackName(track)}</span>
-        </label>
+        </TickRow>
       </li>
     ))}
   </ul>

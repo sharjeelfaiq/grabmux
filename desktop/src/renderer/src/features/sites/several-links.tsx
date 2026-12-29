@@ -4,7 +4,7 @@ import { findPreset, usualName } from '@shared/facts/video/preset'
 import type { SeveralLinks as Links } from '@shared/facts/sites/video-link'
 import { PresetBar } from '@/features/video/preset-bar'
 import { Button } from '@/ui/button'
-import { Tick } from '@/ui/tick'
+import { TickRow } from '@/ui/choice'
 import { useAppStore } from '@shared/ui/app/app-store'
 import { useQueueStore } from '@shared/ui/queue/queue-store'
 import { useVideoStore } from '@shared/ui/video/video-store'
@@ -41,10 +41,9 @@ export function SeveralLinks({ found }: { found: Links }) {
             </>
           )}
           {text && (
-            <label className="flex cursor-pointer items-center gap-3 py-1">
-              <Tick checked={isLeftOut} onChange={leaveOut} />
+            <TickRow checked={isLeftOut} onChange={leaveOut}>
               {text}
-            </label>
+            </TickRow>
           )}
           {tooMany && (
             <p role="alert" className="text-destructive">

@@ -13,7 +13,7 @@ import { Button } from '@/ui/button'
 import { NativeSelect } from '@/ui/native-select'
 import { Panel, PanelTitle } from '@/ui/panel'
 import { TextField } from '@/ui/text-field'
-import { WordChoices } from '@/ui/word-tabs'
+import { Connected } from '@/ui/connected'
 
 /** Chooses how the open list is followed. It takes the place of the list until then. */
 export function FollowStep({
@@ -61,7 +61,7 @@ export function FollowTimes() {
   return (
     <div className="space-y-3">
       <h3 className="font-semibold">{name}</h3>
-      <WordChoices label={name} choices={choices} chosen={chosen} onChange={choose} />
+      <Connected label={name} choices={choices} chosen={chosen} onChange={choose} />
       {time && (
         <label className="flex items-center justify-between gap-4">
           {time.name}

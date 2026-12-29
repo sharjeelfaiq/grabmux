@@ -4,7 +4,7 @@ import { useTextsForCopy, watchKeptTexts } from '@shared/ui/text/kept-texts'
 import { Buttons, Note, Problem, SettingLine } from '../../ui/line'
 import { Button } from '@/ui/button'
 import { Dialog } from '@/ui/dialog'
-import { Tick } from '@/ui/tick'
+import { TickRow } from '@/ui/choice'
 
 /** One file with the history and the settings, for another PC or phone. */
 export function BackupLine() {
@@ -43,13 +43,12 @@ interface TickLineProps {
 }
 
 const TickLine = ({ name, note, checked, onChange }: TickLineProps) => (
-  <label className="mt-4 flex gap-3">
-    <Tick checked={checked} onChange={onChange} />
+  <TickRow className="mt-4 items-start" checked={checked} onChange={onChange}>
     <span>
       {name}
       {note && <span className="block text-sm text-muted-foreground">{note}</span>}
     </span>
-  </label>
+  </TickRow>
 )
 
 export function BackupDialog() {

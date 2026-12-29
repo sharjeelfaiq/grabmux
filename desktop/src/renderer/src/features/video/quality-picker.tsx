@@ -3,9 +3,8 @@ import type { Video } from '@shared/api'
 import type { QualityChoice } from '@shared/facts/video/quality'
 import { isMusic, siteOf } from '@shared/facts/sites/sites'
 import { Button } from '@/ui/button'
-import { Radio } from '@/ui/radio'
-import { RadioChoices } from '@/ui/radio-choices'
-import { WordChoices } from '@/ui/word-tabs'
+import { Radio } from '@/ui/choice'
+import { Connected } from '@/ui/connected'
 import { heldBackText, READ_WITHOUT_SIGN_IN } from '@shared/ui/sign-in/held-back'
 import {
   missingResolution,
@@ -37,7 +36,7 @@ export function QualityPicker({ video, choice, onChange, hasWishes }: QualityPic
   return (
     <section aria-label="Quality" className="space-y-3">
       {hasPicture && audio && (
-        <WordChoices
+        <Connected
           label="What to save"
           choices={[
             { value: false, label: 'Video' },
@@ -55,7 +54,7 @@ export function QualityPicker({ video, choice, onChange, hasWishes }: QualityPic
         onChange={onChange}
       />
       {isSound && sound.level && (
-        <RadioChoices
+        <Connected
           label="MP3 quality"
           choices={MP3_LEVELS}
           chosen={sound.level}
@@ -105,7 +104,7 @@ function Qualities({ label, tiles, onChange }: QualitiesProps) {
   const { shown, hidden } = shortList(tiles)
   return (
     <div>
-      <div role="radiogroup" aria-label={label} className="-mx-3">
+      <div role="radiogroup" aria-label={label} className="space-y-0.5">
         {(isOpen ? tiles : shown).map(({ key, name, facts, size, choice, isChosen }) => (
           <Radio
             key={key}
@@ -113,7 +112,6 @@ function Qualities({ label, tiles, onChange }: QualitiesProps) {
             label={[name, facts, size].filter(Boolean).join(', ')}
             isChosen={isChosen}
             onChoose={() => onChange(choice)}
-            className="min-h-10.5 rounded-md px-3 hover:bg-muted"
           >
             <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2.5">
               <span className="font-semibold">{name}</span>

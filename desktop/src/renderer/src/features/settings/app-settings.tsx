@@ -8,7 +8,7 @@ import { PickOne } from './pick-one'
 import { SignInSettings } from './sign-in-settings'
 import { TerminalSettings } from './terminal-settings'
 import { Button } from '@/ui/button'
-import { RadioChoices } from '@/ui/radio-choices'
+import { Connected } from '@/ui/connected'
 import { playSound } from '@/features/listen/play-sound'
 import { useAppStore } from '@shared/ui/app/app-store'
 import { useAppUpdateStore } from '@shared/ui/app/app-update-store'
@@ -39,14 +39,12 @@ export function AppSettings() {
   return (
     <>
       <SettingLine name="Theme" value={chosenOf(THEMES, theme)?.label}>
-        <div className="flex">
-          <RadioChoices
-            label="Theme"
-            choices={THEMES}
-            chosen={theme}
-            onChange={(theme) => void setTheme(theme)}
-          />
-        </div>
+        <Connected
+          label="Theme"
+          choices={THEMES}
+          chosen={theme}
+          onChange={(theme) => void setTheme(theme)}
+        />
       </SettingLine>
       <SettingLine name="Use copied links" value={chosenOf(COPIED_LINKS, copiedLinks)?.short}>
         <PickOne
@@ -82,14 +80,12 @@ export function AppSettings() {
         </Buttons>
       </SwitchLine>
       <SettingLine name="Close button" value={chosenOf(WHEN_CLOSED, whenClosed)?.label}>
-        <div className="flex">
-          <RadioChoices
-            label="Close button"
-            choices={WHEN_CLOSED}
-            chosen={whenClosed}
-            onChange={(whenClosed) => void setWhenClosed(whenClosed)}
-          />
-        </div>
+        <Connected
+          label="Close button"
+          choices={WHEN_CLOSED}
+          chosen={whenClosed}
+          onChange={(whenClosed) => void setWhenClosed(whenClosed)}
+        />
         <Note>
           While it keeps running, Grabmux is with the hidden icons beside the clock. A minimised
           window goes there too. Before a running download is stopped, Grabmux always asks.

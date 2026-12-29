@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { FUNCTIONS } from '@shared/facts/app/functions'
 import { Note, Row, SwitchRow } from '@/ui/line'
 import { Button } from '@/ui/button'
-import { RadioChoices } from '@/ui/radio-choices'
+import { Connected } from '@/ui/connected'
 import {
   CHANNELS,
   createEngineVersions,
@@ -82,8 +82,8 @@ export function EngineVersions() {
             {renewedLines(status).map((line) => (
               <Note key={line}>{line}</Note>
             ))}
-            <div className="flex pt-2">
-              <RadioChoices
+            <div className="pt-2">
+              <Connected
                 label="yt-dlp versions"
                 choices={CHANNELS}
                 chosen={status.channel}

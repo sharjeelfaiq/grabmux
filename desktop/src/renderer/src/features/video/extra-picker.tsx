@@ -5,17 +5,16 @@ import { extraChoices, generalSubtitles, type ExtrasFor } from '@shared/ui/video
 import { Button } from '@/ui/button'
 import { Named } from '@/ui/named'
 import { NativeSelect } from '@/ui/native-select'
-import { Tick } from '@/ui/tick'
+import { TickRow } from '@/ui/choice'
 
 /** Small files that are saved beside the video, or without it. */
 export function ExtraPicker(props: ExtrasFor) {
   return (
-    <div className="grid gap-2">
+    <div className="grid gap-0.5">
       {extraChoices(props).rows.map(({ name, isChosen, toggle }) => (
-        <label key={name} className="flex cursor-pointer items-center gap-3">
-          <Tick checked={isChosen} onChange={toggle} />
+        <TickRow key={name} checked={isChosen} onChange={toggle}>
           {name}
-        </label>
+        </TickRow>
       ))}
     </div>
   )

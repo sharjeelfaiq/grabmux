@@ -6,7 +6,7 @@ import { hasPicture, listProblem } from '@shared/ui/lists/list-texts'
 import { useSavedMark } from '@shared/ui/saved/saved-before'
 import { useSavedPicture } from '@/ui/picture'
 import { SoftPicture } from '@/ui/soft-picture'
-import { Tick } from '@/ui/tick'
+import { TickRow } from '@/ui/choice'
 
 const ROW = 64
 /** So many rows are ready above and below those in view. */
@@ -39,7 +39,7 @@ export function ListRows({ videos, ticked, onTick, onOpen }: ListRowsProps) {
       onScroll={({ currentTarget: { scrollTop, clientHeight } }) =>
         setView({ top: scrollTop, height: clientHeight })
       }
-      className="min-h-64 flex-1 overflow-auto border-y border-border pr-3"
+      className="-mx-3 min-h-64 flex-1 overflow-auto border-y border-border"
     >
       <ul
         aria-label={videos[0]?.entry.list ? 'Playlists of the channel' : 'Videos of the list'}
@@ -53,7 +53,7 @@ export function ListRows({ videos, ticked, onTick, onOpen }: ListRowsProps) {
               key={row}
               aria-setsize={videos.length}
               aria-posinset={row + 1}
-              className="absolute inset-x-0 border-b border-border last:border-0"
+              className="absolute inset-x-0 pb-0.5"
               style={{ top: row * ROW, height: ROW }}
             >
               <Row
@@ -86,7 +86,7 @@ function Row({ entry, place, isTicked, onTick, onOpen }: RowProps) {
   const address = thumbnailUrl ?? kept
   if (problem) {
     return (
-      <p className="flex h-full items-center gap-3 pl-9 text-muted-foreground">
+      <p className="flex h-full items-center gap-3 pr-3 pl-12 text-muted-foreground">
         <span className="min-w-0 flex-1 truncate">
           {place}. {title ?? 'Video without a name'}
         </span>
@@ -103,7 +103,7 @@ function Row({ entry, place, isTicked, onTick, onOpen }: RowProps) {
     return (
       <button
         type="button"
-        className="flex size-full items-center gap-3 text-left font-semibold hover:bg-muted"
+        className="flex size-full items-center gap-3 rounded-md px-3 text-left font-semibold hover:bg-muted"
         onClick={() => onOpen(list)}
       >
         {picture}
@@ -112,8 +112,7 @@ function Row({ entry, place, isTicked, onTick, onOpen }: RowProps) {
     )
   }
   return (
-    <label className="flex h-full cursor-pointer items-center gap-3">
-      <Tick checked={isTicked} onChange={onTick} />
+    <TickRow className="mx-0 h-full" checked={isTicked} onChange={onTick}>
       {picture}
       <span className="min-w-0 flex-1 leading-snug">
         <span className={`font-semibold wrap-anywhere ${mark ? 'line-clamp-1' : 'line-clamp-2'}`}>
@@ -126,6 +125,6 @@ function Row({ entry, place, isTicked, onTick, onOpen }: RowProps) {
           {formatDuration(durationSeconds)}
         </span>
       )}
-    </label>
+    </TickRow>
   )
 }

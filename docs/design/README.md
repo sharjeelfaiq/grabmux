@@ -117,7 +117,7 @@ Grabmux follows the light or dark setting of the device. Settings can choose one
 | Track       | `#6b736c` | `#565e58` | What is still missing on a progress line |
 | Input       | `#7a827b` | `#737c76` | Borders of fields                        |
 | Primary     | `#ffc629` | `#ffc629` | The main button, progress and the logo   |
-| Mark        | `#121512` | `#ffc629` | A switch that is on                      |
+| Mark        | `#121512` | `#ffc629` | A switch, tick or radio mark that is on  |
 | Destructive | `#a3261b` | `#ff9d90` | Problems                                 |
 | Success     | `#1e6b43` | `#84d6a8` | A finished download                      |
 | Ring        | `#0a5bd3` | `#8bbcff` | Outline of the control in keyboard use   |
@@ -492,6 +492,22 @@ They follow those of the phone since GM-483, and are lower, because a mouse hits
   are 48 high ([source](https://learn.microsoft.com/windows/apps/design/input/guidelines-for-targeting)).
 - The line for the keyboard is 2 in Ring with 1 in the colour of the page inside, on yellow and on pictures too. It is written once,
   in `desktop/src/renderer/src/styles.css`, as are the press and the target of a finger.
+
+### What is open or chosen on Windows
+
+One look for each of the two since GM-484, as on the phone:
+
+- Where somebody is, like Saved in the title bar or App in Settings, has a round ground in Chosen.
+- One of two to five short choices is a row of buttons that touch each other: 40 high, 2 apart, with inner corners of 8, or 4 while
+  pressed. The chosen one is round at both ends and has the opposite colour of the page. They are never on two lines.
+  `desktop/src/renderer/src/ui/connected.tsx` measures whether they fit. Otherwise each one is a row with a radio mark, and it is a
+  line again as soon as there is room.
+- A chosen row has two signs: the ground Chosen, and a tick or a radio mark in Mark. A chosen picture has a frame in Mark, with a line
+  in the colour of the page inside it, and a tick. In Mark, thin signs have more than 3 to 1 on white and on black, which yellow
+  has not.
+- Collections and presets are chips: 32 high, with a line around them and corners of 12. The chosen one is round and has the ground
+  Chosen and a tick. The collections stay on one line, which can be scrolled.
+- How far a video was watched is a yellow line on a dark one, so that it is seen on a white picture too.
 
 ### Buttons on the phone
 

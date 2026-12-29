@@ -8,7 +8,7 @@ import { Dialog } from '@/ui/dialog'
 import { NOTICE } from '@/ui/notice'
 import { Switch } from '@/ui/switch'
 import { TextField } from '@/ui/text-field'
-import { Tick } from '@/ui/tick'
+import { TickRow } from '@/ui/choice'
 
 /** When the queue starts or pauses by itself, or why it did not. */
 export function ScheduleNotice({ schedule }: { schedule: QueueSchedule }) {
@@ -68,15 +68,18 @@ export function ScheduleDialog() {
           />
         </label>
       )}
-      <label className="mt-4 flex gap-3">
-        <Tick checked={staysAwake} onChange={(staysAwake) => choose({ staysAwake })} />
+      <TickRow
+        className="mt-4 items-start"
+        checked={staysAwake}
+        onChange={(staysAwake) => choose({ staysAwake })}
+      >
         <span>
           Keep the PC awake until then
           <span className="block text-sm text-muted-foreground">
             Without this, Windows may go to sleep before, and the queue does not start.
           </span>
         </span>
-      </label>
+      </TickRow>
       <p className="mt-4 text-sm text-muted-foreground">{words.untilStart}</p>
       {problem && (
         <p role="alert" className="mt-4 text-destructive">

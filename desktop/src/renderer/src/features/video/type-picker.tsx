@@ -5,9 +5,8 @@ import type { Choices } from '@shared/ui/video/choices'
 import { CODEC_NOTE, moreChoices, VERSIONS_NOTE } from '@shared/ui/video/picture-choices'
 import { Button } from '@/ui/button'
 import { NativeSelect } from '@/ui/native-select'
-import { Radio } from '@/ui/radio'
-import { RadioChoices } from '@/ui/radio-choices'
-import { Tick } from '@/ui/tick'
+import { Radio, TickRow } from '@/ui/choice'
+import { Connected } from '@/ui/connected'
 
 interface TypePickerProps {
   video: Video
@@ -23,7 +22,7 @@ export function TypePicker({ video, choices }: TypePickerProps) {
     <>
       {containers && (
         <div className="space-y-2">
-          <RadioChoices
+          <Connected
             label="File type"
             choices={containers}
             chosen={choices.container}
@@ -50,10 +49,9 @@ export function TypePicker({ video, choices }: TypePickerProps) {
         </label>
       )}
       {ticks.map(({ label, isChosen, toggle }) => (
-        <label key={label} className="flex cursor-pointer items-center gap-3">
-          <Tick checked={isChosen} onChange={toggle} />
+        <TickRow key={label} checked={isChosen} onChange={toggle}>
           {label}
-        </label>
+        </TickRow>
       ))}
       {problem && <p role="status">{problem}</p>}
       {saves && <p role="status">{saves}</p>}
@@ -72,7 +70,7 @@ function Versions({ versions }: Pick<ReturnType<typeof moreChoices>, 'versions'>
   return (
     <>
       <Note>{VERSIONS_NOTE}</Note>
-      <ul aria-label="All versions" className="unfolds divide-y divide-border">
+      <ul aria-label="All versions" className="unfolds space-y-0.5">
         {versions.map((version) => (
           <li key={version.id}>
             <Radio name={name} isChosen={version.isChosen} onChoose={version.choose}>
