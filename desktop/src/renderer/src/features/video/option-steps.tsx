@@ -18,7 +18,7 @@ import { TypePicker } from './type-picker'
 import { Block } from '@/ui/block'
 import { Button } from '@/ui/button'
 import { LINE, LineButton, LineText } from '@/ui/line-button'
-import { Panel, PanelTitle } from '@/ui/panel'
+import { Panel } from '@/ui/panel'
 
 interface OptionPageProps {
   title: string
@@ -34,7 +34,8 @@ interface OptionPageProps {
 /** A page behind Options. What is chosen there counts at once, so its button only goes back. */
 const OptionPage = ({ title, depth, onBack, onClose, isOff, note, children }: OptionPageProps) => (
   <Panel
-    label={title}
+    title={title}
+    isOnlyBack
     depth={depth}
     onBack={onBack}
     onClose={onClose}
@@ -47,7 +48,6 @@ const OptionPage = ({ title, depth, onBack, onClose, isOff, note, children }: Op
       </>
     }
   >
-    <PanelTitle title={title} onBack={onBack} />
     {children}
   </Panel>
 )

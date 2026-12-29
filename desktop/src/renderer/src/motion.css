@@ -99,12 +99,12 @@
 /* A panel comes from the right edge, where it lies. */
 @keyframes panel-comes {
   from {
-    translate: calc(100% + 16px);
+    translate: 100%;
   }
 }
 @keyframes panel-leaves {
   to {
-    translate: calc(100% + 16px);
+    translate: 100%;
     opacity: 0;
   }
 }

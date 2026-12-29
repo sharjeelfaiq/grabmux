@@ -3,7 +3,7 @@ import { useVideoText, useVideoTextStore } from '@shared/ui/text/video-text-stor
 import { closePanel } from '@/features/video/panel-parts'
 import { Button } from '@/ui/button'
 import { NativeSelect } from '@/ui/native-select'
-import { Panel, PanelTitle } from '@/ui/panel'
+import { Panel } from '@/ui/panel'
 import { WaitingLine } from '@/ui/progress'
 import { TextField } from '@/ui/text-field'
 import { Marked } from './marked'
@@ -34,12 +34,13 @@ function VideoText({ onBack, onClose, depth = 0 }: VideoTextProps) {
   const id = useId()
   if (!text) return null
   const { title, problem, languages, about, found, status } = text
-  const leave = { onClose, ...(onBack && { onBack }) }
   return (
     <Panel
+      title={title}
       label="Text of the video"
       depth={depth}
-      {...leave}
+      onClose={onClose}
+      {...(onBack && { onBack })}
       footer={
         text.hasText && (
           <>
@@ -58,7 +59,6 @@ function VideoText({ onBack, onClose, depth = 0 }: VideoTextProps) {
         )
       }
     >
-      <PanelTitle title={title} {...leave} />
       {languages.length > 1 && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <label htmlFor={id}>Language</label>

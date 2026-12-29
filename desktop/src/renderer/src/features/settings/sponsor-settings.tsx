@@ -45,7 +45,7 @@ export function SponsorSettings({ settings }: { settings: Settings }) {
         <>
           <ul
             aria-label="What counts as such a part"
-            className="grid gap-x-7 gap-y-0.5 sm:grid-cols-2"
+            className="grid gap-0.5 overflow-clip rounded-lg sm:grid-cols-2"
           >
             {kinds.map(({ kind, name, isChosen, toggle }) => (
               <li key={kind}>

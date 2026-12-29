@@ -9,9 +9,10 @@ import {
 import { words } from '@shared/ui/common/words'
 import { GeneralQuality } from '@/features/video/general-quality'
 import { closePanel } from '@/features/video/panel-parts'
+import { Block, RowBox } from '@/ui/block'
 import { Button } from '@/ui/button'
 import { NativeSelect } from '@/ui/native-select'
-import { Panel, PanelTitle } from '@/ui/panel'
+import { Panel } from '@/ui/panel'
 import { Field, TextField } from '@/ui/text-field'
 import { Connected } from '@/ui/connected'
 
@@ -25,7 +26,7 @@ export function FollowStep({
   const { name } = useKeepList()
   return (
     <Panel
-      label={name}
+      title={name}
       depth={1}
       onBack={leave}
       onClose={closePanel}
@@ -47,7 +48,6 @@ export function FollowStep({
         </>
       }
     >
-      <PanelTitle title={name} onBack={leave} onClose={closePanel} />
       <p className="wrap-anywhere">{kept.title}</p>
       <FollowTimes />
       <NewVideos kept={kept} />
@@ -96,20 +96,24 @@ export function NewVideos({ kept }: { kept: ReturnType<typeof useKeptChange> }) 
         </>
       )}
       {kept.collections.length > 0 && (
-        <label className="flex items-center justify-between gap-4 border-t border-border pt-4">
-          {COLLECTION_FOR_NEW}
-          <NativeSelect
-            className="min-w-30"
-            value={kept.inCollection}
-            onChange={({ target }) => kept.putInCollection(Number(target.value))}
-          >
-            {kept.collections.map(({ value, label }) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </NativeSelect>
-        </label>
+        <Block className="shrink-0">
+          <RowBox className="py-1.5">
+            <label className="flex items-center justify-between gap-4">
+              {COLLECTION_FOR_NEW}
+              <NativeSelect
+                className="min-w-30"
+                value={kept.inCollection}
+                onChange={({ target }) => kept.putInCollection(Number(target.value))}
+              >
+                {kept.collections.map(({ value, label }) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </NativeSelect>
+            </label>
+          </RowBox>
+        </Block>
       )}
     </>
   )

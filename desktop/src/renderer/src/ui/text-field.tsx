@@ -31,7 +31,7 @@ const show = (problem: HTMLElement | null) => problem?.scrollIntoView({ block: '
 export function Field({ label, problem, beside, className, ...props }: FieldProps) {
   const id = useId()
   return (
-    <div className="grid w-full min-w-0 content-start gap-1.5">
+    <div className="grid w-full min-w-0 grid-cols-1 content-start gap-1.5">
       {label && (
         <label htmlFor={id} className="text-sm font-semibold">
           {label}

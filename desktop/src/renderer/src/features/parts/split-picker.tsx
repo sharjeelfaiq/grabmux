@@ -1,6 +1,7 @@
 import type { Video } from '@shared/api'
 import type { Choices } from '@shared/ui/video/choices'
 import { SPLIT_LABEL, splitChoices, WHOLE_LABEL } from '@shared/ui/parts/split-choices'
+import { Block, BLOCK, RowBox } from '@/ui/block'
 import { Switch } from '@/ui/switch'
 import { TickRow } from '@/ui/choice'
 
@@ -16,16 +17,18 @@ export function SplitPicker({ video, choices }: SplitPickerProps) {
   const { isOn, turn, note, chapters, keepsWhole, keepWhole, problem, summary } = split
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between gap-4">
-        <div>
-          <p className="font-semibold">{SPLIT_LABEL}</p>
-          <p className="text-sm text-muted-foreground">{note}</p>
-        </div>
-        <Switch label={SPLIT_LABEL} isOn={isOn} onChange={turn} />
-      </div>
+      <Block>
+        <RowBox className="flex items-center justify-between gap-4">
+          <div>
+            <p className="font-semibold">{SPLIT_LABEL}</p>
+            <p className="text-sm text-muted-foreground">{note}</p>
+          </div>
+          <Switch label={SPLIT_LABEL} isOn={isOn} onChange={turn} />
+        </RowBox>
+      </Block>
       {isOn && (
         <>
-          <ul aria-label="Chapters" className="space-y-0.5">
+          <ul aria-label="Chapters" className={BLOCK}>
             {chapters.map(({ key, title, length, isChosen, toggle }) => (
               <li key={key}>
                 <TickRow checked={isChosen} onChange={toggle}>

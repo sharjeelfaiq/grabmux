@@ -2,6 +2,7 @@ import { useId } from 'react'
 import type { Video } from '@shared/api'
 import type { Choices } from '@shared/ui/video/choices'
 import { soundList } from '@shared/ui/video/sound-choices'
+import { BLOCK } from '@/ui/block'
 import { Radio, TickRow } from '@/ui/choice'
 
 interface SoundPickerProps {
@@ -16,7 +17,7 @@ export function SoundPicker({ video, choices }: SoundPickerProps) {
   return (
     <>
       <p className="text-sm text-muted-foreground">{note}</p>
-      <ul aria-label="Languages of the sound" className="space-y-0.5">
+      <ul aria-label="Languages of the sound" className={`shrink-0 ${BLOCK}`}>
         {rows.map(({ id, name, size, isChosen, toggle }) => {
           const words = (
             <>

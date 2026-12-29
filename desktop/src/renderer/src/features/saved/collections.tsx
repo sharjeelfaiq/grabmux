@@ -16,7 +16,7 @@ import { TickRow } from '@/ui/choice'
 import { Problem } from '@/ui/line'
 import { BLOCK } from '@/ui/block'
 import { LineButton } from '@/ui/line-button'
-import { Panel, PanelTitle } from '@/ui/panel'
+import { Panel } from '@/ui/panel'
 import { Field } from '@/ui/text-field'
 
 /** How many videos are drawn at first, and with each press. */
@@ -57,7 +57,7 @@ function OfVideos() {
   const { rows, subject } = useCollectionList()
   return (
     <Panel
-      label={COLLECTIONS}
+      title={COLLECTIONS}
       onClose={close}
       footer={
         <Button variant="default" size="large" onClick={close}>
@@ -65,10 +65,9 @@ function OfVideos() {
         </Button>
       }
     >
-      <PanelTitle title={COLLECTIONS} onClose={close} />
       <p className="line-clamp-2 font-semibold wrap-anywhere">{subject}</p>
       {rows.length > 0 && (
-        <ul aria-label={COLLECTIONS} className="space-y-0.5">
+        <ul aria-label={COLLECTIONS} className={`shrink-0 ${BLOCK}`}>
           {rows.map(({ id, name, count, isChosen, toggle }) => (
             <li key={id}>
               <TickRow checked={isChosen} onChange={toggle}>
@@ -88,8 +87,7 @@ function All() {
   const { closeCollections: close, showOne } = useCollectionStore()
   const { rows } = useCollectionList()
   return (
-    <Panel label={COLLECTIONS} onClose={close}>
-      <PanelTitle title={COLLECTIONS} onClose={close} />
+    <Panel title={COLLECTIONS} onClose={close}>
       <ul aria-label={COLLECTIONS} className={`shrink-0 ${BLOCK}`}>
         {rows.map(({ id, name, count }) => (
           <li key={id}>
@@ -142,7 +140,7 @@ function One({ id }: { id: number }) {
   const { videos, chosen } = one
   return (
     <Panel
-      label={one.title}
+      title={one.title}
       onBack={showCollections}
       onClose={close}
       depth={1}
@@ -158,9 +156,8 @@ function One({ id }: { id: number }) {
         </>
       }
     >
-      <PanelTitle title={one.title} onBack={showCollections} onClose={close} />
       {!one.isFavourites && <Rename one={one} />}
-      <div className="border-t border-border pt-4">
+      <div>
         <Field
           label="Search your saved videos"
           type="search"
@@ -171,7 +168,7 @@ function One({ id }: { id: number }) {
       {videos.length === 0 && (
         <p role="status">{one.hasVideos ? 'No title has these words.' : 'Nothing is saved yet.'}</p>
       )}
-      <ul aria-label="Saved videos" className="space-y-0.5">
+      <ul aria-label="Saved videos" className={`shrink-0 ${BLOCK}`}>
         {videos.slice(0, count).map((item) => (
           <li key={item.id}>
             <TickRow checked={chosen.has(item.id)} onChange={() => one.toggle(item.id)}>

@@ -5,6 +5,7 @@ import { FailureMessage } from '@/features/problems/failure-message'
 import { closePanel, Footer, Simple } from '@/features/video/panel-parts'
 import { AddLinksButton, UsualQuality } from '@/features/sites/several-links'
 import { SoftPicture } from '@/ui/soft-picture'
+import { BLOCK, ROW } from '@/ui/block'
 import { Button } from '@/ui/button'
 import { Tick } from '@/ui/choice'
 
@@ -30,7 +31,7 @@ export function SearchPanel() {
           <p className="text-muted-foreground">
             Press a result to open it, or tick videos for the queue.
           </p>
-          <ul aria-label="Results" className="divide-y divide-border">
+          <ul aria-label="Results" className={`shrink-0 ${BLOCK}`}>
             {results.map((entry) => (
               <Result key={entry.id} entry={entry} />
             ))}
@@ -64,7 +65,7 @@ function Result({ entry }: { entry: ListEntry }) {
   const facts = useResultFacts(entry)
   const { id, title, thumbnailUrl } = entry
   return (
-    <li className="flex items-center gap-3 py-2">
+    <li className={`on-row flex items-center gap-1.5 py-1.5 pr-1.5 pl-4 ${ROW}`}>
       {canBeSaved(entry) ? (
         <label className="group/row cursor-pointer p-0.5">
           <span className="sr-only">For the queue: {title}</span>
@@ -75,7 +76,7 @@ function Result({ entry }: { entry: ListEntry }) {
       )}
       <button
         type="button"
-        className="flex min-w-0 flex-1 items-center gap-3 rounded-md text-left hover:bg-muted"
+        className="flex min-w-0 flex-1 items-center gap-3 rounded-md p-1.5 text-left hover:bg-muted"
         onClick={() => open(entry)}
       >
         <span className="aspect-video w-28 shrink-0 overflow-hidden rounded-md bg-muted">

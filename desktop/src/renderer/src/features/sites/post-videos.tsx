@@ -1,6 +1,7 @@
 import type { Post } from '@shared/api'
 import { formatDuration } from '@shared/common/format-duration'
 import { useVideoStore } from '@shared/ui/video/video-store'
+import { BLOCK } from '@/ui/block'
 import { SoftPicture } from '@/ui/soft-picture'
 import { TickRow } from '@/ui/choice'
 
@@ -12,7 +13,7 @@ export function PostVideos({ post }: { post: Post }) {
       aria-label={
         post.videos.some(({ isPhoto }) => isPhoto) ? 'Videos and photos' : 'Videos in this post'
       }
-      className="-mx-3 max-h-[38vh] shrink-0 space-y-0.5 overflow-auto border-y border-border px-3 py-0.5"
+      className={`max-h-[38vh] shrink-0 overflow-y-auto ${BLOCK}`}
     >
       {post.videos.map(({ id, title, durationSeconds, thumbnailUrl }, index) => (
         <li key={id}>

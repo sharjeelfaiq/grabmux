@@ -48,9 +48,12 @@ export const Tick = ({ checked, onChange }: TickProps) => (
   </span>
 )
 
-/** A row from which one or several are chosen. All of it can be pressed, and all of it says that it is chosen. */
+/**
+ * A row from which one or several are chosen. All of it can be pressed, and all of it says that it is chosen.
+ * Those that belong together stand in a <Block>, and one alone is a block itself.
+ */
 const ROW =
-  'group/row -mx-3 flex min-h-10 cursor-pointer items-center gap-3 rounded-md px-3 py-2 hover:bg-muted has-checked:bg-chosen'
+  'group/row flex min-h-12 cursor-pointer items-center gap-3 rounded-lg bg-muted px-4 py-2 in-[.menu]:min-h-9 [.rows>&]:rounded-xs [li>&]:rounded-xs hover:bg-muted-hover has-checked:bg-chosen'
 
 interface RowProps {
   className?: string

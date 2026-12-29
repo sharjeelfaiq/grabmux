@@ -9,8 +9,9 @@ import { FollowStep } from './follow-form'
 import { KeepList } from './kept-lists'
 import { ListChoices } from './list-choices'
 import { ListRows } from './list-rows'
+import { ReadingList } from './reading-list'
 import { BackToResults, closePanel, Footer, Simple } from '@/features/video/panel-parts'
-import { PanelTitle, Panel } from '@/ui/panel'
+import { Panel } from '@/ui/panel'
 import { Button } from '@/ui/button'
 import { Connected } from '@/ui/connected'
 
@@ -25,15 +26,10 @@ export function ListPanel({ opened }: { opened: OpenedList }) {
   const known = list.facts?.title ?? name
   if (known) return <Videos title={known} />
   const { title, reading } = waitingTexts(opened, list)
+  if (!list.refusal) return <ReadingList title={title} reading={reading} />
   return (
-    <Simple title={title} isWaiting={!list.refusal}>
-      {list.refusal ? (
-        <Refusal onTryAgain={() => void open(opened)} />
-      ) : (
-        <p role="status" className="text-muted-foreground">
-          {reading}
-        </p>
-      )}
+    <Simple title={title}>
+      <Refusal onTryAgain={() => void open(opened)} />
     </Simple>
   )
 }
@@ -65,11 +61,12 @@ function Videos({ title }: { title: string }) {
   const { step } = useKeepList()
   if (step) return <FollowStep {...step} />
   return (
-    <Panel label={title} onClose={closePanel} footer={hasPlaylists ? undefined : <SaveButtons />}>
-      <div>
-        <PanelTitle title={title} onClose={closePanel} />
-        <p className="mt-1 text-sm text-muted-foreground">{facts}</p>
-      </div>
+    <Panel
+      title={title}
+      note={facts}
+      onClose={closePanel}
+      footer={hasPlaylists ? undefined : <SaveButtons />}
+    >
       <BackToResults />
       <ChannelParts />
       <KeepList />

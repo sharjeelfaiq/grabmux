@@ -3,6 +3,7 @@ import type { Video } from '@shared/api'
 import type { QualityChoice } from '@shared/facts/video/quality'
 import { isMusic, siteOf } from '@shared/facts/sites/sites'
 import { Button } from '@/ui/button'
+import { Block } from '@/ui/block'
 import { Radio } from '@/ui/choice'
 import { Connected } from '@/ui/connected'
 import { heldBackText, READ_WITHOUT_SIGN_IN } from '@shared/ui/sign-in/held-back'
@@ -104,7 +105,7 @@ function Qualities({ label, tiles, onChange }: QualitiesProps) {
   const { shown, hidden } = shortList(tiles)
   return (
     <div>
-      <div role="radiogroup" aria-label={label} className="space-y-0.5">
+      <Block role="radiogroup" aria-label={label}>
         {(isOpen ? tiles : shown).map(({ key, name, facts, size, choice, isChosen }) => (
           <Radio
             key={key}
@@ -120,7 +121,7 @@ function Qualities({ label, tiles, onChange }: QualitiesProps) {
             <span className="text-muted-foreground tabular-nums">{size}</span>
           </Radio>
         ))}
-      </div>
+      </Block>
       {hidden > 0 && !isOpen && (
         <Button variant="plain" className="-ml-3" onClick={() => setIsOpen(true)}>
           Show smaller ones

@@ -11,20 +11,24 @@ import { LineButton } from '@/ui/line-button'
 import { Panel } from '@/ui/panel'
 
 interface ChoicePanelProps extends Omit<OptionStepPageProps, 'step' | 'onBack'> {
-  label: string
+  title: string
   /** Several videos have no subtitles, no title and no part in common. */
   hasSubtitles: boolean
-  /** What the video is, above the choices. */
-  head: ReactNode
+  /** In place of the title. */
+  head?: ReactNode
+  /** What is known about the video, above the choices. */
+  about?: ReactNode
   /** Below the choices. */
   children?: ReactNode
+  /** Rows below Options. */
+  offers?: ReactNode
   footer: ReactNode
 }
 
 /** The quality of one video. Everything else is behind Options, in the same place. */
 export function ChoicePanel(props: ChoicePanelProps) {
-  const { label, video, choices, hasSubtitles, hasSeveralParts } = props
-  const { isGeneral, onClose, head, children, footer } = props
+  const { title, video, choices, hasSubtitles, hasSeveralParts } = props
+  const { isGeneral, onClose, head, about, children, offers, footer } = props
   const [step, setStep] = useState<OptionStep | 'options' | null>(null)
   const { rows, text } = videoOptions(video, choices, { hasSubtitles, hasSeveralParts })
   const { notes } = usePresets(choices, { video, isGeneral })
@@ -33,15 +37,15 @@ export function ChoicePanel(props: ChoicePanelProps) {
     return <OptionsPage key="options" rows={rows} open={setStep} onBack={back} onClose={onClose} />
   }
   if (step) {
-    const about = { step, video, choices, isGeneral, hasSeveralParts, onClose }
-    return <OptionStepPage key={step} onBack={() => setStep('options')} {...about} />
+    const rest = { step, video, choices, isGeneral, hasSeveralParts, onClose }
+    return <OptionStepPage key={step} onBack={() => setStep('options')} {...rest} />
   }
   const { quality, chooseQuality } = choices
   const isOnlyFiles = isAlone(choices, video)
   const { problem } = moreChoices(video, choices)
   return (
-    <Panel key="all" label={label} onClose={onClose} footer={footer}>
-      {head}
+    <Panel key="all" title={title} head={head || undefined} onClose={onClose} footer={footer}>
+      {about}
       {!video.isPhoto && (
         <>
           {isOnlyFiles ? (
@@ -66,6 +70,7 @@ export function ChoicePanel(props: ChoicePanelProps) {
       {!video.isPhoto && (
         <Block className="shrink-0">
           <LineButton name="Options" value={text} onClick={() => setStep('options')} />
+          {offers}
         </Block>
       )}
     </Panel>

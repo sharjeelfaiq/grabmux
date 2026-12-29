@@ -1,5 +1,6 @@
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
+import { BLOCK } from './block'
 import { Radio, RadioMark } from './choice'
 
 interface ConnectedProps<T> {
@@ -53,7 +54,7 @@ function Line({ role, label, choices, className, children }: LineProps) {
   }, [words, isTight])
   return (
     <div ref={box} className={cn('max-w-120 min-w-0', className)}>
-      <div role={role} aria-label={label} className={isTight ? 'space-y-0.5' : 'flex gap-0.5'}>
+      <div role={role} aria-label={label} className={isTight ? BLOCK : 'flex gap-0.5'}>
         {children(isTight)}
       </div>
     </div>
@@ -70,7 +71,7 @@ export function Connected<T>({ label, choices, chosen, onChange }: ConnectedProp
           const isChosen = value === chosen
           const choose = () => onChange(value)
           return isTight ? (
-            <Radio key={label} name={name} isChosen={isChosen} onChoose={choose} className="mx-0">
+            <Radio key={label} name={name} isChosen={isChosen} onChoose={choose}>
               {label}
             </Radio>
           ) : (
@@ -110,7 +111,7 @@ export const Filters = <T extends string>({
             onClick={() => onChange(value)}
             className={
               isTight
-                ? 'flex min-h-10 w-full items-center gap-3 rounded-md px-3 hover:bg-muted aria-pressed:bg-chosen'
+                ? 'flex min-h-12 w-full items-center gap-3 rounded-xs bg-muted px-4 hover:bg-muted-hover aria-pressed:bg-chosen'
                 : cn(PART, isChosen && CHOSEN)
             }
           >

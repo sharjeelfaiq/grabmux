@@ -670,6 +670,24 @@ Since GM-471. Play and pause differ in their shape, as in the media player of An
 - With large text, the size of a file goes below its name.
 - `mobile/src/pages/reading-panel.tsx` and `mobile/src/features/lists/reading-list.tsx` draw the quiet shapes.
 
+### The panel on Windows
+
+Since GM-489. `desktop/src/renderer/src/ui/panel.tsx` draws every panel at the right edge: a video, a list, several links, search results
+and its options.
+
+- It begins below the title bar, on the toned ground, with corners of 28 at its open side. What is chosen in it stands in light blocks.
+- The picture and the title, and at the bottom the folder and the large button, stay in view. The strip for scrolling begins below the picture.
+- The qualities are one group with 48 for each. At first use, four of them are in view in a window of 1280 by 800. In a window
+  that is lower than 720, a small picture stands beside the title.
+- While a link is read, quiet shapes stand where the choices will be. They do not move, and a screen reader does not hear them. The title,
+  the first quality, Close, the large button and the folder keep their places when the answer comes. Only the answer says how
+  many qualities there are, so what lies below them can move. The shapes are for six, as most videos have.
+- A press beside the panel closes it, but not after something was typed in it, and not when the press began inside.
+- The sentence about permission stands in the panel or on the page, never in both.
+- A page keeps the room for its scroll strip free, so that nothing moves sideways when it gets long.
+- `desktop/src/renderer/src/pages/reading-panel.tsx`, `desktop/src/renderer/src/features/video/quiet-choices.tsx` and
+  `desktop/src/renderer/src/features/lists/reading-list.tsx` draw the quiet shapes.
+
 ### Downloading on the phone
 
 Since GM-466. The words come from `shared/src/ui/queue/queue-view.ts`.

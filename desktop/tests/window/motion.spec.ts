@@ -151,10 +151,10 @@ test('shows the steps inside a panel in the same way', async () => {
     .getByRole('button', { name: /^Options/ })
     .click()
   await expect(panel(page)).toHaveAccessibleName('Options')
-  expect(await direction()).toEqual(['div 24px', 'footer 24px'])
+  expect(await direction()).toEqual(['div 24px', 'div 24px', 'footer 24px'])
   await press('Done')
   await expect(videoTitle(page)).toHaveText('First video')
-  expect(await direction()).toEqual(['div -24px', 'footer -24px'])
+  expect(await direction()).toEqual(['div -24px', 'div -24px', 'footer -24px'])
 })
 
 /** What glides or appears in a list now, by its first words. */

@@ -6,8 +6,11 @@ import { hasPicture, listProblem } from '@shared/ui/lists/list-texts'
 import { useSavedMark } from '@shared/ui/saved/saved-before'
 import { useSavedPicture } from '@/ui/picture'
 import { SoftPicture } from '@/ui/soft-picture'
+import { ROW as ROW_BOX } from '@/ui/block'
 import { TickRow } from '@/ui/choice'
+import { cn } from '@/lib/utils'
 
+/** With the gap of 2 below it. */
 const ROW = 64
 /** So many rows are ready above and below those in view. */
 const SPARE = 8
@@ -39,7 +42,7 @@ export function ListRows({ videos, ticked, onTick, onOpen }: ListRowsProps) {
       onScroll={({ currentTarget: { scrollTop, clientHeight } }) =>
         setView({ top: scrollTop, height: clientHeight })
       }
-      className="-mx-3 min-h-64 flex-1 overflow-auto border-y border-border low:h-[60vh] low:min-h-0 low:flex-none"
+      className="-mr-2.5 min-h-52 flex-1 overflow-auto [scrollbar-gutter:stable] low:mr-0 low:h-[60vh] low:min-h-0 low:flex-none slim:-mr-1.5 slim:low:mr-0"
     >
       <ul
         aria-label={videos[0]?.entry.list ? 'Playlists of the channel' : 'Videos of the list'}
@@ -53,8 +56,13 @@ export function ListRows({ videos, ticked, onTick, onOpen }: ListRowsProps) {
               key={row}
               aria-setsize={videos.length}
               aria-posinset={row + 1}
-              className="absolute inset-x-0 pb-0.5"
-              style={{ top: row * ROW, height: ROW }}
+              // Only the ends of the whole list are round, like those of a block.
+              className={cn(
+                'absolute inset-x-0 overflow-clip',
+                row === 0 && 'rounded-t-lg',
+                row === videos.length - 1 && 'rounded-b-lg',
+              )}
+              style={{ top: row * ROW, height: ROW - 2 }}
             >
               <Row
                 entry={entry}
@@ -86,7 +94,7 @@ function Row({ entry, place, isTicked, onTick, onOpen }: RowProps) {
   const address = thumbnailUrl ?? kept
   if (problem) {
     return (
-      <p className="flex h-full items-center gap-3 pr-3 pl-12 text-muted-foreground">
+      <p className={`flex h-full items-center gap-3 pr-4 pl-12 text-muted-foreground ${ROW_BOX}`}>
         <span className="min-w-0 flex-1 truncate">
           {place}. {title ?? 'Video without a name'}
         </span>
@@ -103,7 +111,7 @@ function Row({ entry, place, isTicked, onTick, onOpen }: RowProps) {
     return (
       <button
         type="button"
-        className="flex size-full items-center gap-3 rounded-md px-3 text-left font-semibold hover:bg-muted"
+        className={`flex size-full items-center gap-3 px-4 text-left font-semibold hover:bg-muted-hover ${ROW_BOX}`}
         onClick={() => onOpen(list)}
       >
         {picture}
@@ -112,7 +120,7 @@ function Row({ entry, place, isTicked, onTick, onOpen }: RowProps) {
     )
   }
   return (
-    <TickRow className="mx-0 h-full" checked={isTicked} onChange={onTick}>
+    <TickRow className="h-full" checked={isTicked} onChange={onTick}>
       {picture}
       <span className="min-w-0 flex-1 leading-snug">
         <span className={`font-semibold wrap-anywhere ${mark ? 'line-clamp-1' : 'line-clamp-2'}`}>

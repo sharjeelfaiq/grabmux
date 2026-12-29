@@ -15,7 +15,10 @@ interface TextPageProps {
 export function TextPage({ title, above = 'settings', children }: TextPageProps) {
   const openPage = useAppStore((state) => state.openPage)
   return (
-    <main ref={keepLine} className="min-h-0 flex-1 overflow-auto px-4 pt-3 pb-8 md:px-7">
+    <main
+      ref={keepLine}
+      className="min-h-0 flex-1 overflow-auto [scrollbar-gutter:stable] px-4 pt-3 pb-8 md:px-7"
+    >
       <div className="mx-auto max-w-180">
         <div className="mb-3 -ml-2 flex items-center gap-1">
           <IconButton

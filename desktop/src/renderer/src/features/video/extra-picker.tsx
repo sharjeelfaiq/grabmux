@@ -2,6 +2,7 @@ import { FUNCTIONS } from '@shared/facts/app/functions'
 import { useId, useState } from 'react'
 import { useAppStore } from '@shared/ui/app/app-store'
 import { extraChoices, generalSubtitles, type ExtrasFor } from '@shared/ui/video/extra-choices'
+import { Block } from '@/ui/block'
 import { Button } from '@/ui/button'
 import { Named } from '@/ui/named'
 import { NativeSelect } from '@/ui/native-select'
@@ -10,13 +11,13 @@ import { TickRow } from '@/ui/choice'
 /** Small files that are saved beside the video, or without it. */
 export function ExtraPicker(props: ExtrasFor) {
   return (
-    <div className="grid gap-0.5">
+    <Block className="shrink-0">
       {extraChoices(props).rows.map(({ name, isChosen, toggle }) => (
         <TickRow key={name} checked={isChosen} onChange={toggle}>
           {name}
         </TickRow>
       ))}
-    </div>
+    </Block>
   )
 }
 
