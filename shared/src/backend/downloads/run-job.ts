@@ -23,9 +23,14 @@ import { ProgressTracker } from './progress'
 import type { VideoDetails } from '@shared/backend/video/parse-details'
 import type { Job } from './job'
 
-/** What the user sees as the title of what is saved. */
-export const titleOf = ({ details: { title }, quality }: Job): string =>
-  shownTitle({ title, quality })
+/** With the title that the user sees. */
+export const videoOf = ({
+  details: { id, title },
+  quality,
+}: Job): { id: string; title: string } => ({
+  id,
+  title: shownTitle({ title, quality }),
+})
 
 /** The file has the title that the user has written. What only the site says about a song is not a wish. */
 function withTitle({ details, quality }: Job): DownloadRequest['video'] {

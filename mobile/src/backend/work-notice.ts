@@ -2,8 +2,12 @@ import type { DownloadEvent, Progress } from '@shared/api'
 import { formatBytes } from '@shared/common/format-bytes'
 import { formatDuration } from '@shared/common/format-duration'
 import { formatTimeLeft } from '@shared/facts/downloads/format-time-left'
+import type { RunningWork } from '@shared/backend/app/running-work'
+import type { PictureStore } from '@shared/backend/database/pictures'
 import { AppRegistry } from 'react-native'
 import engine from '../../modules/grabmux-engine'
+import type { WorkFacts } from '../../modules/grabmux-engine/notices'
+import { pictureText } from './end-notice'
 
 const TASK = 'GrabmuxWork'
 /** Android itself drops notifications that change more often. */
@@ -11,6 +15,7 @@ const EVERY_MS = 1000
 const CANCEL = 'Cancel'
 /** Of a recording, nothing is lost with it. */
 const FINISH = 'Stop and save'
+const PAUSE = 'Pause'
 
 let endTask: (() => void) | undefined
 
@@ -55,15 +60,17 @@ export class WorkNotice {
   private isOver = false
   /** What it says now. Android redraws all notifications for each change. */
   private said = ''
+  /** The video whose picture it has. */
+  private pictured: string | null = null
 
   constructor(
-    /** The title of the video that is being saved. */
-    private readonly title: () => string | undefined,
-    onCancel: () => void,
+    private readonly work: () => Pick<RunningWork, 'video' | 'canPause' | 'pause' | 'cancel'>,
+    private readonly pictures: () => Pick<PictureStore, 'known'>,
     /** Called when Android ends the work behind other apps for this day. */
     onTimeOver: () => void,
   ) {
-    engine.addListener('onCancelWork', onCancel)
+    engine.addListener('onCancelWork', () => void this.work().cancel())
+    engine.addListener('onPauseWork', () => this.work().pause())
     // Android ends the service itself.
     engine.addListener('onWorkTimeOver', () => {
       this.isShown = false
@@ -93,8 +100,9 @@ export class WorkNotice {
     this.isShown = true
     this.shownAt = 0
     this.said = ''
+    this.showPicture()
     // Android refuses this when the app is not in front. The download still runs.
-    void engine.startWork(this.name(), 'Getting ready', null, CANCEL).catch(() => {
+    void engine.startWork(this.facts('Getting ready', null, CANCEL)).catch(() => {
       this.isShown = false
     })
   }
@@ -103,18 +111,22 @@ export class WorkNotice {
     if (event.type !== 'progress' || !this.isShown) return
     if (Date.now() - this.shownAt < EVERY_MS) return
     const { progress } = event
-    const now = [this.name(), textOf(progress), progress.percent] as const
-    if (now.join('\n') === this.said) return
+    const { percent, recorded } = progress
+    const now = this.facts(textOf(progress), percent, recorded ? FINISH : CANCEL)
+    const isNew = this.showPicture()
+    if (JSON.stringify(now) === this.said && !isNew) return
     this.shownAt = Date.now()
-    this.said = now.join('\n')
-    void engine.updateWork(...now, progress.recorded ? FINISH : CANCEL).catch(() => undefined)
+    this.said = JSON.stringify(now)
+    void engine.updateWork(now).catch(() => undefined)
   }
 
   /** Nothing is being downloaded, so there is nothing to cancel. */
   wait(title: string, message: string): void {
     if (!this.isShown || message === this.said) return
     this.said = message
-    void engine.updateWork(title, message, null, null).catch(() => undefined)
+    this.showPicture(false)
+    const words = { title, text: message, percent: null, pause: null, cancel: null }
+    void engine.updateWork({ ...words, isMoving: false }).catch(() => undefined)
   }
 
   /** Nothing is being downloaded, but Grabmux has to look again later. */
@@ -123,7 +135,21 @@ export class WorkNotice {
     this.wait(isInLists ? 'Grabmux looks' : 'Grabmux waits', `It looks ${what}.`)
   }
 
-  private name(): string {
-    return this.title() ?? 'Downloading'
+  private facts(text: string, percent: number | null, cancel: string): WorkFacts {
+    const { video, canPause } = this.work()
+    const pause = canPause ? PAUSE : null
+    return { title: video?.title ?? 'Downloading', text, percent, isMoving: true, pause, cancel }
+  }
+
+  /** The picture can come later than the download begins. Answers whether there is another one now. */
+  private showPicture(hasVideo = true): boolean {
+    const id = (hasVideo && this.work().video?.id) || null
+    if (id === this.pictured) return false
+    const picture = id && pictureText(this.pictures(), id)
+    // It keeps none of another video.
+    if (!picture && this.pictured === null) return false
+    this.pictured = picture ? id : null
+    void engine.showWorkPicture(picture).catch(() => undefined)
+    return true
   }
 }

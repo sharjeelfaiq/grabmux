@@ -6,7 +6,7 @@ import { dateText } from '@shared/ui/common/date-text'
 import { useIsFavourite } from '@shared/ui/saved/favourites'
 import { shortFacts, useCopied, useFailedRow } from '@shared/ui/saved/history-list'
 import { useWatchedPart } from '@shared/ui/saved/place-store'
-import { useOpenSaved } from '@shared/ui/listen/listen-view'
+import { wayToOpen } from '@shared/ui/listen/listen-view'
 import type { ReactNode } from 'react'
 import { useWindowDimensions, View } from 'react-native'
 import { Button } from '../../ui/button'
@@ -37,7 +37,7 @@ interface SavedTileProps {
 /** A saved video. Its picture plays it, or opens a file of another kind. */
 export function SavedTile({ item, isLarge, isRow, onHold }: SavedTileProps) {
   const key = `saved-${item.id}`
-  const press = useOpenSaved(item)
+  const press = wayToOpen(item)
   const note = useCopied(item)
   const isFavourite = useIsFavourite(item.id)
   const watched = useWatchedPart(item)

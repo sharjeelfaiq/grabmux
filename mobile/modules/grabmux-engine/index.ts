@@ -1,5 +1,6 @@
 import type { Sound } from '@shared/facts/app/sounds'
 import { requireNativeModule, type NativeModule } from 'expo'
+import type { NoticePress, NoticeVideo, WorkFacts } from './notices'
 
 interface FileState {
   size: number
@@ -51,6 +52,7 @@ type Events = {
   onExit: (event: { id: number; code: number }) => void
   /** The user pressed the button on the notification. */
   onCancelWork: () => void
+  onPauseWork: () => void
   /** Android allows this work no longer today. */
   onWorkTimeOver: () => void
   onOpened: (event: Opened) => void
@@ -191,18 +193,10 @@ declare class GrabmuxEngine extends NativeModule<Events> {
   /** Writes a text to a new file where the user wants it. */
   saveText(name: string, text: string): Promise<true | null>
 
-  startWork(
-    title: string,
-    text: string,
-    percent: number | null,
-    cancel: string | null,
-  ): Promise<void>
-  updateWork(
-    title: string,
-    text: string,
-    percent: number | null,
-    cancel: string | null,
-  ): Promise<void>
+  startWork(facts: WorkFacts): Promise<void>
+  updateWork(facts: WorkFacts): Promise<void>
+  /** Of the video that is being saved, written as base64. It is seen with the next words. */
+  showWorkPicture(picture: string | null): Promise<void>
   endWork(): Promise<void>
   /**
    * Calls onAlarm at this time in milliseconds, and opens the app for it. Null takes it back. The title is
@@ -231,7 +225,13 @@ declare class GrabmuxEngine extends NativeModule<Events> {
   /** Opens the page of Android that has this permission. */
   askToStartOnTime(): Promise<void>
   /** The sound belongs to a category of notifications, for which the user can choose another one. */
-  notify(title: string, body: string, page: string, sound: Sound | null): Promise<void>
+  notify(
+    title: string,
+    body: string,
+    page: string,
+    sound: Sound | null,
+    video: NoticeVideo | null,
+  ): Promise<void>
   /** Plays what the category has, without a notification. */
   playSound(sound: Sound): Promise<void>
   /** Android's page with the categories of the notifications and their sounds. */
@@ -256,8 +256,8 @@ declare class GrabmuxEngine extends NativeModule<Events> {
   takeOpened(): Promise<Opened | null>
   /** The words of the lines that Android shows while the user holds the icon, by their names. */
   showShortcuts(words: Record<Shortcut, string>): Promise<void>
-  /** The line that was pressed, once. */
-  takeShortcut(): Promise<Shortcut | null>
+  /** The line that was pressed, or the button of a notification, once. */
+  takeShortcut(): Promise<Shortcut | NoticePress | null>
   /** Only with it does Android let the app read what was copied. */
   hasFocus(): Promise<boolean>
   /** The text that another app copied since the last time, if it can hold a link. */

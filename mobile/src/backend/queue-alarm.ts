@@ -47,7 +47,7 @@ export class QueueAlarm {
     engine.addListener('onAlarm', ({ mayStart }) => {
       if (mayStart || AppState.currentState === 'active') return this.ring()
       const { reminder, body } = this.alarm ?? QUEUE
-      void engine.notify(reminder, body, 'queue', this.heard(LATER)).catch(() => undefined)
+      void engine.notify(reminder, body, 'queue', this.heard(LATER), null).catch(() => undefined)
     })
   }
 

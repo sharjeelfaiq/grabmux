@@ -48,7 +48,7 @@ class GrabmuxEngineModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("GrabmuxEngine")
     Events(
-      "onOutput", "onExit", "onCancelWork", "onWorkTimeOver", "onOpened", "onDownloadBytes", "onInstallProblem",
+      "onOutput", "onExit", "onCancelWork", "onPauseWork", "onWorkTimeOver", "onOpened", "onDownloadBytes", "onInstallProblem",
       "onConnection", "onAlarm", "onReminder", "onHeadphonesOut", "onShortcut",
     )
 
@@ -76,6 +76,7 @@ class GrabmuxEngineModule : Module() {
     OnCreate {
       Crashes.watch(context)
       WorkService.onCancel = { sendEvent("onCancelWork") }
+      WorkService.onPause = { sendEvent("onPauseWork") }
       WorkService.onTimeOver = { sendEvent("onWorkTimeOver") }
       QueueAlarm.onAlarm = { mayStart -> sendEvent("onAlarm", mapOf("mayStart" to mayStart)) }
       QueueAlarm.onReminder = { sendEvent("onReminder") }
@@ -209,17 +210,16 @@ class GrabmuxEngineModule : Module() {
     OnActivityResult { _, answer -> picking.answer(answer.requestCode, answer.resultCode, answer.data) }
 
     // Work that goes on behind other apps
-    AsyncFunction("startWork") { title: String, text: String, percent: Double?, cancel: String? ->
+    AsyncFunction("startWork") { facts: WorkFacts ->
       QueueAlarm.isOpening = false
-      WorkService.start(context, title, text, percent, cancel)
+      WorkService.start(context, facts)
       // Otherwise the timers of React Native stand still while the app is not in front.
       HeadlessJsTaskContext.getInstance(context as ReactContext)
         .startTask(HeadlessJsTaskConfig("GrabmuxWork", Arguments.createMap(), 0, true))
       Unit
     }.runOnQueue(Queues.MAIN)
-    AsyncFunction("updateWork") { title: String, text: String, percent: Double?, cancel: String? ->
-      WorkService.update(context, title, text, percent, cancel)
-    }
+    AsyncFunction("updateWork") { facts: WorkFacts -> WorkService.update(context, facts) }
+    AsyncFunction("showWorkPicture") { picture: String? -> WorkService.showPicture(picture) }
     AsyncFunction("endWork") {
       QueueAlarm.isOpening = false
       WorkService.stop(context)
@@ -235,8 +235,8 @@ class GrabmuxEngineModule : Module() {
     AsyncFunction("lastEnd") Coroutine { -> inBackground { LastEnd.read(context) } }
     AsyncFunction("canStartOnTime") { QueueAlarm.canBeExact(context) }
     AsyncFunction("askToStartOnTime") { QueueAlarm.askForExact(context) }.runOnQueue(Queues.MAIN)
-    AsyncFunction("notify") { title: String, body: String, page: String, sound: String? ->
-      Notices.show(context, title, body, page, sound)
+    AsyncFunction("notify") { title: String, body: String, page: String, sound: String?, video: NoticeVideo? ->
+      Notices.show(context, title, body, page, sound, video)
     }
     AsyncFunction("playSound") { sound: String -> Sounds.play(context, sound) }
     AsyncFunction("openNoticeSettings") { Notices.openSettings(context) }.runOnQueue(Queues.MAIN)

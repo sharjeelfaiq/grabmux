@@ -1,3 +1,4 @@
+import { kindOf } from '@shared/facts/saved/kind'
 import type { FailedList, HistoryList } from '@shared/api'
 import { textHas } from '@shared/facts/search/find-words'
 import { isKnown, SITE_IDS, siteOf, SITES, type KnownSite } from '@shared/facts/sites/sites'
@@ -34,14 +35,6 @@ export type SavedVideo = HistoryList[number]
 type HistoryEntry =
   | { kind: 'saved'; key: string; time: number; bytes: number; item: SavedVideo }
   | { kind: 'failed'; key: string; time: number; bytes: number; item: FailedList[number] }
-
-export const isPicture = (file: string): boolean => /\.(jpe?g|png|webp|gif)$/i.test(file)
-
-export const kindOf = ({ quality, file }: SavedVideo): HistoryFilter | 'text' => {
-  if (quality.kind === 'files' && !/\.(jpe?g|png)$/i.test(file)) return 'text'
-  if (isPicture(file)) return 'photo'
-  return quality.kind === 'audio' ? 'sound' : 'video'
-}
 
 function placeOf({ videoId }: { videoId: string }): Place {
   if (isStatus(videoId)) return 'status'

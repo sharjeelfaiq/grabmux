@@ -101,10 +101,7 @@ export class VideoQueue {
     this.schedule = new Schedule({
       settings: options.settings,
       start: () => this.queue.start(),
-      pause: () => {
-        this.queue.end()
-        void this.hold(true)
-      },
+      pause: () => this.pause(),
       isRunning: () => this.queue.isRunning || this.queue.isWaiting,
       onChange: () => this.queue.report(),
       mayStart: options.mayStartQueue,
@@ -150,8 +147,10 @@ export class VideoQueue {
     return this.queue.isWaiting
   }
 
-  get runningTitle(): string | undefined {
-    return this.queue.state().items.find(({ state }) => state === 'running')?.title
+  /** Everything waits until the user starts it again. What is unfinished stays. */
+  pause(): void {
+    this.queue.end()
+    void this.hold(true)
   }
 
   /** The job of the download that runs, or was the last. */

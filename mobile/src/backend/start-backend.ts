@@ -45,6 +45,7 @@ import { showText } from '../features/app/text-store'
 import { createUpdater, type Web } from './app-updater'
 import { pickSessionFile } from './chosen-file'
 import { connectionPort } from './connection'
+import { showEnd } from './end-notice'
 import { Events } from './events'
 import { linkIn } from './opened-link'
 import { engineInfo, LICENCES } from './own-programs'
@@ -121,9 +122,9 @@ export function startBackend(options: StartOptions) {
   let waitingFile: string | undefined
   /** A copy of the cookie file that the user chose. It must not stay. */
   let pickedFile: ChosenFile | null = null
-  const work = new WorkNotice(
-    () => backend.currentTitle,
-    () => void backend.cancelCurrent(),
+  const work: WorkNotice = new WorkNotice(
+    () => backend.running,
+    () => pictures,
     () => {
       if (AppState.currentState !== 'active') return backend.setTimeOver(true)
       work.goOn()
@@ -150,6 +151,7 @@ export function startBackend(options: StartOptions) {
   applyTheme(settings.get().theme)
 
   const history = new HistoryStore(database)
+  const failed = new FailedStore(database)
   const pictures = new PictureStore(database, (id, address) =>
     isStatus(id) ? statusPicture(address) : fetchPicture(id, address, request),
   )
@@ -187,7 +189,7 @@ export function startBackend(options: StartOptions) {
     unfinished: new UnfinishedStore(database),
     history,
     texts: new TextStore(textsIn(`${files}/texts-of-${name}`)),
-    failed: new FailedStore(database),
+    failed,
     kept: new KeptListStore(database),
     pictures,
     sending: createPhoneSending({ history, pictures, settings }, database, events),
@@ -253,10 +255,10 @@ export function startBackend(options: StartOptions) {
       events.send(QUEUE_EVENT, queue)
     },
     keepAwake: work.keepAwake,
-    notify: ({ title, body, page }, { sound, mayShow }) => {
+    notify: (notice, { sound, mayShow }) => {
       // The page itself tells the user when Grabmux is in front.
       if (AppState.currentState === 'active') return sound && events.send(SOUND_EVENT, sound)
-      if (mayShow) void engine.notify(title, body, page, sound).catch(() => undefined)
+      if (mayShow) showEnd({ history, failed, pictures }, notice, sound)
     },
   })
 

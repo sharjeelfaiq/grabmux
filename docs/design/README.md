@@ -570,6 +570,23 @@ Since GM-466. The words come from `shared/src/ui/queue/queue-view.ts`.
 - The last download offers Watch, Play or Open, and Share as grey buttons. Hide is a plain word, because nobody has to press
   it. Cancel and Details below the running download are grey too.
 
+### Notifications of downloads on the phone
+
+Since GM-476. Android draws them, and Grabmux gives the words, the picture and the colour.
+
+- While a video is saved: its small picture, its title, the percentage with the time that is left, and one line. Android 16 has a
+  style of its own for this ([source](https://developer.android.com/develop/ui/views/notifications/progress-centric)).
+- The yellow of a notification is `#b07f00`. The brighter one of the app could not be seen on white, and this one has a contrast
+  of 3 to 1 on the grounds of Android in both themes.
+- Pause is there only for the queue, because it can go on later. A single download has Cancel, and a recording Stop and save.
+- What was saved has Watch, Play or Open photo, and Share. What failed says why, and has Try again where that can help. More than
+  two buttons would be cut on a small phone.
+- Each video has one notification, and a newer one takes its place. Android folds several of them into one group. A queue has one
+  for all its videos.
+- The picture is the one that Grabmux has already. None is loaded for a notification.
+- The lock screen shows no more than the user allows there.
+- The category decides the sound, see [Sound](#sound). The group itself is silent.
+
 ### Menus on the phone
 
 - The three dots open a menu with groups and a gap of 8 between them, always in this order: open and share, change, remove, and last

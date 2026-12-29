@@ -12,7 +12,7 @@ import {
 import { keepVideo } from '@shared/ui/sign-in/bot-check'
 import { SAVED_NOTES } from '@shared/ui/downloads/progress-text'
 import { useVideoStore } from '@shared/ui/video/video-store'
-import { useOpenSaved } from '@shared/ui/listen/listen-view'
+import { wayToOpen } from '@shared/ui/listen/listen-view'
 import { useHistoryStore } from '@shared/ui/saved/history-store'
 import type { SavedVideo } from '@shared/ui/saved/history-view'
 import { useState } from 'react'
@@ -65,7 +65,7 @@ function OpenIt({ file, openFile }: { file: string; openFile: () => void }) {
   return item?.bytes ? <OpenSaved item={item} /> : <Button onPress={openFile}>Open file</Button>
 }
 function OpenSaved({ item }: { item: SavedVideo }) {
-  const { name, run } = useOpenSaved(item)
+  const { name, run } = wayToOpen(item)
   return <Button onPress={run}>{name}</Button>
 }
 

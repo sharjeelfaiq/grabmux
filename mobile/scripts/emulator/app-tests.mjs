@@ -39,6 +39,7 @@ import {
   until,
   waitFor,
 } from './phone.mjs'
+import { noticeOf, pressOrSend } from './shade.mjs'
 
 test('opens on its first page and shows the notice about permission', async () => {
   shell(`pm clear ${APP}`)
@@ -93,15 +94,14 @@ test('goes on behind other apps with the screen off, and tells when it ends', as
   check(saved().length === before + 1, 'It did not end behind other apps')
   await sleep(1500)
   check(!isWorking(), 'The service is still there after the end')
-  const shown = notices()
-  check(/Saved and checked/.test(shown), 'There is no notification about the end')
-  const [, channel] =
-    new RegExp(`NotificationRecord\\(.*pkg=${APP} .*channel=(\\S+)`).exec(shown) ?? []
+  const shown = noticeOf(/Saved and checked/)
+  check(shown, 'There is no notification about the end')
+  const [, channel] = / channel=(\S+)/.exec(shown) ?? []
   check(channel === 'saved', `The notification has the category ${channel}`)
   check(shown.includes(`${APP}/raw/grabmux_saved`), 'It does not have the sound of Grabmux')
   // The notification plays it, and the app stays silent.
   check(soundsPlayed() <= 1, 'The sound was played twice')
-  writeFileSync(join(results, 'notifications.txt'), shown)
+  writeFileSync(join(results, 'notifications.txt'), notices())
   shell('input keyevent KEYCODE_WAKEUP')
   shell('wm dismiss-keyguard')
   await control('')
@@ -206,38 +206,12 @@ test('is stopped from its notification', async () => {
   await pressDownload()
   await waitFor(/^\d+%$/, 30)
   freezePrograms()
-  const { width, height } = size()
-  // Android 10 goes on describing the app behind the notifications until a finger touches them.
-  for (let i = 0; i < 4 && !find(/^(Manage|Clear all)$/i); i++) {
-    shell('cmd statusbar expand-notifications')
-    await sleep(1500)
-    if (i > 0)
-      shell(`input swipe ${width >> 1} ${height >> 1} ${width >> 1} ${(height >> 1) - 60} 200`)
-  }
-  picture('notification')
-  const cancel = /^cancel$/i
-  const press = async () => {
-    if (!find(cancel)) {
-      // The notification is folded. Pulling at it shows its button.
-      // The last one, because above it can be the news of an earlier download that ended.
-      await waitFor(/Local: clip/, 15)
-      const { box } = look().findLast(({ words }) =>
-        words.some((text) => text.includes('Local: clip')),
-      )
-      shell(`input swipe ${width >> 1} ${box.top} ${width >> 1} ${box.top + 500} 600`)
-      await sleep(1000)
-      picture('notification-open')
-    }
-    await touch(cancel, 15)
-  }
-  try {
-    await press()
-  } catch {
-    // Some versions never describe their notifications. Then Android gets what the button sends.
-    console.log('     The button was not found, so its message was sent without a touch')
-    shell(`su 0 am startservice -n ${APP}/app.grabmux.engine.WorkService -a app.grabmux.CANCEL`)
-  }
-  shell('cmd statusbar collapse')
+  const service = `${APP}/app.grabmux.engine.WorkService`
+  await pressOrSend(
+    /Local: clip/,
+    /^cancel$/i,
+    `am startservice -n ${service} -a app.grabmux.CANCEL`,
+  )
   const end = Date.now() + 30_000
   while (isWorking() && Date.now() < end) await sleep(500)
   check(!isWorking(), 'The download goes on')

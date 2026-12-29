@@ -1,3 +1,4 @@
+import { kindOf } from '@shared/facts/saved/kind'
 import type { FailedList, HistoryList } from '@shared/api'
 import { formatBytes } from '@shared/common/format-bytes'
 import { explain } from '@shared/facts/problems/failures'
@@ -14,7 +15,6 @@ import {
   historyEntries,
   inCollection,
   isWhole,
-  kindOf,
   ORDERS,
   placesIn,
   WHOLE_HISTORY,

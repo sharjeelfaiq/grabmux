@@ -32,7 +32,7 @@ export function openMainWindow(
   const window = openWindow(address)
   reviveWindow(window, crashes)
   const icon = new HiddenIcon({
-    title: () => work.currentTitle,
+    title: () => work.running.video?.title,
     open: () => bringBack(window),
     startQueue: () => void work['queue:start'](),
     exit: () => {

@@ -434,6 +434,9 @@ here too, because the same code in `shared/` does it. This is different:
   storage. It asks for no more permissions, and nothing about what was watched is kept.
 - **Playing saved sound** (GM-286): the player reads the same files. Its notification and the lock screen show the title and the
   picture, as every music player does. Android lets other apps with access to notifications and Bluetooth devices see them too.
+- **Notifications of downloads** (GM-476) show the title and the picture of a video. The lock screen hides them if the user wants
+  that. Other apps cannot press their buttons: Try again and Watch open a page that no other app can open, and the others are
+  given only to Android. Apps that the user lets read notifications see them like those of every app.
 - **Other apps** can open Grabmux with a text, a `grabmux://` address or a page name. From a text it
   takes only a link, which then has to be a video of a supported site. A page name must be one of two. Nothing
   starts by itself. A shared text file (GM-204) is read only from the other app, so nobody can make Grabmux open a file of

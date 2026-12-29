@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { contrast } from '../../../../shared/tests/contrast'
 import { WINDOW_COLOURS } from '../../../src/main/window/window-colours'
 
 const styles = readFileSync(
@@ -14,22 +15,6 @@ function colour(name: string, theme: 'light' | 'dark'): string {
   const used = theme === 'dark' ? (found[1] ?? found[0]) : found[0]
   if (!used) throw new Error(`No colour ${name}`)
   return used
-}
-
-/** The contrast of WCAG 2. */
-function contrast(one: string, other: string): number {
-  const [high, low] = [one, other].map(luminance).sort((a, b) => b - a) as [number, number]
-  return (high + 0.05) / (low + 0.05)
-}
-function luminance(hex: string): number {
-  const [r, g, b] = [1, 3, 5]
-    .map((at) => parseInt(hex.slice(at, at + 2), 16) / 255)
-    .map((part) => (part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4)) as [
-    number,
-    number,
-    number,
-  ]
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b
 }
 
 const GROUNDS = [

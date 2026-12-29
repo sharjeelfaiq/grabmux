@@ -102,7 +102,7 @@ internal object QueueAlarm {
     }
     // Only an exact alarm may start work while another app is in front.
     val isExact = canBeExact(context)
-    if (isExact) WorkService.start(context, text(TITLE), "Getting ready", null, null)
+    if (isExact) WorkService.start(context, WorkFacts().apply { title = text(TITLE); text = "Getting ready" })
     onAlarm?.let { return it(isExact) }
     if (!isExact) return remind()
     isOpening = true

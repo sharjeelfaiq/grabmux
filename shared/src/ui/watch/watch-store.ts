@@ -1,15 +1,10 @@
+import { isPicture, kindOf } from '@shared/facts/saved/kind'
 import { create } from 'zustand'
 import { useAppStore } from '@shared/ui/app/app-store'
 import { useHistoryStore } from '@shared/ui/saved/history-store'
 import { placeOf } from '@shared/ui/saved/place-store'
 import { goOn, hearPlayer, isSaidLongEnough, keepHere, leave, type Aim } from './watch-place'
-import {
-  historyEntries,
-  isPicture,
-  kindOf,
-  type HistoryFilter,
-  type SavedVideo,
-} from '@shared/ui/saved/history-view'
+import { historyEntries, type HistoryFilter, type SavedVideo } from '@shared/ui/saved/history-view'
 
 /** One file that can be opened here. */
 export interface Shown {
