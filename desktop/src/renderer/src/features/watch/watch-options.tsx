@@ -17,7 +17,7 @@ import { IconButton } from '@/ui/icon'
 import { MenuBox, opensMenu } from '@/ui/menus/menu-box'
 import { WaysList } from './ways-list'
 import { turnWhole, useIsWhole, WHOLE_SCREEN } from './whole-screen'
-import { RadioChoices } from '@/ui/radio-choices'
+import { Connected } from '@/ui/connected'
 import { Switch } from '@/ui/switch'
 
 interface WatchOptionsProps {
@@ -150,13 +150,13 @@ export function WatchOptions({ now, time, className }: WatchOptionsProps) {
   )
 }
 
-function Choice<T>(props: ComponentProps<typeof RadioChoices<T>>) {
+function Choice<T>(props: ComponentProps<typeof Connected<T>>) {
   return (
     <div className="space-y-1">
       <p aria-hidden className="text-sm text-muted-foreground">
         {props.label}
       </p>
-      <RadioChoices {...props} />
+      <Connected {...props} />
     </div>
   )
 }

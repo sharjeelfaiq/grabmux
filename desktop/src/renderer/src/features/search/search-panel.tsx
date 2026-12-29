@@ -6,7 +6,7 @@ import { closePanel, Footer, Simple } from '@/features/video/panel-parts'
 import { AddLinksButton, UsualQuality } from '@/features/sites/several-links'
 import { SoftPicture } from '@/ui/soft-picture'
 import { Button } from '@/ui/button'
-import { Tick } from '@/ui/tick'
+import { Tick } from '@/ui/choice'
 
 /** What YouTube found for the words in the field. */
 export function SearchPanel() {

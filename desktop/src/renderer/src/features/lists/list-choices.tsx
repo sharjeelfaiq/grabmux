@@ -16,7 +16,7 @@ import { IconButton } from '@/ui/icon'
 import { LineButton } from '@/ui/line-button'
 import { NativeSelect } from '@/ui/native-select'
 import { TextField } from '@/ui/text-field'
-import { Tick } from '@/ui/tick'
+import { TickRow } from '@/ui/choice'
 
 /** How the videos of a list are saved, and which of them. What is seldom needed unfolds. */
 export function ListChoices() {
@@ -168,10 +168,9 @@ function Fields() {
       )}
       {/* The numbers would begin again with each new video. */}
       {!kept && (
-        <label className="flex cursor-pointer items-center gap-3">
-          <Tick checked={isNumbered} onChange={number} />
+        <TickRow checked={isNumbered} onChange={number}>
           {numbered}
-        </label>
+        </TickRow>
       )}
       <Places />
     </div>

@@ -1,6 +1,6 @@
 import { Named } from '@/ui/named'
 import { NativeSelect } from '@/ui/native-select'
-import { RadioChoices } from '@/ui/radio-choices'
+import { Connected } from '@/ui/connected'
 import { qualityName } from '@shared/facts/video/quality'
 import { generalQuality, type GeneralQualityProps } from '@shared/ui/video/general-quality'
 import { CONTAINER_CHOICES, qualityValue } from '@shared/ui/settings/settings-choices'
@@ -45,7 +45,7 @@ export function GeneralQuality(choices: GeneralQualityProps) {
       )}
       {hasContainer && (
         <Named name="File type">
-          <RadioChoices
+          <Connected
             label="File type"
             choices={CONTAINER_CHOICES}
             chosen={container}

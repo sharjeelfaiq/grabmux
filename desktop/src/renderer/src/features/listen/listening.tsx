@@ -7,7 +7,7 @@ import { Button } from '@/ui/button'
 import { IconButton } from '@/ui/icon'
 import { Panel, PanelTitle } from '@/ui/panel'
 import { Position } from '@/ui/position'
-import { RadioChoices } from '@/ui/radio-choices'
+import { Connected } from '@/ui/connected'
 
 /** What is being heard, below every page. */
 export function ListenLine() {
@@ -100,24 +100,19 @@ function Large() {
         <p aria-hidden className="text-sm text-muted-foreground">
           Speed
         </p>
-        <RadioChoices label="Speed" choices={SPEEDS} chosen={speed} onChange={store.setSpeed} />
+        <Connected label="Speed" choices={SPEEDS} chosen={speed} onChange={store.setSpeed} />
       </div>
       {turns && (
         <div className="space-y-1">
           <p className="text-sm text-muted-foreground tabular-nums">Order, {place}</p>
-          <RadioChoices label="Order" choices={TURNS} chosen={turns.chosen} onChange={store.mix} />
+          <Connected label="Order" choices={TURNS} chosen={turns.chosen} onChange={store.mix} />
         </div>
       )}
       <div className="space-y-1">
         <p aria-hidden className="text-sm text-muted-foreground">
           Stop playing
         </p>
-        <RadioChoices
-          label="Stop playing"
-          choices={SLEEPS}
-          chosen={sleep}
-          onChange={store.setSleep}
-        />
+        <Connected label="Stop playing" choices={SLEEPS} chosen={sleep} onChange={store.setSleep} />
       </div>
     </Panel>
   )

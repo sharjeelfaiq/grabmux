@@ -12,7 +12,7 @@ import { ListRows } from './list-rows'
 import { BackToResults, closePanel, Footer, Simple } from '@/features/video/panel-parts'
 import { PanelTitle, Panel } from '@/ui/panel'
 import { Button } from '@/ui/button'
-import { WordChoices } from '@/ui/word-tabs'
+import { Connected } from '@/ui/connected'
 
 /** The videos of a playlist or a channel, to choose which of them go to the queue. */
 export function ListPanel({ opened }: { opened: OpenedList }) {
@@ -118,7 +118,7 @@ function ChannelParts() {
   }
   if (tabs.length < 2) return null
   return (
-    <WordChoices
+    <Connected
       label="Parts of the channel"
       choices={tabs}
       chosen={tab}

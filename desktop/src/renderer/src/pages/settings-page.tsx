@@ -26,7 +26,7 @@ export function SettingsPage() {
       <div className="flex gap-x-6 md:gap-x-20">
         <nav
           aria-label="Settings"
-          className="sticky top-0 flex w-32 shrink-0 flex-col self-start md:w-44"
+          className="sticky top-0 -ml-2 md:-ml-4 flex w-32 shrink-0 flex-col gap-0.5 self-start md:w-44"
         >
           {SETTINGS_GROUPS.map((group) => (
             <button
@@ -34,7 +34,7 @@ export function SettingsPage() {
               type="button"
               aria-current={group === open ? 'page' : undefined}
               onClick={() => openGroup(group)}
-              className="relative min-h-10 rounded-r-md px-3.5 text-left font-semibold text-muted-foreground before:absolute before:inset-y-1.5 before:left-0 before:w-0.75 before:rounded-sm hover:text-foreground aria-[current]:text-foreground aria-[current]:before:bg-primary"
+              className="min-h-10 rounded-[20px] px-4 text-left font-semibold text-muted-foreground hover:bg-muted hover:text-foreground active:rounded-md aria-[current]:bg-chosen aria-[current]:text-foreground"
             >
               {group}
             </button>

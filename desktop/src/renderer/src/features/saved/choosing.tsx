@@ -10,6 +10,7 @@ import { useSendStore } from '@shared/ui/send/send-store'
 import { sendName } from '@shared/ui/send/send-view'
 import { useEffect, type ComponentProps, type MouseEvent, type ReactNode } from 'react'
 import { Button } from '@/ui/button'
+import { TickSign } from '@/ui/choice'
 import { MenuButton, MoreMenu } from '@/ui/menus/more-menu'
 import { hasMenu } from '@/ui/menus/right-click'
 import { cn } from '@/lib/utils'
@@ -72,7 +73,8 @@ export function Choosable({ id, title, entries, open, children, ...props }: Choo
         <span
           className={cn(
             'absolute inset-0 rounded-[inherit]',
-            isChosen && 'border-4 border-primary',
+            // The line inside parts it from a picture in the same colour.
+            isChosen && 'border-4 border-mark inset-shadow-[0_0_0_2px_var(--color-background)]',
           )}
         >
           <Mark isChosen={isChosen} />
@@ -90,11 +92,7 @@ const Mark = ({ isChosen }: { isChosen: boolean }) => (
       isChosen ? 'bg-primary text-primary-foreground' : 'border-2 border-tag-foreground bg-tag',
     )}
   >
-    {isChosen && (
-      <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden>
-        <path d="M2 7.5 5.5 11 12 3.5" fill="none" stroke="currentColor" strokeWidth="2.4" />
-      </svg>
-    )}
+    {isChosen && <TickSign />}
   </span>
 )
 

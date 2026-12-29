@@ -7,7 +7,7 @@ import { SavedPicture } from '@/ui/picture'
 import { Button } from '@/ui/button'
 import { Panel, PanelTitle } from '@/ui/panel'
 import { useGlide, WaitingLine } from '@/ui/progress'
-import { Tick } from '@/ui/tick'
+import { TickRow } from '@/ui/choice'
 
 /** Sends saved videos to a phone in the same home network, and gets some from there. */
 export function SendPanel() {
@@ -35,11 +35,10 @@ function Choose() {
     >
       <PanelTitle title={sendName()} onClose={close} />
       <p className="text-sm text-muted-foreground">{note}</p>
-      <ul aria-label="Saved videos" className="space-y-1">
+      <ul aria-label="Saved videos" className="space-y-0.5">
         {items.map(({ id, videoId, title, bytes }) => (
           <li key={id}>
-            <label className="-mx-2 flex items-center gap-3 rounded-md p-2 hover:bg-muted">
-              <Tick checked={chosen.has(id)} onChange={() => choose(id)} />
+            <TickRow checked={chosen.has(id)} onChange={() => choose(id)}>
               <span className="w-20 shrink-0">
                 <SavedPicture videoId={videoId} />
               </span>
@@ -47,7 +46,7 @@ function Choose() {
                 <span className="line-clamp-2 font-semibold wrap-anywhere">{title}</span>
                 <span className="text-muted-foreground tabular-nums">{formatBytes(bytes!)}</span>
               </span>
-            </label>
+            </TickRow>
           </li>
         ))}
       </ul>

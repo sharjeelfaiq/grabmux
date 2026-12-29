@@ -6,7 +6,7 @@ import { KeptTexts } from './kept-texts'
 import { PresetsLine } from './preset-settings'
 import { SponsorSettings } from './sponsor-settings'
 import { SubtitleSettings } from './subtitle-settings'
-import { RadioChoices } from '@/ui/radio-choices'
+import { Connected } from '@/ui/connected'
 import { useAppStore } from '@shared/ui/app/app-store'
 import { defaultChoices } from '@shared/ui/video/preset-choices'
 import { CONTAINER_CHOICES } from '@shared/ui/settings/settings-choices'
@@ -44,7 +44,7 @@ export function SavingSettings() {
           name="File type"
           note="Used for Best quality and for a chosen resolution."
           control={
-            <RadioChoices
+            <Connected
               label="File type"
               choices={CONTAINER_CHOICES}
               chosen={settings.defaultContainer}

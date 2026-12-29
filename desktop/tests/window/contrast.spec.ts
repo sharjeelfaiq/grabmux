@@ -111,7 +111,7 @@ for (const theme of ['light', 'dark'] as const) {
     await expectFramed(page.locator('.menu:popover-open'))
     await page.keyboard.press('Escape')
     await button(page, 'Watch: Kites').click({ modifiers: ['Control'] })
-    const frame = tiles.first().locator('.border-primary')
+    const frame = tiles.first().locator('.border-mark')
     await expect(frame).toHaveCSS('border-top-color', await system('Highlight'))
     await expectEdges()
     await page
@@ -136,6 +136,7 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(panel(page)).toContainText('Trains')
     await expectFramed(panel(page))
     await expectChosen(page.locator('label', { hasText: /^Video$/ }))
+    await expectChosen(page.locator('label', { hasText: /^Best/ }))
     await expectEdges()
     await showOptions(page)
     await expectEdges()

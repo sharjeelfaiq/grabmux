@@ -2,7 +2,7 @@ import { useId } from 'react'
 import type { Video } from '@shared/api'
 import type { Choices } from '@shared/ui/video/choices'
 import { soundList } from '@shared/ui/video/sound-choices'
-import { Tick } from '@/ui/tick'
+import { Radio, TickRow } from '@/ui/choice'
 
 interface SoundPickerProps {
   video: Video
@@ -11,31 +11,33 @@ interface SoundPickerProps {
 
 /** The languages in which this video can be heard. */
 export function SoundPicker({ video, choices }: SoundPickerProps) {
-  const name = useId()
+  const group = useId()
   const { rows, isOne, note } = soundList(video, choices)
   return (
     <>
       <p className="text-sm text-muted-foreground">{note}</p>
-      <ul aria-label="Languages of the sound" className="divide-y divide-border">
-        {rows.map((row) => (
-          <li key={row.id}>
-            <label className="flex min-h-11 cursor-pointer items-center gap-3 py-2">
+      <ul aria-label="Languages of the sound" className="space-y-0.5">
+        {rows.map(({ id, name, size, isChosen, toggle }) => {
+          const words = (
+            <>
+              <span className="min-w-0 flex-1 wrap-anywhere">{name}</span>{' '}
+              <span className="text-sm text-muted-foreground tabular-nums">{size}</span>
+            </>
+          )
+          return (
+            <li key={id}>
               {isOne ? (
-                <input
-                  type="radio"
-                  name={name}
-                  checked={row.isChosen}
-                  onChange={row.toggle}
-                  className="size-5 accent-foreground"
-                />
+                <Radio name={group} isChosen={isChosen} onChoose={toggle}>
+                  {words}
+                </Radio>
               ) : (
-                <Tick checked={row.isChosen} onChange={row.toggle} />
+                <TickRow checked={isChosen} onChange={toggle}>
+                  {words}
+                </TickRow>
               )}
-              <span className="min-w-0 flex-1 wrap-anywhere">{row.name}</span>{' '}
-              <span className="text-sm text-muted-foreground tabular-nums">{row.size}</span>
-            </label>
-          </li>
-        ))}
+            </li>
+          )
+        })}
       </ul>
     </>
   )

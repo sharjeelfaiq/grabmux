@@ -9,7 +9,7 @@ import {
 } from '@shared/ui/settings/sponsor-settings'
 import { Buttons, Note, SettingLine } from '../../ui/line'
 import { Button } from '@/ui/button'
-import { Tick } from '@/ui/tick'
+import { TickRow } from '@/ui/choice'
 import { PickOne } from './pick-one'
 
 const NAME = 'Sponsor parts'
@@ -43,13 +43,15 @@ export function SponsorSettings({ settings }: { settings: Settings }) {
       )}
       {kinds.length > 0 && (
         <>
-          <ul aria-label="What counts as such a part" className="grid gap-x-6 sm:grid-cols-2">
+          <ul
+            aria-label="What counts as such a part"
+            className="grid gap-x-7 gap-y-0.5 sm:grid-cols-2"
+          >
             {kinds.map(({ kind, name, isChosen, toggle }) => (
               <li key={kind}>
-                <label className="flex min-h-10 cursor-pointer items-center gap-3">
-                  <Tick checked={isChosen} onChange={toggle} />
+                <TickRow checked={isChosen} onChange={toggle}>
                   {name}
-                </label>
+                </TickRow>
               </li>
             ))}
           </ul>

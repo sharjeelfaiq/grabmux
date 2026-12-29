@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import type { HistorySearch } from '@shared/ui/saved/history-list'
 import { isWhole } from '@shared/ui/saved/history-view'
+import { RadioMark } from '@/ui/choice'
 import { IconButton } from '@/ui/icon'
 import { MenuBox, opensMenu } from '@/ui/menus/menu-box'
 
@@ -60,14 +61,9 @@ function Choices<T extends string>({ name, choices, chosen, onChange }: ChoicesP
           role="menuitemradio"
           aria-checked={value === chosen}
           onClick={() => onChange(value)}
-          className="group flex min-h-9 w-full items-center gap-3 rounded-md px-2 text-left hover:bg-muted"
+          className="mt-0.5 flex min-h-9 w-full items-center gap-3 rounded-md px-2 text-left hover:bg-muted aria-checked:bg-chosen"
         >
-          <span
-            aria-hidden
-            className="grid size-5 shrink-0 place-items-center rounded-full border-2 border-input group-aria-checked:border-foreground"
-          >
-            <span className="size-2.5 rounded-full group-aria-checked:bg-foreground" />
-          </span>
+          <RadioMark isChosen={value === chosen} />
           {label}
         </button>
       ))}

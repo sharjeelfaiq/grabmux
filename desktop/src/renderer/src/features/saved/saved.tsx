@@ -14,10 +14,10 @@ import { OrderMenu } from './history-order'
 import { RenameDialog } from './rename-dialog'
 import { FailedTile, SavedTile } from './saved-tile'
 import { Button } from '@/ui/button'
+import { Filters } from '@/ui/connected'
 import { Dialog } from '@/ui/dialog'
 import { MenuButton, MoreMenu } from '@/ui/menus/more-menu'
 import { Moving } from '@/ui/moving'
-import { WordTabs } from '@/ui/word-tabs'
 
 /** Every saved video with its picture, and the downloads that failed for good. */
 export function Saved() {
@@ -37,11 +37,9 @@ export function Saved() {
       <CollectionLine />
       {!isEmpty && (
         <div className="flex flex-wrap items-center gap-x-5">
-          <div className="mr-auto">
-            <WordTabs label="Show" choices={filters} chosen={filter} onChange={show} />
-          </div>
-          {total && <p className="text-sm text-muted-foreground tabular-nums">{total}</p>}
-          <div className="-mr-2 flex">
+          <Filters label="Show" choices={filters} chosen={filter} onChange={show} />
+          {total && <p className="ml-auto text-sm text-muted-foreground tabular-nums">{total}</p>}
+          <div className={total ? '-mr-2 flex' : '-mr-2 ml-auto flex'}>
             {search && <OrderMenu search={search} />}
             <MoreMenu title="All saved videos">
               <MenuButton onClick={() => useSendStore.getState().show()}>{sendName()}</MenuButton>

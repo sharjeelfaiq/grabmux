@@ -11,15 +11,14 @@ import {
 import { shortFacts } from '@shared/ui/saved/history-list'
 import { SavedPicture } from '@/ui/picture'
 import { Button } from '@/ui/button'
+import { Chips } from '@/ui/chips'
+import { TickRow } from '@/ui/choice'
 import { LineButton } from '@/ui/line-button'
 import { Panel, PanelTitle } from '@/ui/panel'
 import { TextField } from '@/ui/text-field'
-import { Tick } from '@/ui/tick'
-import { WordTabs } from '@/ui/word-tabs'
 
 /** How many videos are drawn at first, and with each press. */
 const STEP = 50
-const ROW = '-mx-2 flex items-center gap-3 rounded-md p-2 hover:bg-muted'
 
 /** The names of the collections above the saved videos, once there is one. */
 export function CollectionLine() {
@@ -28,8 +27,8 @@ export function CollectionLine() {
   return (
     <div className="flex items-center gap-4">
       {/* Many of them stay on one line, which can be scrolled. */}
-      <div className="-m-1 min-w-0 overflow-x-auto p-1 [scrollbar-width:thin] [&>div]:flex-nowrap">
-        <WordTabs
+      <div className="-m-1 min-w-0 overflow-x-auto p-1 [scrollbar-width:thin] [&_button]:shrink-0 [&>div]:flex-nowrap">
+        <Chips
           label={COLLECTIONS}
           choices={line.choices}
           chosen={line.chosen}
@@ -67,14 +66,13 @@ function OfVideos() {
       <PanelTitle title={COLLECTIONS} onClose={close} />
       <p className="line-clamp-2 font-semibold wrap-anywhere">{subject}</p>
       {rows.length > 0 && (
-        <ul aria-label={COLLECTIONS}>
+        <ul aria-label={COLLECTIONS} className="space-y-0.5">
           {rows.map(({ id, name, count, isChosen, toggle }) => (
             <li key={id}>
-              <label className={ROW}>
-                <Tick checked={isChosen} onChange={toggle} />
+              <TickRow checked={isChosen} onChange={toggle}>
                 <span className="min-w-0 flex-1 font-semibold wrap-anywhere">{name}</span>
                 <span className="text-sm text-muted-foreground tabular-nums">{count}</span>
-              </label>
+              </TickRow>
             </li>
           ))}
         </ul>
@@ -183,11 +181,10 @@ function One({ id }: { id: number }) {
       {videos.length === 0 && (
         <p role="status">{one.hasVideos ? 'No title has these words.' : 'Nothing is saved yet.'}</p>
       )}
-      <ul aria-label="Saved videos" className="space-y-1">
+      <ul aria-label="Saved videos" className="space-y-0.5">
         {videos.slice(0, count).map((item) => (
           <li key={item.id}>
-            <label className={ROW}>
-              <Tick checked={chosen.has(item.id)} onChange={() => one.toggle(item.id)} />
+            <TickRow checked={chosen.has(item.id)} onChange={() => one.toggle(item.id)}>
               <span className="w-20 shrink-0">
                 <SavedPicture videoId={item.videoId} />
               </span>
@@ -195,7 +192,7 @@ function One({ id }: { id: number }) {
                 <span className="line-clamp-2 font-semibold wrap-anywhere">{item.title}</span>
                 <span className="text-muted-foreground tabular-nums">{shortFacts(item)}</span>
               </span>
-            </label>
+            </TickRow>
           </li>
         ))}
       </ul>

@@ -2,7 +2,7 @@ import type { Video } from '@shared/api'
 import type { Choices } from '@shared/ui/video/choices'
 import { SPLIT_LABEL, splitChoices, WHOLE_LABEL } from '@shared/ui/parts/split-choices'
 import { Switch } from '@/ui/switch'
-import { Tick } from '@/ui/tick'
+import { TickRow } from '@/ui/choice'
 
 interface SplitPickerProps {
   video: Video
@@ -25,21 +25,19 @@ export function SplitPicker({ video, choices }: SplitPickerProps) {
       </div>
       {isOn && (
         <>
-          <ul aria-label="Chapters" className="divide-y divide-border">
+          <ul aria-label="Chapters" className="space-y-0.5">
             {chapters.map(({ key, title, length, isChosen, toggle }) => (
               <li key={key}>
-                <label className="flex min-h-11 cursor-pointer items-center gap-3 py-2">
-                  <Tick checked={isChosen} onChange={toggle} />
+                <TickRow checked={isChosen} onChange={toggle}>
                   <span className="min-w-0 flex-1 wrap-anywhere">{title}</span>{' '}
                   <span className="text-sm text-muted-foreground tabular-nums">{length}</span>
-                </label>
+                </TickRow>
               </li>
             ))}
           </ul>
-          <label className="flex cursor-pointer items-center gap-3">
-            <Tick checked={keepsWhole} onChange={keepWhole} />
+          <TickRow checked={keepsWhole} onChange={keepWhole}>
             {WHOLE_LABEL}
-          </label>
+          </TickRow>
           {problem && (
             <p role="alert" className="text-destructive">
               {problem}

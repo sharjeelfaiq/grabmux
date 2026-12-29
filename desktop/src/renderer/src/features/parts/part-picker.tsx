@@ -4,7 +4,7 @@ import { EXACT_NOTE, ONLY_WHOLE_NOTE, partChoices } from '@shared/ui/parts/part-
 import { Button } from '@/ui/button'
 import { Switch } from '@/ui/switch'
 import { TextField } from '@/ui/text-field'
-import { Tick } from '@/ui/tick'
+import { TickRow } from '@/ui/choice'
 
 interface PartPickerProps {
   video: Video
@@ -141,14 +141,13 @@ function Range({ range }: { range: NonNullable<Part['range']> }) {
 }
 
 const Chapters = ({ chapters }: Pick<Part, 'chapters'>) => (
-  <ul aria-label="Chapters" className="divide-y divide-border">
+  <ul aria-label="Chapters" className="space-y-0.5">
     {chapters.map(({ key, title, times, isChosen, toggle }) => (
       <li key={key}>
-        <label className="flex min-h-11 cursor-pointer items-center gap-3 py-2">
-          <Tick checked={isChosen} onChange={toggle} />
+        <TickRow checked={isChosen} onChange={toggle}>
           <span className="min-w-0 flex-1 wrap-anywhere">{title}</span>{' '}
           <span className="shrink-0 text-sm text-muted-foreground tabular-nums">{times}</span>
-        </label>
+        </TickRow>
       </li>
     ))}
   </ul>

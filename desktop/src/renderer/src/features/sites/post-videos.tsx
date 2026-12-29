@@ -2,7 +2,7 @@ import type { Post } from '@shared/api'
 import { formatDuration } from '@shared/common/format-duration'
 import { useVideoStore } from '@shared/ui/video/video-store'
 import { SoftPicture } from '@/ui/soft-picture'
-import { Tick } from '@/ui/tick'
+import { TickRow } from '@/ui/choice'
 
 /** Every video of a post, to leave some of them out. */
 export function PostVideos({ post }: { post: Post }) {
@@ -12,12 +12,11 @@ export function PostVideos({ post }: { post: Post }) {
       aria-label={
         post.videos.some(({ isPhoto }) => isPhoto) ? 'Videos and photos' : 'Videos in this post'
       }
-      className="max-h-[38vh] shrink-0 divide-y divide-border overflow-auto border-y border-border"
+      className="-mx-3 max-h-[38vh] shrink-0 space-y-0.5 overflow-auto border-y border-border px-3 py-0.5"
     >
       {post.videos.map(({ id, title, durationSeconds, thumbnailUrl }, index) => (
         <li key={id}>
-          <label className="flex cursor-pointer items-center gap-3 py-2.5">
-            <Tick checked={parts.includes(id)} onChange={(isWanted) => choosePart(id, isWanted)} />
+          <TickRow checked={parts.includes(id)} onChange={(isWanted) => choosePart(id, isWanted)}>
             <span className="grid aspect-video w-24 shrink-0 place-items-center overflow-hidden rounded-md bg-muted">
               {thumbnailUrl && <SoftPicture src={thumbnailUrl} className="object-contain" />}
             </span>
@@ -29,7 +28,7 @@ export function PostVideos({ post }: { post: Post }) {
                 {formatDuration(durationSeconds)}
               </span>
             )}
-          </label>
+          </TickRow>
         </li>
       ))}
     </ul>

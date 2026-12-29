@@ -3,31 +3,25 @@ import { PRESET_NAME_LENGTH } from '@shared/facts/video/preset'
 import type { Choices } from '@shared/ui/video/choices'
 import { usePresets, type ChoicesFor, type NameForm } from '@shared/ui/video/preset-choices'
 import { Button } from '@/ui/button'
-import { Radio } from '@/ui/radio'
+import { Chips } from '@/ui/chips'
+import { Radio } from '@/ui/choice'
 import { TextField } from '@/ui/text-field'
 
 /** The choices that the user has saved under a name, each one press away. */
 export function PresetBar({ choices, ...about }: ChoicesFor & { choices: Choices }) {
-  const title = useId()
   const { rows, notes, canSave, beginNaming, form, reset } = usePresets(choices, about)
   if (rows.length === 0 && !canSave && !reset) return null
   return (
-    <section aria-labelledby={title} className="w-full space-y-2">
-      <h3 id={title} className="text-sm text-muted-foreground">
-        Presets
-      </h3>
-      <div className="flex flex-wrap items-center gap-2">
-        {rows.map(({ id, name, isChosen, choose }) => (
-          <Button
-            key={id}
-            aria-pressed={isChosen}
-            className="max-w-full whitespace-normal wrap-anywhere aria-pressed:bg-foreground aria-pressed:text-background"
-            onClick={choose}
-          >
-            {name}
-          </Button>
-        ))}
-      </div>
+    <section className="w-full space-y-2">
+      <h3 className="text-sm text-muted-foreground">Presets</h3>
+      {rows.length > 0 && (
+        <Chips
+          label="Presets"
+          choices={rows.map(({ id, name }) => ({ value: id, label: name }))}
+          chosen={rows.find(({ isChosen }) => isChosen)?.id ?? null}
+          onChange={(chosen) => rows.find(({ id }) => id === chosen)?.choose()}
+        />
+      )}
       {(reset || canSave) && (
         <div className="-ml-3 flex flex-wrap">
           {canSave && (
@@ -58,16 +52,10 @@ export function PresetPicker({ choices, ...about }: ChoicesFor & { choices: Choi
   const { rows, none, notes, canSave, beginNaming, form } = usePresets(choices, about)
   return (
     <>
-      <div role="radiogroup" aria-label="Preset" className="-mx-3">
+      <div role="radiogroup" aria-label="Preset" className="space-y-0.5">
         {[...(none ? [{ ...none, id: '', name: 'None' }] : []), ...rows].map(
           ({ id, name, isChosen, choose }) => (
-            <Radio
-              key={id}
-              name={group}
-              isChosen={isChosen}
-              onChoose={choose}
-              className="rounded-md px-3 hover:bg-muted"
-            >
+            <Radio key={id} name={group} isChosen={isChosen} onChoose={choose}>
               <span className="min-w-0 wrap-anywhere">{name}</span>
             </Radio>
           ),
