@@ -1,6 +1,7 @@
 import { FUNCTIONS } from '@shared/facts/app/functions'
 import { Note, SettingLine, SwitchLine, SwitchRow } from '../../ui/line'
 import { ConnectionTestRow, OnlyIPv4Row, ProxyRow } from './proxy-settings'
+import { Block } from '@/ui/block'
 import { Field } from '@/ui/text-field'
 import { readSpeedLimit } from '@shared/facts/downloads/speed-limit'
 import { useAppStore } from '@shared/ui/app/app-store'
@@ -39,38 +40,42 @@ export function InternetSettings() {
   const { speedLimit } = settings
   return (
     <>
-      <SwitchLine
-        name="Download only without a data limit"
-        note="Downloads wait while Windows calls the connection metered, as it does with many phone hotspots. You can still allow a single video. Reading the details of a video always works."
-        isOn={settings.onlyFreeConnection}
-        onChange={(only) => void setOnlyFreeConnection(only)}
-      />
-      <SettingLine
-        name={SPEED.name}
-        value={speedLimit ? `${speedLimit} ${SPEED.unit}` : SPEED.none}
-      >
-        <SpeedLimit usual={startOf(settings)} />
-      </SettingLine>
-      <SettingLine
-        name={FUNCTIONS.proxy.name}
-        value={proxyModes().find(({ value }) => value === mode)?.label}
-      >
-        <ProxyRow />
-        <OnlyIPv4Row />
-        <SwitchRow
-          name={PIECES.name}
-          note={PIECES.note}
-          isOn={settings.severalPieces}
-          onChange={setSeveralPieces}
+      <Block>
+        <SwitchLine
+          name="Download only without a data limit"
+          note="Downloads wait while Windows calls the connection metered, as it does with many phone hotspots. You can still allow a single video. Reading the details of a video always works."
+          isOn={settings.onlyFreeConnection}
+          onChange={(only) => void setOnlyFreeConnection(only)}
         />
-        <ConnectionTestRow />
-      </SettingLine>
-      <SwitchLine
-        name={UNTESTED_SETTING.name}
-        note={UNTESTED_SETTING.note}
-        isOn={settings.untestedSites}
-        onChange={(may) => void setUntestedSites(may)}
-      />
+        <SettingLine
+          name={SPEED.name}
+          value={speedLimit ? `${speedLimit} ${SPEED.unit}` : SPEED.none}
+        >
+          <SpeedLimit usual={startOf(settings)} />
+        </SettingLine>
+        <SettingLine
+          name={FUNCTIONS.proxy.name}
+          value={proxyModes().find(({ value }) => value === mode)?.label}
+        >
+          <ProxyRow />
+          <OnlyIPv4Row />
+          <SwitchRow
+            name={PIECES.name}
+            note={PIECES.note}
+            isOn={settings.severalPieces}
+            onChange={setSeveralPieces}
+          />
+          <ConnectionTestRow />
+        </SettingLine>
+      </Block>
+      <Block>
+        <SwitchLine
+          name={UNTESTED_SETTING.name}
+          note={UNTESTED_SETTING.note}
+          isOn={settings.untestedSites}
+          onChange={(may) => void setUntestedSites(may)}
+        />
+      </Block>
     </>
   )
 }

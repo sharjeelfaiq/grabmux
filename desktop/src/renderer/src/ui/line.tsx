@@ -6,19 +6,31 @@ import {
   type ComponentProps,
   type ReactNode,
 } from 'react'
-import { Icon } from './icon'
-import { LINE, LineButton } from './line-button'
+import { BLOCK, RowBox } from './block'
+import { Arrow, LineButton, PRESSED_LINE } from './line-button'
 import { Switch } from './switch'
 
 export const Note = ({ children }: { children: ReactNode }) => (
   <p className="max-w-[62ch] text-sm text-muted-foreground">{children}</p>
 )
 
-const Unfolded = ({ id, children }: { id: string; children: ReactNode }) => (
-  <div id={id} className="unfolds space-y-4 px-3 pt-1 pb-6 wrap-anywhere">
-    {children}
+interface UnfoldedProps {
+  id?: string
+  children?: ReactNode
+  /** Rows below it, for a list that belongs to the line. */
+  rows?: ReactNode
+}
+
+/** What has unfolded are the next rows of the block. */
+export const Unfolded = ({ id, children, rows }: UnfoldedProps) => (
+  <div id={id} className="unfolds flex shrink-0 flex-col gap-0.5">
+    {children && <RowBox className="space-y-4 pb-5 wrap-anywhere">{children}</RowBox>}
+    {rows}
   </div>
 )
+
+/** An open line is a block of its own with what has unfolded, so it is round at both ends. */
+export const unfolding = (isOpen: boolean) => (isOpen ? `shrink-0 ${BLOCK}` : 'shrink-0')
 
 /** The name of the line that is open at first, because the user was led to it. */
 export const OpenedLine = createContext<string | null>(null)
@@ -28,14 +40,15 @@ interface SettingLineProps {
   /** What is chosen now. */
   value?: string | undefined
   children: ReactNode
+  rows?: ReactNode
 }
 
 /** One setting. Its choices and what they mean unfold below it. */
-export function SettingLine({ name, value, children }: SettingLineProps) {
+export function SettingLine({ name, value, children, rows }: SettingLineProps) {
   const [isOpen, setIsOpen] = useState(useContext(OpenedLine) === name)
   const id = useId()
   return (
-    <section aria-label={name}>
+    <section aria-label={name} className={unfolding(isOpen)}>
       <LineButton
         name={name}
         value={value}
@@ -43,7 +56,11 @@ export function SettingLine({ name, value, children }: SettingLineProps) {
         aria-controls={id}
         onClick={() => setIsOpen(!isOpen)}
       />
-      {isOpen && <Unfolded id={id}>{children}</Unfolded>}
+      {isOpen && (
+        <Unfolded id={id} rows={rows}>
+          {children}
+        </Unfolded>
+      )}
     </section>
   )
 }
@@ -63,24 +80,25 @@ export function SwitchLine({ name, note, isOn, onChange, children }: SwitchLineP
   const [isOpen, setIsOpen] = useState(useContext(OpenedLine) === name)
   const id = useId()
   return (
-    <section aria-label={name}>
-      <div className="relative rounded-md hover:bg-muted">
+    <section aria-label={name} className={unfolding(isOpen)}>
+      <div className="relative">
         <button
           type="button"
           aria-label={`What it means: ${name}`}
           aria-expanded={isOpen}
           aria-controls={id}
           onClick={() => setIsOpen(!isOpen)}
-          className={`${LINE} group`}
+          className={PRESSED_LINE}
         >
-          <span className="flex-1 pr-16 font-semibold">{name}</span>
-          <Icon
-            name="next"
-            className="size-4.5 text-muted-foreground transition-[rotate] duration-(--motion-short) group-aria-expanded:rotate-90"
-          />
+          <span className="flex-1 py-1.5 pr-20 font-semibold">{name}</span>
+          <Arrow to="down" />
         </button>
-        <span className="absolute top-2.5 right-11 h-8">
-          <Switch label={name} isOn={isOn} onChange={onChange} />
+        {/* The thin line parts what switches from what only explains. */}
+        <span className="pointer-events-none absolute inset-y-0 right-12 flex items-center gap-3.5">
+          <span className="pointer-events-auto h-8">
+            <Switch label={name} isOn={isOn} onChange={onChange} />
+          </span>
+          <span className="h-6 border-l border-foreground/20" />
         </span>
       </div>
       {isOpen && (

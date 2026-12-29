@@ -6,6 +6,8 @@ import { usePlannedList } from '@shared/ui/live/planned-list'
 import { useUnfinishedStore } from '@shared/ui/downloads/unfinished-store'
 import { KeptLists } from './kept-lists'
 import { PlannedVideos } from '@/features/live/planned'
+import { Block } from '@/ui/block'
+import { Unfolded, unfolding } from '@/ui/line'
 import { LineButton } from '@/ui/line-button'
 import { UnfinishedDownloads } from '@/features/downloads/unfinished-downloads'
 
@@ -55,9 +57,9 @@ export function useOtherLists(): Line[] {
 export function OtherLists({ lists }: { lists: Line[] }) {
   const isOpen = useOpenLists()
   return (
-    <div className="-mx-3">
+    <Block>
       {lists.map(({ list, name, value, content }) => (
-        <section key={list} aria-label={name}>
+        <section key={list} aria-label={name} className={unfolding(isOpen[list])}>
           <h2>
             <LineButton
               name={name}
@@ -66,9 +68,9 @@ export function OtherLists({ lists }: { lists: Line[] }) {
               onClick={() => useOpenLists.setState({ [list]: !isOpen[list] })}
             />
           </h2>
-          {isOpen[list] && <div className="unfolds space-y-3 px-3 pb-4">{content}</div>}
+          {isOpen[list] && <Unfolded rows={content} />}
         </section>
       ))}
-    </div>
+    </Block>
   )
 }

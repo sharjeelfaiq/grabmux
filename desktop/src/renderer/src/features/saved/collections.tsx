@@ -14,6 +14,7 @@ import { Button } from '@/ui/button'
 import { Chips } from '@/ui/chips'
 import { TickRow } from '@/ui/choice'
 import { Problem } from '@/ui/line'
+import { BLOCK } from '@/ui/block'
 import { LineButton } from '@/ui/line-button'
 import { Panel, PanelTitle } from '@/ui/panel'
 import { Field } from '@/ui/text-field'
@@ -89,7 +90,7 @@ function All() {
   return (
     <Panel label={COLLECTIONS} onClose={close}>
       <PanelTitle title={COLLECTIONS} onClose={close} />
-      <ul aria-label={COLLECTIONS} className="-mx-3">
+      <ul aria-label={COLLECTIONS} className={`shrink-0 ${BLOCK}`}>
         {rows.map(({ id, name, count }) => (
           <li key={id}>
             <LineButton name={name} value={count} onClick={() => showOne(id)} />

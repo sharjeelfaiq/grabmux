@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { findUntested, UNTESTED_SEARCH } from '@shared/ui/search/untested-search'
-import { Row } from '@/ui/rows'
+import { Facts } from '@/ui/rows'
 import { TextField } from '@/ui/text-field'
 
 /** Finds a site that yt-dlp knows and nobody tested. */
@@ -9,7 +9,7 @@ export function UntestedSearch() {
   const found = findUntested(words)
   const { title, text, label, placeholder } = UNTESTED_SEARCH
   return (
-    <Row name={title}>
+    <Facts name={title}>
       <p>{text}</p>
       <TextField
         type="search"
@@ -28,6 +28,6 @@ export function UntestedSearch() {
           </>
         )}
       </div>
-    </Row>
+    </Facts>
   )
 }

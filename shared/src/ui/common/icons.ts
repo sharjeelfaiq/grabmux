@@ -34,6 +34,7 @@ export const ICONS = {
   next: { line: 'm9 5 7 7-7 7' },
   up: { line: 'm5 15 7-7 7 7' },
   down: { line: 'm5 9 7 7 7-7' },
+  outside: { line: 'M8 16 18 6M9.5 6H18v8.5' },
   play: { solid: 'M8 5.2v13.6a.8.8 0 0 0 1.2.7l11-6.8a.8.8 0 0 0 0-1.4l-11-6.8a.8.8 0 0 0-1.2.7z' },
   pause: { solid: 'M7.5 5h2.6v14H7.5zM13.9 5h2.6v14h-2.6z' },
   sound: {

@@ -13,6 +13,8 @@ import { closePanel } from '@/features/video/panel-parts'
 import { PresetBar } from '@/features/video/preset-bar'
 import { Button } from '@/ui/button'
 import { IconButton } from '@/ui/icon'
+import { BLOCK } from '@/ui/block'
+import { Unfolded } from '@/ui/line'
 import { LineButton } from '@/ui/line-button'
 import { NativeSelect } from '@/ui/native-select'
 import { Field } from '@/ui/text-field'
@@ -84,7 +86,7 @@ function Quality() {
   const list = useListStore()
   const { isOnlySound } = list
   return (
-    <div className="-mx-3 shrink-0">
+    <div className={`shrink-0 ${BLOCK}`}>
       <LineButton
         name="Quality"
         value={generalText(list)}
@@ -93,7 +95,7 @@ function Quality() {
         onClick={() => setIsOpen(!isOpen)}
       />
       {isOpen && (
-        <div id={id} className="unfolds space-y-4 px-3 pt-1 pb-3">
+        <Unfolded id={id}>
           <PresetBar choices={list} isGeneral isOnlySound={isOnlySound} />
           {isAlone(list) ? (
             <OnlyExtras choices={list} isOnlySound={isOnlySound} />
@@ -101,7 +103,7 @@ function Quality() {
             <GeneralQuality {...list} />
           )}
           <ListExtras choices={list} isOnlySound={isOnlySound} />
-        </div>
+        </Unfolded>
       )}
     </div>
   )

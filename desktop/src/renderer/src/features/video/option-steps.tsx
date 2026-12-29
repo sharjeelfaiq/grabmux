@@ -15,6 +15,7 @@ import { SoundPicker } from './sound-picker'
 import { SplitPicker } from '@/features/parts/split-picker'
 import { SubtitlePicker } from '@/features/text/subtitle-picker'
 import { TypePicker } from './type-picker'
+import { Block } from '@/ui/block'
 import { Button } from '@/ui/button'
 import { LINE, LineButton, LineText } from '@/ui/line-button'
 import { Panel, PanelTitle } from '@/ui/panel'
@@ -61,7 +62,7 @@ interface OptionsPageProps {
 /** Everything that is seldom chosen, one line each. */
 export const OptionsPage = ({ rows, open, onBack, onClose }: OptionsPageProps) => (
   <OptionPage title="Options" depth={1} onBack={onBack} onClose={onClose}>
-    <div className="-mx-3">
+    <Block>
       {rows.map(({ step, name, value, isFixed }) =>
         isFixed ? (
           <div key={step} className={LINE}>
@@ -71,7 +72,7 @@ export const OptionsPage = ({ rows, open, onBack, onClose }: OptionsPageProps) =
           <LineButton key={step} name={name} value={value} onClick={() => open(step)} />
         ),
       )}
-    </div>
+    </Block>
   </OptionPage>
 )
 
