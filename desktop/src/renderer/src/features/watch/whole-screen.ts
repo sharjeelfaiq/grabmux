@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react'
 import { useWatchStore } from '@shared/ui/watch/watch-store'
 
-/** On the whole screen, the buttons and the pointer go after so long without a move. */
+/** While a video plays, the buttons and the pointer go after so long without a move. */
 const QUIET_MS = 3000
 
-export const WHOLE_SCREEN = 'Whole screen'
+/** What the button and the menu call it. */
+export const wholeName = (isWhole: boolean) => (isWhole ? 'Back to the window' : 'Whole screen')
 
 const isWholeNow = () => document.fullscreenElement !== null
 const follow = (hear: () => void) => {
@@ -50,12 +51,13 @@ function useIsByKeys(): RefObject<boolean> {
 }
 
 /** Whether the user only watches now, so that nothing should lie on the picture. */
-export function useIsQuiet(page: RefObject<HTMLElement | null>): boolean {
+export function useIsQuiet(page: RefObject<HTMLElement | null>, isPhoto: boolean): boolean {
   const isWhole = useIsWhole()
   const mayRest = useWatchStore((state) => !state.isPaused && !state.areOptionsOpen)
   const [isQuiet, setIsQuiet] = useState(false)
   const isByKeys = useIsByKeys()
-  const canBe = isWhole && mayRest
+  // A photo has nothing that plays, so in the window its buttons stay.
+  const canBe = mayRest && (isWhole || !isPhoto)
   useEffect(() => {
     const room = page.current
     if (!canBe || !room) return
@@ -79,11 +81,13 @@ export function useIsQuiet(page: RefObject<HTMLElement | null>): boolean {
     wake()
     room.addEventListener('pointermove', move)
     room.addEventListener('focusin', wake)
+    window.addEventListener('keydown', wake)
     return () => {
       clearTimeout(timer)
       setIsQuiet(false)
       room.removeEventListener('pointermove', move)
       room.removeEventListener('focusin', wake)
+      window.removeEventListener('keydown', wake)
     }
   }, [canBe, page, isByKeys])
   return isQuiet

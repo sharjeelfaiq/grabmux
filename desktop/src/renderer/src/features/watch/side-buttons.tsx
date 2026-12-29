@@ -4,8 +4,9 @@ import { FavouriteButton } from '@/features/saved/favourite'
 import { IconButton } from '@/ui/icon'
 import { WatchOptions } from './watch-options'
 
-/** They can be read on bright and on dark pictures. */
-const ROUND = 'size-12 rounded-[24px] bg-tag low:size-10'
+/** Of a button on the picture. Its ground is solid, so it can be read on bright and on dark ones. */
+export const ON_PICTURE = 'bg-background'
+const ROUND = `${ON_PICTURE} size-12 rounded-[24px] low:size-10`
 
 /**
  * What is often done with a video, on the lower right. In a low window they stand beside each other, so

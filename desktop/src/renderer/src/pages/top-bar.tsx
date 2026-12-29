@@ -36,7 +36,11 @@ export function TopBar() {
   return (
     <header
       data-behind={isBehind || undefined}
-      className="group/bar relative z-10 flex min-h-12 shrink-0 items-center gap-x-2 gap-y-1 py-1 slim:flex-wrap pr-(--window-buttons) pl-4 [app-region:drag] md:pl-7 [&_a]:[app-region:no-drag] [&_button]:[app-region:no-drag]"
+      className={cn(
+        'group/bar relative z-10 flex min-h-12 shrink-0 items-center gap-x-2 gap-y-1 py-1 slim:flex-wrap pr-(--window-buttons) pl-4 [app-region:drag] md:pl-7 [&_a]:[app-region:no-drag] [&_button]:[app-region:no-drag]',
+        // Nothing bright beside a video.
+        page === 'watch' && 'bg-background text-foreground scheme-dark',
+      )}
     >
       <button
         type="button"

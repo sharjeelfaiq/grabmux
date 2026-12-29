@@ -262,7 +262,7 @@
   transform-origin: 0 0;
 }
 
-/* On the whole screen, what lies on the picture goes while nobody moves the pointer. */
+/* What lies on the picture goes while a video plays and nobody moves the pointer. */
 .quiet {
   transition: opacity var(--motion-short) linear;
   &.is-quiet {

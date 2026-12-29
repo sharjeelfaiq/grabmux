@@ -33,6 +33,13 @@ export const ICONS = {
   drag: {
     solid: dot(9, 5.5) + dot(9, 12) + dot(9, 18.5) + dot(15, 5.5) + dot(15, 12) + dot(15, 18.5),
   },
+  /** To the whole screen, and back to the window. */
+  whole: {
+    line: 'M4.5 9V5.5a1 1 0 0 1 1-1H9M15 4.5h3.5a1 1 0 0 1 1 1V9M19.5 15v3.5a1 1 0 0 1-1 1H15M9 19.5H5.5a1 1 0 0 1-1-1V15',
+  },
+  window: {
+    line: 'M9 4.5V8a1 1 0 0 1-1 1H4.5M19.5 9H16a1 1 0 0 1-1-1V4.5M15 19.5V16a1 1 0 0 1 1-1h3.5M4.5 15H8a1 1 0 0 1 1 1v3.5',
+  },
   close: { line: 'M6 6l12 12M18 6 6 18' },
   back: { line: 'm15 5-7 7 7 7' },
   problem: {
