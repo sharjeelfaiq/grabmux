@@ -66,6 +66,7 @@ function Measured<T>(props: ChipsProps<T> & { fontScale: number }) {
       ref={line}
       onLayout={measure}
       accessibilityLabel={label}
+      collapsable={false}
       style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: CHIP_GAP }}
     >
       {choices.map(

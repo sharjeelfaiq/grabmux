@@ -4,7 +4,7 @@ import { Text } from '../../ui/text'
 
 /** The touches while watching, each with what it does. */
 export const WaysList = ({ style }: { style?: ViewStyle }) => (
-  <View accessibilityLabel={TOUCHES.name} style={[{ gap: 8 }, style]}>
+  <View accessibilityLabel={TOUCHES.name} collapsable={false} style={[{ gap: 8 }, style]}>
     {TOUCHES.ways.map(({ how, does }) => (
       <View key={how} accessible style={{ flexDirection: 'row', gap: 16 }}>
         <Text size="small" style={{ flex: 1 }}>

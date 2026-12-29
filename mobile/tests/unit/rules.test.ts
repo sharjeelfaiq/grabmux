@@ -132,6 +132,17 @@ describe('the source code', () => {
     expect(inside.every(({ text }) => /<(Answer|Ground|EndsGround)\b/.test(text))).toBe(true)
   })
 
+  it('gives each group with a name a view of its own, because Android leaves out the others', () => {
+    const groups = files.flatMap(({ name, text }) =>
+      [...text.matchAll(/<(?:Animated\.)?View\b(?:=>|[^>])*>/g)].flatMap(([tag]) =>
+        /accessibility(Label|Role)=|\.\.\.group\b/.test(tag) ? [{ name, tag }] : [],
+      ),
+    )
+    expect(groups.length).toBeGreaterThan(5)
+    const kept = /\baccessible\b|collapsable=\{false\}|testID=|accessibilityViewIsModal/
+    expect(groups.filter(({ tag }) => !kept.test(tag))).toEqual([])
+  })
+
   it('opens web pages in one reviewed place', () => {
     expect(filesWith(/Linking\.openURL/)).toEqual(['start-backend.ts'])
     expect(filesWith(/WebView/)).toEqual([])

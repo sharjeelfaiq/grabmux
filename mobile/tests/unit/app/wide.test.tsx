@@ -147,6 +147,9 @@ it('moves the mark down the column, and across the bar', async () => {
   await show(SIDEWAYS)
   await tell({ x: 150, y: 0 }, { width: 150, height: 48 })
   expect(markAt()).toEqual({ width: 150, height: 40, translateX: 300, translateY: 4 })
+  // Here the bar is drawn after the parts, so a mark that moves too early stays behind.
+  await openTab('Saved')
+  expect(markAt()).toMatchObject({ translateX: 0 })
 })
 
 it('gives all pictures the same size as soon as there is room', async () => {

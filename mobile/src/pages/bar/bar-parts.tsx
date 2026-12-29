@@ -58,8 +58,9 @@ export function BarParts({ place }: { place: BarPlace }) {
   // Also after the phone was turned, or once WhatsApp was found.
   useLayoutEffect(() => {
     row.current?.scrollTo({ x: at * width, animated: false })
-    markPart(at, width)
   }, [at, width, places.length])
+  // The bar is drawn after the parts, and React Native moves only what it has drawn.
+  useEffect(() => markPart(at, width), [at, width, places.length])
   useEffect(() => () => passBy(null), [])
 
   type Moved = NativeSyntheticEvent<NativeScrollEvent>
