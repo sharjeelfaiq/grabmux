@@ -357,9 +357,8 @@ without a border. It follows the light or dark setting of the visitor.
 
 - The window starts at 1180 by 800 and can shrink to 640 by 440, which fits a small laptop
   screen at 150% scaling. The phone screens fit from 320 dp to a tablet, upright and sideways.
-- The title bar of Windows is 64 px high, and the window moves with everything in it that cannot be
-  pressed. Its right end stays free for the three buttons of Windows. Below 860 px the parts are icons
-  with a name for screen readers, and everything is in one column.
+- The window moves with everything in the title bar of Windows that cannot be pressed. Its measures are
+  [below](#the-title-bar-of-windows). Below 860 px everything on a page is in one column.
 - Buttons have round ends. Other corners: 4 px between the rows of a group, 8 px for words on a picture, 12 px for what else can
   be pressed and for a button while it is pressed, 16 px for pictures,
   groups, notices and the main button of a panel, 28 px for panels and questions. These are steps of
@@ -492,6 +491,21 @@ They follow those of the phone since GM-483, and are lower, because a mouse hits
   are 48 high ([source](https://learn.microsoft.com/windows/apps/design/input/guidelines-for-targeting)).
 - The line for the keyboard is 2 in Ring with 1 in the colour of the page inside, on yellow and on pictures too. It is written once,
   in `desktop/src/renderer/src/styles.css`, as are the press and the target of a finger.
+
+### The title bar of Windows
+
+Where Google and Microsoft differ about the edge of the window, Microsoft counts
+([source](https://learn.microsoft.com/windows/apps/design/basics/titlebar-design)). Since GM-486:
+
+- It is 48 high, and the three buttons of Windows fill it. The parts, the field and Paste are 40.
+- The field has round ends, and a button inside that empties it while there is something in it. In a very short field the words need
+  that room more.
+- The parts keep their names in the smallest window, 640 wide, and the field gets shorter instead. Only below 620, in a window that is
+  enlarged, icons stand in their place. They say their name while the pointer or the keyboard is on them.
+- While another window is in front, the logo, the parts and Settings have 70% of their colour, as in Windows' own apps. The field and
+  Paste stay as they are, because whoever copies a link in another window comes back for them.
+- Below the field, what was saved and the search are two groups with 2 between them. The list is at least 344 wide, so it can be wider than
+  the field, and always stays inside the window.
 
 ### What is open or chosen on Windows
 
