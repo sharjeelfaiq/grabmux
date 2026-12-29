@@ -4,7 +4,7 @@ import { useResultFacts, useSearchStore, useSearchTexts } from '@shared/ui/searc
 import { FailureMessage } from '@/features/problems/failure-message'
 import { closePanel, Footer, Simple } from '@/features/video/panel-parts'
 import { AddLinksButton, UsualQuality } from '@/features/sites/several-links'
-import { SoftPicture } from '@/ui/soft-picture'
+import { VideoParts } from '@/ui/video-parts'
 import { BLOCK, ROW } from '@/ui/block'
 import { Button } from '@/ui/button'
 import { Tick } from '@/ui/choice'
@@ -65,7 +65,9 @@ function Result({ entry }: { entry: ListEntry }) {
   const facts = useResultFacts(entry)
   const { id, title, thumbnailUrl } = entry
   return (
-    <li className={`on-row flex items-center gap-1.5 py-1.5 pr-1.5 pl-4 ${ROW}`}>
+    <li
+      className={`on-row flex items-center gap-1.5 py-1.5 pr-1.5 pl-4 has-checked:bg-chosen ${ROW}`}
+    >
       {canBeSaved(entry) ? (
         <label className="group/row cursor-pointer p-0.5">
           <span className="sr-only">For the queue: {title}</span>
@@ -76,16 +78,10 @@ function Result({ entry }: { entry: ListEntry }) {
       )}
       <button
         type="button"
-        className="flex min-w-0 flex-1 items-center gap-3 rounded-md p-1.5 text-left hover:bg-muted"
+        className="flex min-w-0 flex-1 items-center gap-3 rounded-md p-1.5 hover:bg-muted"
         onClick={() => open(entry)}
       >
-        <span className="aspect-video w-28 shrink-0 overflow-hidden rounded-md bg-muted">
-          {thumbnailUrl && <SoftPicture src={thumbnailUrl} className="object-cover" />}
-        </span>
-        <span className="min-w-0 flex-1 leading-snug">
-          <span className="line-clamp-2 font-semibold wrap-anywhere">{title}</span>
-          <span className="line-clamp-2 text-sm text-muted-foreground">{facts}</span>
-        </span>
+        <VideoParts picture={thumbnailUrl} title={title ?? ''} facts={facts} />
       </button>
     </li>
   )

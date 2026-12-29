@@ -487,6 +487,9 @@ Since GM-487 they are those of the phone, with what a mouse and a wide window ne
   `desktop/src/renderer/src/styles.css` does this.
 - The line of the keyboard is inside a row, because the block cuts off what lies around it.
 - `desktop/src/renderer/src/ui/block.tsx` draws all of them.
+- A video in a row has the same three parts in every list, since GM-493: a picture of 112 by 63 with corners of 8, its title and
+  one line of facts, with 12 between them. In the menu below the link field and in the line for listening the picture is 64 by 36.
+  A long title is cut after two lines, and pointing at it shows all of it. `desktop/src/renderer/src/ui/video-parts.tsx` draws them.
 
 ### Window sizes on Windows
 

@@ -1,5 +1,6 @@
 import type { ComponentProps, ReactNode } from 'react'
 import { SavedPicture } from '@/ui/picture'
+import { SMALL_PICTURE } from '@/ui/video-parts'
 import { Icon } from '@/ui/icon'
 import { TextMatches } from '@/features/text/text-matches'
 import { wordsIn } from '@shared/facts/search/search'
@@ -111,7 +112,7 @@ function FoundLine({ item, onDone }: { item: SavedVideo; onDone: () => void }) {
           run()
         }}
       >
-        <SavedPicture videoId={item.videoId} saved={item.id} className="w-18 shrink-0 rounded-md" />
+        <SavedPicture videoId={item.videoId} saved={item.id} className={SMALL_PICTURE} />
         <span className="min-w-0 flex-1 leading-snug">
           <span className="block truncate font-semibold">{item.title}</span>
           <span className="block text-sm text-muted-foreground tabular-nums">
@@ -126,7 +127,7 @@ function FoundLine({ item, onDone }: { item: SavedVideo; onDone: () => void }) {
 
 /** As wide as the pictures above it. */
 const Sign = ({ children }: { children: ReactNode }) => (
-  <span className="grid w-18 shrink-0 place-items-center">{children}</span>
+  <span className="grid w-16 shrink-0 place-items-center">{children}</span>
 )
 
 const Line = (props: ComponentProps<'button'>) => (

@@ -3,7 +3,7 @@ import type { QueueState } from '@shared/api'
 import { canMove, keyOf } from '@shared/ui/queue/order'
 import { SHOWN_VIDEOS, useGroupRow, type GroupRow } from '@shared/ui/queue/queue-view'
 import { NextRow } from './next-row'
-import { SavedPicture } from '@/ui/picture'
+import { VideoParts } from '@/ui/video-parts'
 import { Button } from '@/ui/button'
 import { MenuButton, MenuGroup, MoreMenu } from '@/ui/menus/more-menu'
 import { hasMenu } from '@/ui/menus/right-click'
@@ -27,12 +27,8 @@ export function NextGroup({ row, queue, place }: NextGroupProps) {
   const main = list.isStarted ? 'Pause' : 'Start'
   return (
     <li aria-label={name} className={cn('space-y-2', MOVABLE)} {...place} {...hasMenu()}>
-      <div className="flex items-center gap-3.5">
-        <SavedPicture isRow videoId={list.picture} className="w-28 shrink-0 rounded-md" />
-        <div className="min-w-0 flex-1">
-          <p className="line-clamp-2 leading-5 font-semibold wrap-anywhere">{name}</p>
-          <p className="text-sm text-muted-foreground">{list.counts}</p>
-        </div>
+      <div className="flex items-center gap-3">
+        <VideoParts isInQueue videoId={list.picture} title={name} facts={list.counts} />
         <MoreMenu title={name} className="-mr-2" note={list.about}>
           <MenuGroup name="Change">
             {canMove(row) && <MoveButtons row={row} title={name} />}

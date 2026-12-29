@@ -9,7 +9,7 @@ import {
   useCollectionStore,
 } from '@shared/ui/saved/collection-store'
 import { shortFacts } from '@shared/ui/saved/history-list'
-import { SavedPicture } from '@/ui/picture'
+import { VideoParts } from '@/ui/video-parts'
 import { Button } from '@/ui/button'
 import { Chips } from '@/ui/chips'
 import { TickRow } from '@/ui/choice'
@@ -173,13 +173,7 @@ function One({ id }: { id: number }) {
         {videos.slice(0, count).map((item) => (
           <li key={item.id}>
             <TickRow checked={chosen.has(item.id)} onChange={() => one.toggle(item.id)}>
-              <span className="w-20 shrink-0">
-                <SavedPicture videoId={item.videoId} />
-              </span>
-              <span className="min-w-0 flex-1 text-sm">
-                <span className="line-clamp-2 font-semibold wrap-anywhere">{item.title}</span>
-                <span className="text-muted-foreground tabular-nums">{shortFacts(item)}</span>
-              </span>
+              <VideoParts videoId={item.videoId} title={item.title} facts={shortFacts(item)} />
             </TickRow>
           </li>
         ))}

@@ -5,13 +5,13 @@ import type { PlacedEntry } from '@shared/facts/lists/list-filter'
 import { hasPicture, listProblem } from '@shared/ui/lists/list-texts'
 import { useSavedMark } from '@shared/ui/saved/saved-before'
 import { useSavedPicture } from '@/ui/picture'
-import { SoftPicture } from '@/ui/soft-picture'
 import { ROW as ROW_BOX } from '@/ui/block'
 import { TickRow } from '@/ui/choice'
+import { VideoParts } from '@/ui/video-parts'
 import { cn } from '@/lib/utils'
 
 /** With the gap of 2 below it. */
-const ROW = 64
+const ROW = 82
 /** So many rows are ready above and below those in view. */
 const SPARE = 8
 
@@ -102,37 +102,27 @@ function Row({ entry, place, isTicked, onTick, onOpen }: RowProps) {
       </p>
     )
   }
-  const picture = hasPicture(entry.id) && (
-    <span className="aspect-video w-20 shrink-0 overflow-hidden rounded-md bg-muted">
-      {address && <SoftPicture src={address} className="object-cover" />}
-    </span>
-  )
+  const picture = hasPicture(entry.id) ? address : undefined
   if (list) {
     return (
       <button
         type="button"
-        className={`flex size-full items-center gap-3 px-4 text-left font-semibold hover:bg-muted-hover ${ROW_BOX}`}
+        className={`flex size-full items-center gap-3 px-4 hover:bg-muted-hover ${ROW_BOX}`}
         onClick={() => onOpen(list)}
       >
-        {picture}
-        <span className="line-clamp-2 min-w-0 flex-1 leading-snug wrap-anywhere">{title}</span>
+        <VideoParts picture={picture} title={title ?? ''} />
       </button>
     )
   }
   return (
     <TickRow className="h-full" checked={isTicked} onChange={onTick}>
-      {picture}
-      <span className="min-w-0 flex-1 leading-snug">
-        <span className={`font-semibold wrap-anywhere ${mark ? 'line-clamp-1' : 'line-clamp-2'}`}>
-          {place}. {title}
-        </span>
-        {mark && <span className="block truncate text-sm text-muted-foreground">{mark}</span>}
-      </span>
-      {durationSeconds !== null && (
-        <span className="shrink-0 text-muted-foreground tabular-nums">
-          {formatDuration(durationSeconds)}
-        </span>
-      )}
+      <VideoParts
+        picture={picture}
+        title={`${place}. ${title}`}
+        facts={[durationSeconds !== null && formatDuration(durationSeconds), mark]
+          .filter(Boolean)
+          .join(', ')}
+      />
     </TickRow>
   )
 }
