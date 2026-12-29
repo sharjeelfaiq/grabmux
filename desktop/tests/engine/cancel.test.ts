@@ -5,6 +5,7 @@ import { basename, join } from 'node:path'
 import { afterAll, beforeAll, expect, it, onTestFinished } from 'vitest'
 import { Backend } from '@shared/backend/backend'
 import { openDatabase } from '../../src/main/database/open-database'
+import { PictureStore } from '@shared/backend/database/pictures'
 import { SettingsStore } from '@shared/backend/database/settings'
 import type { Programs } from '@shared/backend/engines/programs'
 import type { DownloadEvent } from '../../../shared/src/api'
@@ -43,10 +44,13 @@ async function startAndCancel(
   const saveFolder = join(root, name)
   mkdirSync(saveFolder)
   const events: DownloadEvent[] = []
+  const jpeg = new Uint8Array([1, 2, 3])
+  const pictures = new PictureStore(openDatabase(':memory:'), () => Promise.resolve(jpeg))
   const backend = new Backend({
     programs: () => Promise.resolve(programs),
     settings: new SettingsStore(openDatabase(':memory:'), saveFolder),
     ...testOptions,
+    pictures,
     logFolder: join(root, 'logs'),
     send: (event) => events.push(event),
   })
@@ -71,6 +75,8 @@ async function startAndCancel(
     if (Date.now() > end) throw new Error(`Never reached ${step}: ${JSON.stringify(events.at(-1))}`)
     await new Promise((done) => setTimeout(done, 25))
   }
+  // The notification of the phone shows it all the time.
+  expect(pictures.known('localvid_01')).toEqual(jpeg)
 
   const before = Date.now()
   await backend['download:cancel']({ jobId: started.jobId, keepPartialFiles })

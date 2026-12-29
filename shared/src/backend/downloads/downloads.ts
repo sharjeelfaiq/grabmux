@@ -253,6 +253,8 @@ export class Downloads {
     }
     const lifting = new AbortController()
     const { id } = job.details
+    // The notification shows it from now on.
+    void this.options.pictures.save(id)
     const { speedLimit: megabytes, severalPieces } = this.options.settings.get()
     const hasLimit = megabytes !== null && !this.withoutLimit.has(job.workFolder ?? '')
     const { run, stopReports } = runJob(job, {
