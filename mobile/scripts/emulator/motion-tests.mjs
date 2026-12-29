@@ -1,6 +1,5 @@
 // The app with the animations of Android switched on. All other tests run without them, as set in
 // android-checks.yml. What they show is not repeated here, only what a motion could disturb.
-import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import {
   APP,
@@ -15,6 +14,7 @@ import {
   pressDownload,
   restart,
   runTests,
+  screenPoints,
   setMotion,
   shell,
   showClip,
@@ -38,9 +38,7 @@ const soonAfter = (first, second) => shell(`input ${first} & sleep 0.15; input $
 
 /** What the sign for waiting looks like now, or null when it is not there: a dark shape on a yellow circle. */
 function signNow() {
-  const shot = execFileSync('adb', ['exec-out', 'screencap'], { maxBuffer: 64e6 })
-  const [width, height] = [shot.readUInt32LE(0), shot.readUInt32LE(4)]
-  const pixels = shot.subarray(shot.length - width * height * 4)
+  const { width, height, points: pixels } = screenPoints()
   let [left, right, top, bottom] = [width, -1, height, -1]
   // Nothing else is yellow in the upper half. The buttons are below.
   for (let at = 0; at < pixels.length / 2; at += 4) {

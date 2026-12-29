@@ -84,6 +84,13 @@ export const START_AND_SAVE = {
     covers: ['Light and dark theme'],
     ...both(windowsFrom('1.4.0'), ['Settings', 'App', 'Theme']),
   },
+  wallpaperColours: {
+    name: 'Colors of the wallpaper',
+    text: 'Let Grabmux take the colors of your wallpaper, as other apps do.',
+    group: 'start',
+    covers: ['Colors of the wallpaper'],
+    ...onlyPhone(LOOK, 'Settings', 'App', 'Theme'),
+  },
   quality: {
     name: 'Quality',
     text: 'Best quality, a smaller file, or one that plays anywhere.',

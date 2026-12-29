@@ -47,6 +47,8 @@ export const settingsSchema = z.object({
   hiddenNoticeRead: z.boolean(),
   whenClosed: whenClosedSchema,
   theme: themeSchema,
+  /** The colours that Android makes from the wallpaper. Windows has no such colours. */
+  wallpaperColours: z.boolean(),
   /** Windows notifications when a download or the queue ends. */
   notifications: z.boolean(),
   /** The two sounds of Grabmux, see sounds.ts. */

@@ -193,6 +193,7 @@ test('connects the page to the backend and refuses wrong messages', async () => 
       sponsorKinds: ['sponsor', 'selfpromo', 'interaction'],
       sponsorNoticeRead: false,
       theme: 'system',
+      wallpaperColours: false,
       notifications: true,
       sounds: true,
       statusBar: true,

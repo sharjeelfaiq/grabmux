@@ -26,6 +26,7 @@ import {
   results,
   runTests,
   saved,
+  screenPoints,
   scroll,
   share,
   shell,
@@ -314,6 +315,61 @@ for (const [name, { begin, end }] of Object.entries(LOOKS)) {
     }
   })
 }
+
+/** How many points of the screen have this colour, written as "ffc629". */
+function pointsIn(colour) {
+  const wanted = Buffer.from(colour, 'hex')
+  const { points } = screenPoints()
+  let count = 0
+  for (let at = 0; at < points.length; at += 4) {
+    if (points.subarray(at, at + 3).equals(wanted)) count++
+  }
+  return count
+}
+
+test('takes the colours of the wallpaper, and a new one at once', async () => {
+  const YELLOW = 'ffc629'
+  const name = 'Colors of the wallpaper'
+  // The button Paste alone has more.
+  const isOnScreen = (colour) => pointsIn(colour) > 5000
+  await restart()
+  check(isOnScreen(YELLOW), 'The usual colour is missing')
+  await openSettings(/^Theme/)
+  if (api < 31) return check(!find(name), 'The choice is there before Android 12')
+  // As Android's own page for the wallpaper notes it.
+  const choose = (colour) => {
+    const kind = 'android.theme.customization'
+    const choice = {
+      [`${kind}.system_palette`]: colour,
+      [`${kind}.theme_style`]: 'TONAL_SPOT',
+      [`${kind}.color_source`]: 'preset',
+    }
+    shell(`settings put secure theme_customization_overlay_packages '${JSON.stringify(choice)}'`)
+  }
+  const tone = () => {
+    const answer = shell('su 0 cmd overlay lookup android android:color/system_accent1_200')
+    return /#ff([0-9a-f]{6})/i.exec(answer)?.[1]?.toLowerCase()
+  }
+  const usual = tone()
+  try {
+    await touch(name)
+    await goHome()
+    await until(() => isOnScreen(usual), `the colour ${usual}`, 20)
+    check(!isOnScreen(YELLOW), 'The usual colour is still there')
+    // The app stays in front.
+    choose('1E8E3E')
+    await until(() => tone() !== usual, 'the new colours of Android', 30)
+    await until(() => isOnScreen(tone()), `the colour ${tone()}`, 20)
+    picture('wallpaper-green')
+  } finally {
+    shell('settings delete secure theme_customization_overlay_packages')
+    await sleep(3000)
+    await openSettings(/^Theme/)
+    await touch(name)
+    await goHome()
+  }
+  await until(() => isOnScreen(YELLOW), 'the usual colour', 20)
+})
 
 test('shows About and a licence, and goes back with the Back button', async () => {
   await openSettings()

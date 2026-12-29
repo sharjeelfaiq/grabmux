@@ -128,6 +128,8 @@ Grabmux follows the light or dark setting of the device. Settings can choose one
 - Text has a contrast of at least 4.5 to 1 in both themes, and borders of fields 3 to 1. A
   test checks this.
 - Text on yellow is always `#121512`. Yellow never carries meaning alone.
+- The phone can take the colours of its wallpaper instead (GM-479). Then every colour above has a tone of Android that is about as
+  bright, except Destructive, Success, Ring and the logo. `coloursFrom` in `mobile/src/ui/colours.ts` says which one.
 - Rows that belong together stand on Ground, as in Google's apps ([source](https://m3.material.io/styles/color/roles)). So a
   group is seen without lines and boxes. A group never stands inside another one.
 

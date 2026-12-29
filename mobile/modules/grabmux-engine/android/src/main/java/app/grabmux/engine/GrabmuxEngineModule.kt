@@ -206,6 +206,7 @@ class GrabmuxEngineModule : Module() {
     AsyncFunction("pickTime") { name: String, time: String, promise: Promise ->
       Clock.ask(appContext.throwingActivity, name, time, promise)
     }.runOnQueue(Queues.MAIN)
+    Function("wallpaperTones") { Wallpaper.tones(context) }
     Function("has24Hours") { Clock.has24Hours(context) }
     OnActivityResult { _, answer -> picking.answer(answer.requestCode, answer.resultCode, answer.data) }
 

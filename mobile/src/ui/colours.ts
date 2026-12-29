@@ -1,5 +1,7 @@
 import { createContext, use } from 'react'
 import { useColorScheme } from 'react-native'
+import { create } from 'zustand'
+import type { Tones } from '../../modules/grabmux-engine/tones'
 
 /** The colours of docs/design/README.md. A test compares them with those of the desktop app. */
 export const COLOURS = {
@@ -29,14 +31,66 @@ type Colours = Record<ColourName, string>
 
 const pick = (index: 0 | 1) =>
   Object.fromEntries(Object.entries(COLOURS).map(([name, both]) => [name, both[index]])) as Colours
-const LIGHT = pick(0)
-const DARK = pick(1)
+const USUAL = { light: pick(0), dark: pick(1) }
+
+/**
+ * The same with Android's tones of the wallpaper. Each one is about as bright as the usual colour, so everything can be read
+ * as well. Problems, what worked, and the outline in keyboard use keep their own colours.
+ */
+export function coloursFrom(tones: Tones): typeof USUAL {
+  const main = { primary: tones.accent1_200, 'primary-foreground': tones.accent1_900 }
+  return {
+    light: {
+      ...{ ...USUAL.light, ...main },
+      foreground: tones.neutral1_900,
+      'muted-foreground': tones.neutral2_700,
+      background: tones.neutral1_10,
+      card: tones.neutral1_10,
+      row: tones.neutral1_10,
+      muted: tones.neutral1_50,
+      ground: tones.neutral1_50,
+      'row-hover': tones.neutral1_100,
+      chosen: tones.accent1_100,
+      border: tones.neutral2_100,
+      input: tones.neutral2_500,
+      track: tones.neutral2_600,
+      mark: tones.accent1_700,
+      'mark-foreground': tones.accent1_100,
+    },
+    dark: {
+      ...{ ...USUAL.dark, ...main },
+      foreground: tones.neutral1_50,
+      'muted-foreground': tones.neutral2_200,
+      background: halfAsBright(tones.neutral1_900),
+      card: tones.neutral1_900,
+      ground: tones.neutral1_900,
+      row: tones.neutral1_800,
+      muted: tones.neutral1_800,
+      'row-hover': tones.neutral1_700,
+      chosen: tones.accent1_700,
+      border: tones.neutral2_700,
+      input: tones.neutral2_400,
+      track: tones.neutral2_600,
+      mark: tones.accent1_200,
+      'mark-foreground': tones.accent1_900,
+    },
+  }
+}
+/** Android has nothing between its darkest grey and black. */
+const halfAsBright = (colour: string) =>
+  colour.replace(/[0-9a-f]{2}/g, (part) => (parseInt(part, 16) >> 1).toString(16).padStart(2, '0'))
+
+/** The colours of the wallpaper while the user wants them, and otherwise null. */
+export const useWallpaper = create<{ colours: typeof USUAL | null }>(() => ({ colours: null }))
 
 /** So much of a colour, for what cannot be pressed now: the numbers of Google's buttons. */
 export const FADED = { ground: '1a', words: '61' } as const
 
 /** Follows the phone, or the choice in Settings, which the backend applies. */
-export const useColours = (): Colours => (useColorScheme() === 'dark' ? DARK : LIGHT)
+export function useColours(): Colours {
+  const theme = useColorScheme() === 'dark' ? 'dark' : 'light'
+  return useWallpaper(({ colours }) => (colours ?? USUAL)[theme])
+}
 
 /** On what something stands: the plain page, the toned ground of a page with groups or of a panel, or a row or notice. */
 export const Beneath = createContext<'plain' | 'toned' | 'row'>('plain')

@@ -28,6 +28,12 @@ export function setMotion(isOn) {
   }
 }
 
+/** The points of the screen, each as red, green, blue and one more. */
+export function screenPoints() {
+  const shot = execFileSync('adb', ['exec-out', 'screencap'], { maxBuffer: 64e6 })
+  const [width, height] = [shot.readUInt32LE(0), shot.readUInt32LE(4)]
+  return { width, height, points: shot.subarray(shot.length - width * height * 4) }
+}
 export const picture = (name) =>
   writeFileSync(
     join(pictures, `${name}.png`),

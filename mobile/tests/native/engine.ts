@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os'
 import { basename, dirname, extname, join } from 'node:path'
 import { createInterface } from 'node:readline'
 import type { NoticeVideo, SignState, WorkFacts } from '../../modules/grabmux-engine/notices'
+import type { Tones } from '../../modules/grabmux-engine/tones'
 import { statusEngine } from './statuses'
 
 // The native part of the app for tests on this computer. Files and programs are real ones:
@@ -37,6 +38,8 @@ export const phone = {
   isInNoticeSettings: false,
   signState: 'missing' as SignState,
   isInSignSettings: false,
+  /** What Android makes of it, or null as before Android 12. */
+  wallpaper: null as Tones | null,
   alarmSound: null as string | null,
   /** Whether the connection costs data. Told only while the app watches it. */
   connection: 'free' as 'free' | 'costs-data' | 'none',
@@ -358,6 +361,7 @@ const engine = {
   ) => void phone.notices.push({ title, body, page, sound, video }),
   openNoticeSettings: async () => void (phone.isInNoticeSettings = true),
   signState: async () => phone.signState,
+  wallpaperTones: () => phone.wallpaper,
   openSignSettings: async () => void (phone.isInSignSettings = true),
   playSound: async (sound: string) => void phone.sounds.push(sound),
   async watchHeadphones(isWanted: boolean) {

@@ -35,11 +35,13 @@ import { createClient } from '@shared/client'
 import { isStatus } from '@shared/facts/statuses/status'
 import * as Clipboard from 'expo-clipboard'
 import { join } from 'node:path'
-import { Appearance, AppState, Linking } from 'react-native'
-import engine, { type Opened } from '../../modules/grabmux-engine'
+import { AppState, Linking } from 'react-native'
+import engine from '../../modules/grabmux-engine'
+import type { Opened } from '../../modules/grabmux-engine/events'
 import { databaseFiles, openDatabase, textsIn } from './open-database'
 import { EngineStore, YT_DLP } from './engine-store'
 import { selfTest } from './self-test'
+import { applyTheme } from './apply-theme'
 import { DOWNLOADS, filesBeside, readBeside, renameFile, savedFile } from '../platform/saving'
 import { createUpdater, type Web } from './app-updater'
 import { pickSessionFile } from './chosen-file'
@@ -147,9 +149,9 @@ export function startBackend(options: StartOptions) {
   )
   const planned = new PlannedNotice()
   const isWoken = engine.isWoken()
-  const applyTheme = (theme: 'system' | 'light' | 'dark') =>
-    Appearance.setColorScheme(theme === 'system' ? 'unspecified' : theme)
-  applyTheme(settings.get().theme)
+  applyTheme(settings.get())
+  // Android tells no app of a new wallpaper, but Grabmux comes to the front again after it.
+  AppState.addEventListener('change', (state) => state === 'active' && applyTheme(settings.get()))
 
   const history = new HistoryStore(database)
   const failed = new FailedStore(database)
