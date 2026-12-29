@@ -7,7 +7,13 @@ export function isPlaying() {
   return new RegExp(`/${process} (-- )?state:started`).test(shell('dumpsys audio'))
 }
 export const plays = () => until(isPlaying, 'something is heard', 20)
-export const isSilent = () => until(() => !isPlaying(), 'nothing is heard', 20)
+/** A short clip that begins again is silent for a moment too, so nothing may be heard a little later either. */
+export async function staysSilent() {
+  if (isPlaying()) return false
+  await sleep(800)
+  return !isPlaying()
+}
+export const isSilent = () => until(staysSilent, 'nothing is heard', 20)
 
 /**
  * A slow virtual phone may see no speed in it, and hears of the last part of it only when the finger is

@@ -31,6 +31,15 @@ export function newProfile(): string {
 export const NO_INTERNET = '--host-resolver-rules=MAP * ~NOTFOUND'
 
 /**
+ * The computer of the tests has a mouse of its own, which can take the pointer away from what a test rests on. The
+ * window does not hear it any more, only the one of the test.
+ */
+export const ignoreOwnMouse = (app: ElectronApplication) =>
+  app.evaluate(({ BrowserWindow }) =>
+    BrowserWindow.getAllWindows().forEach((window) => window.setIgnoreMouseEvents(true)),
+  )
+
+/**
  * Starts the built app with its own empty profile, never the user's. Notifications are
  * collected instead of appearing on the screen of the person who runs the tests.
  */
