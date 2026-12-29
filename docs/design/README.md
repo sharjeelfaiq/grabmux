@@ -585,6 +585,8 @@ Since GM-476. Android draws them, and Grabmux gives the words, the picture and t
   for all its videos.
 - The picture is the one that Grabmux has already. None is loaded for a notification.
 - The lock screen shows no more than the user allows there.
+- On Android 16, a download that the user has just started has its percentage in the status bar, and a recording its length
+  ([source](https://developer.android.com/develop/ui/views/notifications/live-update)). A queue never has it.
 - The category decides the sound, see [Sound](#sound). The group itself is silent.
 
 ### Menus on the phone

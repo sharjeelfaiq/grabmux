@@ -1,6 +1,6 @@
 import type { Sound } from '@shared/facts/app/sounds'
 import { requireNativeModule, type NativeModule } from 'expo'
-import type { NoticePress, NoticeVideo, WorkFacts } from './notices'
+import type { NoticePress, NoticeVideo, SignState, WorkFacts } from './notices'
 
 interface FileState {
   size: number
@@ -236,6 +236,9 @@ declare class GrabmuxEngine extends NativeModule<Events> {
   playSound(sound: Sound): Promise<void>
   /** Android's page with the categories of the notifications and their sounds. */
   openNoticeSettings(): Promise<void>
+  /** The sign in the status bar, and Android's page for it. */
+  signState(): Promise<SignState>
+  openSignSettings(): Promise<void>
   /** Tells the first state soon, and then each change, until it is called with false. */
   watchConnection(isWanted: boolean): Promise<void>
   /** Tells when headphones are pulled out, until it is called with false. */

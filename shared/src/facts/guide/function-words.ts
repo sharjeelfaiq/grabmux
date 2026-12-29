@@ -40,6 +40,7 @@ export const OTHER_WORDS: Partial<Record<FunctionId, string>> = {
   notifications: 'sound alert bell mute',
   background: 'close tray minimise minimize',
   goesOn: 'background screen off lock',
+  statusBar: 'percentage lock screen live update chip',
   savedVideos: 'history delete remove find share open',
   watch: 'play player fullscreen fast swipe keys',
   watchSubtitles: 'captions cc language translation size letters',

@@ -261,6 +261,8 @@ jobs:
           REAL_VIDEO: ${{ contains(github.event.head_commit.message, '[real video]') }}
         with:
           api-level: ${{ matrix.api }}
+          # Only the second version of Android 16 has the sign in the status bar (GM-477).
+          system-image-api-level: ${{ matrix.api == 36 && matrix.part == 'functions' && '36.1' || matrix.api }}
           arch: x86_64
           target: google_apis
           profile: pixel_6

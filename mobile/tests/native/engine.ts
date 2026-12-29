@@ -5,7 +5,7 @@ import * as fs from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, dirname, extname, join } from 'node:path'
 import { createInterface } from 'node:readline'
-import type { NoticeVideo, WorkFacts } from '../../modules/grabmux-engine/notices'
+import type { NoticeVideo, SignState, WorkFacts } from '../../modules/grabmux-engine/notices'
 import { statusEngine } from './statuses'
 
 // The native part of the app for tests on this computer. Files and programs are real ones:
@@ -35,6 +35,8 @@ export const phone = {
   /** The light taps that a hand would feel. */
   felt: [] as string[],
   isInNoticeSettings: false,
+  signState: 'missing' as SignState,
+  isInSignSettings: false,
   alarmSound: null as string | null,
   /** Whether the connection costs data. Told only while the app watches it. */
   connection: 'free' as 'free' | 'costs-data' | 'none',
@@ -355,6 +357,8 @@ const engine = {
     ]
   ) => void phone.notices.push({ title, body, page, sound, video }),
   openNoticeSettings: async () => void (phone.isInNoticeSettings = true),
+  signState: async () => phone.signState,
+  openSignSettings: async () => void (phone.isInSignSettings = true),
   playSound: async (sound: string) => void phone.sounds.push(sound),
   async watchHeadphones(isWanted: boolean) {
     phone.isWatchingHeadphones = isWanted

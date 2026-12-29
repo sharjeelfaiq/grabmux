@@ -18,6 +18,8 @@ export const adb = (...args) =>
 export const shell = (command) => adb('shell', command)
 export const sleep = (ms) => new Promise((done) => setTimeout(done, ms))
 export const api = Number(shell('getprop ro.build.version.sdk'))
+/** Android 16 got a sign in the status bar for what runs, but not with its first version. */
+export const hasSigns = Number(shell('getprop ro.build.version.sdk_full')) >= 36.1
 
 /** The animations of Android. The emulator starts without them. */
 export function setMotion(isOn) {

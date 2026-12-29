@@ -239,6 +239,8 @@ class GrabmuxEngineModule : Module() {
       Notices.show(context, title, body, page, sound, video)
     }
     AsyncFunction("playSound") { sound: String -> Sounds.play(context, sound) }
+    AsyncFunction("signState") { StatusBar.state(context) }
+    AsyncFunction("openSignSettings") { StatusBar.openSettings(context) }.runOnQueue(Queues.MAIN)
     AsyncFunction("openNoticeSettings") { Notices.openSettings(context) }.runOnQueue(Queues.MAIN)
 
     // Whether the connection costs data, only while the user wants downloads to wait

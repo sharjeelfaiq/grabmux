@@ -91,6 +91,11 @@ export const HOW_TO: Partial<Record<FunctionId, HowTo | Both>> = {
     'Open another app, or turn the screen off.',
     'Grabmux says how far it is in a notification.',
   ],
+  statusBar: [
+    'Press Download. The phone needs Android 16.',
+    'Open another app. The percentage is at the top of the screen.',
+    'To switch it off, open Settings, then App.',
+  ],
   savedVideos: [
     'Open Saved. The newest video is the first.',
     'Press the picture to watch it, or the three dots below it for everything else.',

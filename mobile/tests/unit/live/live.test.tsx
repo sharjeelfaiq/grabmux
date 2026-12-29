@@ -100,18 +100,20 @@ it('saves a recording that Android ended', async () => {
 it('ends the recording from the notification without losing it', () => {
   const update = jest.spyOn(engine, 'updateWork')
   const video = { id: 'localvid_01', title: 'Red kites' }
-  const work = { video, canPause: false, cancel: jest.fn(), pause: jest.fn() }
+  const work = { video, canPause: false, isAskedFor: true, cancel: jest.fn(), pause: jest.fn() }
   const pictures = { known: () => null }
   const notice = new WorkNotice(
     () => work,
     () => pictures,
+    () => true,
     jest.fn(),
   )
   notice.keepAwake(true)
   notice.show({ type: 'progress', jobId: 'job', progress })
   const text = 'Recording, 1:02:05, 1.4 GB'
   const facts = { title: 'Red kites', text, percent: null, isMoving: true }
-  expect(update).toHaveBeenCalledWith({ ...facts, pause: null, cancel: 'Stop and save' })
+  const buttons = { pause: null, cancel: 'Stop and save' }
+  expect(update).toHaveBeenCalledWith({ ...facts, ...buttons, sign: '1:02:05' })
 })
 
 it('shows the picture that comes after the start, and says when there is none', async () => {

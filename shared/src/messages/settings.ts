@@ -51,6 +51,8 @@ export const settingsSchema = z.object({
   notifications: z.boolean(),
   /** The two sounds of Grabmux, see sounds.ts. */
   sounds: z.boolean(),
+  /** How far a download is, in the status bar of Android 16. Windows has the taskbar for it. */
+  statusBar: z.boolean(),
   copiedLinks: copiedLinksSchema,
   /** Downloads wait while the connection can cost data. */
   onlyFreeConnection: z.boolean(),

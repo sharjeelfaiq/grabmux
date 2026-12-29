@@ -34,6 +34,14 @@ export function registerWorkTask(): void {
   )
 }
 
+/** The status bar has room for about seven letters. Without a percentage, only the icon is there. */
+function signOf({ percent, retry, recorded }: Progress): string | null {
+  if (recorded) return formatDuration(recorded.seconds)
+  // It waits for a connection.
+  if (retry) return null
+  return percent === null ? '' : `${Math.floor(percent)}%`
+}
+
 function textOf({ percent, step, secondsLeft, retry, recorded }: Progress): string {
   if (recorded) {
     return `Recording, ${formatDuration(recorded.seconds)}, ${formatBytes(recorded.bytes)}`
@@ -64,8 +72,13 @@ export class WorkNotice {
   private pictured: string | null = null
 
   constructor(
-    private readonly work: () => Pick<RunningWork, 'video' | 'canPause' | 'pause' | 'cancel'>,
+    private readonly work: () => Pick<
+      RunningWork,
+      'video' | 'canPause' | 'isAskedFor' | 'pause' | 'cancel'
+    >,
     private readonly pictures: () => Pick<PictureStore, 'known'>,
+    /** Whether the user wants to see it in the status bar too. */
+    private readonly wantsSign: () => boolean,
     /** Called when Android ends the work behind other apps for this day. */
     onTimeOver: () => void,
   ) {
@@ -112,7 +125,9 @@ export class WorkNotice {
     if (Date.now() - this.shownAt < EVERY_MS) return
     const { progress } = event
     const { percent, recorded } = progress
-    const now = this.facts(textOf(progress), percent, recorded ? FINISH : CANCEL)
+    const facts = this.facts(textOf(progress), percent, recorded ? FINISH : CANCEL)
+    const isLive = this.work().isAskedFor && this.wantsSign()
+    const now = { ...facts, sign: isLive ? signOf(progress) : null }
     const isNew = this.showPicture()
     if (JSON.stringify(now) === this.said && !isNew) return
     this.shownAt = Date.now()
@@ -126,7 +141,7 @@ export class WorkNotice {
     this.said = message
     this.showPicture(false)
     const words = { title, text: message, percent: null, pause: null, cancel: null }
-    void engine.updateWork({ ...words, isMoving: false }).catch(() => undefined)
+    void engine.updateWork({ ...words, isMoving: false, sign: null }).catch(() => undefined)
   }
 
   /** Nothing is being downloaded, but Grabmux has to look again later. */
@@ -137,8 +152,9 @@ export class WorkNotice {
 
   private facts(text: string, percent: number | null, cancel: string): WorkFacts {
     const { video, canPause } = this.work()
+    const title = video?.title ?? 'Downloading'
     const pause = canPause ? PAUSE : null
-    return { title: video?.title ?? 'Downloading', text, percent, isMoving: true, pause, cancel }
+    return { title, text, percent, isMoving: true, pause, cancel, sign: null }
   }
 
   /** The picture can come later than the download begins. Answers whether there is another one now. */

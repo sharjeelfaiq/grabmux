@@ -8,6 +8,8 @@
   <!-- Saved sound that goes on behind other apps. -->
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+  <!-- How far a download is, in the status bar. Android grants it without asking, and the user can take it back. -->
+  <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
   <uses-permission android:name="android.permission.WAKE_LOCK" />
   <!-- Whether the connection costs data. Android grants it without asking. -->
   <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />

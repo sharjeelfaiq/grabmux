@@ -26,6 +26,11 @@ export class RunningWork {
     return this.isQueued && !this.downloads.isRecording
   }
 
+  /** The user has just started it. The queue, followed lists and planned streams begin without anybody. */
+  get isAskedFor(): boolean {
+    return Boolean(this.downloads.current) && !this.isQueued && !this.queue.planned.recording
+  }
+
   pause(): void {
     if (this.canPause) this.queue.pause()
   }
