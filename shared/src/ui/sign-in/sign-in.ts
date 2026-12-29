@@ -1,5 +1,5 @@
 import '@shared/ui/common/grabmux'
-import type { SessionReply } from '@shared/api'
+import type { ExtensionBrowser } from '@shared/api'
 import { SITES, type SignInSite } from '@shared/facts/sites/sites'
 import { create } from 'zustand'
 
@@ -65,9 +65,33 @@ export const createSavedSessions = () =>
     },
   }))
 
-export const addSignIn = (site: SignInSite): Promise<SessionReply | null> =>
-  grabmux.addSession({ site }).catch(() => null)
+interface SignInQuestion {
+  problem: string | null
+  /** The name of the exported file, once its sign-in was added. */
+  left: string | null
+  open: (browser: ExtensionBrowser) => Promise<void>
+  choose: () => Promise<void>
+  remove: () => Promise<void>
+}
 
-/** Answers with a problem or null. */
-export const deleteSignInFile = (): Promise<string | null> =>
-  grabmux.deleteSignInFile().catch(() => 'The file could not be deleted. Delete it yourself.')
+/** What the question about a sign-in does, for each time that it is opened. */
+export const createSignInQuestion = (site: SignInSite, onAdded: () => void) =>
+  create<SignInQuestion>((set) => ({
+    problem: null,
+    left: null,
+    open: async (browser) =>
+      set({ problem: await grabmux.openExtension({ browser }).catch(() => null) }),
+    choose: async () => {
+      const reply = await grabmux.addSession({ site }).catch(() => null)
+      if (reply?.file) set({ left: reply.file, problem: null })
+      else if (reply?.isAdded) onAdded()
+      else set({ problem: reply ? reply.problem : 'The sign-in could not be saved.' })
+    },
+    remove: async () => {
+      const problem = await grabmux
+        .deleteSignInFile()
+        .catch(() => 'The file could not be deleted. Delete it yourself.')
+      if (problem) set({ problem })
+      else onAdded()
+    },
+  }))

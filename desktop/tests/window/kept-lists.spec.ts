@@ -138,8 +138,10 @@ test('changes and removes a list without touching the files', async () => {
   await unfold(page, 'Following')
   await button(page, 'Change: Kites').click()
   await button(page, 'Remove list').click()
-  await expect(panel(page)).toContainText('Your files and the history stay.')
-  await button(page, 'Yes, remove list').click()
+  await expect(page.getByRole('dialog', { name: 'Remove this list?' })).toContainText(
+    'Your files and the history stay.',
+  )
+  await button(page, 'Remove the list').click()
   await expect(kept()).toContainText('Follow a channel, playlist or profile')
   await expect(await savedTiles(page)).toHaveCount(1)
   expect(readdirSync(join(folder, 'Flying things'))).toEqual(files)

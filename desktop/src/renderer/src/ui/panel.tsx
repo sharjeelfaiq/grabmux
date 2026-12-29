@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, type MouseEvent, type ReactNode } from 'react'
 import { IconButton } from './icon'
+import { goOn } from '@/lib/go-on'
 import { leave, takeOver } from '@/lib/leaving'
 
 interface PanelProps {
@@ -26,12 +27,6 @@ interface PanelProps {
 let opener: Element | null = null
 /** Something was typed in one of them, which a press beside the panel must not throw away. */
 let wasTyped = false
-
-/** Where the user goes on. The element that opened the panel may be gone by then. */
-function goOn(): void {
-  if (opener instanceof HTMLElement && opener !== document.body) opener.focus()
-  if (document.activeElement === document.body) document.getElementById('link')?.focus()
-}
 
 const TYPED = 'textarea, input:not([type=checkbox], [type=radio], [type=range])'
 
@@ -61,7 +56,7 @@ export function Panel(props: PanelProps) {
     panel.focus()
     return () => {
       leave(panel, 'panel', depth)
-      requestAnimationFrame(goOn)
+      requestAnimationFrame(() => goOn(opener))
     }
   }, [depth])
   return (
@@ -69,9 +64,10 @@ export function Panel(props: PanelProps) {
       ref={dialog}
       aria-label={label}
       tabIndex={-1}
-      onClose={onClose}
+      // React also tells it when a question inside the panel was closed.
+      onClose={({ target, currentTarget }) => target === currentTarget && onClose()}
       onCancel={(event) => {
-        if (!onBack) return
+        if (!onBack || event.target !== event.currentTarget) return
         event.preventDefault()
         onBack()
       }}

@@ -1,5 +1,4 @@
-import { Button } from '@/ui/button'
-import { Dialog } from '@/ui/dialog'
+import { RemoveDialog } from '@/ui/dialog'
 import { deleteTexts } from '@shared/ui/saved/delete-texts'
 import { useHistoryStore } from '@shared/ui/saved/history-store'
 
@@ -8,17 +7,16 @@ export function DeleteDialog() {
   const { deleting, askToDelete, deleteFiles } = useHistoryStore()
   if (!deleting) return null
   const texts = deleteTexts(deleting)
-  const close = () => askToDelete(null)
   return (
-    <Dialog title={texts.title} onClose={close}>
-      <p className="mt-2 font-semibold wrap-anywhere">{texts.name}</p>
-      <p className="mt-1">{texts.note}</p>
-      <div className="mt-5 flex flex-wrap gap-2">
-        <Button variant="default" onClick={close}>
-          {texts.keep}
-        </Button>
-        <Button onClick={() => void deleteFiles()}>{texts.delete}</Button>
-      </div>
-    </Dialog>
+    <RemoveDialog
+      title={texts.title}
+      keep={texts.keep}
+      remove={texts.delete}
+      onClose={() => askToDelete(null)}
+      onRemove={() => void deleteFiles()}
+    >
+      <p className="font-semibold">{texts.name}</p>
+      <p>{texts.note}</p>
+    </RemoveDialog>
   )
 }

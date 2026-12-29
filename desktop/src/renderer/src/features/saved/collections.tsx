@@ -16,6 +16,7 @@ import { TickRow } from '@/ui/choice'
 import { Problem } from '@/ui/line'
 import { BLOCK } from '@/ui/block'
 import { LineButton } from '@/ui/line-button'
+import { RemoveDialog } from '@/ui/dialog'
 import { Panel } from '@/ui/panel'
 import { Field } from '@/ui/text-field'
 
@@ -211,16 +212,18 @@ function Rename({ one }: { one: ReturnType<typeof useCollection> }) {
         <Button disabled={!one.down} onClick={() => one.down?.()}>
           Move down
         </Button>
-        {!isAsked && <Button onClick={() => setIsAsked(true)}>Remove collection</Button>}
+        <Button onClick={() => setIsAsked(true)}>Remove collection</Button>
       </div>
       {isAsked && (
-        <div role="alert" className="space-y-3">
+        <RemoveDialog
+          title="Remove this collection?"
+          keep="Keep the collection"
+          remove="Remove the collection"
+          onClose={() => setIsAsked(false)}
+          onRemove={one.remove}
+        >
           <p>{REMOVE_COLLECTION_NOTE}</p>
-          <div className="flex flex-wrap gap-2">
-            <Button onClick={one.remove}>Yes, remove collection</Button>
-            <Button onClick={() => setIsAsked(false)}>Keep it</Button>
-          </div>
-        </div>
+        </RemoveDialog>
       )}
     </>
   )

@@ -48,7 +48,7 @@
   --color-tag-foreground: #ffffff;
   /* Around a video that plays, in both designs. */
   --color-stage: #000000;
-  --color-backdrop: light-dark(rgb(12 15 13 / 46%), rgb(0 0 0 / 62%));
+  --color-backdrop: light-dark(rgb(12 15 13 / 34%), rgb(0 0 0 / 50%));
 
   --font-sans: 'Figtree Variable', 'Segoe UI Variable Text', 'Segoe UI', sans-serif;
 
@@ -92,12 +92,12 @@
   }
 }
 
-/* On the toned ground of a panel, what is grey elsewhere is as light as a row. A menu and a question above it have a
-   plain ground of their own. */
-.panel {
+/* On the toned ground of a panel or a question, what is grey elsewhere is as light as a row. A menu above it has a
+   plain ground of its own. */
+:is(.panel, .question) {
   --color-muted: var(--color-row);
   --color-muted-hover: var(--color-row-hover);
-  & :is(.menu, .question) {
+  & .menu {
     --color-muted: var(--grey);
     --color-muted-hover: var(--grey-hover);
   }
