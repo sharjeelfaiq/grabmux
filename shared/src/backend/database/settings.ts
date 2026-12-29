@@ -113,9 +113,10 @@ export class SettingsStore {
     }
     for (const { key, value } of rows) {
       const saved = parseJson(value)
-      if (saved === undefined) continue
-      const parsed = settingsSchema.partial().safeParse({ [key]: saved })
-      if (parsed.success) Object.assign(settings, parsed.data)
+      // What is beside the settings of the user has no place here.
+      if (saved === undefined || !Object.hasOwn(settingsSchema.shape, key)) continue
+      const parsed = settingsSchema.shape[key as keyof Settings].safeParse(saved)
+      if (parsed.success) Object.assign(settings, { [key]: parsed.data })
     }
     return settings
   }

@@ -164,6 +164,8 @@ test('saves a video from start to end', async () => {
   console.log(
     `     The app used ${withMotion}% of one processor with motion and ${without}% without`,
   )
+  // It is about 2%. Once it was 40%, because a small thing was asked again and again.
+  check(Math.max(...uses) < 15, 'Showing a download needs too much of the processor')
 })
 
 setMotion(true)

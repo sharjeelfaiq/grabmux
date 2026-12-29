@@ -158,3 +158,12 @@ it('uses the default for a damaged value', () => {
     ...USUAL_NAMING,
   })
 })
+
+// The phone app asks for them twice a second during a download. One reading once took 50 ms.
+it('reads all settings quickly', () => {
+  const store = new SettingsStore(database, DOWNLOADS)
+  store.set(store.get())
+  const start = performance.now()
+  for (let i = 0; i < 200; i++) store.get()
+  expect(performance.now() - start).toBeLessThan(1000)
+})
