@@ -7,12 +7,15 @@ import {
   control,
   find,
   isWorking,
+  look,
   openSettings,
   picture,
+  press,
   pressDownload,
   restart,
   runTests,
   saved,
+  scrollTo,
   share,
   shell,
   size,
@@ -141,16 +144,23 @@ test('keeps what was chosen when it goes on in the whole app', async () => {
   await isBack()
 })
 
+/** Its words are beside it and only unfold what it means. The switch has the same name, and is the last one with it. */
+async function turnPanel() {
+  const NAME = 'Show a small panel when sharing'
+  await openSettings('App')
+  await scrollTo(NAME)
+  press(look().findLast(({ words }) => words.includes(NAME)).box)
+  await sleep(1000)
+}
+
 test('opens the whole app when the user wants that', async () => {
   await restart()
-  await openSettings('App')
-  await touch('Show a small panel when sharing')
+  await turnPanel()
   await openOther()
   share(LINK)
   await waitStill('Audio only', 60)
   check(inFront().endsWith('.MainActivity'), `In front: ${inFront()}`)
-  await openSettings('App')
-  await touch('Show a small panel when sharing')
+  await turnPanel()
   await shareFrom()
   await touch('Close')
 })
