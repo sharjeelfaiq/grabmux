@@ -52,11 +52,13 @@ export function Panel({ label, onBack, onClose, depth = 0, children, footer }: P
         onBack()
       }}
       // The buttons of Windows stay free above it.
-      className="panel mt-12 mr-4 mb-4 ml-auto flex h-[calc(100%-64px)] max-h-none w-110 max-w-[calc(100%-32px)] flex-col overflow-hidden rounded-xl bg-card p-0 text-foreground outline-none [app-region:no-drag] backdrop:bg-backdrop"
+      className="panel mt-12 mr-4 mb-4 ml-auto flex h-[calc(100%-64px)] max-h-none w-110 max-w-[calc(100%-32px)] flex-col overflow-hidden rounded-xl bg-card p-0 text-foreground outline-none [app-region:no-drag] backdrop:bg-backdrop low:overflow-auto slim:mx-0 slim:mt-(--below-buttons) slim:mb-0 slim:h-[calc(100%-var(--below-buttons))] slim:w-full slim:max-w-none slim:rounded-b-none"
     >
-      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-auto p-5">{children}</div>
+      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-auto p-5 low:flex-none low:overflow-visible slim:p-4">
+        {children}
+      </div>
       {footer && (
-        <footer className="flex shrink-0 flex-col gap-2 border-t border-border px-5 pt-3.5 pb-3">
+        <footer className="flex shrink-0 flex-col gap-2 border-t border-border px-5 pt-3.5 pb-3 slim:px-4">
           {footer}
         </footer>
       )}

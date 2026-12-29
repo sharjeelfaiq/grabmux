@@ -36,7 +36,7 @@ export function TopBar() {
   return (
     <header
       data-behind={isBehind || undefined}
-      className="group/bar relative z-10 flex h-12 shrink-0 items-center gap-2 pr-(--window-buttons) pl-4 [app-region:drag] md:pl-7 [&_a]:[app-region:no-drag] [&_button]:[app-region:no-drag]"
+      className="group/bar relative z-10 flex min-h-12 shrink-0 items-center gap-x-2 gap-y-1 py-1 slim:flex-wrap pr-(--window-buttons) pl-4 [app-region:drag] md:pl-7 [&_a]:[app-region:no-drag] [&_button]:[app-region:no-drag]"
     >
       <button
         type="button"
@@ -53,7 +53,15 @@ export function TopBar() {
             <SavedPart />
             <DownloadingPart />
           </nav>
-          <div className="flex min-w-0 flex-1 justify-center px-1 lg:px-6">
+          <div
+            className={cn(
+              'flex min-w-0 flex-1 justify-center px-1 lg:px-6',
+              // A line of its own, below the buttons of Windows. A video needs that room itself.
+              page === 'watch'
+                ? 'slim:hidden'
+                : 'slim:order-last slim:-mr-[calc(var(--window-buttons)-16px)] slim:basis-full slim:px-0',
+            )}
+          >
             <LinkField />
           </div>
         </>
@@ -63,7 +71,7 @@ export function TopBar() {
         label="Settings"
         aria-current={page === 'home' || page === 'watch' ? undefined : 'page'}
         onClick={() => openPage('settings')}
-        className={cn(PALER, isBare && 'ml-auto')}
+        className={cn(PALER, isBare ? 'ml-auto' : 'slim:ml-auto')}
       />
     </header>
   )

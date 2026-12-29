@@ -59,6 +59,11 @@ export function useDrawnTiles(entries: ReturnType<typeof useHistoryList>['entrie
     return isInView ? before.seen : top
   })
   const below = useRef<HTMLDivElement>(null)
+  /** The video at the upper edge, and how much of its row is above it. It stays there when the window changes. */
+  const kept = useRef<{ tile: number; share: number } | null>(null)
+  const goTo = useRef<number | null>(null)
+  /** Where a new size has led, which is no choice of the user. */
+  const goneTo = useRef<number | null>(null)
   useEffect(() => void (before.watched = last), [last])
 
   const { height, gap } = shape
@@ -70,23 +75,48 @@ export function useDrawnTiles(entries: ReturnType<typeof useHistoryList>['entrie
   const from = shape.isLarge && first < 2 ? 0 : first
   const to = Math.min(Math.ceil((top + 2 * innerHeight) / height), rows)
 
-  const look = useEffectEvent(() => {
+  const look = useEffectEvent((why?: 'scroll' | 'resize') => {
     const list = below.current?.previousElementSibling
     const page = below.current?.closest('main')
     if (!list || !page) return
     const next = shapeOf(list)
-    if (next && (Object.keys(next) as (keyof Shape)[]).some((key) => next[key] !== shape[key])) {
+    const isNew =
+      next !== null &&
+      (Object.keys(next) as (keyof Shape)[]).some((key) => next[key] !== shape[key])
+    const now = page.getBoundingClientRect().top - list.getBoundingClientRect().top
+    if (isNew) {
       before.shape = next
       setShape(next)
+      // In a window of another width, the same video stands in another row.
+      if (why === 'resize' && kept.current) {
+        const { tile, share } = kept.current
+        const place = (rowOf(tile, next) + share) * next.height
+        goTo.current = place
+        before.seen = place
+        return setSeen(place)
+      }
     }
-    const now = page.getBoundingClientRect().top - list.getBoundingClientRect().top
+    if (why === 'scroll' && !isNew && page.scrollTop !== goneTo.current) {
+      const row = Math.max(now, 0) / height
+      kept.current =
+        now > 0 ? { tile: startOf(Math.floor(row), shape), share: row - Math.floor(row) } : null
+    }
     before.seen = now
     if (Math.abs(now - seen) > innerHeight / 2) setSeen(now)
+  })
+  useLayoutEffect(() => {
+    const list = below.current?.previousElementSibling
+    const page = below.current?.closest('main')
+    if (goTo.current === null || !list || !page) return
+    const now = page.getBoundingClientRect().top - list.getBoundingClientRect().top
+    page.scrollTop += goTo.current - now
+    goTo.current = null
+    goneTo.current = page.scrollTop
   })
   useLayoutEffect(() => look(), [from, to, entries.length])
   useEffect(() => {
     const page = below.current?.closest('main')
-    const change = () => look()
+    const change = ({ type }: Event) => look(type === 'resize' ? 'resize' : 'scroll')
     page?.addEventListener('scroll', change, { passive: true })
     window.addEventListener('resize', change)
     return () => {

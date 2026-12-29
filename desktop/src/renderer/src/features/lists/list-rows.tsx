@@ -39,7 +39,7 @@ export function ListRows({ videos, ticked, onTick, onOpen }: ListRowsProps) {
       onScroll={({ currentTarget: { scrollTop, clientHeight } }) =>
         setView({ top: scrollTop, height: clientHeight })
       }
-      className="-mx-3 min-h-64 flex-1 overflow-auto border-y border-border"
+      className="-mx-3 min-h-64 flex-1 overflow-auto border-y border-border low:h-[60vh] low:min-h-0 low:flex-none"
     >
       <ul
         aria-label={videos[0]?.entry.list ? 'Playlists of the channel' : 'Videos of the list'}

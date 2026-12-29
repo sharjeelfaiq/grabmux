@@ -15,12 +15,12 @@ interface LineTextProps {
 }
 
 export const LineText = ({ name, value }: LineTextProps) => (
-  <>
-    <span className="shrink-0 font-semibold">{name}</span>{' '}
-    <span className="min-w-0 flex-1 truncate text-right text-muted-foreground tabular-nums">
+  <span className="flex min-w-0 flex-1 items-center gap-x-4 slim:flex-col slim:items-start slim:py-2">
+    <span className="shrink-0 font-semibold slim:shrink">{name}</span>{' '}
+    <span className="min-w-0 flex-1 truncate text-right text-muted-foreground tabular-nums empty:hidden slim:max-w-full slim:text-left slim:text-sm">
       {value}
     </span>
-  </>
+  </span>
 )
 
 /** Down unfolds what is here, to the right is a page or a panel, and outwards is another program. */

@@ -5,6 +5,12 @@
 
 /* A window with little height, where the choices matter more than the picture. */
 @custom-variant short (@media (max-height: 600px));
+/* An enlarged window that is so low that nothing may keep its place while the rest scrolls. */
+@custom-variant low (@media (max-height: 399px));
+/* Too narrow for two things beside each other, like the parts of Settings and their lines. */
+@custom-variant narrow (@media (max-width: 599px));
+/* The smallest window when it is enlarged by half or more. */
+@custom-variant slim (@media (max-width: 479px));
 
 /* The colours and type from docs/design, under the names shadcn/ui uses. */
 @theme {
@@ -92,6 +98,8 @@
     --window-buttons: calc(
       100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, calc(100vw - 138px))
     );
+    /* And so much below its upper edge. They stay as they are when the page is enlarged. */
+    --below-buttons: env(titlebar-area-height, 48px);
     scrollbar-color: var(--color-input) transparent;
   }
   * {

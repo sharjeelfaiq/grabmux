@@ -46,7 +46,7 @@ export function WatchPage() {
   if (!list || !now || !isFromHistory(now)) return null
   const buttons = (
     <>
-      <div className="absolute inset-x-0 top-0 flex items-center gap-2 bg-linear-to-b from-tag to-transparent px-4 pt-3 pb-8 md:px-7">
+      <div className="absolute inset-x-0 top-0 flex items-center gap-2 bg-linear-to-b from-tag to-transparent px-4 pt-3 pb-8 md:px-7 low:pt-1 low:pb-2">
         <IconButton name="back" label="Back" aria-keyshortcuts="Escape" onClick={close} />
         <h1 className="min-w-0 flex-1 truncate font-semibold">{now.title}</h1>
         {!isPhoto && (
@@ -60,7 +60,7 @@ export function WatchPage() {
       </div>
       <FromPlace />
       <SideButtons now={now} time={time} />
-      <div className="absolute top-1/2 right-5 grid -translate-y-1/2 gap-2 md:right-8">
+      <div className="absolute top-1/2 right-5 grid -translate-y-1/2 gap-2 md:right-8 low:top-auto low:right-auto low:bottom-14 low:left-4 low:translate-y-0 low:grid-flow-col">
         <IconButton
           name="up"
           label={beforeLabel}
@@ -79,7 +79,7 @@ export function WatchPage() {
         />
       </div>
       {!isPhoto && (
-        <div className="absolute inset-x-0 bottom-0 flex items-center gap-4 bg-linear-to-t from-tag to-transparent px-4 pt-8 pb-4 md:px-7">
+        <div className="absolute inset-x-0 bottom-0 flex items-center gap-4 bg-linear-to-t from-tag to-transparent px-4 pt-8 pb-4 md:px-7 low:py-2">
           <IconButton
             name={isPaused ? 'play' : 'pause'}
             label={isPaused ? 'Play' : 'Pause'}
@@ -153,7 +153,7 @@ export function WatchPage() {
           className={cn(
             'pointer-events-none absolute inset-x-0 flex flex-col items-center gap-2',
             // In a low window, the buttons on the right stand beside each other below it.
-            isBare ? 'bottom-6' : 'bottom-20 [@media(max-height:780px)]:bottom-34',
+            isBare ? 'bottom-6' : 'bottom-20 low:bottom-26 [@media(max-height:780px)]:not-low:bottom-34',
           )}
         >
           {note && (
@@ -179,7 +179,7 @@ function FromPlace() {
   return (
     <p
       role="status"
-      className="absolute top-20 left-4 flex items-center gap-4 rounded-md bg-tag px-4 py-0.5 md:left-7"
+      className="absolute top-20 left-4 flex items-center gap-4 rounded-md bg-tag px-4 py-0.5 md:left-7 low:top-12"
     >
       From {formatDuration(from)}
       <Button variant="plain" size="small" onClick={startOver} className="-mr-3">
