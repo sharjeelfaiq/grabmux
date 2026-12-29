@@ -1,7 +1,7 @@
 import type { AppUpdateStatus } from '@shared/api'
 import { APP_NAME } from '@shared/app-info'
 import { Row } from '@/ui/line'
-import { NOTICE } from '@/ui/notice'
+import { Notice } from '@/ui/notice'
 import { Button } from '@/ui/button'
 import { lastCheckText, updateText, useAppUpdateStore } from '@shared/ui/app/app-update-store'
 
@@ -10,15 +10,18 @@ export function AppUpdateNotice() {
   const { status, isPutOff, putOff } = useAppUpdateStore()
   if (!status?.update || isPutOff) return null
   return (
-    <section aria-label="New version" className={NOTICE}>
-      <p role="status" className="min-w-0 flex-1 basis-60">
-        {status.problem ?? updateText(status)}
-      </p>
-      <div className="flex flex-wrap gap-2">
-        <NextStep status={status} isQuiet />
-        <Button onClick={putOff}>Not now</Button>
-      </div>
-    </section>
+    <Notice
+      label="New version"
+      isProblem={Boolean(status.problem)}
+      buttons={
+        <>
+          <NextStep status={status} isQuiet />
+          <Button onClick={putOff}>Not now</Button>
+        </>
+      }
+    >
+      <p role="status">{status.problem ?? updateText(status)}</p>
+    </Notice>
   )
 }
 

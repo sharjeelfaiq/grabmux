@@ -4,7 +4,7 @@ import { useOutageStore } from '@shared/ui/problems/outage-store'
 import { useVideoStore } from '@shared/ui/video/video-store'
 import { useEffect } from 'react'
 import { Button } from '@/ui/button'
-import { NOTICE } from '@/ui/notice'
+import { Notice } from '@/ui/notice'
 
 /** A problem that everyone has, once at the top of the download page until it is closed. */
 export function OutageTop() {
@@ -15,15 +15,18 @@ export function OutageTop() {
   )
   if (!news || news.isClosed || isBelow) return null
   return (
-    <section aria-label="Known problem" className={NOTICE}>
-      <div role="status" className="min-w-0 flex-1 basis-60">
+    <Notice
+      label="Known problem"
+      isProblem
+      buttons={<Button onClick={() => void close()}>Close</Button>}
+    >
+      <div role="status">
         <p className="font-semibold">{outageTitle(news)}</p>
         <p>
           {outageText(news)} {outageFix(news)}
         </p>
       </div>
-      <Button onClick={() => void close()}>Close</Button>
-    </section>
+    </Notice>
   )
 }
 
@@ -34,7 +37,7 @@ export function OutageNote({ kind }: { kind: FailureKind }) {
   useEffect(() => void load(), [load, kind])
   if (!explains(news, kind)) return null
   return (
-    <div className="w-full pb-3">
+    <div>
       <p className="font-semibold">{outageTitle(news)}</p>
       <p className="max-w-[62ch]">
         {outageText(news)} {outageFix(news)}

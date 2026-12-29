@@ -4,7 +4,7 @@ import { useGuideStore } from '@shared/ui/guide/guide-store'
 import { offerText, useOfferStore } from '@shared/ui/engines/renewal-offer'
 import { hintLine, hintNow, isOfferNow, useNews } from '@shared/ui/hint'
 import { Button } from '@/ui/button'
-import { NOTICE } from '@/ui/notice'
+import { Notice } from '@/ui/notice'
 
 /** What came with a new version, one question or one hint. They stand quietly above the saved videos. */
 export function GuideLine() {
@@ -55,7 +55,7 @@ function OfferLine({ leave }: { leave: () => void }) {
   const { isBusy, problem, shown, update, always } = useOfferStore()
   useEffect(shown, [shown])
   return (
-    <Frame label="Download engine" text={offerText(isBusy, problem)}>
+    <Frame label="Download engine" text={offerText(isBusy, problem)} isProblem={problem !== null}>
       {!problem && (
         <>
           <Button
@@ -79,15 +79,15 @@ function OfferLine({ leave }: { leave: () => void }) {
 interface FrameProps {
   label: string
   text: string
+  isProblem?: boolean
   /** The buttons. */
   children: ReactNode
 }
 
-const Frame = ({ label, text, children }: FrameProps) => (
-  <section aria-label={label} className={NOTICE}>
-    <p role="status" className="min-w-0 flex-1 basis-60 wrap-anywhere">
+const Frame = ({ label, text, isProblem, children }: FrameProps) => (
+  <Notice label={label} isProblem={isProblem} buttons={children}>
+    <p role="status" className="wrap-anywhere">
       {text}
     </p>
-    <div className="flex flex-wrap gap-2">{children}</div>
-  </section>
+  </Notice>
 )

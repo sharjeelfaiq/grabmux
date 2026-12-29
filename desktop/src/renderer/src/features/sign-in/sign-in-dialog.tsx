@@ -3,6 +3,7 @@ import type { SignInSite } from '@shared/facts/sites/sites'
 import { createSignInQuestion, LAST_STEP, LEFT_FILE, signInTexts } from '@shared/ui/sign-in/sign-in'
 import { Button } from '@/ui/button'
 import { Dialog } from '@/ui/dialog'
+import { Alert } from '@/ui/notice'
 
 interface SignInDialogProps {
   site: SignInSite
@@ -57,11 +58,7 @@ export function SignInDialog({ site, onClose, onAdded }: SignInDialogProps) {
       <p className="text-muted-foreground">
         {texts.keeps} PC {texts.sends}
       </p>
-      {problem && (
-        <p role="alert" className="text-destructive">
-          {problem}
-        </p>
-      )}
+      {problem && <Alert>{problem}</Alert>}
     </Dialog>
   )
 }
@@ -93,11 +90,7 @@ function LeftFile({ name, problem, remove, onDone }: LeftFileProps) {
       }
     >
       <p>{LEFT_FILE.text(name, 'PC')}</p>
-      {problem && (
-        <p role="alert" className="text-destructive select-text">
-          {problem}
-        </p>
-      )}
+      {problem && <Alert className="select-text">{problem}</Alert>}
     </Dialog>
   )
 }

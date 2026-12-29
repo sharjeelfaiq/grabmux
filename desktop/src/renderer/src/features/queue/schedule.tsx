@@ -6,7 +6,7 @@ import { words } from '@shared/ui/common/words'
 import { Block, RowBox } from '@/ui/block'
 import { Button } from '@/ui/button'
 import { Dialog } from '@/ui/dialog'
-import { NOTICE } from '@/ui/notice'
+import { Alert, Notice } from '@/ui/notice'
 import { Switch } from '@/ui/switch'
 import { Field } from '@/ui/text-field'
 import { TickRow } from '@/ui/choice'
@@ -17,21 +17,25 @@ export function ScheduleNotice({ schedule }: { schedule: QueueSchedule }) {
   const { open, cancel } = useScheduleStore()
   const { message, note, start, change, cancel: end } = scheduleTexts(schedule)
   return (
-    <section aria-label={FUNCTIONS.startLater.name} className={NOTICE}>
-      <div role="status" className="min-w-0 flex-1 basis-60">
+    <Notice
+      label={FUNCTIONS.startLater.name}
+      buttons={
+        <>
+          {start && (
+            <Button variant="default" onClick={() => void goOn()}>
+              {start}
+            </Button>
+          )}
+          {change && <Button onClick={open}>{change}</Button>}
+          {end && <Button onClick={() => void cancel()}>{end}</Button>}
+        </>
+      }
+    >
+      <div role="status">
         <p className="font-semibold">{message}</p>
         <p>{note}</p>
       </div>
-      <div className="flex flex-wrap gap-2">
-        {start && (
-          <Button variant="default" onClick={() => void goOn()}>
-            {start}
-          </Button>
-        )}
-        {change && <Button onClick={open}>{change}</Button>}
-        {end && <Button onClick={() => void cancel()}>{end}</Button>}
-      </div>
-    </section>
+    </Notice>
   )
 }
 
@@ -96,11 +100,7 @@ export function ScheduleDialog() {
         </TickRow>
       </Block>
       <p className="text-sm text-muted-foreground">{words.untilStart}</p>
-      {problem && start !== '' && pause !== '' && (
-        <p role="alert" className="text-destructive">
-          {problem}
-        </p>
-      )}
+      {problem && start !== '' && pause !== '' && <Alert>{problem}</Alert>}
     </Dialog>
   )
 }

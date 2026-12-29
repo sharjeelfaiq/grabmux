@@ -7,6 +7,7 @@ import { WaitingLine } from '@/ui/progress'
 import { useQueueStore } from '@shared/ui/queue/queue-store'
 import { useBackToResults } from '@shared/ui/search/search-store'
 import { useVideoStore } from '@shared/ui/video/video-store'
+import { Alert } from '@/ui/notice'
 
 /** Also forgets the link that opened it. */
 export const closePanel = () => useVideoStore.getState().changeLink('', true)
@@ -46,11 +47,7 @@ export function Footer({ note, children }: { note?: ReactNode; children: ReactNo
   return (
     <>
       <PermissionNotice isSmall />
-      {problem && (
-        <p role="alert" className="text-destructive">
-          {problem}
-        </p>
-      )}
+      {problem && <Alert>{problem}</Alert>}
       {note}
       <div className="flex flex-wrap items-center gap-2">{children}</div>
       <SaveFolderLine />

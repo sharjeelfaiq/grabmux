@@ -1,5 +1,6 @@
 import { Button } from '@/ui/button'
 import { useAppStore } from '@shared/ui/app/app-store'
+import { Alert } from '@/ui/notice'
 
 /** The folder in use, with a warning when it is gone. */
 export function SaveFolderPath() {
@@ -53,9 +54,5 @@ export function SaveFolderLine() {
 export function FolderWarning() {
   const isFound = useAppStore((state) => state.settings?.saveFolderFound !== false)
   if (isFound) return null
-  return (
-    <p role="alert" className="text-destructive">
-      This folder was not found. Choose another one.
-    </p>
-  )
+  return <Alert>This folder was not found. Choose another one.</Alert>
 }

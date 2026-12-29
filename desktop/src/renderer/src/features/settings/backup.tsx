@@ -1,7 +1,8 @@
 import { useEffect } from 'react'
 import { BACKUP_NOTE, backupTexts, useBackupStore } from '@shared/ui/settings/backup-store'
 import { useTextsForCopy, watchKeptTexts } from '@shared/ui/text/kept-texts'
-import { Buttons, Note, Problem, SettingLine } from '../../ui/line'
+import { Buttons, Note, SettingLine } from '../../ui/line'
+import { Alert } from '../../ui/notice'
 import { Button } from '@/ui/button'
 import { Dialog } from '@/ui/dialog'
 import { TickRow } from '@/ui/choice'
@@ -30,7 +31,7 @@ export function BackupLine() {
         </Button>
       </Buttons>
       {message && <p role="status">{message}</p>}
-      {problem && <Problem>{problem}</Problem>}
+      {problem && <Alert>{problem}</Alert>}
     </SettingLine>
   )
 }

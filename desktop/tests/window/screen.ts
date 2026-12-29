@@ -16,6 +16,8 @@ export const menuLine = (page: Page, name: string) =>
   page.getByRole('menuitem', { name, exact: true })
 export const closePanel = (page: Page) => button(page, 'Close').last().click()
 
+/** What went wrong, with its next steps. */
+export const problemOf = (page: Page) => page.getByRole('region', { name: 'Problem', exact: true })
 /** The video that is being saved, and how the last one ended. */
 export const now = (page: Page) => page.getByRole('region', { name: 'Downloading now' })
 export const lastDownload = (page: Page) => page.getByRole('region', { name: 'Last download' })

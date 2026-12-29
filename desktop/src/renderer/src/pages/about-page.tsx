@@ -5,6 +5,7 @@ import { Facts } from '@/ui/rows'
 import { TextPage } from './text-page'
 import { LineButton } from '@/ui/line-button'
 import { createAbout } from '@shared/ui/app/about'
+import { Alert } from '@/ui/notice'
 
 export function AboutPage() {
   const [useAbout] = useState(createAbout)
@@ -13,11 +14,7 @@ export function AboutPage() {
 
   return (
     <TextPage title="About and licences">
-      {problem && (
-        <p role="alert" className="px-4 text-destructive">
-          {problem}
-        </p>
-      )}
+      {problem && <Alert className="px-4">{problem}</Alert>}
       <Facts name={APP_NAME}>
         <p>Free software under the GNU General Public License, version 3 or later.</p>
         <div className="flex flex-wrap gap-x-4">

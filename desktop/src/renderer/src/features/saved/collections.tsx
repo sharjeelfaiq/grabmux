@@ -13,7 +13,7 @@ import { SavedPicture } from '@/ui/picture'
 import { Button } from '@/ui/button'
 import { Chips } from '@/ui/chips'
 import { TickRow } from '@/ui/choice'
-import { Problem } from '@/ui/line'
+import { Alert } from '@/ui/notice'
 import { BLOCK } from '@/ui/block'
 import { LineButton } from '@/ui/line-button'
 import { RemoveDialog } from '@/ui/dialog'
@@ -128,7 +128,7 @@ function NewCollection({ action }: { action: string }) {
       ) : (
         <p>{full}</p>
       )}
-      {problem && !isTaken && <Problem>{problem}</Problem>}
+      {problem && !isTaken && <Alert>{problem}</Alert>}
       <p className="text-sm text-muted-foreground">{COLLECTIONS_NOTE}</p>
     </>
   )
@@ -147,7 +147,7 @@ function One({ id }: { id: number }) {
       depth={1}
       footer={
         <>
-          {one.problem && !one.isTaken && <Problem>{one.problem}</Problem>}
+          {one.problem && !one.isTaken && <Alert>{one.problem}</Alert>}
           <div className="flex items-center gap-4">
             <p className="text-sm text-muted-foreground tabular-nums">{one.size}</p>
             <Button variant="default" size="large" disabled={!one.canSave} onClick={one.save}>

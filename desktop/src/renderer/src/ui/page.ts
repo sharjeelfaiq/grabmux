@@ -1,9 +1,12 @@
 import { useEffect } from 'react'
 import { hasMotion } from '@/lib/motion'
 
-/** A part of Home. The parts lie beside each other, so one takes the place of the other. */
+/**
+ * A part of Home. The parts lie beside each other, so one takes the place of the other. At the end is room for the line
+ * with news, which lies over it.
+ */
 export const PAGE =
-  'beside min-h-0 flex-1 space-y-6 overflow-auto [scrollbar-gutter:stable] px-4 pt-2 pb-8 md:px-7'
+  'beside min-h-0 flex-1 space-y-6 overflow-auto [scrollbar-gutter:stable] px-4 pt-2 pb-20 md:px-7'
 
 /** Goes to the beginning or the end of the page. Nobody can follow a long way, so only its last part is seen. */
 export function goTo(place: 'top' | 'end'): void {

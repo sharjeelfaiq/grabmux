@@ -15,6 +15,7 @@ import { NativeSelect } from '@/ui/native-select'
 import { Panel } from '@/ui/panel'
 import { Field, TextField } from '@/ui/text-field'
 import { Connected } from '@/ui/connected'
+import { Alert } from '@/ui/notice'
 
 /** Chooses how the open list is followed. It takes the place of the list until then. */
 export function FollowStep({
@@ -32,11 +33,7 @@ export function FollowStep({
       onClose={closePanel}
       footer={
         <>
-          {kept.problem && (
-            <p role="alert" className="text-destructive">
-              {kept.problem}
-            </p>
-          )}
+          {kept.problem && <Alert>{kept.problem}</Alert>}
           <Button
             variant="default"
             size="large"

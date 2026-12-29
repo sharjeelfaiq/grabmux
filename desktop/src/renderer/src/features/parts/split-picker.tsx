@@ -4,6 +4,7 @@ import { SPLIT_LABEL, splitChoices, WHOLE_LABEL } from '@shared/ui/parts/split-c
 import { Block, BLOCK, RowBox } from '@/ui/block'
 import { Switch } from '@/ui/switch'
 import { TickRow } from '@/ui/choice'
+import { Alert } from '@/ui/notice'
 
 interface SplitPickerProps {
   video: Video
@@ -41,11 +42,7 @@ export function SplitPicker({ video, choices }: SplitPickerProps) {
           <TickRow checked={keepsWhole} onChange={keepWhole}>
             {WHOLE_LABEL}
           </TickRow>
-          {problem && (
-            <p role="alert" className="text-destructive">
-              {problem}
-            </p>
-          )}
+          {problem && <Alert>{problem}</Alert>}
           {summary && <p role="status">{summary}</p>}
         </>
       )}

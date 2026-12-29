@@ -5,6 +5,7 @@ import { Button } from '@/ui/button'
 import { Moving } from '@/ui/moving'
 import { useIsDownloading } from '@shared/ui/downloads/running-now'
 import { useUnfinishedStore } from '@shared/ui/downloads/unfinished-store'
+import { Alert } from '@/ui/notice'
 
 /** Downloads that a restart, a crash or a lost connection stopped before the end. */
 export function UnfinishedDownloads() {
@@ -19,11 +20,7 @@ export function UnfinishedDownloads() {
               You can continue these when the current download has ended.
             </p>
           )}
-          {problem && (
-            <p role="alert" className="text-destructive">
-              {problem}
-            </p>
-          )}
+          {problem && <Alert>{problem}</Alert>}
         </RowBox>
       )}
       {items.length > 0 && (

@@ -1,5 +1,5 @@
 import { useId, type ComponentProps, type ReactNode } from 'react'
-import { Problem } from './line'
+import { Alert } from './notice'
 import { cn } from '@/lib/utils'
 
 /** Only the field, for places that say its name themselves. */
@@ -48,9 +48,9 @@ export function Field({ label, problem, beside, className, ...props }: FieldProp
         {beside}
       </div>
       {problem && (
-        <Problem ref={show} id={`${id}-problem`}>
+        <Alert ref={show} id={`${id}-problem`}>
           {problem}
-        </Problem>
+        </Alert>
       )}
     </div>
   )

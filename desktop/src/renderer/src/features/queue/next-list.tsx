@@ -2,7 +2,6 @@ import { useState } from 'react'
 import type { QueueState } from '@shared/api'
 import { blockedTexts, stopOffer } from '@shared/ui/sign-in/blocked'
 import { useChangeStore } from '@shared/ui/queue/change-store'
-import { useAdded } from '@shared/ui/download-page'
 import { ALLOW_DATA, holdTexts } from '@shared/ui/queue/hold'
 import { keyOf } from '@shared/ui/queue/order'
 import { SHOWN_ROWS, useNextList } from '@shared/ui/queue/queue-view'
@@ -19,7 +18,7 @@ import { ScheduleDialog, ScheduleNotice } from './schedule'
 import { Button } from '@/ui/button'
 import { MenuButton, MenuGroup, MoreMenu } from '@/ui/menus/more-menu'
 import { Moving } from '@/ui/moving'
-import { NOTICE } from '@/ui/notice'
+import { Alert, Notice } from '@/ui/notice'
 
 /** The videos that wait for their turn, and what became of some that did. */
 export function NextList({ queue }: { queue: QueueState }) {
@@ -74,16 +73,11 @@ export function NextList({ queue }: { queue: QueueState }) {
 /** Why the queue does not go on, and what the user can do. */
 export function QueueNotices({ queue }: { queue: QueueState }) {
   const { start, problem } = useQueueStore()
-  const added = useAdded()
   // An open panel says itself what went wrong there.
   const isPanelOpen = useVideoStore(({ state }) => state.status !== 'empty')
   const { stop, isRunning, items, schedule } = queue
   return (
     <>
-      {/* Also for screen readers, which do not see that the list has grown. */}
-      <p role="status" className={added ? 'line-clamp-2 wrap-anywhere' : 'hidden'}>
-        {added}
-      </p>
       {stop && !isRunning && items.some(({ state }) => state === 'waiting') && (
         <FailureReport
           failure={stop.failure}
@@ -98,20 +92,14 @@ export function QueueNotices({ queue }: { queue: QueueState }) {
       <ScheduleDialog />
       <HoldNotice queue={queue} />
       {blockedTexts(queue).map(({ site, title, message }) => (
-        <section key={site} aria-label={title} className={NOTICE}>
-          <div className="min-w-0 flex-1 basis-60">
-            <p role="status" className="font-semibold">
-              {title}
-            </p>
-            <p className="max-w-[62ch]">{message}</p>
-          </div>
-        </section>
+        <Notice key={site} label={title} isProblem>
+          <p role="status" className="font-semibold">
+            {title}
+          </p>
+          <p className="max-w-[62ch]">{message}</p>
+        </Notice>
       ))}
-      {problem && !isPanelOpen && (
-        <p role="alert" className="text-destructive">
-          {problem}
-        </p>
-      )}
+      {problem && !isPanelOpen && <Alert>{problem}</Alert>}
     </>
   )
 }
@@ -121,14 +109,16 @@ function HoldNotice({ queue }: { queue: QueueState }) {
   const hold = holdTexts(queue)
   if (!hold) return null
   return (
-    <section aria-label="Waiting for the connection" className={NOTICE}>
-      <div className="min-w-0 flex-1 basis-60">
-        <p role="status">{hold.message}</p>
-        <p className="line-clamp-2 text-muted-foreground wrap-anywhere">
-          {hold.video}, {hold.size}
-        </p>
-      </div>
-      {hold.canAllow && <Button onClick={() => void allowData(hold.id)}>{ALLOW_DATA}</Button>}
-    </section>
+    <Notice
+      label="Waiting for the connection"
+      buttons={
+        hold.canAllow && <Button onClick={() => void allowData(hold.id)}>{ALLOW_DATA}</Button>
+      }
+    >
+      <p role="status">{hold.message}</p>
+      <p className="line-clamp-2 text-muted-foreground wrap-anywhere">
+        {hold.video}, {hold.size}
+      </p>
+    </Notice>
   )
 }

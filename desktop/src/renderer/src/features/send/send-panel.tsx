@@ -9,6 +9,7 @@ import { Button } from '@/ui/button'
 import { Panel } from '@/ui/panel'
 import { useGlide, WaitingLine } from '@/ui/progress'
 import { TickRow } from '@/ui/choice'
+import { Alert } from '@/ui/notice'
 
 /** Sends saved videos to a phone in the same home network, and gets some from there. */
 export function SendPanel() {
@@ -109,9 +110,7 @@ function Step({ state }: { state: SendState }) {
       {view.isWaiting && <WaitingLine />}
       {text &&
         (view.isProblem ? (
-          <p role="alert" className="text-destructive">
-            {text}
-          </p>
+          <Alert>{text}</Alert>
         ) : (
           <p role={percent === null ? 'status' : undefined} className="tabular-nums">
             {text}
