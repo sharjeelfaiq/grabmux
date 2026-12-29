@@ -93,6 +93,7 @@ export class SettingsStore {
       aiSavedVideos: false,
       hiddenNoticeRead: false,
       whenClosed: 'ask',
+      windowZoom: 0,
       speedLimit: null,
       fileDetails: true,
       chapters: true,

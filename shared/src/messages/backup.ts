@@ -5,7 +5,7 @@ import { settingsSchema } from './settings'
 export const movedSettingsSchema = settingsSchema
   .omit({
     ...{ saveFolder: true, noticeRead: true, storyNoticeRead: true, sponsorNoticeRead: true },
-    ...{ hiddenNoticeRead: true, whenClosed: true },
+    ...{ hiddenNoticeRead: true, whenClosed: true, windowZoom: true },
     ...{ proxy: true, onlyIPv4: true, aiApps: true, aiSavedVideos: true },
     ...{ renewsItself: true, renewalOffered: true },
   })

@@ -65,6 +65,7 @@ is not there yet.
 | F64         | Show subtitles while watching                     | yes     | yes    | no (a)                 | no (b)                         | no (d)  |
 | F65         | Go on where a long video was stopped              | yes     | yes    | no (a)                 | no (b)                         | no (d)  |
 | F15         | Light and dark theme                              | yes     | yes    | no (e)                 | no (e)                         | no (d)  |
+| F15         | Everything larger or smaller                      | yes     | no (m) | no (e)                 | no (e)                         | no (d)  |
 | F15         | Colors of the wallpaper                           | no (l)  | yes    | no (e)                 | no (e)                         | no (d)  |
 | F17         | Notifications and sounds                          | yes     | yes    | no (f)                 | no (f)                         | GM-266  |
 | F17         | Progress in the status bar                        | no (k)  | yes    | no (f)                 | no (f)                         | no (d)  |
@@ -94,9 +95,11 @@ is not there yet.
 - **(i)** The command names its options with `--help`, and an AI app reads what its tools do. A hint would only be in the
   way of a script, and a text for the user has no place in an answer to an AI app.
 - **(j)** It is about Grabmux and not about a video. Whoever uses the command or an AI app has the app too, where the line is.
-- **(k)** Windows shows the progress on the button of Grabmux in the taskbar.
+- **(k)** Windows shows the progress on the button of Grabmux in the taskbar. The line is red after a failure until Grabmux is
+  in front, and yellow while a queue is paused. On the phone the notification says all of this.
 - **(l)** Android makes about sixty colours from the wallpaper, dark ones and bright ones, and gives them to every app. Windows gives
   one accent colour, which says nothing about grounds and text.
+- **(m)** On a phone, the size of words is set in Android for all apps, and Grabmux follows it. More contrast is set there too.
 
 A swipe between Saved, Statuses and Downloading (GM-303) and a swipe back from the pages above them (GM-304) are on the
 phone only, and so is a pull down that closes a panel (GM-305). The same holds for the line of the player, which is pulled up
@@ -166,6 +169,7 @@ A new action, setting, option or tool needs a place here.
 | Renew the engine without asking                  | `renewsItself`, `renewalOffered`                                                                                                                                   |
 | Colors of the wallpaper                          | `wallpaperColours`                                                                                                                                                 |
 | Light and dark theme                             | `theme`                                                                                                                                                            |
+| Everything larger or smaller                     | `windowZoom`                                                                                                                                                       |
 | Notifications and sounds                         | `notifications`, `sounds`, `onSound`                                                                                                                               |
 | Progress in the status bar                       | `statusBar`                                                                                                                                                        |
 | Keep working in the background                   | `hiddenNoticeRead`, `whenClosed`                                                                                                                                   |

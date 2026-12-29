@@ -124,6 +124,7 @@ describe('openDatabase', () => {
       renewsItself: false,
       renewalOffered: false,
       hiddenNoticeRead: false,
+      windowZoom: 0,
       whenClosed: 'ask',
       ...USUAL_SPONSORS,
     })

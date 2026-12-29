@@ -9,6 +9,7 @@ const ONLY_ONE: Record<string, string> = {
   drop: 'Windows: a file is dropped on the window. On Android it is shared to Grabmux',
   setAiApps: 'Windows: AI apps on a phone cannot start a program there (GM-269)',
   hiddenNoticeRead: 'Windows: the icon beside the clock, which a phone does not have (GM-273)',
+  windowZoom: 'Windows: a phone has a size of text for all apps, and Grabmux follows it (GM-498)',
   setWhenClosed:
     'Windows: an app on a phone has no close button, and downloads go on there (GM-102)',
   getAiSetup: 'Windows: the same',

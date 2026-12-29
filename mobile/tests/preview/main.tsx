@@ -66,6 +66,7 @@ const settings: SettingsReply = {
   watchLanguage: is('urdu') ? 'Urdu' : 'English',
   subtitleSize: is('large') ? 'large' : 'normal',
   hiddenNoticeRead: false,
+  windowZoom: 0,
   whenClosed: 'ask',
   theme: 'system',
   wallpaperColours: location.hash.includes('wallpaper-'),

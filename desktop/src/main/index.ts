@@ -67,7 +67,7 @@ import {
   disableSpellChecker,
 } from './window/security'
 import { createPcSending } from './send/pc-sending'
-import { showOnTaskbar } from './window/taskbar'
+import { taskbar } from './window/taskbar'
 import { Outside } from './outside/outside'
 import { terminalIn } from './terminal/connection'
 import { Terminals } from './terminal/terminals'
@@ -108,6 +108,7 @@ function showWindow(): void {
   const { window, icon } = openMainWindow(devServerUrl ?? APP_URL, running)
   mainWindow = window
   hiddenIcon = icon
+  taskbar.follow(window)
   window.once('closed', () => {
     hiddenIcon = undefined
     mainWindow = undefined
@@ -247,13 +248,13 @@ function startBackend(database: Database): void {
     send: (event: DownloadEvent) => {
       terminals?.outside.hear(event)
       hiddenIcon?.hear(event)
-      if (!mainWindow) return
-      showOnTaskbar(mainWindow, event)
-      mainWindow.webContents.send(DOWNLOAD_EVENT, event)
+      taskbar.hear(event)
+      mainWindow?.webContents.send(DOWNLOAD_EVENT, event)
     },
     sendQueue: (queue) => {
       terminals?.outside.hearQueue(queue)
       hiddenIcon?.hearQueue(queue)
+      taskbar.hearQueue(queue)
       mainWindow?.webContents.send(QUEUE_EVENT, queue)
     },
     // Without a window nobody would see it.

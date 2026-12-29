@@ -23,6 +23,8 @@ export const KEYS_AND_MOUSE: Ways = {
     { how: 'C', does: 'Subtitles off or on' },
     { how: 'Right click', does: 'Options' },
     { how: 'Esc, Alt and left arrow', does: 'Back' },
+    { how: 'Ctrl and + or −', does: 'Everything larger or smaller' },
+    { how: 'Ctrl and 0', does: 'Normal size' },
   ],
 }
 
