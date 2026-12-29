@@ -25,7 +25,7 @@ import {
   waitFor,
   waitStill,
 } from './phone.mjs'
-import { filmed, isPlaying, isSilent, plays, swipe } from './playing.mjs'
+import { filmed, isPlaying, isSilent, plays, staysSilent, swipe } from './playing.mjs'
 import { pressEnter, typeInto } from './typing.mjs'
 
 /** Touches the picture at a part of its width, or holds it there. */
@@ -47,9 +47,10 @@ async function flick(way) {
  */
 async function pausedOn(title) {
   await plays()
-  for (let i = 0; i < 3 && isPlaying(); i++) {
+  let isPaused = false
+  for (let i = 0; i < 3 && !isPaused; i++) {
     touchPicture()
-    for (let k = 0; k < 12 && isPlaying(); k++) await sleep(500)
+    for (let k = 0; k < 12 && !isPaused; k++) isPaused = await staysSilent()
   }
   await isSilent()
   await waitFor(title)

@@ -2,7 +2,7 @@ import { join } from 'node:path'
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { fakeDetails, linkOf } from './fake-details'
 import { fakeEngine } from './fake-engine'
-import { launchApp, newProfile } from './launch'
+import { ignoreOwnMouse, launchApp, newProfile } from './launch'
 import { pasteLink } from './paste'
 import {
   addToQueue,
@@ -52,9 +52,9 @@ test('says short news at the bottom, without moving the page, for some seconds',
 })
 
 test('keeps short news while the mouse is on them', async () => {
+  await ignoreOwnMouse(app)
   await addToQueue(page, 'works_00001')
   const text = 'Added to the queue: Kites'
-  // The computer of the tests has a mouse of its own, which can take the pointer away. So this one keeps moving.
   const { x, y } = (await news(text).boundingBox())!
   for (let i = 0; i < 18; i++) {
     await page.mouse.move(x + 5 + (i % 2), y + 5)

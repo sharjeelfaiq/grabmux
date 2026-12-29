@@ -1,7 +1,7 @@
 import { join } from 'node:path'
 import { expect, test, type ElectronApplication, type Locator, type Page } from '@playwright/test'
 import { fakeEngine } from './fake-engine'
-import { launchApp, newProfile } from './launch'
+import { ignoreOwnMouse, launchApp, newProfile } from './launch'
 import { linkField } from './paste'
 import { button, download, openPart, saveTo, savedTiles } from './screen'
 
@@ -92,6 +92,7 @@ test('keeps the names of its parts in the smallest window, and shortens the fiel
   // As if the window were enlarged. Then the icons say their name while they are pointed at.
   await setWidth(600)
   await expect(name('Saved')).toBeHidden()
+  await ignoreOwnMouse(app)
   await button(page, 'Saved').hover()
   await expect(page.locator('[popover=manual]')).toHaveText('Saved')
 })
