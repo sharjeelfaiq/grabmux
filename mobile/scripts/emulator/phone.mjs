@@ -125,6 +125,14 @@ export async function touch(wanted, seconds) {
   press(box)
   await sleep(600)
 }
+/** A part of the app, in the bar. The title of its page has the same words, stands before it and is no button. */
+export async function touchPart(name) {
+  const isIt = ({ words, type }) =>
+    !type.endsWith('TextView') && words.some((text) => new RegExp(`^${name}(, |$)`).test(text))
+  await until(() => look().some(isIt), `the part ${name}`, 30)
+  press(look().findLast(isIt).box)
+  await sleep(600)
+}
 /** A field to write in. The words above it can be the same, and a touch on them does nothing. */
 export async function touchField(name) {
   const isIt = ({ words, type }) => type === 'android.widget.EditText' && words.includes(name)

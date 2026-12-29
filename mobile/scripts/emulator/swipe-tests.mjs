@@ -24,6 +24,11 @@ const setFont = (scale) => shell(`settings put system font_scale ${scale}`)
 test('goes to the part beside it and back, and no further', async () => {
   await restart()
   await goHome()
+  // From the first swipe on, Android moves the mark itself. Before that the app does it.
+  await touch(/^Downloading(,|$)/)
+  await isMarked('Downloading')
+  await touch(/^Saved(,|$)/)
+  await isMarked('Saved')
   swipeAside('left')
   await isPart('Downloading')
   await isMarked('Downloading')

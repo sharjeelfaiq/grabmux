@@ -70,6 +70,12 @@ export function pinch(from, to) {
   shell(touching(both.flatMap((places) => [places, 0.03])))
 }
 
+/** Two quick taps at one place. Android's own command takes too long to begin for the second one. */
+export function tapTwiceAt(place) {
+  const tap = touching([[place], 0.02])
+  shell(`${tap}; ${tap}`)
+}
+
 /** The light taps that Android gave for Grabmux and did not leave out. It keeps a list only since Android 12. */
 export function tapsGiven() {
   const list = shell('dumpsys vibrator_manager')
