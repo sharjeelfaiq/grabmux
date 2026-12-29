@@ -1,7 +1,7 @@
 import type { Video } from '@shared/api'
 import type { Choices } from '@shared/ui/video/choices'
 import { SPLIT_LABEL, splitChoices, WHOLE_LABEL } from '@shared/ui/parts/split-choices'
-import { Block, BLOCK, RowBox } from '@/ui/block'
+import { Block, BLOCK, RowBox } from '@/ui/rows/block'
 import { Switch } from '@/ui/switch'
 import { TickRow } from '@/ui/choice'
 import { Alert } from '@/ui/notice'

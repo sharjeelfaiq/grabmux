@@ -9,7 +9,7 @@ import {
 import { words } from '@shared/ui/common/words'
 import { GeneralQuality } from '@/features/video/general-quality'
 import { closePanel } from '@/features/video/panel-parts'
-import { Block, RowBox } from '@/ui/block'
+import { Block, RowBox } from '@/ui/rows/block'
 import { Button } from '@/ui/button'
 import { NativeSelect } from '@/ui/native-select'
 import { Panel } from '@/ui/panel'

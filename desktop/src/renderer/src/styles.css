@@ -46,6 +46,8 @@
   /* Words on a picture. */
   --color-tag: rgb(10 12 11 / 86%);
   --color-tag-foreground: #ffffff;
+  /* Beside the yellow line that goes through a picture. */
+  --color-line-edge: #121512;
   /* Around a video that plays, in both designs. */
   --color-stage: #000000;
   --color-backdrop: light-dark(rgb(12 15 13 / 34%), rgb(0 0 0 / 50%));

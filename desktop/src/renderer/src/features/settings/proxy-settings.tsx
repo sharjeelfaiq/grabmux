@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { Row, SwitchRow } from '../../ui/line'
+import { Row, SwitchRow } from '../../ui/rows/line'
 import { PickOne } from './pick-one'
 import { Button } from '@/ui/button'
 import { Field } from '@/ui/text-field'

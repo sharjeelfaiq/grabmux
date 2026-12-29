@@ -1,10 +1,10 @@
 import { useEffect } from 'react'
 import { BackupLine } from './backup'
 import { DevicesLine } from './devices'
-import { Note, SettingLine } from '../../ui/line'
+import { Note, SettingLine } from '../../ui/rows/line'
 import { Alert } from '../../ui/notice'
 import { LinkFileLine } from './link-file'
-import { Block } from '@/ui/block'
+import { Block } from '@/ui/rows/block'
 import { Button } from '@/ui/button'
 import { useMemory } from '@shared/ui/saved/saved-before'
 

@@ -1,7 +1,7 @@
 import type { Video } from '@shared/api'
 import type { Choices } from '@shared/ui/video/choices'
 import { EXACT_NOTE, ONLY_WHOLE_NOTE, partChoices } from '@shared/ui/parts/part-choices'
-import { BLOCK, Block, RowBox } from '@/ui/block'
+import { BLOCK, Block, RowBox } from '@/ui/rows/block'
 import { Button } from '@/ui/button'
 import { Switch } from '@/ui/switch'
 import { Field } from '@/ui/text-field'

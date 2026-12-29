@@ -1,5 +1,5 @@
 import { usePlannedList, type PlannedRow } from '@shared/ui/live/planned-list'
-import { RowBox } from '@/ui/block'
+import { RowBox } from '@/ui/rows/block'
 import { Button } from '@/ui/button'
 import { Moving } from '@/ui/moving'
 

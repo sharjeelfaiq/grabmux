@@ -1,8 +1,8 @@
 import type { Post } from '@shared/api'
 import { formatDuration } from '@shared/common/format-duration'
 import { useVideoStore } from '@shared/ui/video/video-store'
-import { BLOCK } from '@/ui/block'
-import { VideoParts } from '@/ui/video-parts'
+import { BLOCK } from '@/ui/rows/block'
+import { VideoParts } from '@/ui/rows/video-parts'
 import { TickRow } from '@/ui/choice'
 
 /** Every video of a post, to leave some of them out. */

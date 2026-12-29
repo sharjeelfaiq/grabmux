@@ -3,7 +3,7 @@ import { DOWNLOAD_PAGE } from '@shared/app-info'
 import { FOR_A_FRIEND } from '@shared/facts/app/for-a-friend'
 import { FUNCTIONS } from '@shared/facts/app/functions'
 import { Button } from '@/ui/button'
-import { Buttons, Note, SettingLine } from '@/ui/line'
+import { Buttons, Note, SettingLine } from '@/ui/rows/line'
 import { QrCode } from '@/features/send/qr-code'
 
 /** A sentence to copy, and a code for the phone of somebody who is there. Grabmux sends nothing itself. */

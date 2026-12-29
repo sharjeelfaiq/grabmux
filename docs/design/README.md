@@ -486,10 +486,10 @@ Since GM-487 they are those of the phone, with what a mouse and a wide window ne
 - What can be pressed in a row has 8% of the text colour, and 14% while it is pointed at. `on-row` in
   `desktop/src/renderer/src/styles.css` does this.
 - The line of the keyboard is inside a row, because the block cuts off what lies around it.
-- `desktop/src/renderer/src/ui/block.tsx` draws all of them.
+- `desktop/src/renderer/src/ui/rows/block.tsx` draws all of them.
 - A video in a row has the same three parts in every list, since GM-493: a picture of 112 by 63 with corners of 8, its title and
   one line of facts, with 12 between them. In the menu below the link field and in the line for listening the picture is 64 by 36.
-  A long title is cut after two lines, and pointing at it shows all of it. `desktop/src/renderer/src/ui/video-parts.tsx` draws them.
+  A long title is cut after two lines, and pointing at it shows all of it. `desktop/src/renderer/src/ui/rows/video-parts.tsx` draws them.
 
 ### Window sizes on Windows
 
@@ -719,6 +719,20 @@ Since GM-492. `desktop/src/renderer/src/ui/notice.tsx` draws the notices and the
 - A problem has one heading. In a panel that is the title of the panel. Below the message are one yellow step, the other steps as
   grey buttons, and "What this means" and "Log and report" as plain words.
 - A screen reader says each message once.
+
+### Downloading on Windows
+
+Since GM-494. The words are the same as on the phone, see below.
+
+- The yellow line that goes through the picture has a dark line of 2 on both sides, so it is seen on every picture. Cancel
+  is a grey button, and Details a plain word.
+- The facts of each video begin with a bold word, like Paused or Next. The picture of a paused video is half as strong.
+- Single videos that failed stand under "Not saved", above "Next".
+- Six small points show that a row can be dragged, while the mouse or the keyboard is on it. A held row has the colour
+  Chosen, corners of 16 and a soft shadow. Its menu moves it too.
+- The last download offers Watch, Play or Open file, and Show in folder as grey buttons. Close is a plain word.
+- A page with nothing on it has one sentence in the middle, and the button that helps.
+- Nothing stands in for what is still being read, so nothing blinks at the start.
 
 ### Downloading on the phone
 

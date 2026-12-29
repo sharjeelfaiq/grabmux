@@ -1,6 +1,6 @@
 import type { Choices } from '@shared/ui/video/choices'
 import { useLiveChoices } from '@shared/ui/live/live'
-import { Block, RowBox } from '@/ui/block'
+import { Block, RowBox } from '@/ui/rows/block'
 import { Button } from '@/ui/button'
 import { NativeSelect } from '@/ui/native-select'
 

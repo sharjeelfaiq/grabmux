@@ -110,7 +110,7 @@ test('saves them for a video in the queue', async () => {
   await expect(queueRows(page)).toContainText('Best quality (MP4) with subtitles, next')
   await button(page, 'Start all').click()
   // It stays in the list, because there is something to say about it.
-  await expect(queueRows(page)).toContainText('saved and checked')
+  await expect(queueRows(page)).toContainText('Saved, Best quality (MP4) with subtitles')
   await expect(queueRows(page)).toContainText('These subtitles could not be saved: French')
 })
 

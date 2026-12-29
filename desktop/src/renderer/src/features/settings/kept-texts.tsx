@@ -7,7 +7,7 @@ import {
   watchKeptTexts,
 } from '@shared/ui/text/kept-texts'
 import { Button } from '@/ui/button'
-import { Buttons, SettingLine, SwitchRow } from '../../ui/line'
+import { Buttons, SettingLine, SwitchRow } from '../../ui/rows/line'
 import { Alert } from '../../ui/notice'
 
 /** Whether what is said in saved videos is kept, and how much room it takes up. */

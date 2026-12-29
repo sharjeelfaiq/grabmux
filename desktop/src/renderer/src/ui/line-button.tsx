@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react'
 import { Icon } from './icon'
-import { ROW } from './block'
+import { ROW } from './rows/block'
 import { cn } from '@/lib/utils'
 
 /** The room that a line has, and its ground. */

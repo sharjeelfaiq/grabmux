@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
-import { SavedPicture } from './picture'
-import { SoftPicture } from './soft-picture'
+import { SavedPicture } from '../picture'
+import { SoftPicture } from '../soft-picture'
 
 /** Where a menu or a line has less room than a list. */
 export const SMALL_PICTURE = 'w-16 shrink-0 rounded-sm'
@@ -17,6 +17,8 @@ interface VideoPartsProps {
   videoId?: string
   /** It stands in the queue, and its picture goes on from there. */
   isInQueue?: boolean
+  /** Somebody has to start it, so its picture is half as strong. */
+  isPale?: boolean
 }
 
 /**
@@ -24,7 +26,7 @@ interface VideoPartsProps {
  * A long title is cut after two lines, and pointing at it shows all of it.
  */
 export function VideoParts(props: VideoPartsProps) {
-  const { title, facts, children, picture, videoId, isInQueue } = props
+  const { title, facts, children, picture, videoId, isInQueue, isPale } = props
   return (
     <>
       {videoId !== undefined ? (
@@ -34,6 +36,7 @@ export function VideoParts(props: VideoPartsProps) {
           isRow={isInQueue}
           videoId={videoId}
           className="w-28 shrink-0 rounded-sm"
+          imageClassName={isPale ? 'opacity-50' : undefined}
         />
       ) : (
         picture !== undefined && (

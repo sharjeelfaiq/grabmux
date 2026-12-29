@@ -207,7 +207,7 @@ test('tries a failed video again, but not a private one', async () => {
   await expect(button(page, 'Play: Broken video')).toBeVisible()
   await expect((await savedTiles(page)).first()).toContainText('Audio only')
   await openPart(page, 'Downloading')
-  await expect(rows().first()).toContainText('saved and checked')
+  await expect(rows().last()).toContainText('Saved, Audio only')
 })
 
 test('saves a video before its details are read, and leaves other videos waiting', async () => {
@@ -248,7 +248,7 @@ test('changes waiting videos, one alone and all together', async () => {
   await panel(page).getByRole('radio', { name: 'Audio only' }).check()
   await press('Save choice')
   await expect(panel(page)).toHaveCount(0)
-  await expect(rows()).toContainText([/First video\s*Audio only/, /Second video\s*Best quality/])
+  await expect(rows()).toContainText(['Paused, Audio only', 'Paused, Best quality'])
 
   await changeAll(page)
   await panel(page).getByRole('combobox', { name: 'Quality' }).selectOption('compatible')

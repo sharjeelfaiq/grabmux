@@ -110,14 +110,13 @@ function Running(props: RunningCard) {
           </p>
         )}
       </div>
-      <div className="mt-2 -ml-3 flex flex-wrap items-center">
+      <div className="mt-3 flex flex-wrap items-center gap-2">
         {canFinish(props) && (
-          <Button variant="default" className="mr-2 ml-3" onClick={onFinish}>
+          <Button variant="default" onClick={onFinish}>
             Stop and save
           </Button>
         )}
         <Button
-          variant="plain"
           aria-label={isStopping ? undefined : `Cancel: ${title}`}
           disabled={isStopping}
           onClick={() => (hasFiles ? setIsAsking(true) : onStop(false))}
@@ -192,7 +191,7 @@ function SavingPicture({ videoId, small, seconds, progress }: RunningCard) {
       </div>
       {percent !== null && (
         <div aria-hidden className="absolute inset-0" style={cover}>
-          <div className="absolute inset-y-0 -right-0.5 w-1 bg-primary" />
+          <div className="absolute inset-y-0 -right-1 w-2 border-x-2 border-line-edge bg-primary" />
         </div>
       )}
       <span

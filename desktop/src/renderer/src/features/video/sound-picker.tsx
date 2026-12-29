@@ -2,7 +2,7 @@ import { useId } from 'react'
 import type { Video } from '@shared/api'
 import type { Choices } from '@shared/ui/video/choices'
 import { soundList } from '@shared/ui/video/sound-choices'
-import { BLOCK } from '@/ui/block'
+import { BLOCK } from '@/ui/rows/block'
 import { Radio, TickRow } from '@/ui/choice'
 
 interface SoundPickerProps {

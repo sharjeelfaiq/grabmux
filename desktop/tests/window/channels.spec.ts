@@ -47,6 +47,7 @@ test('shows the parts of a large channel, and asks before it saves very many', a
   // The newest ones, without the seventh, which nobody can save.
   await expect(save('10 videos')).toBeEnabled()
   await expect(ticks().nth(9)).toBeChecked()
+  await ticks().nth(9).scrollIntoViewIfNeeded()
   await expect(ticks().nth(10)).not.toBeChecked()
   await button(page, 'Newest 50').click()
   await expect(save('50 videos')).toBeEnabled()

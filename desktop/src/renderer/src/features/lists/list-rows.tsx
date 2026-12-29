@@ -5,9 +5,9 @@ import type { PlacedEntry } from '@shared/facts/lists/list-filter'
 import { hasPicture, listProblem } from '@shared/ui/lists/list-texts'
 import { useSavedMark } from '@shared/ui/saved/saved-before'
 import { useSavedPicture } from '@/ui/picture'
-import { ROW as ROW_BOX } from '@/ui/block'
+import { ROW as ROW_BOX } from '@/ui/rows/block'
 import { TickRow } from '@/ui/choice'
-import { VideoParts } from '@/ui/video-parts'
+import { VideoParts } from '@/ui/rows/video-parts'
 import { cn } from '@/lib/utils'
 
 /** With the gap of 2 below it. */

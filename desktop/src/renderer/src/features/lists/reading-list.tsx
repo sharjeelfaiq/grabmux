@@ -1,5 +1,5 @@
 import { BackToResults, closePanel, Footer } from '@/features/video/panel-parts'
-import { Block, ROW } from '@/ui/block'
+import { Block, ROW } from '@/ui/rows/block'
 import { Button } from '@/ui/button'
 import { Panel } from '@/ui/panel'
 import { Quiet, WaitingLine } from '@/ui/progress'

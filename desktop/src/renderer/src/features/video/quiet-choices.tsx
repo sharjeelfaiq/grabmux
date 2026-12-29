@@ -1,4 +1,4 @@
-import { Block, ROW } from '@/ui/block'
+import { Block, ROW } from '@/ui/rows/block'
 import { Quiet } from '@/ui/progress'
 import { cn } from '@/lib/utils'
 

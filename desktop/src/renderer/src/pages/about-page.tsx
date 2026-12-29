@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { APP_NAME } from '@shared/app-info'
 import { SITE_NAMES } from '@shared/facts/sites/sites'
-import { Facts } from '@/ui/rows'
+import { Facts } from '@/ui/rows/rows'
 import { TextPage } from './text-page'
 import { LineButton } from '@/ui/line-button'
 import { createAbout } from '@shared/ui/app/about'

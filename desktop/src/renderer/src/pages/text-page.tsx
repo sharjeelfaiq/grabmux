@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { useAppStore } from '@shared/ui/app/app-store'
-import { PANE } from '@/ui/block'
+import { PANE } from '@/ui/rows/block'
 import { IconButton } from '@/ui/icon'
 import { keepLine } from '@/ui/page'
 

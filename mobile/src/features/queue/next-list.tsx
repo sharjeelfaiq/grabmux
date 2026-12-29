@@ -35,13 +35,15 @@ export function NextList({ queue }: { queue: QueueState }) {
   const changeAll = useChangeStore((store) => store.open)
   const plan = useScheduleStore((store) => store.open)
   const [count, setCount] = useState(SHOWN_ROWS)
-  const { rows: all, failed, canChangeAll, hasStart, hasPlan } = useNextList(queue, count)
-  const others = all.filter((row) => !failed.includes(row as VideoRow))
+  const { isEmpty, failed, others, isMore, canChangeAll, hasStart, hasPlan } = useNextList(
+    queue,
+    count,
+  )
   const { rows, list, touches, place } = useReorder(others, count)
-  if (all.length === 0) return null
+  if (isEmpty) return null
   return (
     <>
-      {failed.length > 0 && <NotSaved rows={failed.slice(0, count)} />}
+      {failed.length > 0 && <NotSaved rows={failed} />}
       {rows.length > 0 && (
         <Stack>
           <View style={{ flexDirection: 'row', alignItems: 'center', marginRight: -12 }}>
@@ -79,9 +81,7 @@ export function NextList({ queue }: { queue: QueueState }) {
           </View>
         </Stack>
       )}
-      {Math.max(failed.length, others.length) > count && (
-        <Button onPress={() => setCount(count + SHOWN_ROWS)}>Show more</Button>
-      )}
+      {isMore && <Button onPress={() => setCount(count + SHOWN_ROWS)}>Show more</Button>}
     </>
   )
 }

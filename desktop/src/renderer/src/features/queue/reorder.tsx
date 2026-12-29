@@ -18,7 +18,9 @@ import {
   type PointerEvent,
 } from 'react'
 import { create } from 'zustand'
+import { Icon } from '@/ui/icon'
 import { StayingButton } from '@/ui/menus/more-menu'
+import { cn } from '@/lib/utils'
 
 /** What a screen reader says after something was moved. */
 export const useMoved = create(() => ({ place: '' }))
@@ -37,9 +39,23 @@ const FASTEST = 14
 /** What a press belongs to, and not the row. */
 const CONTROLS = 'button, a, input, select, [popover]'
 
-/** Of a row in the list. The pointer says which ones can be dragged. */
+/**
+ * Of a row in the list. The pointer says which ones can be dragged. A held one is lifted: it is 8 larger all around,
+ * and has the colour for what is chosen. In a contrast theme it has a line.
+ */
 export const MOVABLE =
-  'data-held:cursor-grab data-held:select-none data-[held=true]:rounded-md data-[held=true]:bg-background data-[held=true]:outline-2 data-[held=true]:outline-offset-6 data-[held=true]:outline-border'
+  'data-held:cursor-grab data-held:select-none data-[held=true]:rounded-sm data-[held=true]:bg-chosen data-[held=true]:shadow-[0_0_0_8px_var(--color-chosen),0_6px_20px_6px_rgb(0_0_0/.25)] data-[held=true]:outline-2 data-[held=true]:outline-offset-6 data-[held=true]:outline-transparent'
+
+/** Shows that a row can be dragged, while the mouse or the keyboard is on it. Its menu does the same. */
+export const DragSign = ({ row }: { row: Row }) => (
+  <Icon
+    name="drag"
+    className={cn(
+      '-mr-2 size-5 text-muted-foreground opacity-0',
+      canMove(row) && 'group-hover/move:opacity-100 group-has-focus-visible/move:opacity-100',
+    )}
+  />
+)
 
 interface Held {
   key: string
