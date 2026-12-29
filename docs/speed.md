@@ -38,6 +38,14 @@ New copies of Grabmux and of an empty Electron app were compared on the desktop 
 of each. The first start took 0.9 to 1.4 s for Grabmux and 0.9 to 1.0 s for the empty app.
 Most of a first start is therefore spent in Electron and Windows.
 
+On 2026-12-29 the change to Google Sans was measured on the desktop PC (GM-521). The same program was started ten times
+with each font, in turn, until the first page was drawn with its font:
+
+| Font        | Middle of 10 starts | Slowest | Files of the app |
+| ----------- | ------------------- | ------- | ---------------- |
+| Before      | 0.54 s              | 1.01 s  | 4.1 MB           |
+| Google Sans | 0.53 s              | 0.92 s  | 4.4 MB           |
+
 ## Hidden window
 
 Measured on 2026-12-26 (GM-275) on the owner's PC, with the built app that is not packaged, nothing
