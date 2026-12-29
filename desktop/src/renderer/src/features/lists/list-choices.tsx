@@ -15,7 +15,7 @@ import { Button } from '@/ui/button'
 import { IconButton } from '@/ui/icon'
 import { LineButton } from '@/ui/line-button'
 import { NativeSelect } from '@/ui/native-select'
-import { TextField } from '@/ui/text-field'
+import { Field } from '@/ui/text-field'
 import { TickRow } from '@/ui/choice'
 
 /** How the videos of a list are saved, and which of them. What is seldom needed unfolds. */
@@ -114,27 +114,28 @@ function Fields() {
   return (
     <div className="unfolds space-y-4">
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Words in the title" className="col-span-2">
-          <TextField
+        <div className="col-span-2">
+          <Field
+            label="Words in the title"
             value={filter.words}
             onChange={({ target }) => changeFilter({ words: target.value })}
           />
-        </Field>
-        <Field label="Shortest, in minutes">
-          <TextField
-            inputMode="decimal"
-            value={filter.shortest}
-            onChange={({ target }) => changeFilter({ shortest: target.value })}
-          />
-        </Field>
-        <Field label="Longest, in minutes">
-          <TextField
-            inputMode="decimal"
-            value={filter.longest}
-            onChange={({ target }) => changeFilter({ longest: target.value })}
-          />
-        </Field>
-        <Field label="Date">
+        </div>
+        <Field
+          label="Shortest, in minutes"
+          inputMode="decimal"
+          value={filter.shortest}
+          problem={view.shortestProblem}
+          onChange={({ target }) => changeFilter({ shortest: target.value })}
+        />
+        <Field
+          label="Longest, in minutes"
+          inputMode="decimal"
+          value={filter.longest}
+          problem={view.longestProblem}
+          onChange={({ target }) => changeFilter({ longest: target.value })}
+        />
+        <Labelled label="Date">
           <NativeSelect
             value={filter.period}
             onChange={({ target }) => changeFilter({ period: target.value as Period })}
@@ -145,8 +146,8 @@ function Fields() {
               </option>
             ))}
           </NativeSelect>
-        </Field>
-        <Field label="Order">
+        </Labelled>
+        <Labelled label="Order">
           <NativeSelect
             value={order}
             // The places are known when the whole list is there.
@@ -159,13 +160,8 @@ function Fields() {
               </option>
             ))}
           </NativeSelect>
-        </Field>
+        </Labelled>
       </div>
-      {view.problem && (
-        <p role="alert" className="text-destructive">
-          {view.problem}
-        </p>
-      )}
       {/* The numbers would begin again with each new video. */}
       {!kept && (
         <TickRow checked={isNumbered} onChange={number}>
@@ -184,50 +180,42 @@ function Places() {
   const [isWrong, setIsWrong] = useState(false)
   return (
     <form
-      className="space-y-2"
       onSubmit={(event) => {
         event.preventDefault()
         setIsWrong(!tickPlaces(text))
       }}
     >
-      <div className="flex items-end gap-2">
-        <Field label="Only these numbers">
-          <TextField
-            placeholder="5 to 20"
-            value={text}
-            onChange={({ target }) => {
-              setText(target.value)
-              setIsWrong(false)
-            }}
-          />
-        </Field>
-        <Button type="submit" disabled={text.trim() === ''}>
-          Tick these
-        </Button>
-      </div>
-      {isWrong && (
-        <p role="alert" className="text-destructive">
-          Write the numbers like 5 to 20, or 1, 4, 9.
-        </p>
-      )}
+      <Field
+        label="Only these numbers"
+        placeholder="5 to 20"
+        value={text}
+        onChange={({ target }) => {
+          setText(target.value)
+          setIsWrong(false)
+        }}
+        problem={isWrong && 'Write the numbers like 5 to 20, or 1, 4, 9.'}
+        beside={
+          <Button type="submit" disabled={text.trim() === ''}>
+            Tick these
+          </Button>
+        }
+      />
     </form>
   )
 }
 
-interface FieldProps {
+interface LabelledProps {
   label: string
-  className?: string
   children: ReactNode
 }
 
-function Field({ label, className = '', children }: FieldProps) {
-  return (
-    <label className={`grid gap-1 ${className}`}>
-      <span className="text-sm text-muted-foreground">{label}</span>
-      {children}
-    </label>
-  )
-}
+/** A list to choose from, with its name as above a field. */
+const Labelled = ({ label, children }: LabelledProps) => (
+  <label className="grid content-start gap-1.5">
+    <span className="text-sm font-semibold">{label}</span>
+    {children}
+  </label>
+)
 
 /** What the list did not tell, and how to find it out. */
 function Missing() {

@@ -1,8 +1,8 @@
-import { useEffect, type ReactNode } from 'react'
+import { useEffect } from 'react'
 import { Row, SwitchRow } from '../../ui/line'
 import { PickOne } from './pick-one'
 import { Button } from '@/ui/button'
-import { TextField } from '@/ui/text-field'
+import { Field } from '@/ui/text-field'
 import { useAppStore } from '@shared/ui/app/app-store'
 import {
   IPV4,
@@ -12,13 +12,6 @@ import {
   useProxyForm,
   useProxyMode,
 } from '@shared/ui/internet/proxy-form'
-
-const Labelled = ({ name, children }: { name: string; children: ReactNode }) => (
-  <label className="grid gap-1 text-sm">
-    {name}
-    {children}
-  </label>
-)
 
 /** Which way Grabmux goes to the internet. */
 export function ProxyRow() {
@@ -42,37 +35,29 @@ export function ProxyRow() {
             void form.save()
           }}
         >
-          <Labelled name={PROXY.address}>
-            <TextField
-              aria-invalid={problem !== null}
-              placeholder={PROXY.example}
-              value={form.address}
-              spellCheck={false}
-              onChange={({ target }) => type({ address: target.value })}
-            />
-          </Labelled>
-          <Labelled name={PROXY.user}>
-            <TextField
-              value={form.user}
-              spellCheck={false}
-              autoComplete="off"
-              onChange={({ target }) => type({ user: target.value })}
-            />
-          </Labelled>
-          <Labelled name={PROXY.password}>
-            <TextField
-              type="password"
-              placeholder={form.saved?.hasPassword ? PROXY.kept : undefined}
-              value={form.password}
-              autoComplete="off"
-              onChange={({ target }) => type({ password: target.value })}
-            />
-          </Labelled>
-          {problem && (
-            <p role="alert" className="text-destructive">
-              {problem}
-            </p>
-          )}
+          <Field
+            label={PROXY.address}
+            placeholder={PROXY.example}
+            value={form.address}
+            spellCheck={false}
+            problem={problem}
+            onChange={({ target }) => type({ address: target.value })}
+          />
+          <Field
+            label={PROXY.user}
+            value={form.user}
+            spellCheck={false}
+            autoComplete="off"
+            onChange={({ target }) => type({ user: target.value })}
+          />
+          <Field
+            label={PROXY.password}
+            type="password"
+            placeholder={form.saved?.hasPassword ? PROXY.kept : undefined}
+            value={form.password}
+            autoComplete="off"
+            onChange={({ target }) => type({ password: target.value })}
+          />
           <div className="flex flex-wrap gap-2">
             <Button type="submit">{PROXY.save}</Button>
             {form.saved && (

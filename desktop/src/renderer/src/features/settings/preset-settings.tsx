@@ -7,7 +7,7 @@ import { Note, SettingLine } from '../../ui/line'
 import { Button } from '@/ui/button'
 import { LineButton } from '@/ui/line-button'
 import { Panel, PanelTitle } from '@/ui/panel'
-import { TextField } from '@/ui/text-field'
+import { Field } from '@/ui/text-field'
 
 /** The presets in Settings, where they get another name and are deleted. */
 export function PresetsLine() {
@@ -46,11 +46,6 @@ export function PresetPanel() {
       onClose={close}
       footer={
         <>
-          {problem && (
-            <p role="alert" className="text-destructive">
-              {problem}
-            </p>
-          )}
           <Button
             variant="default"
             size="large"
@@ -63,14 +58,13 @@ export function PresetPanel() {
       }
     >
       <PanelTitle title={title} onClose={close} />
-      <label className="grid gap-1">
-        <span className="text-sm text-muted-foreground">Name of the preset</span>
-        <TextField
-          value={name}
-          maxLength={PRESET_NAME_LENGTH}
-          onChange={({ target }) => rename(target.value)}
-        />
-      </label>
+      <Field
+        label="Name of the preset"
+        value={name}
+        maxLength={PRESET_NAME_LENGTH}
+        problem={problem}
+        onChange={({ target }) => rename(target.value)}
+      />
       <GeneralQuality {...store} />
       {!isNew && (
         <div>

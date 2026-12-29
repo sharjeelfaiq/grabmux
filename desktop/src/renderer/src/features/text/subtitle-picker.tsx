@@ -13,7 +13,7 @@ import {
 } from '@shared/ui/text/subtitle-choices'
 import { Button } from '@/ui/button'
 import { Connected } from '@/ui/connected'
-import { TextField } from '@/ui/text-field'
+import { Field } from '@/ui/text-field'
 import { TickRow } from '@/ui/choice'
 
 interface SubtitlePickerProps {
@@ -54,15 +54,14 @@ export function SubtitlePicker({ video, choices }: SubtitlePickerProps) {
       <Languages label="Languages" tracks={video.subtitles} choices={choices} />
       {video.translations &&
         (isOpen ? (
-          <label className="unfolds grid gap-1">
-            <span className="text-sm text-muted-foreground">{TRANSLATION_NOTE}</span>
-            <TextField
-              aria-label="Find a language"
-              placeholder="Find a language"
+          <div className="unfolds space-y-3">
+            <p className="text-sm text-muted-foreground">{TRANSLATION_NOTE}</p>
+            <Field
+              label="Find a language"
               value={words}
               onChange={({ target }) => setWords(target.value)}
             />
-          </label>
+          </div>
         ) : (
           <Button className="justify-self-start" onClick={() => setIsOpen(true)}>
             Show machine translations

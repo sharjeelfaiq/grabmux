@@ -33,20 +33,16 @@
 
   @layer base {
     /* It takes no room, and the line of the keyboard goes before it. */
-    :where(button, label:has(> .opacity-0), .bg-muted, .bg-track, .bg-input, .bg-tag, .bg-ground) {
+    :where(button, label:has(> .opacity-0), .bg-muted, .bg-track, .bg-tag, .bg-ground) {
       outline: 1px solid CanvasText;
       outline-offset: -1px;
     }
-    /* A menu has one of its own, words are underlined, and pictures stay as they are. */
+    /* A switch and a mark have a line already, a menu has one of its own, words are underlined, and pictures stay as they are. */
     :where([role^='menuitem'], .underline, :has(> .underline), mark, :has(> img)) {
       outline: none;
     }
   }
 
-  /* So that a switch that is off is empty. */
-  .bg-input {
-    --color-input: Canvas;
-  }
   .panel {
     border: 1px solid CanvasText;
   }

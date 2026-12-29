@@ -5,7 +5,7 @@ import { View } from 'react-native'
 import { Button } from '../../ui/button'
 import { Choice, ChoiceWords } from '../../ui/choice'
 import { SwitchRow } from '../../ui/rows/line'
-import { Alert, Status, Text } from '../../ui/text'
+import { Status, Text } from '../../ui/text'
 import { TextField } from '../../ui/text-field'
 import { PartRange } from './part-range'
 import { Rows } from '../../ui/rows/group'
@@ -24,7 +24,7 @@ export function PartPicker({ video, choices, hasSeveral }: PartPickerProps) {
   return (
     <>
       {range && <PartRange {...range} />}
-      {pieces.map(({ name, suffix, start, end: last, remove, changeStart, changeEnd }, index) => (
+      {pieces.map(({ name, suffix, remove, ...piece }, index) => (
         <View key={index} style={{ gap: 6 }}>
           {(name ?? remove) && (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -42,17 +42,23 @@ export function PartPicker({ video, choices, hasSeveral }: PartPickerProps) {
             <Time
               name="Start"
               suffix={suffix}
-              value={start}
+              value={piece.start}
               placeholder="0:00"
-              onChange={changeStart}
+              problem={piece.startProblem}
+              onChange={piece.changeStart}
             />
-            <Time name="End" suffix={suffix} value={last} placeholder={end} onChange={changeEnd} />
+            <Time
+              name="End"
+              suffix={suffix}
+              value={piece.end}
+              placeholder={end}
+              problem={piece.endProblem}
+              onChange={piece.changeEnd}
+            />
           </View>
         </View>
       ))}
-      {problem ? (
-        <Alert>{problem}</Alert>
-      ) : (
+      {!problem && (
         <Text size="small" tone="muted">
           {note}
         </Text>
@@ -85,10 +91,11 @@ interface TimeProps {
   suffix: string
   value: string
   placeholder: string
+  problem: string | null
   onChange: (text: string) => void
 }
 
-const Time = ({ name, suffix, value, placeholder, onChange }: TimeProps) => (
+const Time = ({ name, suffix, value, placeholder, problem, onChange }: TimeProps) => (
   <View style={{ flex: 1 }}>
     <TextField
       label={name}
@@ -99,6 +106,7 @@ const Time = ({ name, suffix, value, placeholder, onChange }: TimeProps) => (
       value={value}
       placeholder={placeholder}
       onChangeText={onChange}
+      problem={problem}
     />
   </View>
 )

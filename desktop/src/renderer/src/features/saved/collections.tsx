@@ -13,9 +13,10 @@ import { SavedPicture } from '@/ui/picture'
 import { Button } from '@/ui/button'
 import { Chips } from '@/ui/chips'
 import { TickRow } from '@/ui/choice'
+import { Problem } from '@/ui/line'
 import { LineButton } from '@/ui/line-button'
 import { Panel, PanelTitle } from '@/ui/panel'
-import { TextField } from '@/ui/text-field'
+import { Field } from '@/ui/text-field'
 
 /** How many videos are drawn at first, and with each press. */
 const STEP = 50
@@ -101,41 +102,33 @@ function All() {
 }
 
 function NewCollection({ action }: { action: string }) {
-  const { name, nameLength, typeName, make, canMake, full, problem } = useCollectionList()
+  const { name, nameLength, typeName, make, canMake, full, problem, isTaken } = useCollectionList()
   return (
     <>
       {make ? (
         <form
-          className="grid gap-1"
           onSubmit={(event) => {
             event.preventDefault()
             make()
           }}
         >
-          <label htmlFor="new-collection" className="text-sm text-muted-foreground">
-            Name of a new collection
-          </label>
-          <div className="flex gap-2">
-            <TextField
-              id="new-collection"
-              className="flex-1"
-              value={name}
-              maxLength={nameLength}
-              onChange={({ target }) => typeName(target.value)}
-            />
-            <Button type="submit" disabled={!canMake}>
-              {action}
-            </Button>
-          </div>
+          <Field
+            label="Name of a new collection"
+            value={name}
+            maxLength={nameLength}
+            problem={isTaken && problem}
+            onChange={({ target }) => typeName(target.value)}
+            beside={
+              <Button type="submit" disabled={!canMake}>
+                {action}
+              </Button>
+            }
+          />
         </form>
       ) : (
         <p>{full}</p>
       )}
-      {problem && (
-        <p role="alert" className="text-destructive">
-          {problem}
-        </p>
-      )}
+      {problem && !isTaken && <Problem>{problem}</Problem>}
       <p className="text-sm text-muted-foreground">{COLLECTIONS_NOTE}</p>
     </>
   )
@@ -154,11 +147,7 @@ function One({ id }: { id: number }) {
       depth={1}
       footer={
         <>
-          {one.problem && (
-            <p role="alert" className="text-destructive">
-              {one.problem}
-            </p>
-          )}
+          {one.problem && !one.isTaken && <Problem>{one.problem}</Problem>}
           <div className="flex items-center gap-4">
             <p className="text-sm text-muted-foreground tabular-nums">{one.size}</p>
             <Button variant="default" size="large" disabled={!one.canSave} onClick={one.save}>
@@ -170,14 +159,14 @@ function One({ id }: { id: number }) {
     >
       <PanelTitle title={one.title} onBack={showCollections} onClose={close} />
       {!one.isFavourites && <Rename one={one} />}
-      <label className="grid gap-1 border-t border-border pt-4">
-        <span className="text-sm text-muted-foreground">Search your saved videos</span>
-        <TextField
+      <div className="border-t border-border pt-4">
+        <Field
+          label="Search your saved videos"
           type="search"
           value={one.words}
           onChange={({ target }) => one.typeWords(target.value)}
         />
-      </label>
+      </div>
       {videos.length === 0 && (
         <p role="status">{one.hasVideos ? 'No title has these words.' : 'Nothing is saved yet.'}</p>
       )}
@@ -210,14 +199,13 @@ function Rename({ one }: { one: ReturnType<typeof useCollection> }) {
   const [isAsked, setIsAsked] = useState(false)
   return (
     <>
-      <label className="grid gap-1">
-        <span className="text-sm text-muted-foreground">Name</span>
-        <TextField
-          value={one.name}
-          maxLength={one.nameLength}
-          onChange={({ target }) => one.typeName(target.value)}
-        />
-      </label>
+      <Field
+        label="Name"
+        value={one.name}
+        maxLength={one.nameLength}
+        problem={one.isTaken && one.problem}
+        onChange={({ target }) => one.typeName(target.value)}
+      />
       <div className="flex flex-wrap gap-2">
         <Button disabled={!one.up} onClick={() => one.up?.()}>
           Move up

@@ -12,7 +12,7 @@ import { closePanel } from '@/features/video/panel-parts'
 import { Button } from '@/ui/button'
 import { NativeSelect } from '@/ui/native-select'
 import { Panel, PanelTitle } from '@/ui/panel'
-import { TextField } from '@/ui/text-field'
+import { Field, TextField } from '@/ui/text-field'
 import { Connected } from '@/ui/connected'
 
 /** Chooses how the open list is followed. It takes the place of the list until then. */
@@ -86,14 +86,12 @@ export function NewVideos({ kept }: { kept: ReturnType<typeof useKeptChange> }) 
       <GeneralQuality {...kept} />
       {kept.hasFolder && (
         <>
-          <label className="grid gap-1">
-            <span className="text-sm text-muted-foreground">Folder in the save folder</span>
-            <TextField
-              value={kept.folder}
-              maxLength={FOLDER_LENGTH}
-              onChange={({ target }) => kept.nameFolder(target.value)}
-            />
-          </label>
+          <Field
+            label="Folder in the save folder"
+            value={kept.folder}
+            maxLength={FOLDER_LENGTH}
+            onChange={({ target }) => kept.nameFolder(target.value)}
+          />
           <p className="text-sm text-muted-foreground">{FOLDER_NOTE}</p>
         </>
       )}

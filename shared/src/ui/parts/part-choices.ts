@@ -28,16 +28,26 @@ export const toPieces = (part: Part | undefined): Piece[] =>
 const WRONG_TIME = 'Write each time like 1:05 or 1:02:03.'
 const WRONG_ORDER = 'The end has to come after the start.'
 
-/** What is wrong with these times, or the part itself. */
-function read({ start: from, end: to, title }: Piece, seconds: number | null): Part | string {
+interface Mistake {
+  problem: string
+  isInStart: boolean
+  isInEnd: boolean
+}
+
+const isMistake = (one: Part | Mistake): one is Mistake => 'problem' in one
+
+/** What is wrong with these times and with which one, or the part itself. */
+function read({ start: from, end: to, title }: Piece, seconds: number | null): Part | Mistake {
   const start = readTime(from)
   const end = to.trim() === '' ? null : readTime(to)
-  if (start === undefined || end === undefined) return WRONG_TIME
+  if (start === undefined || end === undefined)
+    return { problem: WRONG_TIME, isInStart: start === undefined, isInEnd: end === undefined }
   const last = seconds === null ? null : Math.round(seconds)
-  if (last !== null && (start >= last || (end !== null && end > last))) {
-    return `This video ends at ${timeText(last)}.`
-  }
-  if (end !== null && end <= start) return WRONG_ORDER
+  const isInStart = last !== null && start >= last
+  const isInEnd = last !== null && end !== null && end > last
+  if (isInStart || isInEnd)
+    return { problem: `This video ends at ${timeText(last)}.`, isInStart, isInEnd }
+  if (end !== null && end <= start) return { problem: WRONG_ORDER, isInStart: false, isInEnd: true }
   return { start, end: end === last ? null : end, ...(title !== undefined && { title }) }
 }
 
@@ -47,9 +57,9 @@ export function partsIn(
   seconds: number | null,
 ): { parts: Part[]; problem: string | null } {
   const found = pieces.map((piece) => read(piece, seconds))
-  const problem = found.find((one) => typeof one === 'string')
-  if (problem !== undefined) return { parts: [], problem }
-  const parts = found.filter((one) => typeof one !== 'string')
+  const mistake = found.find(isMistake)
+  if (mistake) return { parts: [], problem: mistake.problem }
+  const parts = found.filter((one): one is Part => !isMistake(one))
   const isWhole = parts.some(({ start, end }) => start === 0 && end === null)
   if (isWhole) return { parts: [], problem: null }
   return {
@@ -116,6 +126,13 @@ export function partChoices(
   const end = seconds === null ? '' : timeText(Math.round(seconds))
   const shown = pieces.length > 0 ? pieces : [{ start: timeText(0), end }]
   const { parts, problem } = partsIn(choices, seconds)
+  /** What stands below its two fields. */
+  const problemsOf = (piece: Piece) => {
+    const mistake = read(piece, seconds)
+    if (!isMistake(mistake)) return { startProblem: null, endProblem: null }
+    const { problem, isInStart, isInEnd } = mistake
+    return { startProblem: isInStart ? problem : null, endProblem: isInEnd ? problem : null }
+  }
   const range =
     seconds && shown.length === 1 && !problem
       ? rangeOf(shown[0]!, Math.round(seconds), (piece) => choosePieces([piece]))
@@ -143,6 +160,7 @@ export function partChoices(
     problem,
     pieces: shown.map(({ title, ...piece }, index) => ({
       ...piece,
+      ...problemsOf(piece),
       name: title ?? (shown.length > 1 ? `Part ${index + 1}` : null),
       suffix: shown.length > 1 ? ` of part ${index + 1}` : '',
       changeStart: (start: string) => change(index, { start }),

@@ -100,7 +100,7 @@ export const useCollectionStore = create<CollectionStore>((set, get) => {
       set({ chosen, name: withFavourites(get().list).find((one) => one.id === id)?.name ?? '' })
     },
     closeCollections: () => open(null),
-    type: (change) => set(change),
+    type: (change) => set({ ...change, problem: null }),
     toggle: (videoId) => {
       const chosen = new Set(get().chosen)
       if (!chosen.delete(videoId)) chosen.add(videoId)
@@ -235,6 +235,8 @@ export function useCollectionList() {
     canMake: name.trim() !== '',
     full: `You have ${MOST_COLLECTIONS} collections. That is the most.`,
     problem,
+    /** The problem is about the name, and not about the list. */
+    isTaken: problem === NAME_TAKEN,
   }
 }
 
@@ -261,6 +263,7 @@ export function useCollection(id: number) {
     chosen,
     toggle,
     problem: isTaken ? NAME_TAKEN : problem,
+    isTaken,
     canSave: name.trim() !== '' && !isTaken,
     save: () => void store.saveCollection(),
     size: `${countVideos(chosen.size)} chosen`,

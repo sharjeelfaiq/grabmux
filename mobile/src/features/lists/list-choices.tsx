@@ -13,7 +13,7 @@ import { IconButton } from '../../ui/icon'
 import { Named, Stack, Wrap } from '../../ui/layout'
 import { LineButton } from '../../ui/rows/line-button'
 import { Select } from '../../ui/select'
-import { Alert, Status, Text } from '../../ui/text'
+import { Status, Text } from '../../ui/text'
 import { TextField } from '../../ui/text-field'
 import { ListExtras, OnlyExtras } from '../video/extra-picker'
 import { FailureMessage } from '../problems/failure-message'
@@ -125,6 +125,7 @@ function Fields() {
             inputMode="decimal"
             value={filter.shortest}
             onChangeText={(shortest) => changeFilter({ shortest })}
+            problem={view.shortestProblem}
           />
         </View>
         <View style={{ flex: 1 }}>
@@ -133,10 +134,10 @@ function Fields() {
             inputMode="decimal"
             value={filter.longest}
             onChangeText={(longest) => changeFilter({ longest })}
+            problem={view.longestProblem}
           />
         </View>
       </View>
-      {view.problem && <Alert>{view.problem}</Alert>}
       <Named name="Date">
         <Select
           label="Date"

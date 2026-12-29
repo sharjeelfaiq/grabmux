@@ -509,6 +509,19 @@ One look for each of the two since GM-484, as on the phone:
   Chosen and a tick. The collections stay on one line, which can be scrolled.
 - How far a video was watched is a yellow line on a dark one, so that it is seen on a white picture too.
 
+### Switches, ticks and fields on Windows
+
+Since GM-485 they are those of [the phone](#switches-ticks-and-radio-buttons-on-the-phone), with these differences:
+
+- A switch has the same three sizes of its knob: 16 off, 24 on, 28 while it is pressed. Off, it has a line and no ground.
+- Ticks and radio marks are 20, because a mouse hits better than a finger, and the whole row can be pressed. While the pointer is over
+  the row, a round ground of 40 lies around the mark: 8% of the text colour, or 12% while it is pressed.
+- Fields and lists to choose from are 40 high with corners of 12 and a line in Input. The name stands above them and stays there.
+- A mistake stands directly below its field, which gets a line in Destructive. A screen reader says it with the field. `Field` in
+  `desktop/src/renderer/src/ui/text-field.tsx` does all of this. Of two fields side by side, only the wrong one says something, in
+  both apps.
+- The opened list is that of Windows, because it has its keys, screen readers and contrast themes already.
+
 ### Buttons on the phone
 
 Their ends are round, as in Google's apps ([source](https://m3.material.io/components/buttons/specs)). Those on

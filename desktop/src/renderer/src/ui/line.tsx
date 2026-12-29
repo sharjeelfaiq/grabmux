@@ -1,4 +1,11 @@
-import { createContext, useContext, useId, useState, type ReactNode } from 'react'
+import {
+  createContext,
+  useContext,
+  useId,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from 'react'
 import { Icon } from './icon'
 import { LINE, LineButton } from './line-button'
 import { Switch } from './switch'
@@ -66,13 +73,13 @@ export function SwitchLine({ name, note, isOn, onChange, children }: SwitchLineP
           onClick={() => setIsOpen(!isOpen)}
           className={`${LINE} group`}
         >
-          <span className="flex-1 pr-14 font-semibold">{name}</span>
+          <span className="flex-1 pr-16 font-semibold">{name}</span>
           <Icon
             name="next"
             className="size-4.5 text-muted-foreground transition-[rotate] duration-(--motion-short) group-aria-expanded:rotate-90"
           />
         </button>
-        <span className="absolute top-3 right-11 h-7">
+        <span className="absolute top-2.5 right-11 h-8">
           <Switch label={name} isOn={isOn} onChange={onChange} />
         </span>
       </div>
@@ -121,10 +128,8 @@ export const SwitchRow = ({ name, note, isOn, onChange }: SwitchRowProps) => (
   />
 )
 
-export const Problem = ({ children }: { children: ReactNode }) => (
-  <p role="alert" className="text-destructive">
-    {children}
-  </p>
+export const Problem = (props: ComponentProps<'p'>) => (
+  <p role="alert" className="text-destructive" {...props} />
 )
 
 export const Buttons = ({ children }: { children: ReactNode }) => (

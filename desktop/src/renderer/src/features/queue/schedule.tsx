@@ -7,7 +7,7 @@ import { Button } from '@/ui/button'
 import { Dialog } from '@/ui/dialog'
 import { NOTICE } from '@/ui/notice'
 import { Switch } from '@/ui/switch'
-import { TextField } from '@/ui/text-field'
+import { Field } from '@/ui/text-field'
 import { TickRow } from '@/ui/choice'
 
 /** When the queue starts or pauses by itself, or why it did not. */
@@ -40,15 +40,16 @@ export function ScheduleDialog() {
   if (!isOpen) return null
   return (
     <Dialog title={FUNCTIONS.startLater.name} onClose={close}>
-      <label className="mt-4 flex items-center justify-between gap-4">
-        Start at
-        <TextField
+      <div className="mt-4">
+        <Field
+          label="Start at"
           type="time"
-          className="w-36"
+          className="w-36 flex-none"
           value={start}
+          problem={start === '' && problem}
           onChange={({ target }) => choose({ start: target.value })}
         />
-      </label>
+      </div>
       <div className="mt-4 flex items-center justify-between gap-4">
         <span>Pause at another time</span>
         <Switch
@@ -58,15 +59,16 @@ export function ScheduleDialog() {
         />
       </div>
       {pause !== null && (
-        <label className="mt-4 flex items-center justify-between gap-4">
-          Pause at
-          <TextField
+        <div className="mt-4">
+          <Field
+            label="Pause at"
             type="time"
-            className="w-36"
+            className="w-36 flex-none"
             value={pause}
+            problem={start !== '' && pause === '' && problem}
             onChange={({ target }) => choose({ pause: target.value })}
           />
-        </label>
+        </div>
       )}
       <TickRow
         className="mt-4 items-start"
@@ -81,7 +83,7 @@ export function ScheduleDialog() {
         </span>
       </TickRow>
       <p className="mt-4 text-sm text-muted-foreground">{words.untilStart}</p>
-      {problem && (
+      {problem && start !== '' && pause !== '' && (
         <p role="alert" className="mt-4 text-destructive">
           {problem}
         </p>

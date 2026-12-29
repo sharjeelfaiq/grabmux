@@ -3,7 +3,7 @@ import type { Choices } from '@shared/ui/video/choices'
 import { EXACT_NOTE, ONLY_WHOLE_NOTE, partChoices } from '@shared/ui/parts/part-choices'
 import { Button } from '@/ui/button'
 import { Switch } from '@/ui/switch'
-import { TextField } from '@/ui/text-field'
+import { Field } from '@/ui/text-field'
 import { TickRow } from '@/ui/choice'
 
 interface PartPickerProps {
@@ -45,6 +45,7 @@ export function PartPicker({ video, choices, hasSeveral }: PartPickerProps) {
               suffix={piece.suffix}
               value={piece.start}
               placeholder="0:00"
+              problem={piece.startProblem}
               onChange={piece.changeStart}
             />
             <Time
@@ -52,18 +53,13 @@ export function PartPicker({ video, choices, hasSeveral }: PartPickerProps) {
               suffix={piece.suffix}
               value={piece.end}
               placeholder={end}
+              problem={piece.endProblem}
               onChange={piece.changeEnd}
             />
           </div>
         </fieldset>
       ))}
-      {problem ? (
-        <p role="alert" className="text-destructive">
-          {problem}
-        </p>
-      ) : (
-        <p className="text-sm text-muted-foreground">{note}</p>
-      )}
+      {!problem && <p className="text-sm text-muted-foreground">{note}</p>}
       {add && (
         <Button className="justify-self-start" onClick={add}>
           Add another part
@@ -89,20 +85,18 @@ interface TimeProps {
   suffix: string
   value: string
   placeholder: string
+  problem: string | null
   onChange: (text: string) => void
 }
 
-const Time = ({ name, suffix, value, placeholder, onChange }: TimeProps) => (
-  <label className="grid gap-1">
-    <span className="text-sm text-muted-foreground">{name}</span>
-    <TextField
-      aria-label={`${name}${suffix}`}
-      className="font-semibold tabular-nums"
-      value={value}
-      placeholder={placeholder}
-      onChange={({ target }) => onChange(target.value)}
-    />
-  </label>
+const Time = ({ name, suffix, onChange, ...props }: TimeProps) => (
+  <Field
+    label={name}
+    aria-label={`${name}${suffix}`}
+    className="font-semibold tabular-nums"
+    onChange={({ target }) => onChange(target.value)}
+    {...props}
+  />
 )
 
 const THUMB =

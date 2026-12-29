@@ -66,7 +66,7 @@ function Result({ entry }: { entry: ListEntry }) {
   return (
     <li className="flex items-center gap-3 py-2">
       {canBeSaved(entry) ? (
-        <label className="cursor-pointer">
+        <label className="group/row cursor-pointer p-0.5">
           <span className="sr-only">For the queue: {title}</span>
           <Tick checked={ticked.has(id)} onChange={(isWanted) => tick(id, isWanted)} />
         </label>

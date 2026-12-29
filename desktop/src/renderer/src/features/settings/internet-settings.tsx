@@ -1,7 +1,7 @@
 import { FUNCTIONS } from '@shared/facts/app/functions'
-import { Note, Problem, SettingLine, SwitchLine, SwitchRow } from '../../ui/line'
+import { Note, SettingLine, SwitchLine, SwitchRow } from '../../ui/line'
 import { ConnectionTestRow, OnlyIPv4Row, ProxyRow } from './proxy-settings'
-import { TextField } from '@/ui/text-field'
+import { Field } from '@/ui/text-field'
 import { readSpeedLimit } from '@shared/facts/downloads/speed-limit'
 import { useAppStore } from '@shared/ui/app/app-store'
 import { proxyModes, useProxyMode } from '@shared/ui/internet/proxy-form'
@@ -14,22 +14,19 @@ function SpeedLimit({ usual }: { usual: string }) {
   const isWrong = readSpeedLimit(text) === undefined
   return (
     <>
-      <span className="flex items-center gap-2">
-        <TextField
-          aria-label={SPEED.label}
-          aria-invalid={isWrong}
-          inputMode="decimal"
-          className="w-28"
-          placeholder={SPEED.none}
-          value={text}
-          onChange={({ target }) => {
-            setText(target.value)
-            typeSpeed(target.value)
-          }}
-        />
-        {SPEED.unit}
-      </span>
-      {isWrong && <Problem>{SPEED.problem}</Problem>}
+      <Field
+        aria-label={SPEED.label}
+        inputMode="decimal"
+        className="w-28 flex-none"
+        placeholder={SPEED.none}
+        value={text}
+        problem={isWrong && SPEED.problem}
+        onChange={({ target }) => {
+          setText(target.value)
+          typeSpeed(target.value)
+        }}
+        beside={SPEED.unit}
+      />
       <Note>{SPEED.note}</Note>
     </>
   )

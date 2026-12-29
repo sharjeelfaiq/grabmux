@@ -81,6 +81,8 @@ test('makes rows of choices that do not fit on one line, and a line again', asyn
   const radios = group.getByRole('radio')
   const lines = async () => {
     const tops = await Promise.all((await radios.all()).map((one) => rowOf(one).boundingBox()))
+    // For a moment, a line that becomes rows is not there.
+    if (tops.includes(null)) return 0
     return new Set(tops.map((box) => Math.round(box!.y))).size
   }
   const zoom = (factor: number) =>
@@ -88,7 +90,7 @@ test('makes rows of choices that do not fit on one line, and a line again', asyn
       BrowserWindow.getAllWindows()[0]!.webContents.setZoomFactor(factor)
     }, factor)
   await expect(radios).toHaveCount(3)
-  expect(await lines()).toBe(1)
+  await expect.poll(lines).toBe(1)
   await zoom(3)
   await expect.poll(lines).toBe(3)
   await expect(rowOf(radios.first())).toHaveCSS('background-color', CHOSEN)
