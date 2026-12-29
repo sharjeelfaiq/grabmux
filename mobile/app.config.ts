@@ -29,7 +29,7 @@ const config: ExpoConfig = {
     allowBackup: false,
     adaptiveIcon: {
       foregroundImage: './assets/icon-front.png',
-      monochromeImage: './assets/icon-front.png',
+      monochromeImage: './assets/icon-one-colour.png',
       backgroundColor: '#ffc629',
     },
     intentFilters: [

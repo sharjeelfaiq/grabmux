@@ -68,6 +68,13 @@ something was saved, the same lines fill the empty part of the page.
 pixels its outer lines are half a pixel further out, so that they stay sharp. If the logo changes,
 `mobile/scripts/icons/draw.cjs` makes the icons of both apps again.
 
+Android can give all icons the colours of the phone (GM-478). It keeps only how strong each point is, so the icon has a drawing of
+its own for this, where one of the two lines is paler. Both have a contrast of 3 to 1 on Android's grounds, light and dark. The
+drawing is 48 of 108 high, the least that Google asks for
+([source](https://developer.android.com/develop/ui/views/launch/icon_design_adaptive)). A phone that ignores the paler line shows
+the usual logo. The lines of the held icon have the icons of the app on a yellow ground, which Android cuts to its own shape. The
+same script makes them.
+
 ## Type
 
 Figtree for everything, in both apps. Its letters are open and stay easy to read at the small sizes

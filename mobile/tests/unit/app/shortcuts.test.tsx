@@ -1,10 +1,10 @@
-import { ICONS } from '@shared/ui/common/icons'
 import { act, render, screen, waitFor } from '@testing-library/react-native'
 import * as Clipboard from 'expo-clipboard'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { AppState, BackHandler, ToastAndroid } from 'react-native'
 import { startBackend } from '@/backend/start-backend'
+import { SHORTCUTS } from '../../../scripts/icons/drawings.cjs'
 import { phone } from '../../native/engine'
 import { whatsapp } from '../../native/statuses'
 
@@ -86,13 +86,8 @@ it('gives Android the words of the bar, and the drawings of the app in the same 
   for (const word of Object.values(phone.shortcuts)) expect(screen.getByText(word)).toBeTruthy()
 
   const main = join(__dirname, '../../../modules/grabmux-engine/android/src/main')
-  const code = readFileSync(join(main, 'java/app/grabmux/engine/Shortcuts.kt'), 'utf8')
-  const names = [...code.matchAll(/"(\w+)" to R\.drawable\.grabmux_(\w+)/g)]
-  expect(names.map(([, name]) => name)).toEqual(Object.keys(phone.shortcuts))
-  for (const [, name, file] of names) {
-    const drawing = readFileSync(join(main, `res/drawable/grabmux_${file}.xml`), 'utf8')
-    expect(/pathData="([^"]+)"/.exec(drawing)?.[1]).toBe(ICONS[name as 'paste'].line)
-  }
+  // Their pictures are in icon.test.ts.
+  expect(Object.keys(phone.shortcuts)).toEqual(SHORTCUTS)
   // No other app can open what notes the press.
   const manifest = readFileSync(join(main, 'AndroidManifest.xml'), 'utf8')
   const [activity] = /<activity[^>]*ShortcutActivity[^>]*>/.exec(manifest)!

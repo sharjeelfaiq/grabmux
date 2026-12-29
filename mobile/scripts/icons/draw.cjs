@@ -1,28 +1,14 @@
 // Makes the icons of both apps from the drawing of docs/design/logo.svg: mobile/assets/*.png and
-// desktop/build/icon.ico. Run it again only when the logo changes, in mobile/:
+// desktop/build/icon.ico. Also the pictures of the lines that Android shows while the icon is held. Run it again
+// only when the logo or one of these pictures changes, in mobile/:
 // ../desktop/node_modules/.bin/electron scripts/icons/draw.cjs
 const { app, BrowserWindow } = require('electron')
 const { writeFileSync } = require('node:fs')
 const { join } = require('node:path')
+const { ICONS } = require('../../../shared/src/ui/common/icons.ts')
+const { ICO_SIZES, PICTURES, SHORTCUTS, icoDrawing, shortcut } = require('./drawings.cjs')
 
-const PATH = 'M9 6v6l7 6 7-6V6M16 18v8'
-/** At 16 pixels, the outer lines are half a pixel further out, so that they stay sharp. */
-const SMALL_PATH = 'M8 6v6l8 6 8-6V6M16 18v8'
-/** The drawing in a square of 32, made smaller around its middle. */
-const drawing = (scale, back, path = PATH) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">${back}
-  <g transform="translate(16 16) scale(${scale}) translate(-16 -16)">
-  <path d="${path}" fill="none" stroke="#121512" stroke-width="4"/></g></svg>`
-const square = (corner) => `<rect width="32" height="32" rx="${corner}" fill="#ffc629"/>`
-
-const PICTURES = {
-  // For places that show the icon as it is.
-  'icon.png': [1024, drawing(1, square(0))],
-  // Android cuts its own shape. Only the middle two thirds are always visible.
-  'icon-front.png': [1024, drawing(0.62, '')],
-  'splash.png': [448, drawing(1, square(8))],
-}
-const ICO_SIZES = [16, 20, 24, 32, 40, 48, 64, 128, 256]
+const DRAWABLE = join(__dirname, '../../modules/grabmux-engine/android/src/main/res/drawable')
 
 /** Windows takes PNG pictures inside an .ico file. */
 function toIco(pictures) {
@@ -63,10 +49,12 @@ void app.whenReady().then(async () => {
   for (const [name, [size, svg]] of Object.entries(PICTURES)) {
     writeFileSync(join(__dirname, '../../assets', name), await draw(size, svg))
   }
+  for (const name of SHORTCUTS) {
+    writeFileSync(join(DRAWABLE, `grabmux_${name}.xml`), shortcut(ICONS[name].line))
+  }
   const icons = []
   for (const size of ICO_SIZES) {
-    const svg = drawing(1, square(8), size === 16 ? SMALL_PATH : PATH)
-    icons.push({ size, png: await draw(size, svg) })
+    icons.push({ size, png: await draw(size, icoDrawing(size)) })
   }
   writeFileSync(join(__dirname, '../../../desktop/build/icon.ico'), toIco(icons))
   app.quit()
