@@ -45,15 +45,16 @@ for (const theme of ['light', 'dark'] as const) {
           context.drawImage(image, 0, 0)
           const at = (place: number) => Math.floor(((place + 0.5) * image.width) / Number(size))
           const places = Array.from({ length: Number(size) }, (_, place) => at(place))
-          // The corners are round, so the first and last lines are left out.
           return places.map((y) => places.map((x) => context.getImageData(x, y, 1, 1).data[0]))
         },
         [picture, size] as const,
       )
+      // The corners are round, so the points right at them are left out. All of them are in the white edge.
+      const fromEdge = (place: number) => Math.min(place, size - 1 - place)
       for (const [y, row] of data.entries()) {
         for (const [x, isDark] of row.entries()) {
-          const isCorner = [0, size - 1].includes(x) && [0, size - 1].includes(y)
-          if (!isCorner) expect(drawn[y]![x], `${x}, ${y}`).toBe(isDark ? 0 : 255)
+          if (fromEdge(x) + fromEdge(y) > 1)
+            expect(drawn[y]![x], `${x}, ${y}`).toBe(isDark ? 0 : 255)
         }
       }
     } finally {
