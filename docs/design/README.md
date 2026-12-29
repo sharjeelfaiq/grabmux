@@ -488,6 +488,23 @@ Since GM-487 they are those of the phone, with what a mouse and a wide window ne
 - The line of the keyboard is inside a row, because the block cuts off what lies around it.
 - `desktop/src/renderer/src/ui/block.tsx` draws all of them.
 
+### Window sizes on Windows
+
+Decided in GM-488. The smallest window is 640 by 440, and at 200% zoom a page in it has only 320 by 220:
+
+| Width of the page | What changes                                                                                                                                                                           |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Below 480         | The field for a link has a line of its own below the title bar, but not while a video is watched. A panel fills the window below the buttons of Windows. A value stands below its name |
+| Below 600         | The parts of Settings stand above the lines. The bar for chosen videos keeps All and Cancel, and its menu has the rest                                                                 |
+| Below 620         | Icons stand in place of Saved and Downloading in the title bar                                                                                                                         |
+| Wide              | Settings and pages with text stand in the middle, with a column of at most 720. Downloading is at most 1100 wide. Saved uses the whole width                                           |
+
+- Below a height of 400 nothing in a panel keeps its place: Download and the folder scroll with the rest. The buttons on a video stand
+  in one row above its position.
+- In a window of another width the same video or line stays at the upper edge, also in a list of thousands.
+- `slim`, `narrow`, `low` and `short` in `desktop/src/renderer/src/styles.css` are these limits.
+- `desktop/tests/window/sizes.spec.ts` goes through the pages at six sizes and finds what is covered or cut off.
+
 ### Buttons on Windows
 
 They follow those of the phone since GM-483, and are lower, because a mouse hits better than a finger.

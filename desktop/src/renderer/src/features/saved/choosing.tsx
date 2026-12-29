@@ -10,6 +10,8 @@ import { useSendStore } from '@shared/ui/send/send-store'
 import { sendName } from '@shared/ui/send/send-view'
 import { useEffect, type ComponentProps, type MouseEvent, type ReactNode } from 'react'
 import { Button } from '@/ui/button'
+import { IconButton } from '@/ui/icon'
+import { opensMenu } from '@/ui/menus/menu-box'
 import { TickSign } from '@/ui/choice'
 import { MenuButton, MoreMenu } from '@/ui/menus/more-menu'
 import { hasMenu } from '@/ui/menus/right-click'
@@ -138,6 +140,8 @@ interface ChoiceAction {
   name: string
   label?: string
   run: () => void
+  /** Stays in the bar where there is no room for all of them. */
+  isFew?: true
 }
 
 /** What can be done with all that are chosen. */
@@ -154,8 +158,8 @@ function actionsFor(choice: NonNullable<ReturnType<typeof useChoice>>): ChoiceAc
     ...(saved.length > 0 ? [{ name: COLLECTIONS, run: showFor }] : []),
     { name: 'Remove from list', run: choice.removeAll },
     ...(there.length > 0 ? [{ name: 'Delete files', run: choice.askToDelete }] : []),
-    ...(all ? [{ name: 'All', label: CHOOSE_ALL, run: all }] : []),
-    { name: 'Cancel', run: choice.end },
+    ...(all ? [{ name: 'All', label: CHOOSE_ALL, run: all, isFew: true } as const] : []),
+    { name: 'Cancel', run: choice.end, isFew: true },
   ]
 }
 
@@ -177,11 +181,24 @@ export function ChoiceBar() {
             {choice.problem && <p role="alert">{choice.problem}</p>}
           </div>
           <div className="-mx-2 flex flex-wrap items-center gap-1">
-            {actions.map(({ name, label, run }) => (
-              <Button key={name} variant="plain" aria-label={label} onClick={run}>
+            {actions.map(({ name, label, run, isFew }) => (
+              <Button
+                key={name}
+                variant="plain"
+                aria-label={label}
+                onClick={run}
+                className={isFew ? undefined : 'narrow:hidden'}
+              >
                 {name}
               </Button>
             ))}
+            <IconButton
+              name="more"
+              label={`More: ${choice.text}`}
+              tip="More"
+              className="not-narrow:hidden"
+              {...opensMenu(CHOICE_MENU)}
+            />
           </div>
         </div>
       )}

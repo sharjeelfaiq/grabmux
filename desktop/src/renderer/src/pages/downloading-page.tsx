@@ -31,8 +31,8 @@ export function DownloadingPage({ queue }: { queue: QueueState | null }) {
         order={`${hasLeft}`}
         className={
           hasLeft
-            ? 'grid max-w-350 items-start gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]'
-            : 'max-w-180 space-y-8'
+            ? 'mx-auto grid max-w-275 items-start gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]'
+            : 'mx-auto max-w-180 space-y-8'
         }
       >
         {hasLeft && (

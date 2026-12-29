@@ -50,7 +50,7 @@ export function FoundBelow({ className, onDone }: { className: string; onDone: (
       role="menu"
       aria-label="Found for these words"
       className={cn(
-        'appears absolute mt-2 flex max-h-[calc(100vh-72px)] flex-col gap-0.5 overflow-auto outline-none',
+        'appears absolute mt-2 flex max-h-[calc(100vh-72px)] slim:max-h-[calc(100vh-112px)] flex-col gap-0.5 overflow-auto outline-none',
         className,
       )}
     >

@@ -23,11 +23,12 @@ export function SettingsPage() {
   const Group = GROUPS[open]
   return (
     <main className="min-h-0 flex-1 overflow-auto px-4 pt-3 pb-8 md:px-7">
-      <h1 className="mb-4 text-2xl font-bold">Settings</h1>
-      <div className="flex gap-x-6 md:gap-x-20">
+      <div className="mx-auto flex max-w-236 flex-wrap items-start gap-x-6 gap-y-4 md:gap-x-12">
+        <h1 className="basis-full text-2xl font-bold">Settings</h1>
         <nav
           aria-label="Settings"
-          className="sticky top-0 -ml-2 md:-ml-4 flex w-32 shrink-0 flex-col gap-0.5 self-start md:w-44"
+          // Above the lines, they scroll with them.
+          className="-ml-2 flex shrink-0 gap-0.5 not-narrow:sticky not-narrow:top-0 not-narrow:w-32 not-narrow:flex-col md:-ml-4 md:w-44 narrow:basis-full narrow:flex-wrap"
         >
           {SETTINGS_GROUPS.map((group) => (
             <button
@@ -35,7 +36,7 @@ export function SettingsPage() {
               type="button"
               aria-current={group === open ? 'page' : undefined}
               onClick={() => openGroup(group)}
-              className="min-h-10 rounded-[20px] px-4 text-left font-semibold text-muted-foreground hover:bg-muted hover:text-foreground active:rounded-md aria-[current]:bg-chosen aria-[current]:text-foreground"
+              className="min-h-10 rounded-[20px] px-4 text-left narrow:px-3 slim:flex-auto slim:px-1 slim:text-center font-semibold text-muted-foreground hover:bg-muted hover:text-foreground active:rounded-md aria-[current]:bg-chosen aria-[current]:text-foreground"
             >
               {group}
             </button>
@@ -44,7 +45,7 @@ export function SettingsPage() {
         <section
           key={open}
           aria-label={open}
-          className={`beside max-w-170 flex-1 self-start ${PANE}`}
+          className={`beside max-w-180 flex-1 narrow:basis-full ${PANE}`}
         >
           <OpenedLine value={settingsLine}>{settings && <Group />}</OpenedLine>
         </section>

@@ -5,7 +5,7 @@ import { IconButton } from '@/ui/icon'
 import { WatchOptions } from './watch-options'
 
 /** They can be read on bright and on dark pictures. */
-const ROUND = 'size-12 rounded-[24px] bg-tag'
+const ROUND = 'size-12 rounded-[24px] bg-tag low:size-10'
 
 /**
  * What is often done with a video, on the lower right. In a low window they stand beside each other, so
@@ -20,7 +20,7 @@ interface SideButtonsProps {
 export function SideButtons({ now, time }: SideButtonsProps) {
   const { change, openElsewhere } = useWatchStore()
   return (
-    <div className="absolute right-4 bottom-20 flex flex-col gap-2 md:right-7 [@media(max-height:780px)]:flex-row">
+    <div className="absolute right-4 bottom-20 flex flex-col gap-2 md:right-7 [@media(max-height:780px)]:flex-row low:bottom-14 low:gap-1">
       <FavouriteButton id={now.item.id} onProblem={(note) => change({ note })} className={ROUND} />
       <IconButton
         name="folder"
