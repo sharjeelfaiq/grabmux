@@ -46,9 +46,9 @@ const QuietVideos = () => (
     </div>
     <Block>
       {TITLES.map((width) => (
-        <div key={width} className={`on-row flex h-15.5 shrink-0 items-center gap-3 px-4 ${ROW}`}>
+        <div key={width} className={`on-row flex h-20 shrink-0 items-center gap-3 px-4 ${ROW}`}>
           <span className="size-5 shrink-0 rounded-xs bg-muted" />
-          <span className="aspect-video w-20 shrink-0 rounded-md bg-muted" />
+          <span className="aspect-video w-28 shrink-0 rounded-sm bg-muted" />
           <span className="min-w-0 flex-1">
             <Quiet width={width} />
           </span>

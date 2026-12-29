@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { IN_THE_TEXT, useTextMatches } from '@shared/ui/text/text-search'
 import { SavedPicture } from '@/ui/picture'
+import { SMALL_PICTURE } from '@/ui/video-parts'
 import { Marked } from './marked'
 
 /** So many videos are shown at first. */
@@ -33,10 +34,7 @@ export function TextMatches({ onDone }: { onDone: () => void }) {
               aria-label={item.title}
               className="flex gap-3 px-2 py-1.5"
             >
-              <SavedPicture
-                videoId={item.videoId}
-                className="mt-1 w-18 shrink-0 self-start rounded-md"
-              />
+              <SavedPicture videoId={item.videoId} className={`mt-1 self-start ${SMALL_PICTURE}`} />
               <div className="min-w-0 flex-1 leading-snug">
                 <h3 className="truncate font-semibold" dir="auto">
                   {item.title}

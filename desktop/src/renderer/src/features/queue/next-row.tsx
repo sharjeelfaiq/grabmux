@@ -10,7 +10,7 @@ import { canMove } from '@shared/ui/queue/order'
 import { useQueueStore } from '@shared/ui/queue/queue-store'
 import type { VideoRow } from '@shared/ui/queue/queue-view'
 import { LogButtons } from '@/features/problems/failure-message'
-import { SavedPicture } from '@/ui/picture'
+import { VideoParts } from '@/ui/video-parts'
 import { Button } from '@/ui/button'
 import { MenuButton, MenuGroup, MoreMenu } from '@/ui/menus/more-menu'
 import { hasMenu } from '@/ui/menus/right-click'
@@ -24,15 +24,15 @@ export function NextRow({ row, place }: { row: VideoRow; place: RowPlace }) {
   const { item, isNext } = row
   const { videoId, title, quality, subtitles, state, missingSubtitles } = item
   return (
-    <li className={cn('flex items-center gap-3.5', MOVABLE)} {...place} {...hasMenu()}>
-      {/* A video from a list has its title and its picture only after it was read. */}
-      <SavedPicture isRow key={title} videoId={videoId} className="w-28 shrink-0 rounded-md" />
-      <div className="min-w-0 flex-1 text-sm">
-        <p className="line-clamp-2 text-base leading-5 font-semibold wrap-anywhere">{title}</p>
-        <p className="text-muted-foreground">
-          {nameWithSubtitles(quality, subtitles !== undefined)}
-          {state === 'done' ? ', saved and checked' : isNext && ', next'}
-        </p>
+    <li className={cn('flex items-center gap-3', MOVABLE)} {...place} {...hasMenu()}>
+      <VideoParts
+        isInQueue
+        videoId={videoId}
+        title={title}
+        facts={`${nameWithSubtitles(quality, subtitles !== undefined)}${
+          state === 'done' ? ', saved and checked' : isNext ? ', next' : ''
+        }`}
+      >
         {state === 'failed' && (
           <p className="text-destructive">
             {explain(item.failure ?? 'unknown', siteOf(videoId)).title}
@@ -44,7 +44,7 @@ export function NextRow({ row, place }: { row: VideoRow; place: RowPlace }) {
           <p key={note}>{SAVED_NOTES[note]}</p>
         ))}
         {state === 'failed' && <TryAgain item={item} />}
-      </div>
+      </VideoParts>
       <ItemMenu row={row} />
     </li>
   )

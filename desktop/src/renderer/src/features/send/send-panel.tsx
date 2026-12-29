@@ -4,7 +4,7 @@ import { useSendStore } from '@shared/ui/send/send-store'
 import { sendName, sendView, useSendChoice } from '@shared/ui/send/send-view'
 import { QrCode } from './qr-code'
 import { BLOCK, ROW } from '@/ui/block'
-import { SavedPicture } from '@/ui/picture'
+import { VideoParts } from '@/ui/video-parts'
 import { Button } from '@/ui/button'
 import { Panel } from '@/ui/panel'
 import { useGlide, WaitingLine } from '@/ui/progress'
@@ -40,13 +40,7 @@ function Choose() {
         {items.map(({ id, videoId, title, bytes }) => (
           <li key={id}>
             <TickRow checked={chosen.has(id)} onChange={() => choose(id)}>
-              <span className="w-20 shrink-0">
-                <SavedPicture videoId={videoId} />
-              </span>
-              <span className="min-w-0 flex-1 text-sm">
-                <span className="line-clamp-2 font-semibold wrap-anywhere">{title}</span>
-                <span className="text-muted-foreground tabular-nums">{formatBytes(bytes!)}</span>
-              </span>
+              <VideoParts videoId={videoId} title={title} facts={formatBytes(bytes!)} />
             </TickRow>
           </li>
         ))}

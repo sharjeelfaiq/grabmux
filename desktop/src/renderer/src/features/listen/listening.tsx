@@ -3,6 +3,7 @@ import { useListening } from '@shared/ui/listen/listen-view'
 import { SPEEDS } from '@shared/ui/watch/watch-store'
 import { FavouriteButton } from '@/features/saved/favourite'
 import { SavedPicture } from '@/ui/picture'
+import { SMALL_PICTURE } from '@/ui/video-parts'
 import { Button } from '@/ui/button'
 import { IconButton } from '@/ui/icon'
 import { Panel } from '@/ui/panel'
@@ -26,7 +27,7 @@ export function ListenLine() {
         onClick={() => showLarge(true)}
         className="flex min-w-0 flex-1 items-center gap-3 rounded-md text-left hover:text-muted-foreground"
       >
-        <SavedPicture videoId={now.item.videoId} className="w-16 shrink-0 rounded-md" />
+        <SavedPicture videoId={now.item.videoId} className={SMALL_PICTURE} />
         <span className="truncate font-semibold">{now.title}</span>
       </button>
       <p role="status" className="min-w-0 truncate text-sm text-muted-foreground empty:hidden">

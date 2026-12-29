@@ -86,8 +86,11 @@ test('has Undo at the same place until something newer happens', async () => {
 test('stands above the line while choosing', async () => {
   await download(page, 'works_00001')
   await savedTiles(page)
-  await useMenu(page, 'Kites', 'Select')
   await addToQueue(page, 'works_00002')
+  // They stay as if the mouse rested on them, however slow this computer is.
+  await news('Added to the queue: Boats').dispatchEvent('pointerover')
+  await openPart(page, 'Saved')
+  await useMenu(page, 'Kites', 'Select')
   const bar = await page.getByRole('group', { name: 'Chosen videos' }).boundingBox()
   const line = await news('Added to the queue: Boats').locator('..').boundingBox()
   expect(bar!.y - (line!.y + line!.height)).toBeCloseTo(16, 0)
