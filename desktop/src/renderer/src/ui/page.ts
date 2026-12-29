@@ -32,7 +32,7 @@ function atTop(page: HTMLElement) {
  * Keeps the line at the top there while the width of a page changes. The browser does this too, but not when the
  * room at the sides of the page changes with it. Give it to <main>.
  */
-export function keepPlace(page: HTMLElement | null) {
+export function keepLine(page: HTMLElement | null) {
   if (!page) return
   let width = page.clientWidth
   let place: ReturnType<typeof atTop> = null
