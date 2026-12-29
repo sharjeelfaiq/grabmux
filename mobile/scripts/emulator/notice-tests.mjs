@@ -48,8 +48,10 @@ test('shows the picture, the percentage and a line while a video is saved', asyn
   let notice
   const isShown = () => /android\.text=String \(\d+%/.test((notice = noticeOf(CLIP)) ?? '')
   await until(isShown, 'the percentage in the notification', 60)
+  // The picture is fetched beside the download, so a slow phone can show the first percentage before it.
+  const hasPicture = () => /android\.largeIcon=Icon/.test((notice = noticeOf(CLIP)) ?? '')
+  await until(hasPicture, 'the picture in the notification', 30)
   writeFileSync(join(results, 'notice-running.txt'), notice)
-  check(/android\.largeIcon=Icon/.test(notice), 'It has no picture')
   check(/ vis=PRIVATE\b/.test(notice), 'It says too much on the lock screen')
   const line = api >= 36 ? /Notification\$ProgressStyle\)/ : /android\.progressMax=Integer \(100\)/
   check(line.test(notice), 'It has no line')

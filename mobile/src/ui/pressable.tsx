@@ -1,8 +1,9 @@
-import { createContext, use, useEffect, useState, type ReactNode, type Ref } from 'react'
+import { createContext, use, useEffect, useRef, useState, type ReactNode, type Ref } from 'react'
 import {
   Animated,
   Pressable as Native,
   View,
+  type GestureResponderEvent,
   type HostInstance,
   type PressableProps,
   type ViewProps,
@@ -15,6 +16,8 @@ import { hasMotion, timing, useSprung } from './motion'
 const SHARE = 0.1
 /** Android waits this long too where a finger may only want to scroll, so that nothing flickers. */
 const LIST_DELAY_MS = 90
+/** A finger that went so far wanted to scroll. A list that is too short for it does not take the finger away. */
+const FAR = 24
 const RING = 2
 
 interface AnswerProps {
@@ -54,7 +57,8 @@ export function Pressable(props: Props) {
     isInList,
     ...rest
   } = props
-  const { children, onFocus, onBlur, ...others } = rest
+  const { children, onFocus, onBlur, onPress, onTouchStart, ...others } = rest
+  const began = useRef<GestureResponderEvent['nativeEvent']>(null)
   // Android gives it to a keyboard only, never to a finger.
   const [isFocused, setIsFocused] = useState(false)
   return (
@@ -68,6 +72,17 @@ export function Pressable(props: Props) {
         setIsFocused(false)
         onBlur?.(event)
       }}
+      onTouchStart={(event) => {
+        began.current = event.nativeEvent
+        onTouchStart?.(event)
+      }}
+      onPress={
+        onPress &&
+        ((event) => {
+          if (!isInList || !hasGone(began.current, event)) onPress(event)
+          began.current = null
+        })
+      }
       {...others}
     >
       {(state) => (
@@ -78,6 +93,12 @@ export function Pressable(props: Props) {
       )}
     </Native>
   )
+}
+
+/** Whether the finger is far from where it came down. A screen reader and a keyboard have no finger. */
+function hasGone(from: GestureResponderEvent['nativeEvent'] | null, event?: GestureResponderEvent) {
+  const to = event?.nativeEvent
+  return !!from && !!to && Math.hypot(to.pageX - from.pageX, to.pageY - from.pageY) > FAR
 }
 
 /** What is drawn inside something that can be pressed may answer too. */

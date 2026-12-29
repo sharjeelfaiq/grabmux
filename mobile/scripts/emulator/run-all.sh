@@ -23,6 +23,8 @@ bash scripts/emulator/open-app.sh || exit 1
 # As somebody who has asked Android for more time to act, because a virtual phone is slow. Otherwise the buttons above
 # a video leave before a test finds them. watch-tests.mjs also tries it without this.
 adb shell settings put secure accessibility_interactive_ui_timeout_ms 600000
+# The keyboard would explain writing with a pen in a window of its own, which takes the letters of the tests.
+adb shell settings put secure stylus_handwriting_enabled 0
 if [ "$part" = updates ]; then
   node scripts/emulator/update-tests.mjs || failed=1
   node scripts/emulator/first-start.mjs || exit 1

@@ -6,6 +6,7 @@ import { ListSettings } from '@/features/settings/list-settings'
 import { SavingSettings } from '@/features/settings/saving-settings'
 import { PANE } from '@/ui/block'
 import { OpenedLine } from '@/ui/line'
+import { keepPlace } from '@/ui/page'
 import { useAppStore } from '@shared/ui/app/app-store'
 import { SETTINGS_GROUPS, type SettingsGroup } from '@shared/ui/settings/settings-choices'
 
@@ -22,7 +23,7 @@ export function SettingsPage() {
   const { settings, settingsGroup: open, settingsLine, openGroup } = useAppStore()
   const Group = GROUPS[open]
   return (
-    <main className="min-h-0 flex-1 overflow-auto px-4 pt-3 pb-8 md:px-7">
+    <main ref={keepPlace} className="min-h-0 flex-1 overflow-auto px-4 pt-3 pb-8 md:px-7">
       <div className="mx-auto flex max-w-236 flex-wrap items-start gap-x-6 gap-y-4 md:gap-x-12">
         <h1 className="basis-full text-2xl font-bold">Settings</h1>
         <nav

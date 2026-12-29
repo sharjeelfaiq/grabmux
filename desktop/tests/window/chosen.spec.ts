@@ -85,19 +85,21 @@ test('makes rows of choices that do not fit on one line, and a line again', asyn
     if (tops.includes(null)) return 0
     return new Set(tops.map((box) => Math.round(box!.y))).size
   }
-  const zoom = (factor: number) =>
-    app.evaluate(({ BrowserWindow }, factor) => {
-      BrowserWindow.getAllWindows()[0]!.webContents.setZoomFactor(factor)
-    }, factor)
+  /** The page as wide as in the smallest window at 200%, or as wide as the window. */
+  const zoom = (isNarrow: boolean) =>
+    app.evaluate(({ BrowserWindow }, isNarrow) => {
+      const window = BrowserWindow.getAllWindows()[0]!
+      window.webContents.setZoomFactor(isNarrow ? window.getContentSize()[0]! / 320 : 1)
+    }, isNarrow)
   await expect(radios).toHaveCount(3)
   await expect.poll(lines).toBe(1)
-  await zoom(3)
+  await zoom(true)
   await expect.poll(lines).toBe(3)
   await expect(rowOf(radios.first())).toHaveCSS('background-color', CHOSEN)
   await radios.first().focus()
   await page.keyboard.press('ArrowDown')
   await expect(group.getByRole('radio', { name: 'Light' })).toBeChecked()
-  await zoom(1)
+  await zoom(false)
   await expect.poll(lines).toBe(1)
   await expect(group.getByRole('radio', { name: 'Light' })).toBeChecked()
 })

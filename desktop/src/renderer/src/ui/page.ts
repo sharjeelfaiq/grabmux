@@ -16,6 +16,45 @@ export function goTo(place: 'top' | 'end'): void {
   page.scrollTo({ top: end, behavior: 'smooth' })
 }
 
+/** What stands at the top of a page, and how far below its edge. */
+function atTop(page: HTMLElement) {
+  const { left, top, width } = page.getBoundingClientRect()
+  for (let below = 4; below < 100; below += 12) {
+    const part = document.elementFromPoint(left + width / 2, top + below)
+    // Between two rows there is only the box around all of them.
+    if (!part || !page.contains(part) || part.clientHeight > page.clientHeight / 2) continue
+    return { part, below: part.getBoundingClientRect().top - top }
+  }
+  return null
+}
+
+/**
+ * Keeps the line at the top there while the width of a page changes. The browser does this too, but not when the
+ * room at the sides of the page changes with it. Give it to <main>.
+ */
+export function keepPlace(page: HTMLElement | null) {
+  if (!page) return
+  let width = page.clientWidth
+  let place: ReturnType<typeof atTop> = null
+  const remember = () => {
+    // The browser may scroll because of the new width, before the page was put back.
+    if (page.clientWidth === width) place = page.scrollTop > 0 ? atTop(page) : null
+  }
+  const watch = new ResizeObserver(() => {
+    if (page.clientWidth === width) return
+    width = page.clientWidth
+    if (!place?.part.isConnected) return
+    const now = place.part.getBoundingClientRect().top - page.getBoundingClientRect().top
+    page.scrollTop += now - place.below
+  })
+  watch.observe(page)
+  page.addEventListener('scroll', remember, { passive: true })
+  return () => {
+    watch.disconnect()
+    page.removeEventListener('scroll', remember)
+  }
+}
+
 /** What has its own use for the keys. */
 const OWN = 'input, textarea, select, video, [role=slider], [role=dialog], [popover]'
 
