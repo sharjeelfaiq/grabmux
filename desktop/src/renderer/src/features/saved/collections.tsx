@@ -19,6 +19,7 @@ import { LineButton } from '@/ui/line-button'
 import { RemoveDialog } from '@/ui/dialog'
 import { Panel } from '@/ui/panel'
 import { Field } from '@/ui/text-field'
+import { Title } from '@/ui/title'
 
 /** How many videos are drawn at first, and with each press. */
 const STEP = 50
@@ -66,7 +67,7 @@ function OfVideos() {
         </Button>
       }
     >
-      <p className="line-clamp-2 font-semibold wrap-anywhere">{subject}</p>
+      <Title className="line-clamp-2 font-semibold wrap-anywhere">{subject}</Title>
       {rows.length > 0 && (
         <ul aria-label={COLLECTIONS} className={`shrink-0 ${BLOCK}`}>
           {rows.map(({ id, name, count, isChosen, toggle }) => (

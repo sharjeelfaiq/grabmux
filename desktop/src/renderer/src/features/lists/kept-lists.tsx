@@ -7,6 +7,7 @@ import { RowBox } from '@/ui/rows/block'
 import { Button } from '@/ui/button'
 import { Moving } from '@/ui/moving'
 import { Alert } from '@/ui/notice'
+import { Title } from '@/ui/title'
 
 type Row = ReturnType<typeof useKeptLists>['rows'][number]
 
@@ -66,7 +67,7 @@ function KeptRow({ row }: { row: Row }) {
   return (
     <RowBox as="li" className="space-y-1">
       <div className="text-sm">
-        <p className="line-clamp-2 text-base font-semibold wrap-anywhere">{name}</p>
+        <Title className="line-clamp-2 text-base font-semibold wrap-anywhere">{name}</Title>
         <p className="text-muted-foreground wrap-anywhere">{facts}</p>
         <p className={isProblem ? 'text-destructive' : 'text-muted-foreground'}>{status}</p>
         {following && !isLooking && <p>{following}</p>}

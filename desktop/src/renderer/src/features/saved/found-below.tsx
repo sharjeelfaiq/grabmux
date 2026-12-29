@@ -19,6 +19,7 @@ import { wayToOpen } from '@shared/ui/listen/listen-view'
 import { hasMenu } from '@/ui/menus/right-click'
 import { SavedMenu } from './saved-menu'
 import { cn } from '@/lib/utils'
+import { Title } from '@/ui/title'
 
 /** So many saved videos are shown here. The others are one press away. */
 const SHOWN = 4
@@ -114,7 +115,9 @@ function FoundLine({ item, onDone }: { item: SavedVideo; onDone: () => void }) {
       >
         <SavedPicture videoId={item.videoId} saved={item.id} className={SMALL_PICTURE} />
         <span className="min-w-0 flex-1 leading-snug">
-          <span className="block truncate font-semibold">{item.title}</span>
+          <Title as="span" className="block truncate font-semibold">
+            {item.title}
+          </Title>
           <span className="block text-sm text-muted-foreground tabular-nums">
             {note ?? shortFacts(item)}
           </span>

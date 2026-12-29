@@ -11,6 +11,7 @@ import { WaitingLine } from '@/ui/progress'
 import { useIsCopiedLink } from '@shared/ui/sites/copied-link'
 import { videoFacts } from '@shared/ui/video/video-facts'
 import { useVideoStore } from '@shared/ui/video/video-store'
+import { Title } from '@/ui/title'
 
 interface HeadProps {
   /** Null while nobody knows which video a link means. */
@@ -48,12 +49,13 @@ function Head({ videoId, thumbnailUrl, title, tag, isWaiting = false, children }
       </div>
       {/* A title has two lines at most, and one that is shorter leaves them free. */}
       <div className="min-h-18.5 min-w-0">
-        <h2
+        <Title
+          as="h2"
           className="line-clamp-2 text-xl leading-tight font-bold wrap-anywhere"
           title={isWaiting ? undefined : title}
         >
           {title}
-        </h2>
+        </Title>
         {children}
       </div>
       <IconButton

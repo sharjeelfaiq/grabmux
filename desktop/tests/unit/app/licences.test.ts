@@ -17,7 +17,7 @@ it('includes bundled, installed and built-in packages with their licence texts',
   for (const name of ['react', 'better-sqlite3', 'zod', 'electron', 'tailwindcss']) {
     expect(text).toMatch(new RegExp(`^${name} \\d+\\.\\d+\\.\\d+ \\(MIT\\)$`, 'm'))
   }
-  expect(text).toMatch(/^@fontsource-variable\/figtree [\d.]+ \(OFL-1\.1\)$/m)
+  expect(text).toMatch(/^Font Google Sans \(OFL-1\.1\)$/m)
   expect(text).toContain('Permission is hereby granted')
   expect(text).not.toContain('vitest ')
 })

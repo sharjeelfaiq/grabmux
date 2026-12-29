@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, type MouseEvent, type ReactNode } from 'react'
 import { IconButton } from './icon'
 import { goOn } from '@/lib/go-on'
 import { leave, takeOver } from '@/lib/leaving'
+import { Title } from './title'
 
 interface PanelProps {
   title: string
@@ -117,9 +118,12 @@ interface PanelTitleProps {
 const PanelTitle = ({ title, onBack, onClose }: PanelTitleProps) => (
   <div className="-mr-2 flex items-start gap-2">
     {onBack && <IconButton name="back" label="Back" className="-ml-2" onClick={onBack} />}
-    <h2 className="line-clamp-3 min-w-0 flex-1 pt-2 text-xl leading-tight font-bold wrap-anywhere">
+    <Title
+      as="h2"
+      className="line-clamp-3 min-w-0 flex-1 pt-2 text-xl leading-tight font-bold wrap-anywhere"
+    >
       {title}
-    </h2>
+    </Title>
     {onClose && <IconButton name="close" label="Close" onClick={onClose} />}
   </div>
 )
