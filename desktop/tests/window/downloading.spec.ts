@@ -40,7 +40,9 @@ test('puts what failed above what waits, and says each state with a word', async
   await expect(page.getByRole('region', { name: 'Next' })).not.toContainText('Broken')
   // The quality of the one that failed is in its menu.
   await button(page, 'More: Broken').click()
-  await expect(page.getByRole('menu', { name: 'More: Broken' })).toContainText('Best quality (MP4)')
+  await expect(page.getByRole('menu', { name: 'More: Broken' })).toHaveAccessibleDescription(
+    /Best quality \(MP4\)/,
+  )
 })
 
 for (const colorScheme of ['light', 'dark'] as const) {

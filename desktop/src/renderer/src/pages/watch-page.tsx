@@ -10,10 +10,10 @@ import { Icon, IconButton } from '@/ui/icon'
 import { Position } from '@/ui/position'
 import { SavedPhoto } from '@/features/watch/saved-photo'
 import { SavedVideo } from '@/features/watch/saved-video'
-import { SideButtons } from '@/features/watch/side-buttons'
+import { ON_PICTURE, SideButtons } from '@/features/watch/side-buttons'
 import { Subtitles } from '@/features/watch/subtitles'
 import { useWatchKeys } from '@/features/watch/watch-keys'
-import { turnWhole, useIsQuiet } from '@/features/watch/whole-screen'
+import { turnWhole, useIsQuiet, useIsWhole, wholeName } from '@/features/watch/whole-screen'
 import { cn } from '@/lib/utils'
 
 /** After so long a press counts as holding. */
@@ -35,7 +35,9 @@ export function WatchPage() {
   useWatchKeys(video)
   useEffect(() => page.current?.focus(), [])
   usePauses()
-  const isQuiet = useIsQuiet(page)
+  const isQuiet = useIsQuiet(page, isPhoto)
+  const isWhole = useIsWhole()
+  useDarkWindow()
   const hear = (now: number, all: number) => {
     setTime({ now, all })
     tell(now, all)
@@ -47,7 +49,13 @@ export function WatchPage() {
   const buttons = (
     <>
       <div className="absolute inset-x-0 top-0 flex items-center gap-2 bg-linear-to-b from-tag to-transparent px-4 pt-3 pb-8 md:px-7 low:pt-1 low:pb-2">
-        <IconButton name="back" label="Back" aria-keyshortcuts="Escape" onClick={close} />
+        <IconButton
+          name="back"
+          label="Back"
+          aria-keyshortcuts="Escape"
+          onClick={close}
+          className={ON_PICTURE}
+        />
         <h1 className="min-w-0 flex-1 truncate font-semibold">{now.title}</h1>
         {!isPhoto && (
           <IconButton
@@ -55,10 +63,10 @@ export function WatchPage() {
             label={isMuted ? 'Sound on' : 'Sound off'}
             aria-keyshortcuts="M"
             onClick={() => change({ isMuted: !isMuted })}
+            className={ON_PICTURE}
           />
         )}
       </div>
-      <FromPlace />
       <SideButtons now={now} time={time} />
       <div className="absolute top-1/2 right-5 grid -translate-y-1/2 gap-2 md:right-8 low:top-auto low:right-auto low:bottom-14 low:left-4 low:translate-y-0 low:grid-flow-col">
         <IconButton
@@ -67,7 +75,7 @@ export function WatchPage() {
           aria-keyshortcuts="ArrowUp"
           disabled={!hasBefore}
           onClick={() => show(at - 1)}
-          className="bg-tag"
+          className={ON_PICTURE}
         />
         <IconButton
           name="down"
@@ -75,7 +83,7 @@ export function WatchPage() {
           aria-keyshortcuts="ArrowDown"
           disabled={!hasNext}
           onClick={() => show(at + 1)}
-          className="bg-tag"
+          className={ON_PICTURE}
         />
       </div>
       {!isPhoto && (
@@ -85,6 +93,8 @@ export function WatchPage() {
             label={isPaused ? 'Play' : 'Pause'}
             aria-keyshortcuts="Space"
             onClick={() => change({ isPaused: !isPaused })}
+            // Its form says it too: round to play, with corners to pause.
+            className={cn(ON_PICTURE, 'size-12', isPaused ? 'rounded-[24px]' : 'rounded-lg')}
           />
           <Position
             {...time}
@@ -93,6 +103,13 @@ export function WatchPage() {
               // The player says it only when it has arrived, and the user may leave before.
               hear(now, time.all)
             }}
+          />
+          <IconButton
+            name={isWhole ? 'window' : 'whole'}
+            label={wholeName(isWhole)}
+            aria-keyshortcuts="F"
+            onClick={turnWhole}
+            className={ON_PICTURE}
           />
         </div>
       )}
@@ -148,6 +165,7 @@ export function WatchPage() {
         {/* Only for growing-picture.ts, which puts the picture from the list here. */}
         <div data-grow className="pointer-events-none absolute inset-0" />
         {!isBare && <div className={cn('quiet', isQuiet && 'is-quiet')}>{buttons}</div>}
+        {!isBare && <FromPlace />}
         {isFast && <Tag className="top-18 left-1/2 -translate-x-1/2">2x</Tag>}
         <div
           className={cn(
@@ -238,6 +256,17 @@ function useHold() {
         window.addEventListener(name, letGo, { signal: listening.signal })
     },
   }
+}
+
+/** The three buttons of Windows get a dark ground too, see open-window.ts. */
+function useDarkWindow(): void {
+  useEffect(() => {
+    const colour = document.createElement('meta')
+    colour.name = 'theme-color'
+    colour.content = '#000000'
+    document.head.append(colour)
+    return () => colour.remove()
+  }, [])
 }
 
 /** Nothing plays while the window is out of sight. */

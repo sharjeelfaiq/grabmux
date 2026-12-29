@@ -17,7 +17,7 @@ import { IconButton } from '@/ui/icon'
 import { MENU_PART, MenuBox, opensMenu } from '@/ui/menus/menu-box'
 import { MenuGroup } from '@/ui/menus/more-menu'
 import { WaysList } from './ways-list'
-import { turnWhole, useIsWhole, WHOLE_SCREEN } from './whole-screen'
+import { turnWhole, useIsWhole, wholeName } from './whole-screen'
 import { Connected } from '@/ui/connected'
 import { Switch } from '@/ui/switch'
 import { cn } from '@/lib/utils'
@@ -127,7 +127,7 @@ export function WatchOptions({ now, time, className }: WatchOptionsProps) {
         )}
         <div role="menu" aria-label="More options">
           <MenuGroup name="Open and share">
-            {entry(isWhole ? 'Back to the window' : WHOLE_SCREEN, turnWhole, 'F')}
+            {entry(wholeName(isWhole), turnWhole, 'F')}
             {isVideo &&
               SKIPS.map(({ by, name }) => (
                 <Button
