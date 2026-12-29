@@ -20,12 +20,23 @@ import { Problem } from './problem'
 import { SignInDialog } from '@/features/sign-in/sign-in-dialog'
 import { ChangeFolderButton, SaveFolderPath } from '@/features/files/save-folder'
 import { Button } from '@/ui/button'
+import { Alert } from '@/ui/notice'
+
+interface PlaceProps {
+  /** Then the title of the panel says already what is wrong. */
+  isInPanel?: boolean | undefined
+}
+
+interface ReportProps extends FailureReportProps, PlaceProps {
+  children?: ReactNode
+}
 
 /** Why one video failed, with the usual next step for it. */
-export function FailureMessage(props: FailureMessageProps) {
+export function FailureMessage({ isInPanel, ...props }: FailureMessageProps & PlaceProps) {
   const { failure, onDeleteFiles, onReadAgain, onPassword } = props
   return (
     <FailureReport
+      isInPanel={isInPanel}
       failure={failure}
       message={failureMessage(failure)}
       {...useNextStep(props)}
@@ -38,19 +49,24 @@ export function FailureMessage(props: FailureMessageProps) {
 }
 
 /** One plain message, one next step, and the log. */
-export function FailureReport(props: FailureReportProps & { children?: ReactNode }) {
-  const { failure, message, note, step, again, onSignedIn, children } = props
+export function FailureReport(props: ReportProps) {
+  const { failure, message, note, step, again, onSignedIn, isInPanel, children } = props
   const { title, asksForFolder, isBotCheck, signIn: offer } = reportParts(failure)
   const [isSigningIn, setIsSigningIn] = useState(false)
   const signIn = offer && <Button onClick={() => setIsSigningIn(true)}>{offer.label}</Button>
   return (
-    <Problem title={title} message={message} extra={<More key={failure.log} failure={failure} />}>
-      <OutageNote kind={failure.kind} />
-      {note && (
-        <div className="w-full pb-3">
-          <p className="max-w-[62ch]">{note}</p>
-        </div>
-      )}
+    <Problem
+      title={title}
+      isInPanel={isInPanel}
+      message={message}
+      notes={
+        <>
+          <OutageNote kind={failure.kind} />
+          {note && <p className="max-w-[62ch]">{note}</p>}
+        </>
+      }
+      extra={<More key={failure.log} failure={failure} />}
+    >
       {asksForFolder && (
         <div className="w-full min-w-0 pb-3">
           <p className="text-xs text-muted-foreground">Save to</p>
@@ -100,11 +116,7 @@ function More({ failure: { kind, log } }: { failure: Failure }) {
           {LOG_AND_REPORT}
         </Button>
       )}
-      {problem && (
-        <p role="alert" className="px-2 text-destructive">
-          {problem}
-        </p>
-      )}
+      {problem && <Alert className="px-2">{problem}</Alert>}
       {log && isOpen && (
         <div className="unfolds">
           <LogButtons log={log} />

@@ -7,7 +7,8 @@ import {
   watchKeptTexts,
 } from '@shared/ui/text/kept-texts'
 import { Button } from '@/ui/button'
-import { Buttons, Problem, SettingLine, SwitchRow } from '../../ui/line'
+import { Buttons, SettingLine, SwitchRow } from '../../ui/line'
+import { Alert } from '../../ui/notice'
 
 /** Whether what is said in saved videos is kept, and how much room it takes up. */
 export function KeptTexts({ settings }: { settings: Settings }) {
@@ -31,7 +32,7 @@ export function KeptTexts({ settings }: { settings: Settings }) {
           <Button onClick={adding.stop}>Stop</Button>
         </Offer>
       )}
-      {problem && <Problem>{problem}</Problem>}
+      {problem && <Alert>{problem}</Alert>}
       {older && (
         <Offer text={older.text}>
           <Button onClick={older.add}>{older.name}</Button>

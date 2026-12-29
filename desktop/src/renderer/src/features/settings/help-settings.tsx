@@ -3,7 +3,8 @@ import { reportWords } from '@shared/facts/problems/reports'
 import { ForAFriend } from './for-a-friend'
 import { HealthReport } from './health-report'
 import { FeedbackButton } from '@/features/problems/feedback-button'
-import { Buttons, Note, Problem, SettingLine } from '../../ui/line'
+import { Buttons, Note, SettingLine } from '../../ui/line'
+import { Alert } from '../../ui/notice'
 import { Block, RowBox } from '@/ui/block'
 import { LineButton } from '@/ui/line-button'
 import { WHAT_IT_CAN_DO } from '@shared/ui/guide/function-list'
@@ -30,7 +31,7 @@ export function HelpSettings() {
         />
         {problem && (
           <RowBox>
-            <Problem>{problem}</Problem>
+            <Alert>{problem}</Alert>
           </RowBox>
         )}
       </Block>

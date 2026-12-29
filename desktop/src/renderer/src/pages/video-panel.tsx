@@ -14,12 +14,14 @@ import { Button } from '@/ui/button'
 import { canKeep, keepLink } from '@shared/ui/sign-in/bot-check'
 import { useDownloadButtons, useReadVideo } from '@shared/ui/download-page'
 import { useDownloadStore } from '@shared/ui/downloads/download-store'
+import { reportParts } from '@shared/ui/problems/failure-step'
 import { STORY_NOTICE } from '@shared/ui/sites/story-notice'
 import { UNTESTED_NOTICE } from '@shared/ui/sites/untested'
 import { useVideoStore } from '@shared/ui/video/video-store'
 import { useIsTextStep } from '@shared/ui/text/video-text-store'
 import { ReadingPanel } from './reading-panel'
 import { CopiedNote, KnownBefore, VideoHead } from './video-head'
+import { Alert } from '@/ui/notice'
 
 /** Everything about a pasted link, above the page that stays as it is. */
 export function VideoPanel() {
@@ -75,9 +77,10 @@ export function VideoPanel() {
       )
     case 'failed':
       return (
-        <Simple title="Not read">
+        <Simple title={reportParts(state.failure).title}>
           <CopiedNote />
           <FailureMessage
+            isInPanel
             failure={state.failure}
             problem={state.problem}
             onUpdate={() => void updateAndRead(state.failure)}
@@ -129,11 +132,7 @@ function ReadyVideo({ video, post }: { video: Video; post?: Post }) {
 function DownloadRefusal() {
   const { download } = useDownloadStore()
   if (download.status !== 'idle' || !download.refusal) return null
-  return (
-    <p role="alert" className="text-destructive">
-      {download.refusal}
-    </p>
-  )
+  return <Alert>{download.refusal}</Alert>
 }
 
 /** While something is being downloaded, another video can only wait for its turn. */

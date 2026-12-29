@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { SITES } from '@shared/facts/sites/sites'
-import { Note, Problem, Row, SettingLine } from '../../ui/line'
+import { Note, Row, SettingLine } from '../../ui/line'
+import { Alert } from '../../ui/notice'
 import { Button } from '@/ui/button'
 import { createSavedSessions, SIGN_INS_NOTE } from '@shared/ui/sign-in/sign-in'
 
@@ -24,9 +25,7 @@ export function SignInSettings() {
           }
         >
           {failed === site && (
-            <Problem>
-              The sign-in could not be deleted. Close Grabmux, open it and try again.
-            </Problem>
+            <Alert>The sign-in could not be deleted. Close Grabmux, open it and try again.</Alert>
           )}
         </Row>
       ))}

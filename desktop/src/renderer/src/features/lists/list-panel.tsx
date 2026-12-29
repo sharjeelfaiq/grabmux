@@ -14,6 +14,7 @@ import { BackToResults, closePanel, Footer, Simple } from '@/features/video/pane
 import { Panel } from '@/ui/panel'
 import { Button } from '@/ui/button'
 import { Connected } from '@/ui/connected'
+import { Alert } from '@/ui/notice'
 
 /** The videos of a playlist or a channel, to choose which of them go to the queue. */
 export function ListPanel({ opened }: { opened: OpenedList }) {
@@ -47,11 +48,7 @@ function Refusal({ onTryAgain }: { onTryAgain: () => void }) {
       />
     )
   }
-  return (
-    <p role="alert" className="text-destructive">
-      {refusal?.message}
-    </p>
-  )
+  return <Alert>{refusal?.message}</Alert>
 }
 
 function Videos({ title }: { title: string }) {
@@ -94,11 +91,7 @@ function Videos({ title }: { title: string }) {
           {progress}
         </p>
       )}
-      {problem && (
-        <p role="alert" className="text-destructive">
-          {problem}
-        </p>
-      )}
+      {problem && <Alert>{problem}</Alert>}
     </Panel>
   )
 }
@@ -177,11 +170,7 @@ function FolderNote() {
       <p className="text-sm text-muted-foreground">
         {folder} {size}
       </p>
-      {problem && (
-        <p role="alert" className="text-destructive">
-          {problem}
-        </p>
-      )}
+      {problem && <Alert>{problem}</Alert>}
     </>
   )
 }

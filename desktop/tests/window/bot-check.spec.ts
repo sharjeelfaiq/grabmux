@@ -16,6 +16,7 @@ import {
   saveTo,
   queueButton,
   openPart,
+  problemOf,
 } from './screen'
 
 // The real window and backend. Only yt-dlp is replaced, so YouTube is never contacted.
@@ -41,7 +42,7 @@ test.beforeEach(async () => {
 })
 test.afterEach(() => app.close())
 
-const problem = () => page.getByRole('alert')
+const problem = () => problemOf(page)
 const asked = () => readFileSync(join(engine, 'calls.txt'), 'utf8').trim().split('\n')
 
 test('says what can be done after the bot check, and warns before the next request', async () => {

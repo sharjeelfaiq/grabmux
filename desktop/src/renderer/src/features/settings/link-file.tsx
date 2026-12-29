@@ -1,5 +1,6 @@
 import { LINK_FILE, useLinkFileStore } from '@shared/ui/saved/link-file-store'
-import { Buttons, Note, Problem, SettingLine } from '../../ui/line'
+import { Buttons, Note, SettingLine } from '../../ui/line'
+import { Alert } from '../../ui/notice'
 import { Button } from '@/ui/button'
 
 /** Long lists of links, from a file and into one. */
@@ -20,7 +21,7 @@ export function LinkFileLine() {
         </Button>
       </Buttons>
       {message && <p role="status">{message}</p>}
-      {problem && <Problem>{problem}</Problem>}
+      {problem && <Alert>{problem}</Alert>}
     </SettingLine>
   )
 }

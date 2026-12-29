@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { Button } from '@/ui/button'
-import { NOTICE } from '@/ui/notice'
+import { Alert, Notice } from '@/ui/notice'
 import { useHistoryStore } from '@shared/ui/saved/history-store'
 import { useSavedBefore } from '@shared/ui/saved/saved-before'
 
@@ -13,32 +13,30 @@ export function SavedBefore() {
   return (
     <>
       {inQueue && (
-        <p aria-live="polite" className={NOTICE}>
-          {inQueue}
-        </p>
+        <Notice label="In the queue">
+          <p aria-live="polite">{inQueue}</p>
+        </Notice>
       )}
       {saved && (
-        <section aria-label="Saved before" className={NOTICE}>
-          <div className="min-w-0 flex-1 basis-52">
-            <p aria-live="polite">{text}</p>
-            {saved.bytes !== null && (
-              <p className="truncate text-sm text-muted-foreground" title={saved.file}>
-                {saved.file}
-              </p>
-            )}
-            {problem && (
-              <p role="alert" className="text-destructive">
-                {problem}
-              </p>
-            )}
-          </div>
+        <Notice
+          label="Saved before"
+          buttons={
+            saved.bytes !== null && (
+              <>
+                <Button onClick={() => void open(saved, 'open')}>Open file</Button>
+                <Button onClick={() => void open(saved, 'show')}>Show in folder</Button>
+              </>
+            )
+          }
+        >
+          <p aria-live="polite">{text}</p>
           {saved.bytes !== null && (
-            <div className="flex flex-wrap gap-2">
-              <Button onClick={() => void open(saved, 'open')}>Open file</Button>
-              <Button onClick={() => void open(saved, 'show')}>Show in folder</Button>
-            </div>
+            <p className="truncate text-sm text-muted-foreground" title={saved.file}>
+              {saved.file}
+            </p>
           )}
-        </section>
+          {problem && <Alert>{problem}</Alert>}
+        </Notice>
       )}
     </>
   )

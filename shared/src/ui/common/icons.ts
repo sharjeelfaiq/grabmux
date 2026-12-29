@@ -31,6 +31,10 @@ export const ICONS = {
   more: { solid: dot(12, 5) + dot(12, 12) + dot(12, 19) },
   close: { line: 'M6 6l12 12M18 6 6 18' },
   back: { line: 'm15 5-7 7 7 7' },
+  problem: {
+    line: 'M3.5 12a8.5 8.5 0 1 0 17 0a8.5 8.5 0 1 0-17 0zM12 7.5v5',
+    solid: 'M10.7 16.1a1.3 1.3 0 1 0 2.6 0a1.3 1.3 0 1 0-2.6 0z',
+  },
   next: { line: 'm9 5 7 7-7 7' },
   up: { line: 'm5 15 7-7 7 7' },
   down: { line: 'm5 9 7 7 7-7' },

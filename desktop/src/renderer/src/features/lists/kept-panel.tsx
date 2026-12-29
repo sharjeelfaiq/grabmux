@@ -6,6 +6,7 @@ import { Button } from '@/ui/button'
 import { RemoveDialog } from '@/ui/dialog'
 import { Panel } from '@/ui/panel'
 import { FollowTimes, NewVideos } from './follow-form'
+import { Alert } from '@/ui/notice'
 
 /** The quality and the folder of a list that the user keeps. */
 export function KeptPanel() {
@@ -23,11 +24,7 @@ function Change({ list }: { list: KeptList }) {
       onClose={close}
       footer={
         <>
-          {problem && (
-            <p role="alert" className="text-destructive">
-              {problem}
-            </p>
-          )}
+          {problem && <Alert>{problem}</Alert>}
           <Button
             variant="default"
             size="large"

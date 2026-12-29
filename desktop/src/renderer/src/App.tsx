@@ -13,7 +13,8 @@ import { DropFile } from '@/features/sites/drop-file'
 import { openList } from '@/features/lists/other-lists'
 import { SendPanel } from '@/features/send/send-panel'
 import { TopBar } from '@/pages/top-bar'
-import { UndoBar } from '@/features/app/undo-bar'
+import { BottomLine } from '@/features/app/bottom-line'
+import { ChoiceBar } from '@/features/saved/choosing'
 import { useGoBack } from '@/features/app/go-back'
 import { VideoPanel } from '@/pages/video-panel'
 import { SavedText } from '@/features/text/video-text'
@@ -37,6 +38,7 @@ import { wayFrom, type Way } from '@shared/ui/common/way'
 
 export function App() {
   const page = useAppStore((state) => state.page)
+  const part = useAppStore((state) => state.part)
   const loadSettings = useAppStore((state) => state.loadSettings)
   const openPart = useAppStore((state) => state.openPart)
   useEffect(() => {
@@ -113,7 +115,8 @@ export function App() {
       {page === 'functions' && <FunctionsPage />}
       {page === 'sites' && <SitesPage />}
       {page === 'about' && <AboutPage />}
-      <UndoBar />
+      <BottomLine />
+      {page === 'home' && part === 'saved' && <ChoiceBar />}
       <ListenLine />
       <DropFile />
       <VideoPanel />

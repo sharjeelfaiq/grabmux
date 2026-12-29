@@ -2,7 +2,7 @@ import type { QueueState } from '@shared/api'
 import { cutOffTexts } from '@shared/ui/problems/cut-off'
 import { useQueueStore } from '@shared/ui/queue/queue-store'
 import { Button } from '@/ui/button'
-import { NOTICE } from '@/ui/notice'
+import { Notice } from '@/ui/notice'
 
 /** Grabmux was stopped while it was saving something. One press goes on with all of it. */
 export function CutOffNotice() {
@@ -14,17 +14,22 @@ function CutOff({ cutOff }: { cutOff: NonNullable<QueueState['cutOff']> }) {
   const end = useQueueStore((state) => state.endCutOff)
   const { message, note } = cutOffTexts(cutOff)
   return (
-    <section aria-label="Stopped downloads" className={NOTICE}>
-      <div role="status" className="min-w-0 flex-1 basis-60">
+    <Notice
+      label="Stopped downloads"
+      isProblem
+      buttons={
+        <>
+          <Button variant="default" onClick={() => void end(true)}>
+            Continue all
+          </Button>
+          <Button onClick={() => void end(false)}>Not now</Button>
+        </>
+      }
+    >
+      <div role="status">
         <p className="font-semibold">{message}</p>
         <p>{note}</p>
       </div>
-      <div className="flex flex-wrap gap-2">
-        <Button variant="default" onClick={() => void end(true)}>
-          Continue all
-        </Button>
-        <Button onClick={() => void end(false)}>Not now</Button>
-      </div>
-    </section>
+    </Notice>
   )
 }

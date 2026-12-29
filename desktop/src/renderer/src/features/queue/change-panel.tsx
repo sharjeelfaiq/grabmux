@@ -6,6 +6,7 @@ import { Button } from '@/ui/button'
 import { Panel } from '@/ui/panel'
 import { isAlone } from '@shared/ui/video/extra-choices'
 import { CHANGE_NOTE, changeTitle, useChangeStore } from '@shared/ui/queue/change-store'
+import { Alert } from '@/ui/notice'
 
 /** Another quality or format for videos in the queue. */
 export function ChangePanel() {
@@ -15,11 +16,7 @@ export function ChangePanel() {
   const title = changeTitle(target)
   const footer = (
     <>
-      {problem && (
-        <p role="alert" className="text-destructive">
-          {problem}
-        </p>
-      )}
+      {problem && <Alert>{problem}</Alert>}
       <Button variant="default" size="large" onClick={() => void save()}>
         Save choice
       </Button>

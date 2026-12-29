@@ -1,7 +1,8 @@
 import { useEffect } from 'react'
 import { BackupLine } from './backup'
 import { DevicesLine } from './devices'
-import { Note, Problem, SettingLine } from '../../ui/line'
+import { Note, SettingLine } from '../../ui/line'
+import { Alert } from '../../ui/notice'
 import { LinkFileLine } from './link-file'
 import { Block } from '@/ui/block'
 import { Button } from '@/ui/button'
@@ -27,7 +28,7 @@ function Memory() {
   return (
     <SettingLine name="Videos you saved before" value={count > 0 ? `${count}` : 'None'}>
       <Note>{note}</Note>
-      {problem && <Problem>{problem}</Problem>}
+      {problem && <Alert>{problem}</Alert>}
       <Button disabled={isEmpty} onClick={() => void forget()}>
         Forget these videos
       </Button>

@@ -26,6 +26,7 @@ import {
   stop,
   useMenu,
   videoTitle,
+  problemOf,
 } from './screen'
 
 // The real window and backend. Only yt-dlp is replaced, so YouTube is never contacted.
@@ -146,7 +147,7 @@ test('cancels the current video without stopping the queue', async () => {
 test('explains why the queue stopped at the bot check', async () => {
   await addToQueue(page, 'works_00001', 'blocked_001', 'works_00002')
   await press('Start all')
-  const problem = page.getByRole('alert')
+  const problem = problemOf(page)
   await expect(problem).toContainText(FAILURES['bot-check'].title)
   await expect(problem).toContainText('The queue stopped')
   await problem.getByRole('button', { name: 'Log and report' }).click()

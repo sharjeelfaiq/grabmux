@@ -18,6 +18,7 @@ import { Filters } from '@/ui/connected'
 import { RemoveDialog } from '@/ui/dialog'
 import { MenuButton, MenuGroup, MoreMenu } from '@/ui/menus/more-menu'
 import { Moving } from '@/ui/moving'
+import { Alert } from '@/ui/notice'
 
 /** Every saved video with its picture, and the downloads that failed for good. */
 export function Saved() {
@@ -60,11 +61,7 @@ export function Saved() {
           </Button>
         </p>
       )}
-      {problem && !isChoosing && (
-        <p role="alert" className="text-destructive">
-          {problem}
-        </p>
-      )}
+      {problem && !isChoosing && <Alert>{problem}</Alert>}
       {entries.length === 0 && (
         <p className="text-muted-foreground">
           {isEmpty ? 'Your videos will be here once they are saved.' : nothing}

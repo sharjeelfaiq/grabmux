@@ -6,6 +6,7 @@ import { FailureMessage } from '@/features/problems/failure-message'
 import { RowBox } from '@/ui/block'
 import { Button } from '@/ui/button'
 import { Moving } from '@/ui/moving'
+import { Alert } from '@/ui/notice'
 
 type Row = ReturnType<typeof useKeptLists>['rows'][number]
 
@@ -46,11 +47,7 @@ export function KeptLists() {
               onAnotherLink={() => document.getElementById('link')?.focus()}
             />
           )}
-          {problem && (
-            <p role="alert" className="text-destructive">
-              {problem}
-            </p>
-          )}
+          {problem && <Alert>{problem}</Alert>}
         </RowBox>
       )}
       <Moving as="ul" isClear aria-label={FOLLOWING} className="flex flex-col gap-0.5">

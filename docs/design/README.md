@@ -702,6 +702,21 @@ Since GM-490. `desktop/src/renderer/src/ui/dialog.tsx` draws all of them.
 - The field has the focus where something is typed, and the first answer everywhere else. Enter in a field gives the first answer.
 - Escape closes only the question, and never the panel below it. The keyboard then goes on at what opened it.
 
+### Messages on Windows
+
+Since GM-492. `desktop/src/renderer/src/ui/notice.tsx` draws the notices and the red sentences, and
+`desktop/src/renderer/src/features/app/bottom-line.tsx` the line at the bottom.
+
+- A notice inside a page is a toned block with corners of 16 and no line around it, as on the phone. Its buttons are 36 high.
+- What went wrong has a small round sign with an exclamation mark, because not everybody sees that something is red.
+- What has just happened, like "Added to the queue", stands in one line at the bottom, in the opposite colours of the page. It lies
+  over the page and never moves it, 16 above the end of the page. The line for listening and the one while choosing stand below it.
+- News go after 8 seconds, but not while the mouse is on them. The line with Undo stays until it is used, closed or left behind,
+  or until there is newer news.
+- A problem has one heading. In a panel that is the title of the panel. Below the message are one yellow step, the other steps as
+  grey buttons, and "What this means" and "Log and report" as plain words.
+- A screen reader says each message once.
+
 ### Downloading on the phone
 
 Since GM-466. The words come from `shared/src/ui/queue/queue-view.ts`.

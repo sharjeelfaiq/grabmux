@@ -10,7 +10,8 @@ import {
 import { WaysList } from '@/features/watch/ways-list'
 import { Button } from '@/ui/button'
 import { BLOCK, RowBox } from '@/ui/block'
-import { Problem, unfolding } from '@/ui/line'
+import { unfolding } from '@/ui/line'
+import { Alert } from '@/ui/notice'
 import { Arrow, PRESSED_LINE } from '@/ui/line-button'
 import { cn } from '@/lib/utils'
 import { TextField } from '@/ui/text-field'
@@ -107,7 +108,7 @@ function Where({ row: { id, steps, where, place, open }, goTo }: { row: Function
           {HOW_IT_WORKS}
         </Button>
       </div>
-      {problem && <Problem>{problem}</Problem>}
+      {problem && <Alert>{problem}</Alert>}
     </div>
   )
 }

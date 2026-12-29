@@ -11,6 +11,7 @@ import {
   openSettings,
   stop,
   partButton,
+  problemOf,
 } from './screen'
 
 let app: ElectronApplication
@@ -147,7 +148,7 @@ test('pauses for a full drive and continues in another folder', async () => {
   })
   const failure = { kind: 'disk-full', log: null } as const
   await send({ type: 'failed', jobId: 'job', failure, canResume: true, canMergeAgain: false })
-  const problem = page.getByRole('alert')
+  const problem = problemOf(page)
   await expect(problem).toContainText('The download is paused')
   await problem.getByRole('button', { name: 'Change folder' }).click()
   await expect(problem).toContainText('E:\\Videos')

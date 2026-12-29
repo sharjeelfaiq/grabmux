@@ -1,7 +1,8 @@
 import { useEffect } from 'react'
 import { useSendStore } from '@shared/ui/send/send-store'
 import { deviceLine, DEVICES_NOTE, sendName } from '@shared/ui/send/send-view'
-import { Buttons, Note, Problem, Row, SettingLine } from '../../ui/line'
+import { Buttons, Note, Row, SettingLine } from '../../ui/line'
+import { Alert } from '../../ui/notice'
 import { Button } from '@/ui/button'
 
 /** The phones that the user has paired with this PC. */
@@ -26,7 +27,7 @@ export function DevicesLine() {
           }
         />
       ))}
-      {problem && <Problem>{problem}</Problem>}
+      {problem && <Alert>{problem}</Alert>}
       <Buttons>
         <Button onClick={() => show()}>{sendName()}</Button>
       </Buttons>

@@ -1,11 +1,4 @@
-import {
-  createContext,
-  useContext,
-  useId,
-  useState,
-  type ComponentProps,
-  type ReactNode,
-} from 'react'
+import { createContext, useContext, useId, useState, type ReactNode } from 'react'
 import { BLOCK, RowBox } from './block'
 import { Arrow, LineButton, PRESSED_LINE } from './line-button'
 import { Switch } from './switch'
@@ -144,10 +137,6 @@ export const SwitchRow = ({ name, note, isOn, onChange }: SwitchRowProps) => (
     note={note}
     control={<Switch label={name} isOn={isOn} onChange={(isOn) => void onChange(isOn)} />}
   />
-)
-
-export const Problem = (props: ComponentProps<'p'>) => (
-  <p role="alert" className="text-destructive" {...props} />
 )
 
 export const Buttons = ({ children }: { children: ReactNode }) => (

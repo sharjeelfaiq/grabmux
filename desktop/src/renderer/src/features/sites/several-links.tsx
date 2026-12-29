@@ -10,6 +10,7 @@ import { useAppStore } from '@shared/ui/app/app-store'
 import { useQueueStore } from '@shared/ui/queue/queue-store'
 import { useVideoStore } from '@shared/ui/video/video-store'
 import { firstOf, useLinksToAdd } from '@shared/ui/sites/links-to-add'
+import { Alert } from '@/ui/notice'
 
 /** What was found in a pasted list or a file, before anything is added to the queue. */
 export function SeveralLinks({ found }: { found: Links }) {
@@ -46,11 +47,7 @@ export function SeveralLinks({ found }: { found: Links }) {
               {text}
             </TickRow>
           )}
-          {tooMany && (
-            <p role="alert" className="text-destructive">
-              {tooMany}
-            </p>
-          )}
+          {tooMany && <Alert>{tooMany}</Alert>}
         </div>
       ) : (
         <h2 className="text-xl font-semibold">None of these links can be used</h2>

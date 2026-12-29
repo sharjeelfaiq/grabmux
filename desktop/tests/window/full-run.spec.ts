@@ -23,6 +23,7 @@ import {
   saveTo,
   stop,
   openReport,
+  problemOf,
 } from './screen'
 
 // The real window and backend. Only yt-dlp is replaced, so YouTube is never contacted.
@@ -153,7 +154,7 @@ for (const kind of kinds) {
   test(`explains the error "${kind}"`, async () => {
     await pasteLink(page, linkOf(idOf(kind)))
     if (CAUSES[kind].download) await downloadButton(page).click()
-    const problem = page.getByRole('alert')
+    const problem = problemOf(page)
     await expect(problem).toContainText(FAILURES[kind].title)
     // This one also offers a sign-in, with its warning.
     const said = failureMessage({ kind, log: null, signIn: 'none' })

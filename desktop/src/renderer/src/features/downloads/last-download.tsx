@@ -9,7 +9,7 @@ import { Frame, LargeImage, useLargePicture } from '@/ui/picture'
 import { Button } from '@/ui/button'
 import { MenuButton, MenuGroup, MoreMenu } from '@/ui/menus/more-menu'
 import { hasMenu } from '@/ui/menus/right-click'
-import { NOTICE } from '@/ui/notice'
+import { Alert, Notice } from '@/ui/notice'
 import {
   titleOf,
   useDownloadStore,
@@ -44,15 +44,17 @@ function closeIt() {
 function Note({ note, isStopped }: { note: string; isStopped: boolean }) {
   const goBack = useDownloadStore((state) => state.goBack)
   return (
-    <section aria-label="Last download" className={NOTICE}>
-      <p role="status" className="min-w-0 flex-1 basis-60">
-        {note}
-      </p>
-      <div className="flex flex-wrap gap-2">
-        {isStopped && <Button onClick={goBack}>Show the video again</Button>}
-        <Button onClick={closeIt}>Close</Button>
-      </div>
-    </section>
+    <Notice
+      label="Last download"
+      buttons={
+        <>
+          {isStopped && <Button onClick={goBack}>Show the video again</Button>}
+          <Button onClick={closeIt}>Close</Button>
+        </>
+      }
+    >
+      <p role="status">{note}</p>
+    </Notice>
   )
 }
 
@@ -102,11 +104,7 @@ function Finished({ download }: { download: FinishedDownload }) {
           Close
         </Button>
       </div>
-      {problem && (
-        <p role="alert" className="mt-3 text-destructive">
-          {problem}
-        </p>
-      )}
+      {problem && <Alert className="mt-3">{problem}</Alert>}
     </Ended>
   )
 }
@@ -153,10 +151,8 @@ function Failed({ download }: { download: FailedDownload }) {
           The unfinished files are kept, so the download can go on from where it stopped.
         </p>
       )}
-      <div className="mt-3 -ml-3 flex flex-wrap">
-        <Button variant="plain" onClick={goBack}>
-          Choose another quality
-        </Button>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Button onClick={goBack}>Choose another quality</Button>
         <Button variant="plain" onClick={closeIt}>
           Close
         </Button>

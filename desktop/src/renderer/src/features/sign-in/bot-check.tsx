@@ -9,7 +9,7 @@ import {
   type NextStep,
 } from '@shared/ui/sign-in/bot-check'
 import { Button } from '@/ui/button'
-import { NOTICE } from '@/ui/notice'
+import { Alert, Notice } from '@/ui/notice'
 
 interface BotCheckHelpProps {
   failure: Failure
@@ -27,16 +27,11 @@ export function BotCheckHelp({ failure, again, children }: BotCheckHelpProps) {
   const { now, others } = botCheckHelp(failure)
   return (
     <div className="w-full space-y-3">
-      {problem && <p className="text-destructive">{problem}</p>}
+      {problem && <Alert>{problem}</Alert>}
       <p className="mt-2 max-w-[62ch]">{now}</p>
       <div className="flex flex-wrap gap-2">
         {again && <Button onClick={again.run}>{again.label}</Button>}
-        <Button
-          variant="plain"
-          aria-expanded={isOpen}
-          aria-controls={id}
-          onClick={() => setIsOpen(!isOpen)}
-        >
+        <Button aria-expanded={isOpen} aria-controls={id} onClick={() => setIsOpen(!isOpen)}>
           {OTHER_THINGS}
         </Button>
       </div>
@@ -62,25 +57,30 @@ export function ReminderNotices({ queue, start }: { queue: QueueState; start: ()
   return (
     <>
       {reminderNotices(queue, start).map(({ site, title, note, steps, end, isDue }) => (
-        <section key={site} aria-label={title} className={NOTICE}>
-          <div role="status" className="min-w-0 flex-1 basis-60">
+        <Notice
+          key={site}
+          label={title}
+          buttons={
+            <>
+              {steps.map(({ label, run }, index) => (
+                <Button
+                  key={label}
+                  variant={isDue && index === 0 ? 'default' : undefined}
+                  onClick={run}
+                >
+                  {label}
+                </Button>
+              ))}
+              <Button onClick={end.run}>{end.label}</Button>
+            </>
+          }
+        >
+          <div role="status">
             <p className="font-semibold">{title}</p>
             <p className="max-w-[62ch]">{note}</p>
-            {problem && <p className="text-destructive">{problem}</p>}
           </div>
-          <div className="flex flex-wrap gap-2">
-            {steps.map(({ label, run }, index) => (
-              <Button
-                key={label}
-                variant={isDue && index === 0 ? 'default' : undefined}
-                onClick={run}
-              >
-                {label}
-              </Button>
-            ))}
-            <Button onClick={end.run}>{end.label}</Button>
-          </div>
-        </section>
+          {problem && <Alert>{problem}</Alert>}
+        </Notice>
       ))}
     </>
   )
