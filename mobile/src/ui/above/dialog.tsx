@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { create } from 'zustand'
 import { BACKDROP, RADIUS, useColours } from '../colours'
 import { Apart } from '../rows/group'
-import { AboveKeyboard } from '../keyboard'
+import { AboveKeyboard, useBackBelowKeyboard } from '../keyboard'
 import { hasMotion, springing } from '../motion'
 import { IsCovered } from '../moving-page'
 import { Pressable } from '../pressable'
@@ -54,6 +54,7 @@ const addWindows = (more: 1 | -1) => useWindows.setState(({ count }) => ({ count
 function Window({ onBack, children }: WindowProps) {
   // Android would make a new window for another kind of motion.
   const [animationType] = useState<'fade' | 'none'>(() => (hasMotion() ? 'fade' : 'none'))
+  const back = useBackBelowKeyboard(onBack)
   useEffect(() => {
     addWindows(1)
     return () => addWindows(-1)
@@ -64,7 +65,7 @@ function Window({ onBack, children }: WindowProps) {
       statusBarTranslucent
       navigationBarTranslucent
       animationType={animationType}
-      onRequestClose={onBack}
+      onRequestClose={back}
     >
       <Apart>
         <OwnWidth value={null}>

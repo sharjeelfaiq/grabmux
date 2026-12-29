@@ -1,5 +1,5 @@
 // Words that the tests type into a field of the app.
-import { look, shell, sleep, touchField } from './phone.mjs'
+import { look, shell, sleep, touchField, until } from './phone.mjs'
 
 const FIELD = 'android.widget.EditText'
 const TIMES = 3
@@ -7,6 +7,23 @@ const TIMES = 3
 const holds = (words) =>
   look().some(({ type, words: all }) => type === FIELD && all.includes(words))
 const hasKeyboard = () => /mInputShown=true/.test(shell('dumpsys input_method'))
+
+/** Touches a field, and gives the keyboard time until it can take letters. Says whether there is one. */
+export async function openKeyboard(field) {
+  await touchField(field)
+  for (const end = Date.now() + 10_000; Date.now() < end; await sleep(500)) {
+    if (!hasKeyboard()) continue
+    await sleep(1500)
+    return true
+  }
+  return false
+}
+/** With Back, as people do. */
+export async function closeKeyboard() {
+  shell('input keyevent KEYCODE_BACK')
+  await until(() => !hasKeyboard(), 'the keyboard gone', 20)
+  await sleep(1000)
+}
 
 async function arrive(words) {
   for (const end = Date.now() + 20_000; Date.now() < end; await sleep(500)) {
@@ -21,7 +38,7 @@ async function arrive(words) {
  */
 export async function typeInto(field, words) {
   for (let i = 0; i < TIMES; i++) {
-    await touchField(field)
+    await openKeyboard(field)
     shell(`input text '${words.replaceAll(' ', '%s')}'`)
     if (await arrive(words)) return
     console.log(`     Android has lost letters of "${words}"`)
