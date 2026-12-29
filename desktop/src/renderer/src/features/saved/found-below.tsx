@@ -34,59 +34,59 @@ export function FoundBelow({ onDone }: { onDone: () => void }) {
   }
   return (
     <div
-      role="group"
-      aria-label="Found for these words"
       tabIndex={-1}
       className="appears absolute top-full left-0 mt-2 max-h-[calc(100vh-88px)] w-full min-w-86 overflow-auto rounded-lg border border-border bg-card p-1.5 outline-none"
     >
-      {videos.length > 0 && (
-        <ul aria-label="Saved videos with these words">
-          {videos.slice(0, SHOWN).map((item) => (
-            <li key={item.id}>
-              <FoundLine item={item} onDone={onDone}>
-                <SavedPicture
-                  videoId={item.videoId}
-                  saved={item.id}
-                  className="w-18 shrink-0 rounded-md"
-                />
-                <span className="min-w-0 flex-1 leading-snug">
-                  <span className="block truncate font-semibold">{item.title}</span>
-                  <span className="block text-sm text-muted-foreground tabular-nums">
-                    {shortFacts(item)}
+      <div role="menu" aria-label="Found for these words">
+        {videos.length > 0 && (
+          <ul role="group" aria-label="Saved videos with these words">
+            {videos.slice(0, SHOWN).map((item) => (
+              <li key={item.id} role="none">
+                <FoundLine item={item} onDone={onDone}>
+                  <SavedPicture
+                    videoId={item.videoId}
+                    saved={item.id}
+                    className="w-18 shrink-0 rounded-md"
+                  />
+                  <span className="min-w-0 flex-1 leading-snug">
+                    <span className="block truncate font-semibold">{item.title}</span>
+                    <span className="block text-sm text-muted-foreground tabular-nums">
+                      {shortFacts(item)}
+                    </span>
                   </span>
-                </span>
-              </FoundLine>
-            </li>
-          ))}
-        </ul>
-      )}
-      {inCollection && (
-        <Line onClick={() => showSaved(inCollection.id)}>
+                </FoundLine>
+              </li>
+            ))}
+          </ul>
+        )}
+        {inCollection && (
+          <Line onClick={() => showSaved(inCollection.id)}>
+            <Sign>
+              <Icon name="saved" />
+            </Sign>
+            <span className="font-semibold wrap-anywhere">
+              Show {inCollection.found.length} in {inCollection.name}
+            </span>
+          </Line>
+        )}
+        {found.length > 0 && (
+          <Line onClick={() => showSaved()}>
+            <Sign>
+              <Icon name="saved" />
+            </Sign>
+            <span className="font-semibold">Show {found.length} in Saved</span>
+          </Line>
+        )}
+        <TextMatches key={words} onDone={onDone} />
+        <Line aria-label="Search YouTube" onClick={search ?? undefined}>
           <Sign>
-            <Icon name="saved" />
+            <Icon name="search" />
           </Sign>
-          <span className="font-semibold wrap-anywhere">
-            Show {inCollection.found.length} in {inCollection.name}
+          <span className="line-clamp-2 font-semibold wrap-anywhere">
+            Search YouTube for “{words}”
           </span>
         </Line>
-      )}
-      {found.length > 0 && (
-        <Line onClick={() => showSaved()}>
-          <Sign>
-            <Icon name="saved" />
-          </Sign>
-          <span className="font-semibold">Show {found.length} in Saved</span>
-        </Line>
-      )}
-      <TextMatches key={words} onDone={onDone} />
-      <Line aria-label="Search YouTube" onClick={search ?? undefined}>
-        <Sign>
-          <Icon name="search" />
-        </Sign>
-        <span className="line-clamp-2 font-semibold wrap-anywhere">
-          Search YouTube for “{words}”
-        </span>
-      </Line>
+      </div>
       <p id="search-note" className="px-2 pt-1 pb-1.5 text-sm text-muted-foreground">
         {SEARCH_NOTE}
       </p>
@@ -123,7 +123,7 @@ const Sign = ({ children }: { children: ReactNode }) => (
 const Line = (props: ComponentProps<'button'>) => (
   <button
     type="button"
-    data-found
+    role="menuitem"
     className="flex min-h-12 w-full items-center gap-3 rounded-md px-2 py-1.5 text-left hover:bg-muted"
     {...props}
   />

@@ -8,6 +8,7 @@ import { fakeEngine, sampleText, type Behaviour } from './fake-engine'
 import { launchApp, newProfile } from './launch'
 import { linkField, pasteLink } from './paste'
 import {
+  menuLine,
   addToQueue,
   button,
   changeAll,
@@ -61,6 +62,7 @@ async function open() {
   page = await app.firstWindow()
 }
 const press = (name: string) => button(page, name).click()
+const choose = (name: string) => menuLine(page, name).click()
 const rows = () => queueRows(page)
 const videos = () => readdirSync(folder).filter((name) => name.endsWith('.mp4'))
 
@@ -77,14 +79,14 @@ test('shows, moves and removes waiting videos, and saves the rest in order', asy
   await addToQueue(page, 'refused_001', 'works_00002', 'works_00003')
   await expect(rows()).toHaveCount(4)
   await expect(rows().first()).toContainText('Audio only, next')
-  await expect(button(page, 'Move up: First video')).toHaveCount(0)
+  await expect(menuLine(page, 'Move up: First video')).toHaveCount(0)
   await press('More: First video')
-  await expect(button(page, 'Move up: First video')).toBeDisabled()
+  await expect(menuLine(page, 'Move up: First video')).toBeDisabled()
   await page.keyboard.press('Escape')
   await press('More: Third video')
-  await expect(button(page, 'Move down: Third video')).toBeDisabled()
+  await expect(menuLine(page, 'Move down: Third video')).toBeDisabled()
 
-  await press('Move up: Third video')
+  await choose('Move up: Third video')
   await expect(rows()).toContainText([
     'First video',
     'Refused video',
@@ -92,7 +94,7 @@ test('shows, moves and removes waiting videos, and saves the rest in order', asy
     'Second video',
   ])
   // The menu stays open, with the keyboard on the same button of the same video.
-  await expect(button(page, 'Move up: Third video')).toBeFocused()
+  await expect(menuLine(page, 'Move up: Third video')).toBeFocused()
   await page.keyboard.press('Escape')
   await useMenu(page, 'Second video', 'Remove')
   await expect(rows()).toHaveCount(3)
@@ -189,8 +191,8 @@ test('tries a failed video again, but not a private one', async () => {
     }
   })
   await press('More: Broken video')
-  await expect(button(page, 'Open log: Broken video')).toBeVisible()
-  await press('Copy log: Broken video')
+  await expect(menuLine(page, 'Open log: Broken video')).toBeVisible()
+  await choose('Copy log: Broken video')
   await expect(rows().first().getByRole('status')).toHaveText('The log was copied.')
   const copied = await app.evaluate(() => (globalThis as { copied?: string }).copied)
   expect(copied).toContain('something new')

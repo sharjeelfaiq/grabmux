@@ -5,8 +5,8 @@ import { linkOf } from './fake-details'
 import { fakeEngine } from './fake-engine'
 import { launchApp, newProfile } from './launch'
 import {
+  menuLine,
   addToQueue,
-  button,
   openPart,
   queueRows,
   savedTiles,
@@ -99,8 +99,8 @@ test('puts it back with Escape, and leaves a press and the menu alone', async ()
   await useMenu(page, 'Third', 'To the top')
   await expect.poll(order).toEqual(['Third', 'First', 'Second', 'Fourth'])
   await expect(page.getByRole('status').filter({ hasText: '1 of 4' })).toBeAttached()
-  await expect(button(page, 'To the top: Third')).toBeDisabled()
-  await button(page, 'To the end: Third').click()
+  await expect(menuLine(page, 'To the top: Third')).toBeDisabled()
+  await menuLine(page, 'To the end: Third').click()
   await expect.poll(order).toEqual(['First', 'Second', 'Fourth', 'Third'])
 })
 

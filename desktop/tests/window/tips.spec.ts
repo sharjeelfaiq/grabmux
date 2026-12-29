@@ -84,6 +84,19 @@ test('says the keys of the page for watching, and lists them under Options', asy
   await restOn('Options')
   await page.waitForTimeout(800)
   await expect(tip()).toHaveCount(0)
+
+  // The keyboard goes from one choice to the next one, and into the lines below them.
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Enter')
+  await expect(options.getByRole('radio', { name: '1x' })).toBeFocused()
+  await page.keyboard.press('ArrowDown')
+  const after = options.getByRole('radiogroup', { name: 'After the video' })
+  await expect(after.getByRole('radio', { checked: true })).toBeFocused()
+  await page.keyboard.press('w')
+  await expect(options.getByRole('menuitem', { name: 'Whole screen' })).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(options).toBeHidden()
+  await expect(button(page, 'Options')).toBeFocused()
 })
 
 test('says how the command for the terminal begins, and copies the example', async () => {

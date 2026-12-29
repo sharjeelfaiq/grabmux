@@ -598,6 +598,18 @@ Since GM-476. Android draws them, and Grabmux gives the words, the picture and t
   ([source](https://developer.android.com/develop/ui/views/notifications/live-update)). A queue never has it.
 - The category decides the sound, see [Sound](#sound). The group itself is silent.
 
+### Menus on Windows
+
+- A menu is never taller than the window. Where it has too little room below its button and above it, it lies over the button. The rest
+  is reached by scrolling, and its scroll bar is always in view.
+- Opened with the keyboard, its first line has the focus. The arrows up and down, Home, End and the first letter of a line go through
+  it, Enter chooses, and Escape closes it and goes back to its button
+  ([source](https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/)). Tab closes it and goes on. The list below the field for links does
+  the same, and from there Escape goes back into the field.
+- A screen reader hears a menu and its lines. The facts about a file stand below them and are read with the name of the menu.
+- `desktop/src/renderer/src/ui/menus/menu-box.tsx` is the box of every menu, `menu-keys.ts` beside it has the keys, and
+  `desktop/tests/window/menus.spec.ts` tries both in the smallest window.
+
 ### Menus on the phone
 
 - The three dots open a menu with groups and a gap of 8 between them, always in this order: open and share, change, remove, and last

@@ -5,7 +5,16 @@ import { linkOf } from './fake-details'
 import { fakeEngine } from './fake-engine'
 import { launchApp, newProfile } from './launch'
 import { pasteLink } from './paste'
-import { button, closePanel, download, panel, savedTiles, saveTo, useMenu } from './screen'
+import {
+  menuLine,
+  button,
+  closePanel,
+  download,
+  panel,
+  savedTiles,
+  saveTo,
+  useMenu,
+} from './screen'
 
 // The real window and backend. Only yt-dlp, the clipboard and the picker of Windows are replaced.
 
@@ -131,7 +140,7 @@ test('a time plays the saved video from there', async () => {
 
   // While reading, the player waits.
   await button(page, 'Options').click()
-  await button(page, 'Read the text').click()
+  await menuLine(page, 'Read the text').click()
   await expect(text()).toHaveCount(2)
   await expect.poll(async () => (await state())[0]).toBe(true)
   await panel(page).press('ArrowDown')

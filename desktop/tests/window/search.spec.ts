@@ -4,7 +4,7 @@ import { expect, test, type ElectronApplication, type Page } from '@playwright/t
 import { fakeEngine, sampleText } from './fake-engine'
 import { launchApp, newProfile } from './launch'
 import { linkField } from './paste'
-import { button, downloadButton, panel, savedTiles, saveTo } from './screen'
+import { menuLine, button, downloadButton, panel, savedTiles, saveTo } from './screen'
 
 // The real window and backend. Only yt-dlp is replaced, so YouTube is never contacted.
 const kite = (place: number) => ({
@@ -55,7 +55,7 @@ const found = () => page.getByRole('list', { name: 'Results' }).getByRole('listi
 const calls = () => readFileSync(join(engine, 'calls.txt'), 'utf8')
 const search = async (words: string) => {
   await linkField(page).fill(words)
-  await button(page, 'Search YouTube').click()
+  await menuLine(page, 'Search YouTube').click()
 }
 
 test('searches only on a press, and loads more', async () => {

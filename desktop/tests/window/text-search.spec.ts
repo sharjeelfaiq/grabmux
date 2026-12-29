@@ -49,7 +49,7 @@ test.beforeEach(async () => {
 test.afterEach(() => app.close())
 
 const field = () => page.getByRole('textbox', { name: 'Video link' })
-const inText = () => page.getByRole('region', { name: 'In the text' })
+const inText = () => page.getByRole('group', { name: 'In the text' })
 
 async function save(...ids: string[]): Promise<void> {
   for (const [index, id] of ids.entries()) {
@@ -69,10 +69,10 @@ async function find(words: string, count: number): Promise<void> {
 test('finds what is said, below the titles, and plays the video from there', async () => {
   await save('says_000001', 'refused_001', 'silent_0001', 'urdu_000001')
   await find('kite', 1)
-  await expect(page.getByRole('list', { name: 'Saved videos with these words' })).toContainText(
+  await expect(page.getByRole('group', { name: 'Saved videos with these words' })).toContainText(
     'Kites refused',
   )
-  const places = inText().getByRole('button', { name: /^Open at/ })
+  const places = inText().getByRole('menuitem', { name: /^Open at/ })
   await expect(places).toHaveText([
     '0:00The red kites are back. They nest in oaks.',
     '1:30A kite needs wind.',
@@ -109,7 +109,7 @@ test('finds words from right to left, and marks automatic captions', async () =>
   await page.reload()
   await find('سالن', 1)
   await inText()
-    .getByRole('button', { name: /^Open at/ })
+    .getByRole('menuitem', { name: /^Open at/ })
     .click()
   await expect(panel(page).getByRole('searchbox', { name: 'Search the text' })).toHaveValue('سالن')
   await expect(panel(page).getByRole('list', { name: 'Text' })).toContainText('سالن')

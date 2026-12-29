@@ -77,7 +77,7 @@ test('fills the screen with a double click and the keys, and comes back to the s
 
 test('has a second way in Options, which names the key', async () => {
   await button(page, 'Options').click()
-  const entry = options().getByRole('button', { name: 'Whole screen' })
+  const entry = options().getByRole('menuitem', { name: 'Whole screen' })
   await expect(entry).toHaveAttribute('aria-keyshortcuts', 'F')
   await expect(entry).toContainText('F')
   await entry.click()
@@ -85,7 +85,7 @@ test('has a second way in Options, which names the key', async () => {
   await expect(options()).toBeHidden()
   await page.mouse.move(...(await middle()))
   await button(page, 'Options').click()
-  await options().getByRole('button', { name: 'Back to the window' }).click()
+  await options().getByRole('menuitem', { name: 'Back to the window' }).click()
   await expect.poll(isWhole).toBe(false)
 })
 
@@ -149,7 +149,7 @@ test('opens a question there, and ends when the page is left', async () => {
   await page.keyboard.press('f')
   await expect.poll(isWhole).toBe(true)
   await page.mouse.click(...(await middle()), { button: 'right' })
-  await options().getByRole('button', { name: 'Delete file' }).click()
+  await options().getByRole('menuitem', { name: 'Delete file' }).click()
   await expect(panel(page)).toBeVisible()
   await expect(panel(page).getByRole('button').first()).toBeInViewport()
   await page.keyboard.press('Escape')

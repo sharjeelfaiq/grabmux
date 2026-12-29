@@ -14,6 +14,7 @@ import { FILL_SCREEN, SKIPS, skipTo } from '@shared/ui/watch/skip'
 import { KEYS_AND_MOUSE } from '@shared/ui/watch/watch-ways'
 import { Button } from '@/ui/button'
 import { IconButton } from '@/ui/icon'
+import { MenuBox, opensMenu } from '@/ui/menus/menu-box'
 import { WaysList } from './ways-list'
 import { turnWhole, useIsWhole, WHOLE_SCREEN } from './whole-screen'
 import { RadioChoices } from '@/ui/radio-choices'
@@ -38,13 +39,15 @@ export function WatchOptions({ now, time, className }: WatchOptionsProps) {
   const subtitles = useSubtitleChoices()
   const askToDelete = useHistoryStore((state) => state.askToDelete)
   const listen = useListenStore((state) => state.open)
+  const button = useRef<HTMLButtonElement>(null)
   useEffect(() => {
-    if (areOptionsOpen) menu.current?.showPopover()
+    if (areOptionsOpen) menu.current?.showPopover({ source: button.current! })
     else menu.current?.hidePopover()
   }, [areOptionsOpen])
   const entry = (name: string, run: () => void, key?: string) => (
     <Button
       variant="link"
+      role="menuitem"
       aria-keyshortcuts={key}
       onClick={() => {
         change({ areOptionsOpen: false })
@@ -62,15 +65,24 @@ export function WatchOptions({ now, time, className }: WatchOptionsProps) {
   )
   return (
     <>
-      <IconButton name="more" label="Options" popoverTarget={id} className={className} />
-      <div
+      <IconButton
+        ref={button}
+        name="more"
+        label="Options"
+        className={className}
+        // The arrows go to the next video.
+        {...opensMenu(id, { withArrows: false })}
+        // It has choices too, which no menu may have for a screen reader.
+        aria-haspopup={undefined}
+      />
+      <MenuBox
         ref={menu}
         id={id}
         role="group"
         aria-label="Options"
-        popover="auto"
         onToggle={({ newState }) => change({ areOptionsOpen: newState === 'open' })}
-        className="menu m-0 mb-1 max-h-[calc(100%-0.5rem)] w-80 overflow-auto space-y-3 rounded-lg border border-border bg-card p-3 text-foreground [app-region:no-drag] [position-area:block-start_span-inline-start]"
+        // The bar with its button is at the end of the window, so there is always enough room above it.
+        className="max-h-[calc(100%-0.5rem)] w-80 space-y-3 p-3 [position-area:block-start_span-inline-start] [position-try-fallbacks:none]"
       >
         {isVideo && (
           <>
@@ -114,13 +126,14 @@ export function WatchOptions({ now, time, className }: WatchOptionsProps) {
             </div>
           </>
         )}
-        <div className="-mx-1.5">
+        <div role="menu" aria-label="More options" className="-mx-1.5">
           {entry(isWhole ? 'Back to the window' : WHOLE_SCREEN, turnWhole, 'F')}
           {isVideo &&
             SKIPS.map(({ by, name }) => (
               <Button
                 key={name}
                 variant="link"
+                role="menuitem"
                 onClick={() => skipTo(time.now + by, time.all)}
                 className={ENTRY}
               >
@@ -135,9 +148,9 @@ export function WatchOptions({ now, time, className }: WatchOptionsProps) {
             )}
           {entry('Open in another app', () => void openElsewhere('open'))}
           {entry('Delete file', () => askToDelete([now.item]))}
-          {isVideo && <Ways />}
         </div>
-      </div>
+        {isVideo && <Ways />}
+      </MenuBox>
     </>
   )
 }
@@ -160,7 +173,7 @@ function Ways() {
   const { name } = KEYS_AND_MOUSE
   const change = useWatchStore((state) => state.change)
   return (
-    <>
+    <div className="-mx-1.5 -mt-3">
       <Button
         variant="link"
         aria-expanded={isOpen}
@@ -174,6 +187,6 @@ function Ways() {
         {name}
       </Button>
       {isOpen && <WaysList id={id} className="unfolds px-2 pt-1 pb-2" />}
-    </>
+    </div>
   )
 }

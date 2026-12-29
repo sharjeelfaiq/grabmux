@@ -68,6 +68,11 @@
   --radius-xl: 28px;
 }
 
+/* For a menu that has too little room below its button and above it. */
+@position-try --over-button {
+  position-area: span-all span-inline-start;
+}
+
 @layer base {
   /* Follows Windows, or the choice in Settings, which the backend applies. */
   :root {

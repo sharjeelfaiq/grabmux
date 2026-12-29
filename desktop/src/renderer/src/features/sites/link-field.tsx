@@ -1,4 +1,5 @@
 import {
+  useRef,
   useState,
   type ChangeEvent,
   type ClipboardEvent,
@@ -7,6 +8,7 @@ import {
 } from 'react'
 import { FoundBelow } from '@/features/saved/found-below'
 import { Button } from '@/ui/button'
+import { moveByKey } from '@/ui/menus/menu-keys'
 import { cn } from '@/lib/utils'
 import { useAppStore } from '@shared/ui/app/app-store'
 import { useSearchOffer } from '@shared/ui/search/search-store'
@@ -18,6 +20,7 @@ export function LinkField({ isLarge }: { isLarge?: boolean }) {
   const search = useSearchOffer()
   const isHome = useAppStore(({ page }) => page === 'home')
   const [isOpen, setIsOpen] = useState(false)
+  const field = useRef<HTMLInputElement>(null)
   const problem = state.status === 'rejected' ? state.message : undefined
   const hasFound = isOpen && search !== null && state.status === 'empty'
 
@@ -31,13 +34,17 @@ export function LinkField({ isLarge }: { isLarge?: boolean }) {
     if (pasteSeveral(event.clipboardData.getData('text'))) event.preventDefault()
   }
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key === 'Escape') setIsOpen(false)
-    const step = { ArrowDown: 1, ArrowUp: -1 }[event.key]
-    if (!step || !hasFound) return
-    // Through the field and what was found below it.
-    const stops = [...event.currentTarget.querySelectorAll<HTMLElement>('input, [data-found]')]
-    event.preventDefault()
-    stops[stops.indexOf(document.activeElement as HTMLElement) + step]?.focus()
+    if (!hasFound) return
+    const { key, target, currentTarget: box } = event
+    const lines = [...box.querySelectorAll<HTMLElement>('[role=menuitem]')]
+    if (key === 'Escape') {
+      // This order, because the list opens for whoever arrives in the field.
+      field.current?.focus()
+      setIsOpen(false)
+    } else if (key === 'ArrowDown' || key === 'ArrowUp')
+      moveByKey(event, [field.current!, ...lines])
+    // In the field, the other keys are for writing.
+    else if (lines.includes(target as HTMLElement)) moveByKey(event, lines)
   }
   const onBlur = ({ currentTarget, relatedTarget }: FocusEvent) => {
     if (!currentTarget.contains(relatedTarget)) setIsOpen(false)
@@ -60,6 +67,7 @@ export function LinkField({ isLarge }: { isLarge?: boolean }) {
         )}
       >
         <input
+          ref={field}
           id="link"
           className="h-full min-w-0 flex-1 bg-transparent px-4 outline-none placeholder:text-muted-foreground"
           autoFocus={isHome}

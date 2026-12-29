@@ -11,6 +11,9 @@ export const videoTitle = (page: Page) =>
   panel(page).getByRole('region', { name: 'Video', exact: true }).getByRole('heading')
 export const downloadButton = (page: Page) => panel(page).getByRole('button', { name: /^Download/ })
 export const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
+/** A line of a menu that is open. */
+export const menuLine = (page: Page, name: string) =>
+  page.getByRole('menuitem', { name, exact: true })
 export const closePanel = (page: Page) => button(page, 'Close').last().click()
 
 /** The video that is being saved, and how the last one ended. */
@@ -137,12 +140,12 @@ export async function stop(
 /** What is seldom needed is in a menu of its own. */
 export async function useMenu(page: Page, title: string, entry: string): Promise<void> {
   await button(page, `More: ${title}`).click()
-  await button(page, `${entry}: ${title}`).click()
+  await menuLine(page, `${entry}: ${title}`).click()
 }
 
 export async function changeAll(page: Page): Promise<void> {
   await button(page, 'More: All waiting videos').click()
-  await button(page, 'Change all waiting videos').click()
+  await menuLine(page, 'Change all waiting videos').click()
 }
 
 /** How all videos of a list are saved. */

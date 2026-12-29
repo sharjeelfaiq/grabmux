@@ -11,7 +11,7 @@ import type { VideoRow } from '@shared/ui/queue/queue-view'
 import { LogButtons } from '@/features/problems/failure-message'
 import { SavedPicture } from '@/ui/picture'
 import { Button } from '@/ui/button'
-import { MenuButton, MoreMenu } from '@/ui/more-menu'
+import { MenuButton, MoreMenu } from '@/ui/menus/more-menu'
 import { cn } from '@/lib/utils'
 import { MOVABLE, MoveButtons, type RowPlace } from './reorder'
 

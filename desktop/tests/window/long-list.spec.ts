@@ -3,7 +3,7 @@ import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { launchApp, newProfile } from './launch'
 import { fullProfile, SAVED } from './many-videos'
-import { button, openPart } from './screen'
+import { menuLine, button, openPart } from './screen'
 
 // Thousands of saved videos below each other, without a button that shows more.
 let app: ElectronApplication
@@ -101,7 +101,7 @@ test('goes to the one that was seen last, also far away from the first one', asy
 
 test('has what is about all of them at its beginning', async () => {
   await button(page, 'More: All saved videos').click()
-  await expect(button(page, 'Send to phone')).toBeVisible()
-  await button(page, 'Clear history').click()
+  await expect(menuLine(page, 'Send to phone')).toBeVisible()
+  await menuLine(page, 'Clear history').click()
   await expect(page.getByRole('dialog', { name: 'Clear the history?' })).toBeVisible()
 })

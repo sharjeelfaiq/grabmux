@@ -3,6 +3,7 @@ import { expect, test, type ElectronApplication, type Locator, type Page } from 
 import { fakeEngine } from './fake-engine'
 import { launchApp, newProfile } from './launch'
 import {
+  menuLine,
   button,
   download,
   lastDownload,
@@ -146,7 +147,7 @@ test('plays fast beside the buttons, and loses a favourite whose file is deleted
   expect(await isPlaying()).toBe(true)
 
   await button(page, 'Options').click()
-  await button(page, 'Delete file').click()
+  await menuLine(page, 'Delete file').click()
   await button(page, 'Delete the file').click()
   await expect(title()).toHaveText('Boats')
   await expect(heart()).toHaveAttribute('aria-pressed', 'false')
@@ -190,9 +191,9 @@ test('keeps the buttons apart in each size of the window', async () => {
     // The menu opens above its button, and all of it can be reached.
     await button(page, 'Options').click()
     const menu = page.getByRole('group', { name: 'Options' })
-    await menu.getByRole('button', { name: 'Delete file' }).scrollIntoViewIfNeeded()
+    await menu.getByRole('menuitem', { name: 'Delete file' }).scrollIntoViewIfNeeded()
     for (const name of ['Listen only', 'Delete file']) {
-      await expect(menu.getByRole('button', { name })).toBeInViewport({ ratio: 0.9 })
+      await expect(menu.getByRole('menuitem', { name })).toBeInViewport({ ratio: 0.9 })
     }
     await page.keyboard.press('Escape')
   }

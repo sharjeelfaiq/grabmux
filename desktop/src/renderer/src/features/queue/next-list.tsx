@@ -17,7 +17,7 @@ import { NextRow } from './next-row'
 import { useMoved, useReorder } from './reorder'
 import { ScheduleDialog, ScheduleNotice } from './schedule'
 import { Button } from '@/ui/button'
-import { MenuButton, MoreMenu } from '@/ui/more-menu'
+import { MenuButton, MoreMenu } from '@/ui/menus/more-menu'
 import { Moving } from '@/ui/moving'
 import { NOTICE } from '@/ui/notice'
 

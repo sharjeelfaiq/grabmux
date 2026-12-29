@@ -5,6 +5,7 @@ import { fakeEngine, type Behaviour } from './fake-engine'
 import { launchApp, newProfile } from './launch'
 import { linkField, pasteLink } from './paste'
 import {
+  menuLine,
   addToQueue,
   button,
   closePanel,
@@ -179,19 +180,19 @@ test('lets the rows of the queue glide to their new places', async () => {
   await expect.poll(() => inList(list)).toEqual([])
   await slowDown()
   await press('More: Third video')
-  await press('Move up: Third video')
+  await menuLine(page, 'Move up: Third video').click({ force: true })
   const titles = () => queueRows(page).locator('p.font-semibold')
   await expect(titles()).toHaveText(['First video', 'Third video', 'Second video'])
   expect(await inList(list)).toEqual(
     expect.arrayContaining(['Second video glides', 'Third video glides']),
   )
   // The keyboard stays on its button, and it can be pressed again in the middle of the motion.
-  await expect(button(page, 'Move up: Third video')).toBeFocused()
+  await expect(menuLine(page, 'Move up: Third video')).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(titles()).toHaveText(['Third video', 'First video', 'Second video'])
 
   await arrive()
-  await press('Remove: Third video')
+  await menuLine(page, 'Remove: Third video').click({ force: true })
   await expect(titles()).toHaveText(['First video', 'Second video'])
   expect(await inList(list)).toContain('Second video glides')
   await arrive()
