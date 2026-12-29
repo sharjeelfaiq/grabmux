@@ -15,6 +15,7 @@ import { SavedFiles } from './saved-files'
 import { SavedMenu } from './saved-menu'
 import { SavedPicture, Tag } from '@/ui/picture'
 import { Button } from '@/ui/button'
+import { Icon } from '@/ui/icon'
 import { MenuButton, MenuGroup, MoreMenu } from '@/ui/menus/more-menu'
 import { dragOut } from './drag-out'
 import { cn } from '@/lib/utils'
@@ -52,7 +53,10 @@ export function SavedTile({ item, at, isLead, entries }: SavedTileProps) {
       imageClassName={isMissing ? PALE : undefined}
     >
       {isLead && press.isPlayed && !isChoosing && (
-        <Tag className="bottom-2 left-2">{press.name}</Tag>
+        <Tag className="bottom-2 left-2 flex items-center gap-1">
+          <Icon name="play" className="size-3.5" />
+          {press.name}
+        </Tag>
       )}
       {durationSeconds !== null && (
         <Tag className="right-2 bottom-2">{formatDuration(durationSeconds)}</Tag>
