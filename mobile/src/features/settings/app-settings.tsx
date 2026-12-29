@@ -24,7 +24,9 @@ import { Group, RowBox } from '../../ui/rows/group'
 import { SettingLine, SwitchLine } from '../../ui/rows/line'
 import { LinkFileLine } from './link-file'
 import { SignInSettings } from './sign-in-settings'
+import { Refused } from './refused'
 import { SoundSettings } from './sound-settings'
+import { StatusBarSetting } from './status-bar-setting'
 import { Connected } from '../../ui/connected'
 
 const THEMES = themeChoices('Same as the phone')
@@ -50,6 +52,7 @@ export function AppSettings() {
         onChange={(isOn) => void setCopiedLinks(isOn ? 'fill' : 'off')}
       />
       <Notifications isOn={settings.notifications} />
+      <StatusBarSetting isOn={settings.statusBar} />
       <SoundSettings isOn={settings.sounds} />
       <SignInSettings />
       <SettingLine
@@ -87,16 +90,7 @@ function Notifications({ isOn }: { isOn: boolean }) {
         onChange={(isOn) => void change(isOn)}
       />
       {isOn && !isAllowed && (
-        <RowBox>
-          <Text>Android does not allow Grabmux to show notifications.</Text>
-          <Button
-            variant="plain"
-            style={{ alignSelf: 'flex-start', marginLeft: -8 }}
-            onPress={() => void Linking.openSettings()}
-          >
-            Open Android's settings
-          </Button>
-        </RowBox>
+        <Refused what="to show notifications" onOpen={() => void Linking.openSettings()} />
       )}
     </>
   )

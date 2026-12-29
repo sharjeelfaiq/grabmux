@@ -9,7 +9,12 @@ export interface WorkFacts {
   /** The words of its buttons, or null without them. */
   pause: string | null
   cancel: string | null
+  /** A few letters for the status bar of Android 16, or null when it does not belong there. */
+  sign: string | null
 }
+
+/** Whether Android has a sign in the status bar for what runs, and whether the user allows it to Grabmux. */
+export type SignState = 'missing' | 'refused' | 'allowed'
 
 /** A button of a notification: watch what was saved, or try again what failed. The number is that of its list. */
 export type NoticePress = `${'watch' | 'again'} ${number}`

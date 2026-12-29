@@ -76,13 +76,16 @@ describe('the running notification', () => {
   const work = {
     video: kites as typeof kites | undefined,
     canPause: false,
+    isAskedFor: false,
     cancel: jest.fn(),
     pause: jest.fn(),
   }
   const known = jest.fn((id: string) => (id === 'kites_00001' ? JPEG : null))
+  let wantsSign = true
   const notice = new WorkNotice(
     () => work,
     () => ({ known }),
+    () => wantsSign,
     jest.fn(),
   )
   let now = 0
@@ -90,6 +93,8 @@ describe('the running notification', () => {
     jest.spyOn(Date, 'now').mockImplementation(() => (now += 2000))
     work.video = kites
     work.canPause = false
+    work.isAskedFor = false
+    wantsSign = true
     notice.keepAwake(true)
   })
   afterEach(() => {
@@ -103,7 +108,7 @@ describe('the running notification', () => {
     notice.show(event)
     expect(phone.work.at(-1)).toEqual({
       ...{ title: 'Kites', text: '42%, about 3 min left', percent: 42, isMoving: true },
-      ...{ pause: null, cancel: 'Cancel' },
+      ...{ pause: null, cancel: 'Cancel', sign: null },
     })
     // Nothing is said twice.
     const { length } = phone.work
@@ -130,9 +135,30 @@ describe('the running notification', () => {
     notice.wait('Downloads wait', 'They wait for Wi-Fi.')
     expect(phone.work.at(-1)).toEqual({
       ...{ title: 'Downloads wait', text: 'They wait for Wi-Fi.', percent: null, isMoving: false },
-      ...{ pause: null, cancel: null },
+      ...{ pause: null, cancel: null, sign: null },
     })
     expect(phone.workPicture).toBeNull()
+  })
+
+  it('is in the status bar while a download runs that the user has just started', () => {
+    const signOf = (change: object) => {
+      const now = { step: 'video', percent: 42.7, secondsLeft: 180, retry: null, ...change }
+      notice.show({ ...event, progress: now as never })
+      return phone.work.at(-1)!.sign
+    }
+    // A queue, a followed list or a planned stream has begun by itself.
+    expect(signOf({})).toBeNull()
+    work.isAskedFor = true
+    expect(signOf({})).toBe('42%')
+    expect(signOf({ percent: null })).toBe('')
+    expect(signOf({ percent: null, recorded: { seconds: 754, bytes: 9 } })).toBe('12:34')
+    // It waits for a connection.
+    expect(signOf({ retry: { attempt: 1, of: 3 } })).toBeNull()
+    expect(signOf({})).toBe('42%')
+    notice.wait('Downloads wait', 'They wait for Wi-Fi.')
+    expect(phone.work.at(-1)!.sign).toBeNull()
+    wantsSign = false
+    expect(signOf({})).toBeNull()
   })
 })
 
@@ -156,6 +182,7 @@ it('pauses the queue from the notification, and nothing starts by itself', async
   }
   await until(() => phone.isWorking)
   expect(phone.work.at(-1)).toMatchObject({ title: 'aqz-KE-bpKQ', pause: 'Pause' })
+  expect(backend.running.isAskedFor).toBe(false)
   phone.send('onPauseWork')
   await until(() => !phone.isWorking)
   const { items, isRunning } = await client.getQueue()

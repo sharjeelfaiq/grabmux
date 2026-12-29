@@ -75,6 +75,13 @@ export const AFTER_SAVING = {
     covers: ['Notifications and sounds'],
     ...both(windowsFrom('1.5.0'), ['Settings', 'App', 'Notifications']),
   },
+  statusBar: {
+    name: 'Progress in the status bar',
+    text: 'See how far a download is while another app is open.',
+    group: 'downloading',
+    covers: ['Progress in the status bar'],
+    ...onlyPhone(LOOK, 'Settings', 'App', 'Progress in the status bar'),
+  },
   background: {
     name: 'Keep running',
     text: 'Close the window, and downloads go on beside the clock.',

@@ -28,7 +28,7 @@ is no server and no Grabmux account.
 | F14 | Keep a local history        | The same. "Show in folder" opens Android's Files app, and a video can also be shared with another app                                                                                                                                                                                                                                  | GM-116         |
 | F15 | Light and dark themes       | It follows the phone                                                                                                                                                                                                                                                                                                                   | GM-106         |
 | F16 | Keep the PC awake           | A foreground service keeps the work going with the screen off and in other apps. Android 14 and newer let such work go on without a limit of hours if it began on the screen. Otherwise Android 15 and newer allow about 6 hours a day. After that the queue waits with its files, a notification says so, and opening Grabmux goes on | GM-102         |
-| F17 | Tell when it ends           | A notification shows the progress, because Android has no taskbar. Another one tells when a download or the queue ends, and opens, shares or tries it again                                                                                                                                                                            | GM-102, GM-117 |
+| F17 | Tell when it ends           | A notification shows the progress, because Android has no taskbar. Since Android 16 it is in the status bar too. Another one tells when a download or the queue ends, and opens, shares or tries it again                                                                                                                              | GM-102, GM-117 |
 | F18 | Paste several links         | The same                                                                                                                                                                                                                                                                                                                               | GM-114         |
 | F19 | Try again in the queue      | The same                                                                                                                                                                                                                                                                                                                               | GM-113         |
 | F20 | Audio as M4A                | The same                                                                                                                                                                                                                                                                                                                               | GM-108         |
@@ -308,6 +308,22 @@ built once, in `mobile/src/ui/above/sheet-room.tsx`, with the same `SwipeAway.kt
   ([Android: large icon](https://developer.android.com/develop/ui/views/notifications)).
 - Android 10 to 15 show a usual line, and Android 16 its style for progress
   ([source](https://developer.android.com/develop/ui/views/notifications/progress-centric)).
+
+## The sign in the status bar (GM-477)
+
+Android 16 can show something that runs now as a small sign in the status bar, at the top of the shade and on the lock screen.
+Google calls it a Live Update.
+
+- Only two things use it: a download that the user has just started, with its percentage, and a stream that the user is recording,
+  with its length so far. It is gone as soon as that has ended, failed or waits for a connection.
+- The queue, followed lists, planned streams and work in the night never use it. Google wants it only for what the user has started
+  and what is urgent for them, and names neither downloads nor anything like them. Its list of what does not belong there has
+  the way of a parcel ([source](https://developer.android.com/develop/ui/views/notifications/live-update), read on 12/29/2026).
+- It is the usual notification with a wish in it. So Android, or a phone that does not know it, can say no, and nothing is lost.
+- A press opens Downloading. A single download has Cancel, which keeps what was saved so far, and a recording Stop and save.
+- Who swipes the notification away does not get it back for this video, as Google asks. The download goes on.
+- Settings, App, Progress in the status bar switches it off, and Android has a page of its own for it. The line is there only where
+  Android knows such a sign. The first Android 16 did not, and got it with an update.
 
 ## Sending between the phone and the PC (GM-283)
 

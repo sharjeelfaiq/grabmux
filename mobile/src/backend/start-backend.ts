@@ -41,12 +41,12 @@ import { databaseFiles, openDatabase, textsIn } from './open-database'
 import { EngineStore, YT_DLP } from './engine-store'
 import { selfTest } from './self-test'
 import { DOWNLOADS, filesBeside, readBeside, renameFile, savedFile } from '../platform/saving'
-import { showText } from '../features/app/text-store'
 import { createUpdater, type Web } from './app-updater'
 import { pickSessionFile } from './chosen-file'
 import { connectionPort } from './connection'
 import { showEnd } from './end-notice'
 import { Events } from './events'
+import { openFile, showInFolder } from './open-file'
 import { linkIn } from './opened-link'
 import { engineInfo, LICENCES } from './own-programs'
 import { createPhoneSending } from './phone-sending'
@@ -125,6 +125,7 @@ export function startBackend(options: StartOptions) {
   const work: WorkNotice = new WorkNotice(
     () => backend.running,
     () => pictures,
+    () => settings.get().statusBar,
     () => {
       if (AppState.currentState !== 'active') return backend.setTimeOver(true)
       work.goOn()
@@ -195,27 +196,13 @@ export function startBackend(options: StartOptions) {
     sending: createPhoneSending({ history, pictures, settings }, database, events),
     sponsorBlock: new SponsorBlock({ fetch: request }),
     fetchCover: (id, addresses) => fetchCover(id, addresses, request),
-    openFile: async (file) => {
-      if (file.startsWith('licence:')) {
-        showText({ title: 'Licence', text: await engine.readAsset(`licences/${file.slice(8)}`) })
-      } else if (file.endsWith('.log')) {
-        showText({ title: 'Log', text: await engine.readText(file) })
-      } else {
-        const { address, type } = savedFile(file)
-        await engine.openVideo(address, type)
-      }
-      return ''
-    },
+    openFile,
     deleteFile: (file, savedAt) => engine.deleteSaved(savedFile(file).address, savedAt),
     renameFile,
     filesBeside,
     readBeside,
     openPage: async (address) => void (await Linking.openURL(address)),
-    showInFolder: (file) => {
-      const [folder] = savedFile(file).address.split('/document/')
-      const isChosen = folder?.includes('/tree/')
-      void engine.showFolder(isChosen && folder ? folder : null).catch(() => undefined)
-    },
+    showInFolder,
     takeLink: () => {
       const link = waitingLink ?? null
       waitingLink = undefined

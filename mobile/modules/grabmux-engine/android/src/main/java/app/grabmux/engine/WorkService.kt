@@ -26,6 +26,8 @@ class WorkFacts : Record {
   /** The words of its buttons, or null without them. */
   @Field var pause: String? = null
   @Field var cancel: String? = null
+  /** For the status bar, or null when it does not belong there. */
+  @Field var sign: String? = null
 }
 
 /**
@@ -39,7 +41,11 @@ class WorkService : Service() {
 
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
     intent?.action?.let { press ->
-      (if (press == PAUSE) onPause else onCancel)?.invoke()
+      when (press) {
+        PAUSE -> onPause?.invoke()
+        CANCEL -> onCancel?.invoke()
+        PUT_AWAY -> synchronized(Companion) { putAway = newest.title }
+      }
       return START_NOT_STICKY
     }
     synchronized(Companion) {
@@ -91,6 +97,7 @@ class WorkService : Service() {
   internal companion object {
     private const val CANCEL = "app.grabmux.CANCEL"
     private const val PAUSE = "app.grabmux.PAUSE"
+    private const val PUT_AWAY = "app.grabmux.PUT_AWAY"
     private const val CHANNEL = "work"
     const val NOTICE = 1
     private const val LONGEST_MS = 12 * 60 * 60 * 1000L
@@ -103,6 +110,9 @@ class WorkService : Service() {
 
     /** Of the video that is being saved. */
     private var picture: Bitmap? = null
+
+    /** The title of what the user has swiped away. It does not come back until something else is said. */
+    private var putAway: String? = null
 
     /** Whether there is work that has to go on behind other apps. */
     var isWanted = false
@@ -121,6 +131,7 @@ class WorkService : Service() {
     fun start(context: Context, facts: WorkFacts) {
       synchronized(this) {
         newest = facts
+        putAway = null
         isWanted = true
         if (TransferJob.isRunning) return show(context)
       }
@@ -164,8 +175,11 @@ class WorkService : Service() {
       synchronized(this) { picture = new }
     }
 
-    private fun show(context: Context) =
+    private fun show(context: Context) {
+      if (newest.title == putAway) return
+      putAway = null
       context.getSystemService(NotificationManager::class.java).notify(NOTICE, notification(context))
+    }
 
     fun notification(context: Context) = createNotification(context, newest)
 
@@ -196,6 +210,8 @@ class WorkService : Service() {
         .setOngoing(true)
         .setOnlyAlertOnce(true)
         .setShowWhen(false)
+        .setDeleteIntent(press(context, PUT_AWAY))
+      facts.sign?.let { StatusBar.ask(builder, it) }
       picture?.let(builder::setLargeIcon)
       if (facts.isMoving) addLine(builder, facts.percent)
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {

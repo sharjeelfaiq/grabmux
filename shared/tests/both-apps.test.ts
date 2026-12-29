@@ -32,6 +32,7 @@ const ONLY_ONE: Record<string, string> = {
   savedAmong: 'Windows: dragging several files into another program (GM-308)',
   setClock: 'Android: the clock with 12 or 24 hours is a setting of its own there (GM-462)',
   timeOfDayText: 'Android: Windows writes the time into a field of its own (GM-462)',
+  setStatusBar: 'Android: Windows shows the progress in its taskbar (GM-477)',
   hearEnd: 'Android: it ends a player some time after a pause. A window keeps its own',
 }
 

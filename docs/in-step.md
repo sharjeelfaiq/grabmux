@@ -66,6 +66,7 @@ is not there yet.
 | F65         | Go on where a long video was stopped              | yes     | yes    | no (a)                 | no (b)                         | no (d)  |
 | F15         | Light and dark theme                              | yes     | yes    | no (e)                 | no (e)                         | no (d)  |
 | F17         | Notifications and sounds                          | yes     | yes    | no (f)                 | no (f)                         | GM-266  |
+| F17         | Progress in the status bar                        | no (k)  | yes    | no (f)                 | no (f)                         | no (d)  |
 | F16, F51    | Keep working in the background                    | yes     | yes    | ends by itself         | ends by itself                 | GM-266  |
 | F44         | Which sites work, and a fault for everyone        | yes     | yes    | no (a)                 | no (b)                         | yes     |
 | F21         | Report a problem                                  | yes     | yes    | no (a)                 | no (b)                         | yes     |
@@ -92,6 +93,7 @@ is not there yet.
 - **(i)** The command names its options with `--help`, and an AI app reads what its tools do. A hint would only be in the
   way of a script, and a text for the user has no place in an answer to an AI app.
 - **(j)** It is about Grabmux and not about a video. Whoever uses the command or an AI app has the app too, where the line is.
+- **(k)** Windows shows the progress on the button of Grabmux in the taskbar.
 
 A swipe between Saved, Statuses and Downloading (GM-303) and a swipe back from the pages above them (GM-304) are on the
 phone only, and so is a pull down that closes a panel (GM-305). The same holds for the line of the player, which is pulled up
@@ -161,6 +163,7 @@ A new action, setting, option or tool needs a place here.
 | Renew the engine without asking                  | `renewsItself`, `renewalOffered`                                                                                                                                   |
 | Light and dark theme                             | `theme`                                                                                                                                                            |
 | Notifications and sounds                         | `notifications`, `sounds`, `onSound`                                                                                                                               |
+| Progress in the status bar                       | `statusBar`                                                                                                                                                        |
 | Keep working in the background                   | `hiddenNoticeRead`, `whenClosed`                                                                                                                                   |
 | Which sites work, and a fault for everyone       | `getOutage`, `closeOutage`                                                                                                                                         |
 | Report a problem                                 | `openFeedback`, `openReport`, `noteCrash`, `getHealth`, `copyCrashes`                                                                                              |

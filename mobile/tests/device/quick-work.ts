@@ -4,10 +4,12 @@ import { pause, test } from './harness'
 test('is not closed by Android when work ends as soon as it has begun, 200 times', async () => {
   const nothing = () => undefined
   const video = { id: 'localvid_01', title: 'Local: clip' }
-  const work = { video, canPause: false, cancel: () => Promise.resolve(), pause: nothing }
+  const buttons = { canPause: false, cancel: () => Promise.resolve(), pause: nothing }
+  const work = { video, isAskedFor: true, ...buttons }
   const notice = new WorkNotice(
     () => work,
     () => ({ known: () => null }),
+    () => true,
     nothing,
   )
   for (let i = 0; i < 200; i++) {

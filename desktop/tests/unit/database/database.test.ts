@@ -95,6 +95,7 @@ describe('openDatabase', () => {
       theme: 'system',
       notifications: true,
       sounds: true,
+      statusBar: true,
       copiedLinks: 'fill',
       onlyFreeConnection: false,
       proxy: 'system',
