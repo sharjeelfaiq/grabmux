@@ -70,10 +70,42 @@ export function pinch(from, to) {
   shell(touching(both.flatMap((places) => [places, 0.03])))
 }
 
-/** Two quick taps at one place. Android's own command takes too long to begin for the second one. */
+/** Events as the kernel of a 64-bit phone reads them: 16 bytes for the time, which it sets itself, and 8 for the event. */
+function bytesOf(events) {
+  const bytes = Buffer.alloc(events.length * 24)
+  events.forEach(([type, code, value], at) => {
+    bytes.writeUInt16LE(type, at * 24 + 16)
+    bytes.writeUInt16LE(code, at * 24 + 18)
+    bytes.writeUInt32LE(value, at * 24 + 20)
+  })
+  return bytes.toString('base64')
+}
+
+/**
+ * Two quick taps at one place. Between them the app waits a quarter of a second only. Android's own command, and one
+ * command for each event, take longer than that on a slow virtual phone, so each touch is written in one piece.
+ */
 export function tapTwiceAt(place) {
-  const tap = touching([[place], 0.02])
-  shell(`${tap}; ${tap}`)
+  const { path, x, y, press } = glass()
+  const { width, height } = size()
+  const down = bytesOf([
+    [PLACE, SLOT, 0],
+    [PLACE, FINGER, 70],
+    [PLACE, X, Math.round((place.x / width) * x)],
+    [PLACE, Y, Math.round((place.y / height) * y)],
+    ...(press > 0 ? [[PLACE, PRESSURE, press >> 1]] : []),
+    [KEY, TOUCH, 1],
+    [SYNC, 0, 0],
+  ])
+  const up = bytesOf([
+    [PLACE, SLOT, 0],
+    [PLACE, FINGER, GONE],
+    [KEY, TOUCH, 0],
+    [SYNC, 0, 0],
+  ])
+  const tap = `cat tap-down > ${path}; sleep 0.02; cat tap-up > ${path}`
+  const ready = `cd /data/local/tmp; echo ${down} | base64 -d > tap-down; echo ${up} | base64 -d > tap-up`
+  shell(`su 0 sh -c '${ready}; ${tap}; sleep 0.04; ${tap}'`)
 }
 
 /** The light taps that Android gave for Grabmux and did not leave out. It keeps a list only since Android 12. */
