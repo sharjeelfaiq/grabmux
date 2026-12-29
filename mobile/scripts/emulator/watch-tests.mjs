@@ -41,10 +41,16 @@ async function flick(way) {
     await sleep(2000)
   }
 }
-/** Pauses, because the words of the screen can only be read while nothing moves on it. */
+/**
+ * Pauses, because the words of the screen can only be read while nothing moves on it. A touch while the page is still on
+ * its way only stops the page, so it is made again like a person would.
+ */
 async function pausedOn(title) {
   await plays()
-  touchPicture()
+  for (let i = 0; i < 3 && isPlaying(); i++) {
+    touchPicture()
+    for (let k = 0; k < 12 && isPlaying(); k++) await sleep(500)
+  }
   await isSilent()
   await waitFor(title)
 }
