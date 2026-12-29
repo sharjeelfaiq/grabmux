@@ -65,6 +65,7 @@ is not there yet.
 | F64         | Show subtitles while watching                     | yes     | yes    | no (a)                 | no (b)                         | no (d)  |
 | F65         | Go on where a long video was stopped              | yes     | yes    | no (a)                 | no (b)                         | no (d)  |
 | F15         | Light and dark theme                              | yes     | yes    | no (e)                 | no (e)                         | no (d)  |
+| F15         | Colors of the wallpaper                           | no (l)  | yes    | no (e)                 | no (e)                         | no (d)  |
 | F17         | Notifications and sounds                          | yes     | yes    | no (f)                 | no (f)                         | GM-266  |
 | F17         | Progress in the status bar                        | no (k)  | yes    | no (f)                 | no (f)                         | no (d)  |
 | F16, F51    | Keep working in the background                    | yes     | yes    | ends by itself         | ends by itself                 | GM-266  |
@@ -94,6 +95,8 @@ is not there yet.
   way of a script, and a text for the user has no place in an answer to an AI app.
 - **(j)** It is about Grabmux and not about a video. Whoever uses the command or an AI app has the app too, where the line is.
 - **(k)** Windows shows the progress on the button of Grabmux in the taskbar.
+- **(l)** Android makes about sixty colours from the wallpaper, dark ones and bright ones, and gives them to every app. Windows gives
+  one accent colour, which says nothing about grounds and text.
 
 A swipe between Saved, Statuses and Downloading (GM-303) and a swipe back from the pages above them (GM-304) are on the
 phone only, and so is a pull down that closes a panel (GM-305). The same holds for the line of the player, which is pulled up
@@ -161,6 +164,7 @@ A new action, setting, option or tool needs a place here.
 | After a bot check: ask again, or be reminded     | `forgetBotCheck`, `remindOfQueue`                                                                                                                                  |
 | Updates of Grabmux and of the engine             | `getAppUpdate`, `checkAppUpdate`, `downloadAppUpdate`, `installAppUpdate`, `getEngines`, `checkEngines`, `installEngines`, `usePreviousEngine`, `useEngineChannel` |
 | Renew the engine without asking                  | `renewsItself`, `renewalOffered`                                                                                                                                   |
+| Colors of the wallpaper                          | `wallpaperColours`                                                                                                                                                 |
 | Light and dark theme                             | `theme`                                                                                                                                                            |
 | Notifications and sounds                         | `notifications`, `sounds`, `onSound`                                                                                                                               |
 | Progress in the status bar                       | `statusBar`                                                                                                                                                        |

@@ -3,7 +3,6 @@ import { reportWords } from '@shared/facts/problems/reports'
 import { WHAT_IT_CAN_DO } from '@shared/ui/guide/function-list'
 import { useGuideStore } from '@shared/ui/guide/guide-store'
 import { useAppStore } from '@shared/ui/app/app-store'
-import { themeChoices } from '@shared/ui/settings/settings-choices'
 import { useMemory } from '@shared/ui/saved/saved-before'
 import { useAppUpdateStore } from '@shared/ui/app/app-update-store'
 import { useEffect, useState } from 'react'
@@ -27,24 +26,15 @@ import { SignInSettings } from './sign-in-settings'
 import { Refused } from './refused'
 import { SoundSettings } from './sound-settings'
 import { StatusBarSetting } from './status-bar-setting'
-import { Connected } from '../../ui/connected'
-
-const THEMES = themeChoices('Same as the phone')
+import { ThemeSetting } from './theme-setting'
 
 export function AppSettings() {
-  const { settings, setTheme, setCopiedLinks } = useAppStore()
+  const { settings, setCopiedLinks } = useAppStore()
   const { status } = useAppUpdateStore()
   if (!settings) return null
   return (
     <Group title="App">
-      <SettingLine name="Theme" value={THEMES.find(({ value }) => value === settings.theme)?.label}>
-        <Connected
-          label="Theme"
-          choices={THEMES}
-          chosen={settings.theme}
-          onChange={(theme) => void setTheme(theme)}
-        />
-      </SettingLine>
+      <ThemeSetting settings={settings} />
       <SwitchLine
         name="Use copied links"
         note="When you open Grabmux after copying a video link, the link is already filled in. Android may tell you that Grabmux read what you copied. Anything else that you copied is ignored and never kept."

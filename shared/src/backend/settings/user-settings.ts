@@ -26,7 +26,7 @@ export async function changeSettings(
   input: RequestInput<'settings:set'>,
 ): Promise<SettingsReply> {
   const settings = store.set(input)
-  applyTheme(settings.theme)
+  applyTheme(settings)
   applyCopiedLinks?.(settings.copiedLinks)
   await connection.apply()
   // A proxy that cannot be used is not kept as the choice.

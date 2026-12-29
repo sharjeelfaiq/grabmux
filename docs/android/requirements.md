@@ -26,7 +26,7 @@ is no server and no Grabmux account.
 | F12 | Save audio only             | The same                                                                                                                                                                                                                                                                                                                               | GM-108         |
 | F13 | Save subtitles              | The same                                                                                                                                                                                                                                                                                                                               | GM-115         |
 | F14 | Keep a local history        | The same. "Show in folder" opens Android's Files app, and a video can also be shared with another app                                                                                                                                                                                                                                  | GM-116         |
-| F15 | Light and dark themes       | It follows the phone                                                                                                                                                                                                                                                                                                                   | GM-106         |
+| F15 | Light and dark themes       | It follows the phone. It can take the colours of the wallpaper too                                                                                                                                                                                                                                                                     | GM-106         |
 | F16 | Keep the PC awake           | A foreground service keeps the work going with the screen off and in other apps. Android 14 and newer let such work go on without a limit of hours if it began on the screen. Otherwise Android 15 and newer allow about 6 hours a day. After that the queue waits with its files, a notification says so, and opening Grabmux goes on | GM-102         |
 | F17 | Tell when it ends           | A notification shows the progress, because Android has no taskbar. Since Android 16 it is in the status bar too. Another one tells when a download or the queue ends, and opens, shares or tries it again                                                                                                                              | GM-102, GM-117 |
 | F18 | Paste several links         | The same                                                                                                                                                                                                                                                                                                                               | GM-114         |
@@ -324,6 +324,19 @@ Google calls it a Live Update.
 - Who swipes the notification away does not get it back for this video, as Google asks. The download goes on.
 - Settings, App, Progress in the status bar switches it off, and Android has a page of its own for it. The line is there only where
   Android knows such a sign. The first Android 16 did not, and got it with an update.
+
+## The colours of the wallpaper (GM-479)
+
+Since version 12, Android makes colours from the wallpaper, and apps can take them. Yellow stays the usual look of Grabmux.
+
+- Settings, App, Theme has the choice Colors of the wallpaper. It is off at first, and the line is there only where Android makes
+  such colours.
+- The grounds, the text, what is chosen, the main button and the progress take them. The logo stays yellow. Problems, what worked and
+  the outline in keyboard use keep their own colours, because they mean something.
+- Android's tones have numbers that say how bright they are, whatever the wallpaper is
+  ([source](https://developer.android.com/develop/ui/views/theming/dynamic-colors)). Grabmux takes the ones that are about as bright
+  as its own, so the main button is a bright tone with dark words in both themes. A test counts the contrast for fifteen wallpapers.
+- A new wallpaper is followed at once, without a restart.
 
 ## Sending between the phone and the PC (GM-283)
 

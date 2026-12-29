@@ -68,6 +68,7 @@ const settings: SettingsReply = {
   hiddenNoticeRead: false,
   whenClosed: 'ask',
   theme: 'system',
+  wallpaperColours: location.hash.includes('wallpaper-'),
   notifications: true,
   sounds: true,
   statusBar: true,
@@ -539,6 +540,10 @@ answers.findSponsors = {
 rewordFailures({})
 
 const { App } = await import('../../src/app')
+const { default: engine } = await import('./engine')
+const { coloursFrom, useWallpaper } = await import('../../src/ui/colours')
+const tones = engine.wallpaperTones()
+useWallpaper.setState({ colours: tones && coloursFrom(tones) })
 const { useAppStore } = await import('@shared/ui/app/app-store')
 const { useVideoStore } = await import('@shared/ui/video/video-store')
 const { useDownloadStore } = await import('@shared/ui/downloads/download-store')

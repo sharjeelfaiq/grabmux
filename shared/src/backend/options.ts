@@ -10,7 +10,6 @@ import type {
 import type { Crashes } from '@shared/backend/problems/crashes'
 import type { CutOff } from '@shared/messages/cut-off'
 import type { Sound } from '@shared/facts/app/sounds'
-import type { Theme } from '@shared/facts/app/theme'
 import type { AppUpdates } from '@shared/backend/app/app-updates'
 import type { WatchConnection } from '@shared/backend/internet/connection'
 import type { FailedStore } from './database/failed'
@@ -25,6 +24,7 @@ import type { Programs } from './engines/programs'
 import type { Renewal } from './engines/renewal'
 import type { EngineUpdates } from './engines/updates'
 import type { Notice } from '@shared/backend/app/notices'
+import type { Settings } from '@shared/messages/settings'
 import type { OutageNotice } from '@shared/backend/problems/outage-notice'
 import type { OwnConnection } from '@shared/backend/internet/own-connection'
 import type { QueueStore } from './queue/queue-store'
@@ -87,7 +87,7 @@ export interface BackendOptions {
   /** Gets the large picture of a video. Null when there is no usable one. */
   fetchCover: (videoId: string, addresses: readonly string[]) => Promise<Picture | null>
   /** Shows the window in light or dark colours. */
-  applyTheme: (theme: Theme) => void
+  applyTheme: (settings: Pick<Settings, 'theme' | 'wallpaperColours'>) => void
   /** Only where Grabmux can hear about a copied link at once. */
   applyCopiedLinks?: (choice: CopiedLinks) => void
   version: string

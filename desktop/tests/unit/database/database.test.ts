@@ -93,6 +93,7 @@ describe('openDatabase', () => {
       ...settings,
       defaultContainer: 'mp4',
       theme: 'system',
+      wallpaperColours: false,
       notifications: true,
       sounds: true,
       statusBar: true,

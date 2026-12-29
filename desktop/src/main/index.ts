@@ -198,7 +198,7 @@ function startBackend(database: Database): void {
     programs: () => connection.programs(loadPrograms),
     settings,
     connection,
-    applyTheme: (theme) => (nativeTheme.themeSource = theme),
+    applyTheme: ({ theme }) => (nativeTheme.themeSource = theme),
     applyCopiedLinks: watchCopies,
     queue: new QueueStore(database),
     unfinished: new UnfinishedStore(database),

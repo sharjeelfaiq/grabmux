@@ -77,6 +77,7 @@ export class SettingsStore {
       noticeRead: false,
       storyNoticeRead: false,
       theme: DEFAULT_THEME,
+      wallpaperColours: false,
       notifications: true,
       sounds: true,
       statusBar: true,

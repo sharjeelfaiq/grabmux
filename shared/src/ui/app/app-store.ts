@@ -56,6 +56,7 @@ interface AppState {
   /** The settings of another device. */
   useCopy: (settings: MovedSettings) => Promise<void>
   setTheme: (theme: Theme) => Promise<void>
+  setWallpaperColours: (wallpaperColours: boolean) => Promise<void>
   setNotifications: (notifications: boolean) => Promise<void>
   setSounds: (sounds: boolean) => Promise<void>
   setStatusBar: (statusBar: boolean) => Promise<void>
@@ -108,6 +109,8 @@ export const useAppStore = create<AppState>((set) => ({
     set({ settings: await grabmux.setSettings({ defaultContainer }) }),
   useCopy: async (settings) => set({ settings: await grabmux.setSettings(settings) }),
   setTheme: async (theme) => set({ settings: await grabmux.setSettings({ theme }) }),
+  setWallpaperColours: async (wallpaperColours) =>
+    set({ settings: await grabmux.setSettings({ wallpaperColours }) }),
   setNotifications: async (notifications) =>
     set({ settings: await grabmux.setSettings({ notifications }) }),
   setSounds: async (sounds) => set({ settings: await grabmux.setSettings({ sounds }) }),

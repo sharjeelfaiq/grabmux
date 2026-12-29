@@ -1,4 +1,10 @@
+import { wallpapers } from '../native/wallpapers'
+
+/** As in "settings+wallpaper-blue". */
+const wallpaper = /wallpaper-(\w+)/.exec(location.hash)?.[1] ?? ''
+
 export default {
+  wallpaperTones: () => wallpapers[wallpaper] ?? null,
   feel: () => undefined,
   has24Hours: () => location.search.includes('24'),
   pickTime: () => Promise.resolve('07:45'),

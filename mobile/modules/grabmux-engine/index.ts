@@ -1,6 +1,8 @@
 import type { Sound } from '@shared/facts/app/sounds'
 import { requireNativeModule, type NativeModule } from 'expo'
+import type { Events, Opened } from './events'
 import type { NoticePress, NoticeVideo, SignState, WorkFacts } from './notices'
+import type { Tones } from './tones'
 
 interface FileState {
   size: number
@@ -25,14 +27,6 @@ interface PickedText {
   text: string
 }
 
-/** What opened the app: a link from another app, or a tap on a notification. */
-export interface Opened {
-  text?: string
-  page?: string
-  /** The address of a file that another app shared. */
-  file?: string
-}
-
 /** Shortcuts.kt has a drawing for each of them. */
 export type Shortcut = 'paste' | 'statuses' | 'downloading'
 
@@ -45,30 +39,6 @@ export interface StatusFile {
   changedAt: number
 }
 export type StatusApp = 'com.whatsapp' | 'com.whatsapp.w4b'
-
-type Events = {
-  onOutput: (event: { id: number; source: 'stdout' | 'stderr'; lines: string[] }) => void
-  /** The code is 137 or -9 for a program that was stopped. */
-  onExit: (event: { id: number; code: number }) => void
-  /** The user pressed the button on the notification. */
-  onCancelWork: () => void
-  onPauseWork: () => void
-  /** Android allows this work no longer today. */
-  onWorkTimeOver: () => void
-  onOpened: (event: Opened) => void
-  /** A line was pressed that belongs to the icon of the app. takeShortcut says which one. */
-  onShortcut: () => void
-  onDownloadBytes: (event: { target: string; bytes: number }) => void
-  /** What downloads would use now. Only after watchConnection. */
-  onConnection: (event: { connection: 'free' | 'costs-data' | 'none' }) => void
-  onInstallProblem: (event: { problem: string }) => void
-  /** It is time for the queue. Without an exact alarm, Android lets no work start behind other apps. */
-  onAlarm: (event: { mayStart: boolean }) => void
-  /** It is time for a reminder, and Grabmux decides what to show. */
-  onReminder: () => void
-  /** Only after watchHeadphones. */
-  onHeadphonesOut: () => void
-}
 
 declare class GrabmuxEngine extends NativeModule<Events> {
   /** Repairing unpacks everything again. */
@@ -129,9 +99,9 @@ declare class GrabmuxEngine extends NativeModule<Events> {
   /** Deletes a file that was just saved. False if it is still there. */
   takeBack(uri: string): Promise<boolean>
   savedBytes(uri: string): Promise<number | null>
-  /** The same for many files, in their order. */
   /** The files in Downloads that this installation saved. */
   ownDownloads(): Promise<{ uri: string; name: string }[]>
+  /** The same as savedBytes for many files, in their order. */
   savedSizes(uris: string[]): Promise<(number | null)[]>
   /** Deletes a file that was saved at this time in milliseconds, unless it is another one now. */
   deleteSaved(uri: string, savedAt: number): Promise<'deleted' | 'missing' | 'another' | 'refused'>
@@ -270,6 +240,8 @@ declare class GrabmuxEngine extends NativeModule<Events> {
   download(address: string, target: string, maxBytes: number): Promise<string>
   /** Colours Android's own Back, Home and Recent buttons for the page behind them. */
   setButtonsForDark(isDark: boolean): Promise<void>
+  /** The colours that Android makes from the wallpaper. Null before Android 12. */
+  wallpaperTones(): Tones | null
   /**
    * One light tap: a held finger has begun something, or letting go counts from here on. The third is the weakest one of
    * Android, for each step on the way.
