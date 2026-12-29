@@ -150,8 +150,11 @@ test('keeps what was chosen when it goes on in the whole app', async () => {
 async function turnPanel() {
   await openSettings('App')
   await scrollTo(SETTING)
-  press(look().findLast(({ words }) => words.includes(SETTING)).box)
-  await sleep(1000)
+  const line = () => look().findLast(({ words }) => words.includes(SETTING))
+  const { box, isOn } = line()
+  press(box)
+  // It turns once the app has kept it.
+  await until(() => line()?.isOn === !isOn, 'the switch turns', 20)
 }
 
 test('opens the whole app when the user wants that', async () => {
