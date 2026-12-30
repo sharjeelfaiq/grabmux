@@ -29,7 +29,7 @@ import { useIsBelowWindow } from '../../ui/above/dialog'
 import { moveNext, useMotionStore } from '../../ui/motion'
 import { IsCovered } from '../../ui/moving-page'
 import { ProgressBar, useGlide } from '../../ui/progress/line'
-import { Sign } from '../../ui/progress/waiting'
+import { Late, Sign } from '../../ui/progress/waiting'
 import { Heading, Status, Text } from '../../ui/text'
 import { FILL, Frame, LargeImage, Tag, useLargePicture, useSavedPicture } from '../../ui/picture'
 import { DiscardDialog, StopDialog } from './stop-dialog'
@@ -189,6 +189,12 @@ function Running(props: RunningCard) {
   )
 }
 
+/** Whether something lies above Downloading. Only one thing on the screen moves by itself. */
+function useIsBehind(): boolean {
+  const isCovered = use(IsCovered)
+  return useIsBelowWindow() || isCovered
+}
+
 interface AmountProps extends Pick<RunningCard, 'progress'> {
   /** It has a line of its own. */
   isAlone: boolean
@@ -196,11 +202,14 @@ interface AmountProps extends Pick<RunningCard, 'progress'> {
 
 /** How much is done, in large letters. Until somebody knows it, the sign for waiting stands in its place. */
 function Amount({ progress, isAlone }: AmountProps) {
+  const isBehind = useIsBehind()
   if (!progress || (progress.percent === null && !progress.recorded)) {
     // No higher than the two lines beside it, so that nothing moves when the number comes.
     return (
       <View style={{ marginVertical: isAlone ? 6 : -4 }}>
-        <Sign />
+        <Late>
+          <Sign isStill={isBehind} />
+        </Late>
       </View>
     )
   }
@@ -214,11 +223,10 @@ function Amount({ progress, isAlone }: AmountProps) {
 
 /** The same as a line. A soft wave says that it goes on, and it is flat while the download waits. */
 function Line({ progress, isStopping }: RunningCard) {
-  const isCovered = use(IsCovered)
-  const isBelow = useIsBelowWindow()
+  const isBehind = useIsBehind()
   const hasMotion = useMotionStore((state) => state.hasMotion === true)
   const isWaiting = !progress || progress.retry !== undefined || progress.recorded?.waits === true
-  const isStill = isCovered || isBelow || isStopping || isWaiting || !hasMotion
+  const isStill = isBehind || isStopping || isWaiting || !hasMotion
   // Of a stream nobody knows the end.
   const percent = progress?.recorded ? null : (percentOf(progress) ?? 0)
   return (

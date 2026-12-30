@@ -9,7 +9,7 @@ import { SHAPES } from './shapes'
 const LATE_MS = 200
 
 /** Is seen only after a moment, and has its place from the start. */
-function Late({ children, style }: { children: ReactNode; style?: ViewStyle }) {
+export function Late({ children, style }: { children: ReactNode; style?: ViewStyle }) {
   const [opacity] = useState(() => new Animated.Value(0))
   useEffect(() => {
     const comes = { toValue: 1, delay: LATE_MS, duration: TIMES.fade, useNativeDriver: true }
@@ -20,8 +20,11 @@ function Late({ children, style }: { children: ReactNode; style?: ViewStyle }) {
   return <Animated.View style={[style, { opacity }]}>{children}</Animated.View>
 }
 
-/** The sign that Grabmux waits: a dark shape on yellow, which turns and changes. With less motion it stands still. */
-export function Sign() {
+/**
+ * The sign that Grabmux waits: a dark shape on yellow, which turns and changes. With less motion it stands
+ * still.
+ */
+export function Sign({ isStill = false }: { isStill?: boolean }) {
   const colours = useColours()
   const hasMotion = useMotionStore((state) => state.hasMotion)
   return (
@@ -37,7 +40,7 @@ export function Sign() {
       <ChangingShape
         shapes={SHAPES}
         colour={colours['primary-foreground']}
-        isStill={hasMotion !== true}
+        isStill={hasMotion !== true || isStill}
         style={{ flex: 1 }}
       />
     </View>

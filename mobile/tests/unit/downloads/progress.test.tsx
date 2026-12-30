@@ -81,10 +81,24 @@ it('holds the wave while a question lies above it, and with less motion', async 
   expect(isMoving).toBe(false)
 })
 
+it('holds the sign for waiting too while a question lies above it', async () => {
+  const has = (name: string) => screen.queryByTestId(name, { includeHiddenElements: true }) !== null
+  run(null)
+  await render(<DownloadingNow />)
+  expect(has('moves')).toBe(true)
+  await fireEvent.press(screen.getByRole('button', { name: 'Cancel: Red kites' }))
+  expect(has('still')).toBe(true)
+  await fireEvent.press(screen.getByRole('button', { name: 'Keep downloading' }))
+  expect(has('moves')).toBe(true)
+})
+
 it('shows the sign for waiting until it knows how much is done', async () => {
+  const comes = jest.spyOn(Animated, 'timing')
   run(null)
   await render(<DownloadingNow />)
   expect(sign()).toBeTruthy()
+  // It is seen only when the wait is longer than a moment.
+  expect(comes).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ delay: 200 }))
   expect(screen.getByText('Starting')).toBeOnTheScreen()
   await show({ percent: null })
   expect(sign()).toBeTruthy()
