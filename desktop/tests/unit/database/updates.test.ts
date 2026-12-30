@@ -135,22 +135,29 @@ it('says the same when the disk is too full to open the database at all', () => 
   expect(message).toContain('Free some space')
 })
 
-it('looks at the free space when SQLite only says that it cannot open the file', () => {
-  const kindWith = (freeBytes: () => number) => {
-    const open = () => {
-      throw new Error('unable to open database file')
+it.each(['unable to open database file', 'Error code 10: disk I/O error'])(
+  'looks at the free space when SQLite only says: %s',
+  (reason) => {
+    const kindWith = (freeBytes: () => number, error: Error = new Error(reason)) => {
+      const open = () => {
+        throw error
+      }
+      const files = { open, freeBytes } as unknown as Parameters<typeof openSafely>[0]
+      return problem(() => openSafely(files, ':memory:')).kind
     }
-    const files = { open, freeBytes } as unknown as Parameters<typeof openSafely>[0]
-    return problem(() => openSafely(files, ':memory:')).kind
-  }
-  expect(kindWith(() => 0)).toBe('full')
-  expect(kindWith(() => 5_000_000)).toBe('failed')
-  const unknown = () => {
-    throw new Error('The drive does not answer')
-  }
-  expect(kindWith(unknown)).toBe('failed')
-  expect(databaseFiles.freeBytes(file)).toBeGreaterThan(0)
-})
+    expect(kindWith(() => 0)).toBe('full')
+    expect(kindWith(() => 5_000_000)).toBe('failed')
+    const unknown = () => {
+      throw new Error('The drive does not answer')
+    }
+    expect(kindWith(unknown)).toBe('failed')
+    // In the middle of an update.
+    const during = new DatabaseProblem('failed', 'Not updated', { cause: new Error(reason) })
+    expect(kindWith(() => 0, during)).toBe('full')
+    expect(kindWith(() => 5_000_000, during)).toBe('failed')
+    expect(databaseFiles.freeBytes(file)).toBeGreaterThan(0)
+  },
+)
 
 // This device of Linux is always full.
 it.skipIf(!existsSync('/dev/full'))('changes nothing when there is no space for the copy', () => {
