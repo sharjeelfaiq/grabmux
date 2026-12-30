@@ -215,14 +215,14 @@ Since GM-465 ([line](https://m3.material.io/components/progress-indicators/specs
 
 - A line is 4 high, and 8 on the page that is about it. What is missing has the colour Track, on which yellow has more than 3
   to 1, so the place where the yellow ends is seen in sunlight too. Between both are 4, and a small yellow point marks the end.
-- The download that runs has a soft wave: 3 high, 40 long, and it goes on by one length in a second. It is flat below 10 %,
-  above 95 %, and whenever the download waits or stops. A recording has no end, so its whole line is yellow.
+- The line is always flat. Google's wave was tried twice and left out, because downloads got slower with it
+  ([numbers](../android/speed.md#motion-during-a-download)). A recording has no end, so its whole line is yellow.
 - While nobody knows how much is done, the sign for waiting stands in the place of the number.
 - The sign is a dark shape on a yellow circle of 48. Every 650 ms it becomes the next of seven shapes, and it turns meanwhile.
   Its spring goes a little past the new shape, as Google's does. Words beside or below it say what Grabmux waits for.
 - For the first 200 ms of a wait, the sign and its words are not seen, because most answers of the phone are there by then.
-- At most one thing on a screen moves by itself. The wave stands still below a panel, a question or another page.
-- With less motion the line is flat, and the sign stands still.
+- At most one thing on a screen moves by itself. The sign stands still below a panel, a question or another page.
+- With less motion the sign stands still.
 - How far a long video was watched stands on its picture as a yellow line on a dark one.
 
 ### What moves
