@@ -108,7 +108,7 @@ export class AiSaves {
     )
     if (saved) return { ...save, state: 'saved', percent: 100, files: [saved.file], message: null }
     const message =
-      'Grabmux was closed before this was finished. The user can continue it in the window of Grabmux, or you can save it again if the user wants that.'
+      'Grabmux was closed before this was finished. The user can continue it there, or ask you to save it again.'
     return { ...save, state: 'not saved', percent: null, message }
   }
 

@@ -4,6 +4,7 @@ import type { NotDeleted } from '@shared/saved-api'
 import { savedBytes, savedSizes } from '@platform/saving'
 import { SYSTEM } from '@platform/system'
 import { withShownTitle } from '@shared/facts/files/video-name'
+import { FILE_GONE } from '@shared/facts/problems/same-words'
 import { toBase64 } from '@shared/backend/common/base64'
 import type { HistoryStore } from '@shared/backend/database/history'
 import type { RemovedRow, Which } from '@shared/backend/database/removed-rows'
@@ -20,14 +21,13 @@ const TIDY_AFTER_MS = 20_000
 /** More windows at once would only be in the way. */
 const MOST_FOLDERS = 5
 
-export const NOT_THERE = 'The file was moved, renamed or deleted.'
 const NOT_FROM_HERE =
   'This entry came from another device, so Grabmux does not delete its file. Use Show in folder and delete it there.'
 const WHY_NOT: Record<Exclude<DeleteAnswer, 'deleted'>, string> = {
-  missing: NOT_THERE,
+  missing: FILE_GONE,
   another:
-    'Another file has this name now. Grabmux deletes only the files that it saved itself. Use Show in folder to delete it.',
-  refused: `${SYSTEM} did not let Grabmux delete the file. It may be open in another program. You can also use Show in folder and delete it there.`,
+    'Another file has this name now, and Grabmux deletes only its own. Use Show in folder to delete it.',
+  refused: `${SYSTEM} did not allow it, perhaps because the file is open in another program. Close that, or use Show in folder.`,
 }
 
 /** All at once, because a history can have thousands of files. */
@@ -103,7 +103,7 @@ export class SavedVideos {
 
   /** Answers with a problem or null. */
   async open(file: string | undefined, action: OpenAction): Promise<string | null> {
-    if (!file || (await savedBytes(file)) === null) return NOT_THERE
+    if (!file || (await savedBytes(file)) === null) return FILE_GONE
     if (action === 'show') {
       this.options.showInFolder(file)
       return null
@@ -130,7 +130,7 @@ export class SavedVideos {
     const present = (await withBytes(items.flatMap(filesOf))).flatMap(({ file, bytes }) =>
       bytes === null ? [] : file,
     )
-    if (present.length === 0) return NOT_THERE
+    if (present.length === 0) return FILE_GONE
     if (input.action === 'drag') {
       await this.options.dragFiles?.(present)
       return null
@@ -156,7 +156,7 @@ export class SavedVideos {
   }
 
   private async deleteOne(item: Saved | undefined): Promise<string | null> {
-    if (!item) return NOT_THERE
+    if (!item) return FILE_GONE
     if (item.isCopied) return NOT_FROM_HERE
     const answers = new Set<DeleteAnswer>()
     for (const { file } of filesOf(item)) {

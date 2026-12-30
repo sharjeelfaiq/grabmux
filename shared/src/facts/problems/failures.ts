@@ -72,8 +72,7 @@ export const failureSchema = z.object({
 })
 export type Failure = z.infer<typeof failureSchema>
 
-const PREVIEW =
-  'The download engine is up to date. A preview version of it has newer repairs and may fix this. You can choose it in Settings, and go back there.'
+const PREVIEW = 'A preview of the download engine may fix this, and you can choose it in Settings.'
 const ENGINE_UPDATE = {
   available: 'A download engine update is available and may fix this.',
   none: 'The download engine is up to date, so a fix is not available yet. Try again later.',
@@ -89,7 +88,7 @@ export const spareAccount = (name: string) =>
 function ageMessage({ site = 'youtube', signIn }: Failure) {
   const name = nameOfSite(site)
   if (signIn === 'not-accepted') {
-    return `${name} also refuses it with your sign-in. That account may not be allowed to watch videos with an age limit, or the sign-in has expired. Grabmux does not try anything else.`
+    return `${name} also refuses it with your sign-in. The account may not be allowed to watch it, or the sign-in has expired.`
   }
   return signIn === 'none'
     ? `${name} shows this video only to adults who are signed in. If you have an account that may watch it, you can use its sign-in. ${spareAccount(name)}`

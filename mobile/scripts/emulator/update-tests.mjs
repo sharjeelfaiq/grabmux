@@ -203,7 +203,7 @@ test('says that the database is from a newer version, and changes nothing', asyn
   const sum = () => asRoot(`sha256sum ${files}/grabmux.db`).split(' ')[0]
   const before = sum()
   startNormally()
-  await waitFor(/saved by a newer version of Grabmux/, 60)
+  await waitFor(/newer version of Grabmux saved your settings/, 60)
   picture('newer-database')
   endApp()
   check(sum() === before, 'The database was changed')

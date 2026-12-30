@@ -19,7 +19,7 @@ export async function checkSpace(
     return {
       ok: false,
       problem: 'not-enough-space',
-      message: `This download needs about ${formatBytes(neededBytes)} of free space, but only ${formatBytes(free)} is free. Choose another folder or a lower quality.`,
+      message: `Not enough space: this needs about ${formatBytes(neededBytes)}, and ${formatBytes(free)} is free. Choose another folder or a lower quality.`,
     }
   }
   return { ok: true }
@@ -35,6 +35,6 @@ export async function checkFileSize(
   return {
     ok: false,
     problem: 'file-too-large',
-    message: `The file would have about ${formatBytes(bytes)}, but the drive or card with your save folder takes no file over 4 GB. Choose another folder or a lower quality.`,
+    message: `The file needs about ${formatBytes(bytes)}, but this drive or card takes no file over 4 GB. Choose another folder or a lower quality.`,
   }
 }

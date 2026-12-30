@@ -79,7 +79,7 @@ export async function writeBackup(
 }
 
 const DAMAGED = `This file is not a copy from ${APP_NAME}, or it is damaged. Nothing was changed.`
-const NEWER = `A newer version of ${APP_NAME} made this copy. Update ${APP_NAME} on this device, then open the copy again. Nothing was changed.`
+const NEWER = `A newer version of ${APP_NAME} made this copy, so nothing was changed. Update ${APP_NAME} here, then open the copy again.`
 
 /** Answers with what is wrong if the file cannot be used. */
 export async function readBackup(text: string): Promise<Backup | string> {

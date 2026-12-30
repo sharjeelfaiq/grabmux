@@ -45,7 +45,7 @@ const QUESTION = {
   title: 'Grabmux',
   message: 'Something went wrong in Grabmux',
   detail:
-    'Your saved videos are not affected. Open Grabmux again, and it offers to go on with what it was saving.\n\nThe report has no links and no names of videos. Nothing is sent.',
+    'Your saved videos are not affected, and Grabmux can go on when you open it again.\n\nThe report has no links or names, and nothing is sent.',
   buttons: ['Open again', 'Copy report', 'Not now'],
   defaultId: 0,
   cancelId: 2,

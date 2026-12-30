@@ -36,7 +36,7 @@ export function whyNotShown({ kind, id }: ListLink, problem: string): string | u
   }
   if (NO_VIDEOS.test(problem)) return `This ${kind} has no videos.`
   if (!NOT_FOR_GUESTS.test(problem)) return undefined
-  return `TikTok shows no videos of this ${kind} to Grabmux. It may want a sign-in for them, or the ${kind} is empty, private or gone. Grabmux reads lists only without a sign-in. Single videos work: open one and paste its link.`
+  return `TikTok shows this ${kind} only after a sign-in, or it is empty, private or gone. Open a single video and paste its link.`
 }
 
 /** From "gamesdonequick - Clips Top All" and "xQc - Videos sorted by Date". */

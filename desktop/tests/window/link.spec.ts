@@ -155,8 +155,7 @@ test('offers a preview of the download engine once', async () => {
   })
   await paste(linkOf('sample_0001'))
   const problem = problemOf(page)
-  await expect(problem).toContainText('A preview version of it has newer repairs')
-  await expect(problem).toContainText('go back')
+  await expect(problem).toContainText('A preview of the download engine may fix this')
 
   await fakeDetails(app, { sample_0001: { reply: failed('preview-known') } })
   const install = page.getByRole('button', { name: 'Install preview and try again' })

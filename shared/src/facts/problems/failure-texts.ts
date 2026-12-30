@@ -35,19 +35,18 @@ export const FAILURE_TEXTS = {
   'home-address': {
     title: 'This leads to an address that is not public',
     message:
-      'The page wanted to send Grabmux to a home network or to this device. It opens only public addresses, so that no page can reach the devices at your home.',
+      'The page points to a home network or to this device. For your safety, Grabmux opens public addresses only.',
     next: 'another-link',
   },
   'not-public': {
-    title: 'YouTube does not say that everyone can see this video',
-    message:
-      'With your sign-in, Grabmux could see it. It saves public videos only, so it left this one out.',
+    title: 'Not confirmed as a public video',
+    message: 'YouTube does not say that everyone can watch it. Grabmux saves public videos only.',
     next: 'another-link',
   },
   withheld: {
     title: 'YouTube does not give out this video',
     message:
-      'It did not say why. The video may have been removed, or it may be an episode of a short drama. Grabmux cannot save every one of those.',
+      'It gave no reason. The video may have been removed, or it is an episode of a short drama that Grabmux cannot save.',
     next: 'another-link',
   },
   'members-only': {
@@ -85,7 +84,7 @@ export const FAILURE_TEXTS = {
   live: {
     title: 'This live stream cannot be saved now',
     message:
-      'Grabmux records running streams of YouTube, Twitch, Kick, TikTok and Facebook, when you open their link on its own. After a stream has ended, its site can need some hours to make a video of it.',
+      'To record a running stream, open its link on its own. If it has ended, try again in a few hours, when the site has made a video of it.',
     next: 'another-link',
   },
   'not-live': {
@@ -148,7 +147,7 @@ export const FAILURE_TEXTS = {
   'bot-check': {
     title: 'YouTube has paused this for now',
     message:
-      'Grabmux still works, and you did nothing wrong. YouTube asked for proof that you are not a bot. This often depends on the internet connection, and it can pass after a while. Other sites are not affected.',
+      'YouTube asked for proof that you are not a bot. This often depends on the internet connection and can pass after a while.',
     next: 'read-again',
   },
   'no-files': {
@@ -171,7 +170,7 @@ export const FAILURE_TEXTS = {
   stuck: {
     title: 'Grabmux had to give up on this video',
     message:
-      'A program that Grabmux works with stopped working, also at the second try. Close other apps or restart your device, and try again.',
+      'Part of Grabmux stopped working twice. Close other apps or restart your device, then try again.',
     next: 'try-again',
   },
   server: {
@@ -210,13 +209,13 @@ export const FAILURE_TEXTS = {
   'file-too-large': {
     title: 'The file is too large for this drive',
     message:
-      'Drives and memory cards with the format FAT32 take no file over 4 GB. Choose another folder, then continue. Or download the video in a lower quality.',
+      'This drive or card takes no file over 4 GB. Choose another folder and continue, or download a lower quality.',
     next: 'continue',
   },
   folder: {
     title: 'The save folder cannot be used',
     message:
-      'The download is paused. The folder may be locked, moved or disconnected. Make it available or choose another one, then continue.',
+      'It may be locked, moved or disconnected. Make it available or choose another folder, then continue.',
     next: 'continue',
   },
   merge: {
@@ -236,7 +235,7 @@ export const FAILURE_TEXTS = {
   },
   unknown: {
     title: 'Something went wrong',
-    message: 'Grabmux does not recognise this problem. Try again, and check the log if it returns.',
+    message: 'Grabmux does not know this problem. Try again, and send a report if it comes back.',
     next: 'try-again',
   },
 } as const satisfies Record<string, Explanation>

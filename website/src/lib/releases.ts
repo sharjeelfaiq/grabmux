@@ -19,6 +19,10 @@ const MORE_SITES_SINCE = '1.1.0'
 export const isSinceMoreSites = (androidVersion: string) =>
   compareVersions(androidVersion, MORE_SITES_SINCE) >= 0
 
+/** The first Windows version with the shorter messages of GM-347. Change the number if it gets another one. */
+const NEW_TEXTS_SINCE = '1.7.0'
+export const isSinceNewTexts = (version: string) => compareVersions(version, NEW_TEXTS_SINCE) >= 0
+
 /** What the website needs from GitHub's answer. Everything else in it is ignored. */
 const PROJECT = 'https://github.com/sharjeelfaiq/grabmux'
 

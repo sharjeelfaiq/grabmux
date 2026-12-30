@@ -169,7 +169,7 @@ it('changes nothing in the database of a newer version, and says so', () => {
   const { kind, message } = problem(() => start())
   expect(kind).toBe('newer')
   expect(message).toContain('newer version of Grabmux')
-  expect(message).toContain('changed nothing')
+  expect(message).toContain('nothing was changed')
   expect(readFileSync(file).equals(before)).toBe(true)
   expect(readdirSync(dir)).toEqual(['grabmux.db'])
 })

@@ -2,7 +2,9 @@ import { REPORT_PAGE } from '@app/app-info'
 import { explain, type FailureKind } from '@app/facts/problems/failures'
 import { WITHOUT_PAGE } from '@app/facts/problems/help-pages'
 import type { KnownSite } from '@app/facts/sites/sites'
-import { hasMoreSites, isPcAhead } from '@/lib/site'
+import { OLDER_TEXTS } from '@/content/older-texts'
+import { isSinceNewTexts } from '@/lib/releases'
+import { hasMoreSites, isPcAhead, newest } from '@/lib/site'
 
 /** Each of these pages links it at its end. Its button in the app has another name in older versions. */
 const FORM = REPORT_PAGE ? 'our form' : 'the feedback form'
@@ -38,7 +40,10 @@ export function textOf(kind: FailureKind) {
       message: 'Wait a while before you try again. If you use a VPN, turn it off first.',
     }
   }
-  const { title, message } = explain(kind, SITE_OF[kind])
+  const { title, message } = {
+    ...explain(kind, SITE_OF[kind]),
+    ...(!isSinceNewTexts(newest.version) && OLDER_TEXTS[kind]),
+  }
   // The app names the website of the link here.
   return kind === 'refused-site'
     ? { title: title.replace('YouTube', 'this website'), message }

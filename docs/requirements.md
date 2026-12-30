@@ -700,8 +700,8 @@ like "The program ffmpeg is missing or was changed", with the likely reason.
 Nothing can prevent the check, so Grabmux makes it easier to deal with (GM-242), and keeps people calm
 and their video safe (GM-249):
 
-- The message says first that Grabmux still works and that the user did nothing wrong. Then it says
-  what the site asked for, and that other sites are not affected.
+- The message says what the site asked for, that this often depends on the internet connection, and that it can
+  pass after a while (GM-347).
 - The main button is "Keep it and remind me later". The video waits in the queue, and Grabmux tells the
   user four hours later, or at 9 in the morning in place of the night. If the queue stopped, the button
   is "Remind me later". The site is asked nothing before the user presses "Try again". On Windows,

@@ -384,7 +384,7 @@ const answers: Partial<Record<keyof GrabmuxApi, unknown>> = {
 answers.checkAppUpdate = answers.getAppUpdate
 if (is('full')) {
   answers.checkSpace =
-    'This download needs about 9.1 GB of free space, but only 2.3 GB is free in the save folder.'
+    'Not enough space: this needs about 9.1 GB, and 2.3 GB is free. Choose another folder or a lower quality.'
 }
 answers.openList = {
   status: 'ok',
@@ -664,7 +664,7 @@ if (is('send')) {
     ],
     moving: { title: 'A year on Mars', bytes: 22e6, total: 61e6, isComing: true },
     problem: is('failed')
-      ? 'The PC does not answer. Both devices have to be in one network.'
+      ? 'The PC does not answer. Use the same home network on both, not a guest network, and allow Grabmux in the Windows firewall.'
       : null,
   }
   const step = ['code', 'connect', 'compare', 'ask', 'wait', 'moving', 'done', 'failed'].find(is)

@@ -92,7 +92,7 @@ export async function readOutside(
 
 const LIST = problem(
   'list',
-  'This link opens a list of videos. Here Grabmux saves single videos. Open the list in the window of Grabmux, or use the link of one video.',
+  'This link opens a list, and only single videos can be saved here. Open the list in the window, or use the link of one video.',
 )
 
 function checkOutside(

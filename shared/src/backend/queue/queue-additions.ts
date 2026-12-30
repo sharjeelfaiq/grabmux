@@ -6,6 +6,7 @@ import type {
   StartReply,
 } from '@shared/api'
 import { isDeepStrictEqual } from 'node:util'
+import { DETAILS_GONE } from '@shared/facts/problems/same-words'
 import { choiceOf, findPreset } from '@shared/facts/video/preset'
 import { withPart } from '@shared/facts/video/quality'
 import { isMusic, siteOf } from '@shared/facts/sites/sites'
@@ -36,7 +37,7 @@ export class QueueAdditions {
   /** Adds a video whose details were read, or several parts of it. */
   add({ videoId, quality, subtitles, parts, start }: RequestInput<'queue:add'>): QueueAddReply {
     const known = this.readings.find(videoId)
-    if (!known) return { ok: false, message: 'Paste the link again.' }
+    if (!known) return { ok: false, message: DETAILS_GONE }
     if (known.details.isLive)
       return { ok: false, message: 'A live stream cannot wait in the queue.' }
     const { isPhoto } = known.details
@@ -53,7 +54,7 @@ export class QueueAdditions {
   /** Adds several videos of one post. Each one gets the next best quality if it lacks this one. */
   addPost({ videoIds, quality, subtitles, start }: RequestInput<'queue:add-post'>): QueueAddReply {
     const videos = videoIds.flatMap((videoId) => this.readings.find(videoId) ?? [])
-    if (videos.length < videoIds.length) return { ok: false, message: 'Paste the link again.' }
+    if (videos.length < videoIds.length) return { ok: false, message: DETAILS_GONE }
     this.addRead(videos, { quality, subtitles, start })
     return { ok: true, queue: this.queue.state() }
   }

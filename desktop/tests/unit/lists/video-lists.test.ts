@@ -246,7 +246,7 @@ describe('a list on TikTok', () => {
   it.each([
     [profile, "This user's account is private. Log into an account that has access", 'only public'],
     [profile, 'This account does not have any videos posted', 'has no videos'],
-    [profile, 'Unable to extract secondary user ID. If you are able to', 'may want a sign-in'],
+    [profile, 'Unable to extract secondary user ID. If you are able to', 'only after a sign-in'],
   ])('explains %s with "%s"', async (link, error, words) => {
     speaking([], { error: `ERROR: [tiktok:user] kites: ${error}` })
     const message = expect.stringContaining(words) as string
@@ -255,7 +255,7 @@ describe('a list on TikTok', () => {
 
   it('explains a collection that TikTok shows only as empty', async () => {
     speaking(['list {"title": "kites-Red%20ones"}'])
-    const message = expect.stringContaining('may want a sign-in') as string
+    const message = expect.stringContaining('only after a sign-in') as string
     expect(await lists.open({ link: collection })).toEqual({ status: 'rejected', message })
   })
 })

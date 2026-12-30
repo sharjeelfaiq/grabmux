@@ -130,6 +130,10 @@ it('says what is wrong when the PC is in another network', async () => {
   )
   await press('Connect')
   expect(
-    await screen.findByText(/The PC does not answer\. Both devices/, {}, { timeout: 15_000 }),
+    await screen.findByText(
+      /The PC does not answer\. Use the same home network/,
+      {},
+      { timeout: 15_000 },
+    ),
   ).toBeOnTheScreen()
 }, 30_000)

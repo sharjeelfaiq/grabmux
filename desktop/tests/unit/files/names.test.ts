@@ -212,7 +212,7 @@ describe('a saved video', () => {
     const locked = (file: string, savedAt: number, name: string): Promise<RenameAnswer> =>
       file === files[1] ? Promise.resolve('refused') : renameFile(file, savedAt, name)
     expect(await rename(id, 'Our trip', { renameFile: locked })).toMatch(
-      /^Windows did not let Grabmux change the name.*may be open/,
+      /^Windows did not allow the new name.*Close other programs/,
     )
     expect(inFolder()).toEqual(['1 Red kites.jpg', '2 Red kites.jpg', '3 Red kites.jpg'])
     const full = Object.create(history, {

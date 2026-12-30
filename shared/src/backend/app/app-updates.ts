@@ -60,7 +60,7 @@ export class AppUpdates {
       this.problem =
         error instanceof UncheckedUpdate
           ? `Grabmux could not make sure that version ${this.newest} is really its own, so it was not installed. Your version keeps working.`
-          : `Version ${this.newest} could not be downloaded. You can try again. Grabmux keeps working as it is.`
+          : `Version ${this.newest} could not be downloaded, and Grabmux keeps working as it is. Try again later.`
     } finally {
       this.progress = null
     }
