@@ -24,6 +24,8 @@ interface Copies {
 /** For everything else that can go wrong while the database is opened. */
 export function openingProblem(error: unknown): DatabaseProblem {
   if (error instanceof DatabaseProblem) return error
+  // Even the first look at a database needs a little space.
+  if (isFull(error)) return noSpace(error)
   return new DatabaseProblem(
     'failed',
     `The settings and history of ${APP_NAME} could not be opened. Nothing was deleted. Check that there is free space, then open ${APP_NAME} again. The reason was: ${whatFailed(error)}`,
@@ -34,6 +36,14 @@ export function openingProblem(error: unknown): DatabaseProblem {
 const COPY = 'databaseCopy'
 const KEEP_COPY_MS = 30 * 24 * 60 * 60 * 1000
 const whatFailed = (error: unknown) => (error instanceof Error ? error.message : String(error))
+const isFull = (error: unknown) =>
+  /disk is full|SQLITE_FULL|ENOSPC|No space left/i.test(whatFailed(error))
+const noSpace = (cause: unknown) =>
+  new DatabaseProblem(
+    'full',
+    `Not enough space to update your settings and history, so nothing was changed. Free some space, then open ${APP_NAME} again.`,
+    { cause },
+  )
 export const versionOf = (database: Database, name = 'main') =>
   database.prepare(`PRAGMA ${name}.user_version`).pluck().get() as number
 
@@ -117,18 +127,11 @@ function makeCopy(database: Database, version: number, file: string, copies: Cop
 function explain(error: unknown, isUpdate: boolean, copy?: string): unknown {
   // Without an earlier database there is nothing that could be lost.
   if (!isUpdate) return error
-  const reason = whatFailed(error)
-  if (/disk is full|SQLITE_FULL|ENOSPC|No space left/i.test(reason)) {
-    return new DatabaseProblem(
-      'full',
-      `Not enough space to update your settings and history, so nothing was changed. Free some space, then open ${APP_NAME} again.`,
-      { cause: error },
-    )
-  }
+  if (isFull(error)) return noSpace(error)
   const where = copy ? ` There is also a copy in ${copy}.` : ''
   return new DatabaseProblem(
     'failed',
-    `Your settings and history could not be updated for this version of ${APP_NAME}. Nothing was changed or deleted.${where} Open ${APP_NAME} again. If this stays, do not remove ${APP_NAME}, and report it on GitHub with this reason: ${reason}`,
+    `Your settings and history could not be updated for this version of ${APP_NAME}. Nothing was changed or deleted.${where} Open ${APP_NAME} again. If this stays, do not remove ${APP_NAME}, and report it on GitHub with this reason: ${whatFailed(error)}`,
     { cause: error },
   )
 }
