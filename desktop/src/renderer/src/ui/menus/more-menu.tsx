@@ -106,8 +106,15 @@ interface StayingButtonProps extends Omit<ComponentProps<typeof Button>, 'onClic
 export function StayingButton({ run, ...props }: StayingButtonProps) {
   const id = use(MenuId)
   const press = async ({ currentTarget: button }: MouseEvent<HTMLButtonElement>) => {
+    // Only the user closes it with an event. The browser says nothing when its row moves.
+    let isClosed = false
+    const close = () => (isClosed = true)
+    const open = document.getElementById(id)
+    open?.addEventListener('beforetoggle', close)
     await run()
     requestAnimationFrame(() => {
+      open?.removeEventListener('beforetoggle', close)
+      if (isClosed) return
       const menu = document.getElementById(id)
       const source = document.querySelector<HTMLElement>(`[popovertarget="${id}"]`)
       if (!menu || !source) return

@@ -105,6 +105,20 @@ test('puts it back with Escape, and leaves a press and the menu alone', async ()
   await expect.poll(order).toEqual(['First', 'Second', 'Fourth', 'Third'])
 })
 
+test('leaves the menu closed when it is closed while its video moves', async () => {
+  await four()
+  await row('Third').getByRole('button', { name: 'More: Third' }).click()
+  const up = menuLine(page, 'Move up: Third')
+  // At once, before Grabmux has answered.
+  await up.evaluate((line: HTMLElement) => {
+    line.click()
+    line.closest<HTMLElement>('[popover]')!.hidePopover()
+  })
+  await expect.poll(order).toEqual(['First', 'Third', 'Second', 'Fourth'])
+  await page.waitForTimeout(300)
+  await expect(up).toBeHidden()
+})
+
 test('moves a list as one, and a video of it only inside the list', async () => {
   // Links from one file stay together as a list.
   const links = ['works_00001', 'works_00002'].map((id) => linkOf(id))
