@@ -8,6 +8,8 @@ export interface SwipeAwayProps extends ViewProps {
   isClear?: boolean
   /** It is a panel at the lower edge, which goes down together with the darkness around it. */
   isDown?: boolean
+  /** The panel comes up from the edge by itself when it is there for the first time. */
+  rises?: boolean
   /** With another number, it comes back to its place. */
   round?: number
   /** The spring that brings it to its end after the finger let go. Without a stiffness it is there at once. */

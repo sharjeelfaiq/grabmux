@@ -88,6 +88,7 @@ export function SheetRoom({ children, rise }: { children: ReactNode; rise?: Shee
         style={{ flex: 1 }}
         isOn={!rise?.isMoving}
         isDown
+        rises={!rise}
         round={round}
         {...pulling()}
         onAway={pullAway}

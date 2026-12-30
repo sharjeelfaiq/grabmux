@@ -52,6 +52,7 @@ if has touches; then
   node scripts/emulator/swipe-tests.mjs || failed=1
   node scripts/emulator/swipe-back-tests.mjs || failed=1
   node scripts/emulator/pull-tests.mjs || failed=1
+  node scripts/emulator/catch-tests.mjs || failed=1
   node scripts/emulator/touch-tests.mjs || failed=1
   node scripts/emulator/grow-tests.mjs || failed=1
   node scripts/emulator/travel-tests.mjs || failed=1

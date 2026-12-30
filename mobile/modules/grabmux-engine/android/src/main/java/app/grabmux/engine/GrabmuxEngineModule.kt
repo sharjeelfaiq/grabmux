@@ -67,6 +67,7 @@ class GrabmuxEngineModule : Module() {
       Prop("isOn") { view: SwipeAway, isOn: Boolean -> view.isOn = isOn }
       Prop("isClear") { view: SwipeAway, isClear: Boolean -> view.isClear = isClear }
       Prop("isDown") { view: SwipeAway, isDown: Boolean -> view.isDown = isDown }
+      Prop("rises") { view: SwipeAway, rises: Boolean -> view.rises = rises }
       Prop("round") { view: SwipeAway, round: Int -> view.setRound(round) }
       Prop("damping") { view: SwipeAway, damping: Float -> view.spring.damping = damping }
       Prop("stiffness") { view: SwipeAway, stiffness: Float -> view.spring.stiffness = stiffness }
