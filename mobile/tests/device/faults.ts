@@ -1,14 +1,14 @@
 import type { DownloadEvent } from '@shared/api'
 import { downloadSettings } from '@shared/backend/video/download-settings'
-import { downloadVideo } from '@shared/backend/video/download-video'
-import { failureKind } from '@shared/backend/video/failure-kind'
+import { downloadVideo } from '@shared/backend/downloads/download-video'
+import { failureKind } from '@shared/backend/downloads/failure-kind'
+import { lookInside } from '@shared/backend/engines/look-inside'
 import engine from '../../modules/grabmux-engine'
-import { EngineStore } from '../../src/engines/engine-store'
-import { runProgram } from '../../src/platform/run-program'
+import { EngineStore } from '../../src/backend/engine-store'
 import { DOWNLOADS } from '../../src/platform/saving'
 import { videoInfo } from '../video-info'
 import { download, LINK, start } from './backend'
-import { check, same, test, until } from './harness'
+import { check, same, startProgram, test, until } from './harness'
 import { control, SERVER } from './local-video'
 
 // Accidents that need the real programs. docs/reliability.md lists them with all others.
@@ -27,8 +27,9 @@ test('goes on by itself after short drops', async () => {
   await control('drops=2')
   const { events, end } = await download(started, best)
   same((await end()).type, 'finished', 'The end')
-  same(retries(events), [1, 2], 'The retries')
-  const pictures = (await requests()).filter((name) => name.startsWith('/vp9.webm'))
+  const all = await requests()
+  same(retries(events), [1, 2], `The retries after ${all.join(', ')}`)
+  const pictures = all.filter((name) => name.startsWith('/vp9.webm'))
   same(pictures.length, 3, 'The requests for the picture')
 })
 
@@ -66,7 +67,7 @@ test('finds damage inside the partial file, says so and starts again', async () 
     part = `${engine.folders().work}/${folder}/video.f243.webm.part`
     return folder && ((await engine.stat(part))?.size ?? 0) > 8000
   }, 'The partial file')
-  await backend.cancelCurrent()
+  await backend.running.cancel()
   same((await first.end()).type, 'cancelled', 'The end')
 
   const { python } = await engine.prepare(false)
@@ -75,7 +76,7 @@ with open(sys.argv[1], 'r+b') as file:
     file.seek(5000)
     file.write(bytes(2000))`
   const cwd = engine.folders().work
-  const damaging = runProgram({ file: python, args: ['-c', damage, part], cwd })
+  const damaging = startProgram({ file: python, args: ['-c', damage, part], cwd })
   same((await damaging.finished).code, 0, 'Damaging the file')
 
   await control('')
@@ -86,6 +87,37 @@ with open(sys.argv[1], 'r+b') as file:
   )
   same(reasons.at(-1), 'damaged', 'Why it started again')
   same(await client.getUnfinished(), [], 'The unfinished downloads')
+})
+
+test('saves a complete video of which the site states a wrong length', async () => {
+  const started = await start({ seconds: 5.5 })
+  const { client } = started
+  await client.readDetails(LINK)
+  const { end } = await download(started, best)
+  const event = await end()
+  same(event.type, 'finished', JSON.stringify(event))
+  const [saved] = await client.getHistory()
+  same(Math.round(saved?.durationSeconds ?? 0), 3, 'The length in Saved')
+})
+
+test('tells a stream that is cut off from a complete one', async () => {
+  const { ffprobe } = await new EngineStore().prepare()
+  const { python } = await engine.prepare(false)
+  const cwd = `${engine.folders().files}/look-inside-test`
+  const make = `import os, sys, urllib.request
+os.makedirs(sys.argv[2], exist_ok=True)
+data = urllib.request.urlopen(sys.argv[1]).read()
+for name, size in ('whole.webm', len(data)), ('cut.webm', len(data) * 7 // 10):
+    with open(os.path.join(sys.argv[2], name), 'wb') as file:
+        file.write(data[:size])`
+  const making = startProgram({ file: python, args: ['-c', make, `${SERVER}/vp9.webm`, cwd] })
+  same((await making.finished).code, 0, 'Making the files')
+  const whole = await lookInside(ffprobe.path, [`${cwd}/whole.webm`])
+  same([whole.isWhole, whole.isCutOff], [true, false], 'The complete stream')
+  same(Math.round(whole.seconds), 3, 'Its length')
+  const cut = await lookInside(ffprobe.path, [`${cwd}/cut.webm`])
+  same([cut.isWhole, cut.isCutOff], [false, true], 'The stream that is cut off')
+  await engine.remove(cwd)
 })
 
 test('names a video that could not be downloaded, after a second try', async () => {

@@ -21,6 +21,8 @@ export class FakePlayer {
   status = 'loading'
   timeUpdateEventInterval = 0
   bufferOptions = {}
+  seekTolerance = {}
+  scrubbingModeOptions = {}
   private readonly events = new EventEmitter()
   constructor(readonly source: string) {}
 
@@ -63,6 +65,10 @@ export function useVideoPlayer(source: string, prepare: (player: FakePlayer) => 
   return player
 }
 
-export const VideoView = ({ contentFit }: { contentFit: string }) => (
-  <View testID={`picture-${contentFit}`} />
+interface FakeView {
+  contentFit: string
+  onFirstFrameRender?: () => void
+}
+export const VideoView = ({ contentFit, ...others }: FakeView) => (
+  <View testID={`picture-${contentFit}`} {...others} />
 )

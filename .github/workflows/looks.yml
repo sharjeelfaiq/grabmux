@@ -1,6 +1,6 @@
-name: Pictures of the question about visits
+name: Pictures of the new website
 
-# Only for a moment: it puts pictures on a branch of its own. Take it out before the merge (GM-266).
+# Only for a moment: it puts pictures on branches of its own. Take it out before the merge (GM-266).
 on:
   push:
     branches: [gm-266-new-website]
@@ -11,17 +11,27 @@ permissions:
 jobs:
   look:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { screen: pc, to: chromium }
+          - { screen: phone, to: firefox }
+          - { screen: tablet, to: webkit }
     defaults:
       run:
         working-directory: website
     env:
       SAVED_RELEASES: tests/saved-next-releases.json
       SHOW_ALL: '1'
-      VISITS_TEST_ID: G-TEST000000
+      LOOKS: '1'
+      SCREEN: ${{ matrix.screen }}
+      TO: gm-266-answer-${{ matrix.to }}
+      GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
@@ -29,11 +39,11 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npx playwright install --with-deps chromium
-      - run: LOOKS=1 npx playwright test looks --project chromium -g "docs|privacy|download|scene|side bar" || true
+      - run: npx playwright test looks --project chromium -g "$SCREEN " || true
       - run: |
           cd test-results/looks
           echo "$GITHUB_SHA" > commit.txt
           git init -q -b answer
           git add .
           git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "What GitHub saw of $GITHUB_SHA"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY.git" "answer:gm-266-answer-look"
+          git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" "answer:$TO"

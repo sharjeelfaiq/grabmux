@@ -1,4 +1,4 @@
-import type { FailureKind } from '@app/failures'
+import type { FailureKind } from '@app/facts/problems/failures'
 
 /**
  * What a search result says below the name of each page about a message (GM-376): the answer first,
@@ -39,7 +39,7 @@ export const DESCRIPTIONS: Record<FailureKind, string> = {
     'The page of the video is there, but the video itself has not started yet, so there is nothing to save before that. What to press once it has begun.',
   drm: 'DRM is a lock that lets only certain players show a video. Grabmux does not save copy-protected videos and does not try to get around the lock.',
   'age-check':
-    'YouTube shows this video only to people who are signed in and old enough, so Grabmux does not save it. What to do if the video is your own.',
+    'YouTube shows this video only to adults who are signed in. When Grabmux can save it with the optional sign-in, and what to do if it is your own video.',
   'sign-in':
     'The site shows this video only to people who are signed in, or it has had too many requests from you. How long to wait, and how to check the link.',
   story:

@@ -1,4 +1,4 @@
-import type { RemovedRow } from '../database/removed-rows'
+import type { RemovedRow } from '@shared/backend/database/removed-rows'
 import type { QueueStore } from './queue-store'
 
 /** What the user took out of the queue and can still have back. */

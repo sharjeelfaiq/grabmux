@@ -1,6 +1,7 @@
 import { z } from 'zod'
-import { healthSchema } from '../health'
-import { outageNewsSchema } from '../outage'
+import { failureSchema } from '@shared/facts/problems/failures'
+import { healthSchema } from '@shared/facts/problems/health'
+import { outageNewsSchema } from '@shared/facts/problems/outage'
 
 const licenceName = z.enum([
   'grabmux',
@@ -38,9 +39,12 @@ export const aboutRequests = {
   },
   /** Opens the feedback form in the user's browser. Answers with a problem or null. */
   'feedback:open': { input: z.undefined(), output: z.string().nullable() },
-  /** Opens the website or its help in the user's browser. Answers with a problem or null. */
+  /** Opens the website, its help or its page about a problem in the user's browser. Answers with a problem or null. */
   'website:open': {
-    input: z.strictObject({ page: z.enum(['home', 'help']) }),
+    input: z.strictObject({
+      page: z.enum(['home', 'help']),
+      problem: failureSchema.shape.kind.optional(),
+    }),
     output: z.string().nullable(),
   },
   /** The same for the form without an account. The page offers it only when there is one. */
@@ -51,6 +55,8 @@ export const aboutRequests = {
   'health:get': { input: z.undefined(), output: healthSchema },
   /** Puts the last ones into the clipboard, without links and names. */
   'crash:copy': { input: z.undefined(), output: z.null() },
+  /** Puts the sentence for a friend into the clipboard. */
+  'friend:copy': { input: z.undefined(), output: z.null() },
   /** A problem that everyone has at the moment. Asked at the start and after a failure. */
   'outage:get': { input: z.undefined(), output: outageNewsSchema.nullable() },
   /** Does not show this one at the top again. */

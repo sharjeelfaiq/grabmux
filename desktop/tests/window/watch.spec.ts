@@ -9,7 +9,7 @@ import { fakeEngine } from './fake-engine'
 import { listen } from './heard'
 import { launchApp, newProfile } from './launch'
 import { pasteLink } from './paste'
-import { button, download, openPart, panel, savedTiles, saveTo, useMenu } from './screen'
+import { menuLine, button, download, openPart, panel, savedTiles, saveTo, useMenu } from './screen'
 
 // The real page with real files. Nothing is asked from the internet.
 
@@ -80,7 +80,8 @@ test('plays a saved video, and goes to the others with keys, buttons and the whe
 
   // One turn is one video, however far the wheel goes.
   await page.mouse.move(...(await middle()))
-  for (let i = 0; i < 6; i++) await page.mouse.wheel(0, -120)
+  // All at once, because a slow PC would rest between them, and that is a new turn.
+  await Promise.all(Array.from({ length: 6 }, () => page.mouse.wheel(0, -120)))
   await expect(title()).toHaveText('Second video')
   await page.waitForTimeout(400)
   await expect(title()).toHaveText('Second video')
@@ -101,8 +102,30 @@ test('pauses, plays fast while an edge is held, and moves in the video', async (
   await page.mouse.down()
   await expect.poll(() => read((video) => video.playbackRate)).toBe(2)
   await expect(watch().locator('span', { hasText: /^2x$/ })).toBeVisible()
+  // Windows says that it has left the window.
+  await app.evaluate(({ BrowserWindow }) =>
+    BrowserWindow.getAllWindows()[0]!.webContents.sendInputEvent({
+      type: 'mouseLeave',
+      x: 0,
+      y: 0,
+    }),
+  )
+  await page.waitForTimeout(100)
+  expect(await read((video) => video.playbackRate)).toBe(2)
+  // It slips onto a button.
+  const back = (await button(page, 'Back').boundingBox())!
+  await page.mouse.move(back.x + 5, back.y + 5)
+  await page.waitForTimeout(100)
+  expect(await read((video) => video.playbackRate)).toBe(2)
   await page.mouse.up()
   await expect.poll(() => read((video) => video.playbackRate)).toBe(1)
+  expect(await read((video) => video.paused)).toBe(false)
+  // A press that ends on a button is none.
+  await page.mouse.move(...(await middle()))
+  await page.mouse.down()
+  await page.mouse.move(back.x + 5, back.y + 5)
+  await page.mouse.up()
+  await expect(title()).toHaveText('Second video')
   expect(await read((video) => video.paused)).toBe(false)
 
   await button(page, 'Pause').click()
@@ -126,13 +149,37 @@ test('has the options behind a button and a right click', async () => {
 
   await button(page, 'Options').click()
   await options().getByRole('radio', { name: 'Stop' }).click()
-  await options().getByRole('button', { name: 'Only the video' }).click()
+  await options().getByRole('menuitem', { name: 'Only the video' }).click()
   await expect(button(page, 'Back')).toHaveCount(0)
   await expect(watch().getByRole('status')).toHaveText('A right click brings the buttons back.')
   // It stops at its end, and does not go on.
   await expect.poll(() => read((video) => video.ended), { timeout: 10_000 }).toBe(true)
   await page.keyboard.press('Escape')
   await expect(title()).toHaveText('Second video')
+})
+
+test('goes back and on by 10 seconds and fills the window, from Options', async () => {
+  await opened('Third video')
+  await button(page, 'Pause').click()
+  await button(page, 'Options').click()
+  // The file is shorter than that, so it stops at both ends and no other one begins.
+  await menuLine(page, 'Forward 10 seconds').click()
+  expect(await read((video) => video.duration - video.currentTime)).toBeLessThan(0.2)
+  await expect(title()).toHaveText('Third video')
+  await menuLine(page, 'Back 10 seconds').click()
+  expect(await read((video) => video.currentTime)).toBe(0)
+  const fill = page.getByRole('switch', { name: 'Fill the screen' })
+  await expect(player()).toHaveCSS('object-fit', 'contain')
+  await fill.click()
+  await expect(player()).toHaveCSS('object-fit', 'cover')
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('ArrowDown')
+  await expect(title()).toHaveText('Second video')
+  await expect(player()).toHaveCSS('object-fit', 'cover')
+  // It is forgotten with the page.
+  await page.keyboard.press('Escape')
+  await opened('Second video')
+  await expect(player()).toHaveCSS('object-fit', 'contain')
 })
 
 test('shows a saved photo between two videos', async () => {
@@ -159,10 +206,11 @@ test('shows a saved photo between two videos', async () => {
   for (const name of ['Pause', 'Play', 'Sound off']) await expect(button(page, name)).toHaveCount(0)
   await page.mouse.click(...(await middle()))
   await expect(title()).toHaveText('A photo')
+  await button(page, 'Favourite').click()
+  await expect(button(page, 'Favourite')).toHaveAttribute('aria-pressed', 'true')
   await button(page, 'Options').click()
-  await expect(options().getByRole('button')).toHaveText([
-    'Collections',
-    'Show in folder',
+  await expect(options().getByRole('menuitem')).toHaveText([
+    /Whole screen/,
     'Open in another app',
     'Delete file',
   ])
@@ -174,7 +222,7 @@ test('shows a saved photo between two videos', async () => {
   await button(page, 'Photo before this one').click()
   await expect(title()).toHaveText('A photo')
   await page.keyboard.press('Escape')
-  await button(page, 'Open photo: A photo').click()
+  await button(page, 'Open photo: A photo, favourite').click()
   await expect(shown).toBeVisible()
 })
 
@@ -190,7 +238,7 @@ test('leaves out what is gone or broken, and asks before it deletes', async () =
   await expect(title()).toHaveText('Third video')
 
   await button(page, 'Options').click()
-  await options().getByRole('button', { name: 'Delete file' }).click()
+  await options().getByRole('menuitem', { name: 'Delete file' }).click()
   await expect(page.getByRole('dialog', { name: 'Delete this file?' })).toBeVisible()
   await expect.poll(() => read((video) => video.paused)).toBe(true)
   const file = fileOf('Third video')

@@ -6,7 +6,7 @@ import {
   sign,
   type KeyObject,
 } from 'node:crypto'
-import { isSigned, signedText, type UpdateKeys } from '../src/main/update-signature'
+import { isSigned, signedText, type UpdateKeys } from '../src/main/app/update-signature'
 
 /** A new key as text that is locked with the password, and the part that everyone may know. */
 export function makeKey(password: string): { locked: string; known: string } {

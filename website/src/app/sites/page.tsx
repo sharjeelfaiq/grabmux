@@ -1,9 +1,11 @@
-import { SITES, type KnownSite } from '@app/sites'
-import { brokenText, triedText } from '@app/site-list'
+import { SITES, type KnownSite } from '@app/facts/sites/sites'
+import { brokenText, triedText } from '@app/facts/sites/site-list'
 import { DocsPage, SeeAlso } from '@/components/docs-page'
 import { Know, Only } from '@/components/guide-parts'
+import { Heading, OnThisPage } from '@/components/on-this-page'
 import { Bullets, TextLink } from '@/components/parts'
-import { SiteTiles } from '@/components/site-tiles'
+import { SiteTable } from '@/components/site-table'
+import { placesOf } from '@/lib/place-name'
 import { android, has, newest, pageMetadata, PUBLISHED_SITES, shownSites } from '@/lib/site'
 import { factsOf, missingOnPhone } from '@/lib/site-facts'
 
@@ -30,21 +32,28 @@ const List = ({ name, all }: { name: string; all: string[] }) => (
   </div>
 )
 
+const OTHERS = 'Your site is not here?'
+const PLACES = [
+  ...shownSites.map((site) => ({ id: site, name: SITES[site] })),
+  ...placesOf([OTHERS]),
+]
+
 export default function SitesPage() {
   return (
-    <DocsPage {...PAGE}>
+    <DocsPage {...PAGE} headings={PLACES.map(({ name }) => name)}>
       <article>
         <h1>{PAGE.heading}</h1>
+        <OnThisPage places={PLACES} isAtSide />
         <p className="lead">
           A site can change at any time. The day of our last try is with each one.
         </p>
-        <SiteTiles />
+        <SiteTable />
         {shownSites.map((site) => {
           const { works, not, signIn } = factsOf(site)
           const broken = brokenText(site)
           return (
-            <section key={site} id={site} className="site">
-              <h2>{SITES[site]}</h2>
+            <section key={site}>
+              <h2 id={site}>{SITES[site]}</h2>
               {broken && (
                 <Know>
                   <p>
@@ -66,7 +75,7 @@ export default function SitesPage() {
           )
         })}
         <section>
-          <h2>Your site is not here?</h2>
+          <Heading>{OTHERS}</Heading>
           {has('untested') && (
             <p>
               Paste its link anyway. Grabmux can{' '}

@@ -1,6 +1,6 @@
 import { setImmediate as realImmediate } from 'node:timers'
 import type { Backend } from '@shared/backend/backend'
-import { linkTo } from '@shared/video-link'
+import { linkTo } from '@shared/facts/sites/video-link'
 import { beginWith, chance, isPrivate, note, world } from './made-up-programs'
 
 // Eight hours of downloads in half a minute, for both apps. Programs, internet and clock are made up.
@@ -82,7 +82,7 @@ export async function liveThroughAccidents(app: App) {
   while (!isEnough() && Date.now() < start + 3 * HOURS * 60 * MINUTE) {
     await pass(app, 5 * MINUTE)
     await lookAt(app)
-    if (app.backend().queue.runningTitle && chance() < 0.1) {
+    if (app.backend().running.video && chance() < 0.1) {
       note('switched off while saving')
       await app.switchOff()
     }
@@ -92,7 +92,9 @@ export async function liveThroughAccidents(app: App) {
 
   Object.assign(world, { hasFaults: false, isBlocked: false, isOnline: true, hasRoom: true })
   let queue = await lookAt(app)
-  const isBusy = () => queue.items.some(({ state }) => state === 'waiting' || state === 'running')
+  const isBusy = () =>
+    queue.items.some(({ state }) => state === 'waiting' || state === 'running') ||
+    app.backend().keeping.isBusy
   for (let i = 0; i < 600 && isBusy(); i++) {
     await pass(app, MINUTE)
     queue = await lookAt(app)

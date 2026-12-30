@@ -25,7 +25,7 @@ export const parse = (path: string, text: string): SourceFile => ({
 })
 
 /** The files that an import may mean. None for a package. */
-function targets(from: string, name: string, known: ReadonlySet<string>): string[] {
+export function targets(from: string, name: string, known: ReadonlySet<string>): string[] {
   const places = name.startsWith('.')
     ? [join(dirname(from), name)]
     : /^@(shared|app)\//.test(name)
@@ -80,19 +80,22 @@ interface Import {
   name: string
   /** The name under which it is passed on, if the file does only that. */
   passedAs?: string
+  /** Only for the types, so it is gone when the app runs. */
+  isType?: boolean
 }
 
 /** Every name that a file takes from another one. */
-function importsOf({ tree }: SourceFile): Import[] {
+export function importsOf({ tree }: SourceFile): Import[] {
   const found: Import[] = []
   const visit = (node: ts.Node): void => {
     if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
       const from = node.moduleSpecifier.text
-      const { name, namedBindings } = node.importClause ?? {}
+      const { name, namedBindings, isTypeOnly = false } = node.importClause ?? {}
       if (name) found.push({ from, name: 'default' })
       if (namedBindings && ts.isNamedImports(namedBindings)) {
         for (const part of namedBindings.elements) {
-          found.push({ from, name: (part.propertyName ?? part.name).text })
+          const isType = isTypeOnly || part.isTypeOnly
+          found.push({ from, name: (part.propertyName ?? part.name).text, isType })
         }
       } else if (namedBindings) found.push({ from, name: '*' })
     } else if (ts.isExportDeclaration(node) && node.moduleSpecifier) {
@@ -103,7 +106,11 @@ function importsOf({ tree }: SourceFile): Import[] {
         }
       } else found.push({ from, name: '*', passedAs: node.exportClause ? undefined : '*' })
     } else if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument)) {
-      found.push({ from: (node.argument.literal as ts.StringLiteral).text, name: '*' })
+      found.push({
+        from: (node.argument.literal as ts.StringLiteral).text,
+        name: '*',
+        isType: true,
+      })
     } else if (ts.isCallExpression(node)) {
       // A call such as import('./app'), require('./app') or jest.mock('./app').
       const [first] = node.arguments
@@ -145,7 +152,7 @@ function usedNames(files: SourceFile[]): Map<string, Set<string>> {
   return used
 }
 
-const place = ({ path, tree }: SourceFile, position: number): string =>
+export const place = ({ path, tree }: SourceFile, position: number): string =>
   `${path}:${tree.getLineAndCharacterOfPosition(position).line + 1}`
 
 /** Follows imports only, so it needs no packages and no types. */

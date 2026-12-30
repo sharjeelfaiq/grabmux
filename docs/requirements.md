@@ -39,9 +39,9 @@ user's PC, with no server and no Grabmux account. This document is about the des
 | F12 | Save audio only            | The best audio stream is saved in its original codec                                                                                                                                                                                                 | 1.0     |
 | F13 | Save subtitles             | Chosen languages are saved beside the video or inside it, and automatic captions are marked                                                                                                                                                          | 1.1     |
 | F14 | Keep a local history       | Saved videos can be opened, shown in their folder, dragged into another program, removed from the list or cleared                                                                                                                                    | 1.1     |
-| F15 | Light and dark themes      | Grabmux follows Windows, and Settings can choose light or dark                                                                                                                                                                                       | 1.4     |
+| F15 | Light and dark themes      | Grabmux follows Windows, and Settings can choose light or dark. Ctrl with + and − makes everything larger or smaller, and the size is kept                                                                                                           | 1.4     |
 | F16 | Keep the PC awake          | Windows does not go to sleep by itself during a download, a merge or the queue. The screen may turn off                                                                                                                                              | 1.5     |
-| F17 | Tell when it ends          | The taskbar button shows the progress. While another window is in front, Windows tells when a download or the queue ends. This can be turned off                                                                                                     | 1.5     |
+| F17 | Tell when it ends          | The taskbar button shows the progress. It is red after a failure until Grabmux is in front, and yellow while a queue is paused. While another window is in front, Windows tells when a download or the queue ends. This can be turned off            | 1.5     |
 | F18 | Paste several links        | Up to 100 links of single videos, one on each line, go to the queue together with the default quality. Each is read in its turn. Links that cannot be used are listed with the reason                                                                | 1.5     |
 | F19 | Try again in the queue     | A failed video can wait in the queue again with the same choices and its kept files, unless the video itself is the reason. Its log can be opened and copied                                                                                         | 1.5     |
 | F20 | Audio as M4A               | Audio only can be saved as M4A from YouTube's AAC stream, without conversion. If a video has none, the original format is used and the window says so                                                                                                | 1.5     |
@@ -86,7 +86,7 @@ is left out.
 | F46 | Change the quality and format of waiting videos, and undo what was removed                                    | GM-237, GM-238                             |
 | F47 | Failed downloads stay in the history with their reason and log, until the video is saved or the entry removed | GM-239                                     |
 | F48 | Save a video from a terminal, on Windows                                                                      | GM-268                                     |
-| F49 | Let an AI app read, save and stop videos through MCP, on Windows and only if the user allows it               | GM-269                                     |
+| F49 | Let an AI app find, read, save and stop videos through MCP, on Windows and only if the user allows it         | GM-269, GM-333                             |
 | F50 | Watch the saved videos one after the other inside Grabmux                                                     | GM-267                                     |
 | F51 | Keep working in the background, on Windows with an icon beside the clock and a question when closing          | GM-273 to GM-275                           |
 | F53 | Save the new videos of a kept playlist or channel by itself, once a day or once a week                        | GM-282                                     |
@@ -96,6 +96,15 @@ is left out.
 | F57 | Play saved sound inside Grabmux, also with the screen off                                                     | GM-286                                     |
 | F58 | Give a video a name of its own, before it is saved and afterwards                                             | GM-334                                     |
 | F59 | Paste, Statuses and Downloading in the menu of the app icon, on Android                                       | GM-344                                     |
+| F60 | Mark saved videos, photos and sound as favourites, and see and play only these                                | GM-328                                     |
+| F61 | List everything that Grabmux can do, say what a new version brought, and give at most one short hint a day    | GM-338                                     |
+| F62 | Send Grabmux to a friend: one sentence with the address of the website                                        | GM-343                                     |
+| F63 | Renew the download engine without asking, if the user has allowed it once                                     | GM-342                                     |
+| F64 | Show the saved subtitles while a video plays, in three sizes                                                  | GM-341                                     |
+| F65 | Go on where a long video was stopped, also when it is only listened to                                        | GM-341                                     |
+| F66 | Choose several saved videos at once, and share, sort, send, remove or delete all of them                      | GM-308                                     |
+| F67 | Drag waiting videos and whole lists into another order                                                        | GM-311                                     |
+| F68 | Find words that are said in the saved videos, and play the video from there                                   | GM-331                                     |
 
 These rules hold for all of them:
 
@@ -112,12 +121,14 @@ accounts of Grabmux, free command lines and plugins of yt-dlp, and photos, excep
 ### The terminal
 
 [terminal.md](terminal.md) explains the command `grabmux`. It is only for Windows, because phones have no terminal of
-that kind. It has a few options of its own, and passes nothing that is typed on to yt-dlp.
+that kind. It has a few options of its own, and passes nothing that is typed on to yt-dlp. `--file` saves the links of a
+text file one after the other (GM-333).
 
 ### AI apps
 
-[ai-apps.md](ai-apps.md) explains the four tools for AI apps. They are only for Windows, because AI apps on a phone cannot
-start a program there. They are off at first, and the user allows them in Settings.
+[ai-apps.md](ai-apps.md) explains the nine tools for AI apps. They are only for Windows, because AI apps on a phone cannot
+start a program there. They are off at first, and the user allows them in Settings. Two of them look into the saved videos
+and have a switch of their own (GM-333). Settings shows what AI apps did last, and stops all of them with one press.
 
 ### Playlists
 
@@ -142,7 +153,7 @@ start a program there. They are off at first, and the user allows them in Settin
 ### TikTok profiles and collections
 
 - A link of a public TikTok profile shows its videos with the newest first, like a channel. A
-  collection is shown like a playlist. Ticks, filters, marks and "Keep this list" work as there.
+  collection is shown like a playlist. Ticks, filters, marks and "Follow this collection" work as there.
 - TikTok lists are always read without a sign-in. On 2026-12-25 TikTok showed profiles to guests, but
   answered for two public collections without any video. The app then says that TikTok may want a
   sign-in, and that single videos work. A private profile is refused.
@@ -172,11 +183,43 @@ start a program there. They are off at first, and the user allows them in Settin
 - It begins with a language from Settings, or else with the one that is spoken, where real subtitles come before automatic
   captions. The other languages can be chosen, and automatic captions are marked.
 - A search shows only the paragraphs with these words. Copying and saving take what is shown then.
-- A press on a time plays the saved video from there. A part, a video that was split and one without its sponsor parts have other
-  times, so there the times are only shown.
-- The text stays in memory until Grabmux is closed or six others were read. It goes nowhere unless the user copies or saves it, or
-  asks for it in an AI app.
+- Several words are found in any order, and words in quotation marks only as they stand there, like in the search for titles.
+- A press on a time plays the saved video from there, also in a part, a split video and one without its sponsor parts. Files that
+  were cut before version 1.7.0 of the Windows app and 1.2.0 of the Android app do not say how, so there the times are only shown.
+- The text of a saved video is read from this device, also without internet, if it is kept (see below). Any other text stays in
+  memory until Grabmux is closed or six others were read. It goes nowhere unless the user copies or saves it, or asks for it in an
+  AI app.
 - The terminal prints it with `--text`, and AI apps have the tool `read_text`.
+
+### Search in what is said
+
+- When a video with subtitles is saved, Grabmux keeps its text. It takes a language from Settings, or else the one that is spoken,
+  and real subtitles before automatic captions. If these subtitles are saved too, nothing more is asked. Otherwise the site is
+  asked once more, behind the downloads.
+- The videos matter more. If a text cannot be loaded, the download says nothing about it, and Grabmux does not ask again by itself.
+  After a bot check it asks that site for no text.
+- "Keep the text of saved videos" in Settings is on at first. Whoever switches it off can delete the texts there. The same line
+  says how many there are and how much room they take up.
+- The texts of older videos come with one press, which first says how often the sites are asked. It is one video after the other
+  with 5 seconds between them and a minute after each 20, can be stopped, and ends by itself at the first sign that a site had
+  enough. A video without subtitles or one that is gone is not asked for again.
+- The one search shows titles first, and below them "In the text": the video, the time and the sentence with the words marked. Up to
+  20 videos are shown, each with its first 3 places and the number of the others. Automatic captions are marked, because they can
+  be wrong.
+- Several words may stand in any order and be parts of others. Capital letters and accents make no difference, also in Arabic,
+  Urdu and Hindi. Words in quotation marks have to stand like this. A sentence may go on in the next paragraph.
+- A press plays the video 3 seconds before the sentence. If the file is missing, or does not say how it was cut, the text opens
+  with these words. "More places" opens it too.
+- Removing a video from the list removes its text, as soon as that cannot be undone any more, and at the latest after the next
+  start of Grabmux.
+- The copy for another device takes the texts along only if the user ticks that. The line says how many and how large they are, at
+  most 24 MB of the newest ones.
+- The texts have a file of their own, `texts.db` (`texts-of-grabmux.db` on Android). The database with the settings and the list is checked at each start and copied
+  each week, and would become many times as large. A damaged index is made again from the texts. A damaged file is begun again,
+  and the button for older videos fills it.
+- The terminal prints what it finds with `--find`. AI apps have the tool `search_saved`, if the user
+  allows it (GM-333).
+- Left out: texts made from the sound, a search by meaning, and texts of videos that are not saved.
 
 ### Collections
 
@@ -233,7 +276,7 @@ start a program there. They are off at first, and the user allows them in Settin
 - A list shows every version with its resolution, type, frame rate and size, and one of them can be chosen.
 - If a site has changed its versions before the download starts, the nearest one is saved, and the app says so.
 
-### Largest size of a video
+### Largest file size of a video
 
 - More choices has a largest size: 16, 25, 50 or 100 MB, or an own number. For lists and the queue it stands below the
   quality and counts for each video. A file with only sound has none.
@@ -391,7 +434,7 @@ start a program there. They are off at first, and the user allows them in Settin
 - A part is downloaded by FFmpeg, which knows no limit in bytes. There, the limit follows from what the site says about
   the size of the video. Recordings of live streams are never slowed down.
 - Some sites, such as Twitch and Dailymotion, send a video in many small pieces. Grabmux downloads up to 4 of them at
-  once, see [speed.md](speed.md#several-pieces-at-once). Settings, Internet can turn this off. With a speed limit there
+  once, see [speed.md](speed.md#load-several-pieces-at-once). Settings, Internet can turn this off. With a speed limit there
   is one at a time, because yt-dlp counts the limit for each piece.
 - If the site answers one of several requests with an error, Grabmux goes back to one piece at a time. It does not try
   several again for this video until Grabmux is closed.
@@ -528,8 +571,18 @@ separately, and FFmpeg joins them. The yt-dlp options are in `shared/src/backend
   streams, so some players cannot play the best quality in either.
 - If the chosen resolution is missing, the nearest lower one is used, and the window says
   so before the download starts.
-- FFprobe checks every finished file for the expected streams and a length within 1 second
-  of the original.
+- FFprobe checks every finished file for the expected streams and for the length that the site states: at most 1
+  second shorter or 2 seconds longer. If it does not fit, the file itself decides, because sites can be wrong (GM-525).
+  `engines/look-inside.ts` then reads the separate streams to their end. The video is saved if nothing is cut off, there
+  is no hole of more than 2 seconds, and picture and sound end together within 2 seconds. Saved shows the real length.
+  - A file of less than half the stated length is still refused. It can be a sample of a video that has to be paid for.
+  - A part that FFmpeg fetches by itself is always compared with the length that the user chose, or with the rest that the
+    site states. FFmpeg ends such a file cleanly also when the connection was lost, so the file cannot prove that it is
+    complete. If the site is wrong there, the whole video can still be saved.
+  - If the site states no length, streams that are cut off are refused. A recording of a live stream is left alone.
+  - A file that is shorter is saved only if its format says at the beginning how long it is, like MP4, MKV, WebM and FLAC.
+    A piece of an Ogg, WAV or raw AAC file, or of an MP3 without a header, would look complete. A raw MPEG-TS file does
+    not say it either, but there yt-dlp stops when a piece is missing.
 - An MP3 is made from the finished and checked original, by `convert-sound.ts` beside that file. The
   original is deleted only after the MP3 was checked too. If the MP3 cannot be made, the original is
   saved instead, and the app says so. The other formats of the sound are made in the same way (GM-177).
@@ -657,8 +710,8 @@ like "The program ffmpeg is missing or was changed", with the likely reason.
 Nothing can prevent the check, so Grabmux makes it easier to deal with (GM-242), and keeps people calm
 and their video safe (GM-249):
 
-- The message says first that Grabmux still works and that the user did nothing wrong. Then it says
-  what the site asked for, and that other sites are not affected.
+- The message says what the site asked for, that this often depends on the internet connection, and that it can
+  pass after a while (GM-347).
 - The main button is "Keep it and remind me later". The video waits in the queue, and Grabmux tells the
   user four hours later, or at 9 in the morning in place of the night. If the queue stopped, the button
   is "Remind me later". The site is asked nothing before the user presses "Try again". On Windows,
@@ -704,7 +757,7 @@ Some public videos are shown only to adults who are signed in (GM-206):
 - Without a sign-in, the message explains the age limit and offers the optional sign-in with its
   warnings. With the sign-in of an account that may watch the video, Grabmux saves it.
 - If the site still refuses, Grabmux says so and tries nothing else. yt-dlp would ask YouTube again as
-  other players that do not check the age. Grabmux switches that off (`engines/age-limit.ts`).
+  other players that do not check the age. Grabmux switches that off (`additions/age-limit.ts`).
 - Videos that are private, for members only or paid stay refused, also with a sign-in.
 
 ## Legal limits and risks
@@ -748,6 +801,19 @@ otherwise (GM-054). [maintenance.md](maintenance.md) has SignPath's conditions.
 - Only the files of an entry can be deleted, never a folder. A file that is newer than the download is another one with the
   same name and stays. Files beside the video, such as subtitles, stay too.
 - If a file was moved, is open in another program or belongs to another app, the message says so and the entry stays.
+- Several can be chosen at once (F66). One question and one Undo then stand for all of them. How it works in both apps is in
+  [docs/android/requirements.md](android/requirements.md#several-saved-videos-at-once-f66).
+
+### Thousands of saved videos
+
+- Saved and the statuses of WhatsApp go on by themselves, without a button (GM-312). They are as long as all videos from the
+  beginning, so the scroll bar of Windows goes to any of them.
+- Only the videos in view and those one screen above and below them are drawn. So thousands take no more memory than some.
+- The total, "Clear history" and "Send to phone" or "Send to PC" are at the beginning of Saved, the last two behind three dots.
+- A press on the open part, Saved or Downloading, goes to its beginning. On Windows the keys Home and End go to both ends.
+- The page stays where it is after a video was watched and after another part was open. If the user went on to a video far
+  away meanwhile, it goes to that one.
+- Screen readers hear on Windows which one of how many a video is. On the phone the total is above the list.
 
 ### Moving to another device
 
@@ -764,7 +830,20 @@ otherwise (GM-054). [maintenance.md](maintenance.md) has SignPath's conditions.
   folder. Otherwise it is shown as missing. Grabmux never deletes the file of such an entry.
 - A file that is damaged, too large, not from Grabmux or from a newer version is refused with the reason, and nothing changes.
 
-### Links in a text file
+### Working with the mouse on Windows
+
+- The back button of a mouse and Alt with the left arrow go one step back, as the Back button in view or Escape does (GM-314):
+  from a menu, a step in a panel, a panel or a question, from the pages of Settings to where the user was, and from a video to
+  Saved. On the first page they do nothing. Words that were typed into a form and not saved keep it open, and the field with
+  them gets the keyboard.
+- A link that is dragged from a browser can be dropped anywhere in the window, also above a panel, and the window says so. It
+  is checked like a pasted one and opens the panel of its video. It never starts a download. Several links open the list for
+  several.
+- Marked words are taken only if there is a link in them. Before they are dropped, Windows does not say what is in them, so
+  the window offers nothing. Words above a field go into the field.
+- The phone has the back gesture and the share menu for this.
+
+### Links from a text file
 
 - Settings, App opens a text file with one link on each line. On the PC it can also be dropped on the window. On Android another
   app can share it to Grabmux. Empty lines and lines that begin with `#` are skipped.
@@ -776,10 +855,14 @@ otherwise (GM-054). [maintenance.md](maintenance.md) has SignPath's conditions.
 - "Save the queue" and "Save the history" write such a file, with the title above each link. A text of more than 1 MB, a
   picture, or a document of a word processor is refused with the reason.
 
-### Lists that the user keeps
+### Lists that the user follows
 
-- "Keep this list" puts a playlist or a part of a channel on the page Home, with its quality and the
-  name of its folder inside the save folder. What the list has at that moment does not count as new.
+- "Follow this channel", or playlist, profile or collection, puts a playlist or a part of a channel on Downloading, under
+  "Following", with its quality and the name of its folder inside the save folder. What the list has at that moment does
+  not count as new.
+- The choice opens at once: look only when the user asks, which is chosen at first, once a day or once a week. "Follow"
+  is then the third press (GM-336).
+- "Following" is always there, also with nothing in it, and says how to begin.
 - "Look for new videos" asks YouTube for one list or for all, one after the other. Grabmux never looks
   by itself, unless the user wants that for a list. More requests make a block more likely.
 - What was found is shown with ticks and without asking again. Nothing is saved without a press. A new
@@ -794,9 +877,10 @@ otherwise (GM-054). [maintenance.md](maintenance.md) has SignPath's conditions.
 
 ### New videos that are saved by themselves
 
-- Each kept list has a switch "Save new videos by itself", which is off at first. Grabmux then looks once a day or
-  once a week at the chosen time, and "Check now" looks at once. The quality and the folder are those of the list.
-- Switching it on makes one look, which finds out what is old. Only what comes after that is saved by itself.
+- Each followed list has the choice "Save new videos by itself", with "Only when I ask" at first. Grabmux otherwise looks once
+  a day or once a week at the chosen time, and "Look for new videos" looks at once. The quality and the folder are those of
+  the list.
+- Choosing a time makes one look, which finds out what is old. Only what comes after that is saved by itself.
 - With more than 10 new videos at once, nothing is saved. Grabmux tells the user, and does not look into this list again until they
   were saved or left out.
 - All followed lists together save at most 30 videos and 20 GB a day. What does not fit any more waits in the queue
@@ -812,6 +896,17 @@ otherwise (GM-054). [maintenance.md](maintenance.md) has SignPath's conditions.
   Grabmux is opened. It does not keep the PC awake for this.
 - One notification says how many new videos were saved. Pausing keeps the place in the list, so what came meanwhile
   is saved later. Nothing is deleted because it is gone from the list.
+
+### Favourites
+
+- The heart on a video, a photo or the large view of what is heard marks it, and again takes the mark back. A filled heart means
+  that it is a favourite. The video goes on meanwhile.
+- Favourites is a collection that Grabmux brings along. It stands first in the line above the saved videos as soon as there is
+  one, and works like the others: with the search, while watching and while listening. It cannot be renamed, moved or removed.
+- Someone can have a collection of their own with this name already. That one stays as it is, and the other one is then called
+  "Favourites (heart)".
+- Taking the mark back deletes nothing. While the favourites are watched, the video stays in view until the user goes on.
+- The copy for another device has the favourites. An older version of Grabmux reads such a copy without them.
 
 ### Listening to saved sound
 
@@ -836,7 +931,7 @@ otherwise (GM-054). [maintenance.md](maintenance.md) has SignPath's conditions.
 
 ### Sending between the phone and the PC
 
-- "Send to phone" on Windows and "Send to PC" on the phone stand under Saved and in the menu of each saved video. Up to
+- "Send to phone" on Windows and "Send to PC" on the phone stand behind the three dots at the beginning of Saved and in the menu of each saved video. Up to
   100 videos go together, and both devices can send at the same time. "Only receive" sends nothing.
 - The videos go straight from one device to the other in the home network. No server and no account is involved, and no
   other video of the user is offered.

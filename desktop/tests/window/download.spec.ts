@@ -2,7 +2,16 @@ import { expect, test, type ElectronApplication, type Page } from '@playwright/t
 import type { DownloadEvent, Progress } from '../../../shared/src/api'
 import { fakeDetails, fakeStart, sampleVideo, startedDownloads } from './fake-details'
 import { launchApp } from './launch'
-import { button, download, downloadButton, now, openSettings, stop, partButton } from './screen'
+import {
+  button,
+  download,
+  downloadButton,
+  now,
+  openSettings,
+  stop,
+  partButton,
+  problemOf,
+} from './screen'
 
 let app: ElectronApplication
 let page: Page
@@ -77,9 +86,8 @@ test('opens the finished file, and says when it is gone', async () => {
   await button(page, 'More: A sample video').click()
   await expect(page.getByText('D:\\Videos\\A sample video.mkv')).toBeVisible()
   await page.keyboard.press('Escape')
-  await page.getByRole('button', { name: 'Open file' }).click()
-  await button(page, 'More: A sample video').click()
-  await page.getByRole('button', { name: 'Show in folder' }).click()
+  await button(page, 'Open file').click()
+  await button(page, 'Show in folder').click()
   await expect(page.getByRole('alert')).toHaveText('The file was moved, renamed or deleted.')
   expect(await asked()).toEqual([
     { jobId: 'job', action: 'open' },
@@ -138,7 +146,7 @@ test('pauses for a full drive and continues in another folder', async () => {
   })
   const failure = { kind: 'disk-full', log: null } as const
   await send({ type: 'failed', jobId: 'job', failure, canResume: true, canMergeAgain: false })
-  const problem = page.getByRole('alert')
+  const problem = problemOf(page)
   await expect(problem).toContainText('The download is paused')
   await problem.getByRole('button', { name: 'Change folder' }).click()
   await expect(problem).toContainText('E:\\Videos')

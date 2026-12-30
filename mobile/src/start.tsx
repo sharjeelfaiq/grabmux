@@ -1,10 +1,10 @@
-import { rewordFailures } from '@shared/failures'
-import { words } from '@shared/ui/words'
+import { rewordFailures } from '@shared/facts/problems/failures'
+import { words } from '@shared/ui/common/words'
 import Constants from 'expo-constants'
 import { registerWorkTask } from './backend/work-notice'
 import { startBackend } from './backend/start-backend'
-import { askForNotifications } from './store/notification-permission'
-import { setSaveStatus } from './store/save-status'
+import { askForNotifications } from './features/app/notification-permission'
+import { setSaveStatus } from './features/statuses/save-status'
 
 /** What is different on a phone from what the desktop app says. */
 function chooseWords(): void {
@@ -33,17 +33,17 @@ function chooseWords(): void {
     },
     folder: {
       message:
-        'The download is paused. The folder may have been deleted, or its memory card removed. Choose another one, then continue.',
+        'It may have been deleted, or its memory card removed. Choose another folder, then continue.',
     },
     engine: { message: 'Install Grabmux again to repair it.' },
   })
 }
 
-/** Everything that has to be there before the first screen. */
-export function start(changes: Partial<Parameters<typeof startBackend>[0]> = {}): void {
+/** Everything that has to be there before the first screen. Answers how to look for a link that Android opened. */
+export function start(changes: Partial<Parameters<typeof startBackend>[0]> = {}): () => void {
   chooseWords()
   registerWorkTask()
-  const { client, saveStatus, lookForUpdates } = startBackend({
+  const { client, saveStatus, lookForUpdates, takeOpened } = startBackend({
     version: Constants.expoConfig?.version ?? '0.0.0',
     isRelease: Constants.expoConfig?.extra?.['isRelease'] === true,
     ...changes,
@@ -59,4 +59,5 @@ export function start(changes: Partial<Parameters<typeof startBackend>[0]> = {})
   setSaveStatus(saveStatus)
   // Later, so that it cannot slow the start down.
   setTimeout(lookForUpdates, 5000)
+  return takeOpened
 }

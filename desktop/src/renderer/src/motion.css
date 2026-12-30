@@ -2,6 +2,31 @@
 @theme static {
   --ease-comes: cubic-bezier(0, 0, 0, 1);
   --ease-moves: cubic-bezier(0.55, 0.55, 0, 1);
+  /* The spring Press of docs/design, for a small part that is pressed or chosen. Only this one goes past its place. */
+  --ease-press: linear(
+    0,
+    0.099,
+    0.317,
+    0.561,
+    0.775,
+    0.934,
+    1.034,
+    1.083,
+    1.095,
+    1.084,
+    1.063,
+    1.04,
+    1.02,
+    1.005,
+    0.996,
+    0.992,
+    0.991,
+    0.992,
+    0.994,
+    0.996,
+    1
+  );
+  --motion-press: 350ms;
   /* Colours, and what only appears. */
   --motion-fade: 83ms;
   /* Small things, and everything that leaves. */
@@ -10,19 +35,22 @@
   --motion-long: 250ms;
 }
 
-/* What can be pressed changes its colours, and never its place or size. The outline for the keyboard is
-   there at once. */
+/* What can be pressed changes its colours, and a button also its corners, but never its place or size. The line
+   for the keyboard is there at once. */
 @layer base {
   button,
   label,
   label span,
   select {
-    transition: var(--motion-fade) linear;
-    transition-property: color, background-color, border-color;
+    transition:
+      color var(--motion-fade) linear,
+      background-color var(--motion-fade) linear,
+      border-color var(--motion-fade) linear,
+      border-radius var(--motion-press) var(--ease-press);
   }
 }
 
-/* A picture appears once it is loaded, which components/soft-picture.tsx says. */
+/* A picture appears once it is loaded, which ui/soft-picture.tsx says. */
 .soft-picture {
   transition: opacity var(--motion-short) linear;
   &:not([data-loaded]) {
@@ -71,12 +99,12 @@
 /* A panel comes from the right edge, where it lies. */
 @keyframes panel-comes {
   from {
-    translate: calc(100% + 16px);
+    translate: 100%;
   }
 }
 @keyframes panel-leaves {
   to {
-    translate: calc(100% + 16px);
+    translate: 100%;
     opacity: 0;
   }
 }
@@ -193,6 +221,53 @@
   ::backdrop {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+/* What features/watch/growing-picture.ts shows of the page that has gone, and the picture between the two.
+   The page keeps the light or dark colours that it had. */
+.gone {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+/* What moved when it came does not begin again. */
+.gone * {
+  animation: none;
+}
+.dark-stage {
+  position: absolute;
+  inset: 0;
+  background: var(--color-stage);
+}
+[data-grow] > .gone {
+  color-scheme: light dark;
+  color: var(--color-foreground);
+  background: var(--color-background);
+}
+.closing {
+  position: fixed;
+  inset: auto;
+  border: 0;
+  padding: 0;
+  overflow: visible;
+  pointer-events: none;
+  background: none;
+}
+[data-grows] {
+  position: absolute;
+  max-width: none;
+  object-fit: cover;
+  transform-origin: 0 0;
+}
+
+/* What lies on the picture goes while a video plays and nobody moves the pointer. */
+.quiet {
+  transition: opacity var(--motion-short) linear;
+  &.is-quiet {
+    opacity: 0;
+    pointer-events: none;
   }
 }
 

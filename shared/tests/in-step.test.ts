@@ -27,7 +27,7 @@ const functions = table('What each one offers')
 const names = table('Names in the code')
 const website = table('What the website names')
 const inCode = {
-  actions: ['api.ts', 'saved-api.ts'].flatMap((file) =>
+  actions: ['api.ts', 'saved-api.ts', 'text-api.ts', 'programs-api.ts'].flatMap((file) =>
     all(read(`shared/src/${file}`).split(/interface \w+Api\b/)[1]!, /^ {2}(\w+)\(/gm),
   ),
   settings: all(
@@ -40,7 +40,9 @@ const inCode = {
     read('desktop/src/main/terminal/typed.ts').split('const OPTIONS = {')[1]!.split('\n}')[0]!,
     /^ {2}'?([\w-]+)'?:/gm,
   ).map((name) => `--${name}`),
-  tools: all(read('desktop/src/main/ai/serve-ai.ts'), /registerTool\(\s*'(\w+)'/g),
+  tools: ['serve-ai.ts', 'find-tools.ts'].flatMap((file) =>
+    all(read(`desktop/src/main/ai/${file}`), /registerTool\(\s*'(\w+)'/g),
+  ),
 }
 
 it('finds what the code has', () => {
@@ -59,8 +61,11 @@ it('has every action, setting, option and tool once, and nothing that is gone', 
 it('says for each function where it is, or why not', () => {
   const known = functions.map(([, name]) => name)
   expect(new Set(known).size).toBe(known.length)
+  const planned = read('website/src/lib/functions.ts')
   for (const [name] of [...names, ...website.map((row) => row.slice(2))]) {
-    expect(known).toContain(name)
+    const ticket = /^planned: (GM-\d+)$/.exec(name!)?.[1]
+    if (ticket) expect(planned).toContain(`planned('${ticket}'`)
+    else expect(known).toContain(name)
   }
   for (const [, name, ...places] of functions) {
     expect(places, name).toHaveLength(5)
@@ -94,7 +99,7 @@ it('has everything that the website names, and only what the website may name', 
   const named = (where: string) => website.flatMap((row) => (row[0] === where ? [row[1]] : []))
   expect(named('Docs').toSorted()).toEqual(guides.toSorted())
   expect(named('First page').toSorted()).toEqual(first.toSorted())
-  for (const [, , name] of website) {
+  for (const [, , name] of website.filter((row) => !row[2]!.startsWith('planned: '))) {
     expect(functions.find((row) => row[1] === name)?.[6], name).toBe('yes')
   }
 })

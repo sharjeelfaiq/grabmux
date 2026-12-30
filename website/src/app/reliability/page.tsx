@@ -1,8 +1,10 @@
-import { OLD_AFTER_DAYS } from '@app/reliability/age'
-import { triedOf } from '@app/reliability/result'
+import { OLD_AFTER_DAYS } from '@app/facts/engines/age'
+import { triedOf } from '@app/facts/engines/result'
 import { DocsPage } from '@/components/docs-page'
+import { Heading, OnThisPage } from '@/components/on-this-page'
 import { Bullets, TextLink } from '@/components/parts'
 import { TestResultFacts } from '@/components/test-result'
+import { placesOf } from '@/lib/place-name'
 import { RESULTS } from '@/lib/results'
 import { android, dayText, newest, pageMetadata, PROJECT } from '@/lib/site'
 
@@ -15,6 +17,14 @@ const PAGE = {
 }
 export const metadata = pageMetadata(PAGE)
 
+const HEADINGS = [
+  'Windows',
+  'Android',
+  'How we test',
+  'Quote a result',
+  'What it cannot tell you',
+  'Older results',
+]
 const today = new Date()
 const latest = (app: 'Windows' | 'Android') => RESULTS.find((result) => result.app === app)
 const windows = latest('Windows')
@@ -23,9 +33,10 @@ const older = RESULTS.filter((result) => result !== windows && result !== phone)
 
 export default function ReliabilityPage() {
   return (
-    <DocsPage {...PAGE}>
+    <DocsPage {...PAGE} headings={HEADINGS}>
       <article>
         <h1>{PAGE.heading}</h1>
+        <OnThisPage places={placesOf(HEADINGS)} isAtSide />
         <p className="lead">
           {windows &&
             `On ${dayText(windows.date)}, Grabmux ${windows.appVersion} for Windows${windows.appVersion.startsWith('0.') ? ', from before the first published version,' : ''} saved ${windows.saved} of ${triedOf(windows)} videos in our own test, on ${windows.connection === 'home' ? 'a home' : 'a mobile'} internet connection and ${windows.signedIn ? 'signed in to YouTube with a test account' : 'without a sign-in'}. `}
@@ -33,7 +44,7 @@ export default function ReliabilityPage() {
           days.
         </p>
         <section>
-          <h2>Windows</h2>
+          <Heading>Windows</Heading>
           {windows ? (
             <TestResultFacts result={windows} newest={newest.version} today={today} isLatest />
           ) : (
@@ -41,7 +52,7 @@ export default function ReliabilityPage() {
           )}
         </section>
         <section>
-          <h2>Android</h2>
+          <Heading>Android</Heading>
           {phone ? (
             <TestResultFacts result={phone} newest={android.version} today={today} isLatest />
           ) : (
@@ -49,7 +60,7 @@ export default function ReliabilityPage() {
           )}
         </section>
         <section>
-          <h2>How we test</h2>
+          <Heading>How we test</Heading>
           <Bullets>
             <li>
               The list has 50 public videos and Shorts by Blender and NASA, from under a minute to
@@ -67,7 +78,7 @@ export default function ReliabilityPage() {
           </Bullets>
         </section>
         <section>
-          <h2>Quote a result</h2>
+          <Heading>Quote a result</Heading>
           <p>
             You may quote these numbers with a link to this page. Please name the day, the version
             and the connection with them. How we choose the videos and count is in the{' '}
@@ -78,7 +89,7 @@ export default function ReliabilityPage() {
           </p>
         </section>
         <section>
-          <h2>What it cannot tell you</h2>
+          <Heading>What it cannot tell you</Heading>
           <p>
             Another connection, another day or other videos can give another result. YouTube may
             also ask for proof that you are not a bot. Grabmux cannot prevent that, and on some
@@ -87,17 +98,19 @@ export default function ReliabilityPage() {
           </p>
         </section>
 
-        <h2 id="older">Older results</h2>
-        {older.length > 0 ? (
-          older.map((result) => (
-            <section key={result.app + result.date}>
-              <h3>{`${result.app}, ${dayText(result.date)}`}</h3>
-              <TestResultFacts result={result} today={today} />
-            </section>
-          ))
-        ) : (
-          <p>There are none yet. Later, every earlier result stays here.</p>
-        )}
+        <section id="older">
+          <Heading>Older results</Heading>
+          {older.length > 0 ? (
+            older.map((result) => (
+              <section key={result.app + result.date}>
+                <h3>{`${result.app}, ${dayText(result.date)}`}</h3>
+                <TestResultFacts result={result} today={today} />
+              </section>
+            ))
+          ) : (
+            <p>There are none yet. Later, every earlier result stays here.</p>
+          )}
+        </section>
       </article>
     </DocsPage>
   )

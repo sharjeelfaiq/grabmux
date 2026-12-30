@@ -1,10 +1,10 @@
 import type { DownloadEvent } from '@shared/api'
 import { latestRelease, previewOf, type Fetch } from '@shared/backend/engines/releases'
-import type { QualityChoice } from '@shared/quality'
+import type { QualityChoice } from '@shared/facts/video/quality'
 import { startBackend } from '../../src/backend/start-backend'
 import { savedFile } from '../../src/platform/saving'
-import { EngineStore, YT_DLP } from '../../src/engines/engine-store'
-import { selfTest } from '../../src/engines/self-test'
+import { EngineStore, YT_DLP } from '../../src/backend/engine-store'
+import { selfTest } from '../../src/backend/self-test'
 import engine from '../../modules/grabmux-engine'
 import { videoInfo } from '../video-info'
 import { check, same, test, until } from './harness'
@@ -21,13 +21,13 @@ globalThis.fetch = (address, init) =>
     : usualFetch(address, init)
 
 let count = 0
-export async function start({ isTikTok = false, retrySleep = '' } = {}) {
+export async function start({ isTikTok = false, retrySleep = '', seconds = 3 } = {}) {
   await control('')
   return startBackend({
     version: '1.0.0',
     isRelease: false,
     databaseName: `test-${Date.now()}-${count++}.db`,
-    changePrograms: await useLocalVideo({ isTikTok }),
+    changePrograms: await useLocalVideo({ isTikTok, seconds }),
     retrySleep,
   })
 }
@@ -184,7 +184,7 @@ test('stops, keeps the files and goes on from them', async () => {
     const names = await engine.list(`${engine.folders().work}/${folder}`)
     return names.some((name) => name.endsWith('.part'))
   }, 'The first partial file')
-  await backend.cancelCurrent()
+  await backend.running.cancel()
   same((await first.end()).type, 'cancelled', 'The end')
   same(await engine.listPrograms(), [], 'What still runs')
   same((await client.getUnfinished()).length, 1, 'The unfinished downloads')

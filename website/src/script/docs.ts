@@ -65,6 +65,15 @@ if (box && field) {
     if (menu && !field.checkVisibility()) menu.showPopover()
     field.focus()
   })
+  // The line on the first page of the docs says "Find a guide", so it leads into the field. A phone shows
+  // its keyboard only when that happens at once.
+  document.querySelector('.to-find')?.addEventListener('click', (event) => {
+    const menu = document.getElementById('all-guides')
+    if (!menu || menu.matches(':popover-open')) return
+    event.preventDefault()
+    menu.showPopover()
+    field.focus()
+  })
 }
 
 // The page that is open stays in view in a long side bar.
@@ -76,6 +85,8 @@ if (menu && here) {
   }
   show()
   menu.addEventListener('toggle', show)
+  // A tablet that is turned has the side bar beside the text again.
+  matchMedia('(min-width: 840px)').addEventListener('change', () => menu.togglePopover(false))
 }
 
 // ---- Copy
@@ -104,23 +115,33 @@ for (const block of all<HTMLElement>('.code')) {
 
 // ---- The heading in view
 
+const list = document.querySelector<HTMLElement>('.toc')
 const places = all<HTMLAnchorElement>('.toc a')
 const headings = places.map((link) =>
   document.getElementById(decodeURIComponent(link.hash.slice(1))),
 )
-if (places.length > 0) {
+if (list) {
   let isAsked = false
+  let before = 0
   const mark = () => {
     isAsked = false
+    // A link puts its heading higher than this, and the one after it stays below, also in a short part.
     let now = headings.findLastIndex(
-      (heading) => heading !== null && heading.getBoundingClientRect().top < innerHeight * 0.3,
+      (heading) => heading !== null && heading.getBoundingClientRect().top < 110,
     )
+    // The last ones cannot get that high. If a link led to one, it is that one.
     const isAtEnd = innerHeight + scrollY > document.documentElement.scrollHeight - 200
-    if (isAtEnd && now >= 0) now = headings.length - 1
+    const asked = places.findIndex((link) => link.hash === location.hash)
+    if (isAtEnd && asked >= now) now = asked
+    else if (isAtEnd && now >= 0) now = headings.length - 1
+    now = Math.max(0, now)
     for (const [place, link] of places.entries()) {
-      if (place === Math.max(0, now)) link.setAttribute('aria-current', 'location')
+      if (place === now) link.setAttribute('aria-current', 'location')
       else link.removeAttribute('aria-current')
     }
+    // In a low window, a long list moves along.
+    if (now !== before) list.scrollTop = places[now]!.offsetTop - list.clientHeight / 2
+    before = now
   }
   addEventListener(
     'scroll',
@@ -130,5 +151,6 @@ if (places.length > 0) {
     },
     { passive: true },
   )
+  addEventListener('hashchange', mark)
   mark()
 }

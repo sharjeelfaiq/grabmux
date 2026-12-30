@@ -34,7 +34,8 @@ export class LongReads<Result> {
       clearTimeout(limit)
     }
     throw new Refusal(
-      'Grabmux is still reading this video, because its site is slow. Ask the same again in half a minute, and the answer will be there.',
+      'Grabmux is still reading, because the site is slow. Ask the same again in half a minute, and the answer will be there.',
+      'still-reading',
     )
   }
 }

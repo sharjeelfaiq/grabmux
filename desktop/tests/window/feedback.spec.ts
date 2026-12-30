@@ -1,12 +1,12 @@
 import { join } from 'node:path'
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { REPORT_PAGE } from '../../../shared/src/app-info'
-import { reportWords } from '../../../shared/src/reports'
+import { reportWords } from '../../../shared/src/facts/problems/reports'
 import { linkOf } from './fake-details'
 import { fakeEngine } from './fake-engine'
 import { launchApp, newProfile } from './launch'
 import { pasteLink } from './paste'
-import { openReport, openSettings } from './screen'
+import { openReport, openSettings, problemOf } from './screen'
 
 const FORM = 'https://github.com/sharjeelfaiq/grabmux/issues/new?template=feedback.yml'
 
@@ -42,7 +42,7 @@ test('opens the form from Settings and says what to know first', async () => {
 
 test('offers the form beside the log of a failure, without any data in the address', async () => {
   await pasteLink(page, linkOf('strange_001'))
-  const problem = page.getByRole('alert')
+  const problem = problemOf(page)
   await openReport(page)
   await expect(problem.getByRole('button', { name: 'Copy log' })).toBeVisible()
   await expect(problem).toContainText(reportWords.besideLog)

@@ -21,6 +21,21 @@ const engineStatus = z.object({
   isChecking: z.boolean(),
   /** When the last complete check ended, in milliseconds. */
   checkedAt: z.number().nullable(),
+  /** What the newest versions weigh together. Null before a check. */
+  bytes: z.number().nullable(),
+  /** What Grabmux did without asking. */
+  renewed: z.array(
+    z.object({
+      name: engineName,
+      version: z.string(),
+      /** In milliseconds. */
+      at: z.number(),
+      /** It did not work here, so the one before is used. */
+      isBad: z.boolean(),
+    }),
+  ),
+  /** The page may ask once whether Grabmux should do this by itself from now on. */
+  isOffered: z.boolean(),
   problem: z.string().nullable(),
 })
 export type EngineStatus = z.infer<typeof engineStatus>

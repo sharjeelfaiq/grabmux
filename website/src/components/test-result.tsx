@@ -1,5 +1,5 @@
-import { isOldResult, OLD_AFTER_DAYS } from '@app/reliability/age'
-import { reasonText, triedOf, type TestResult } from '@app/reliability/result'
+import { isOldResult, OLD_AFTER_DAYS } from '@app/facts/engines/age'
+import { reasonText, triedOf, type TestResult } from '@app/facts/engines/result'
 import { Bullets } from '@/components/parts'
 import { dayText } from '@/lib/site'
 
@@ -22,7 +22,7 @@ export function TestResultFacts({ result, newest, today, isLatest }: TestResultF
   const isOld = isLatest === true && isOldResult(date, today)
   return (
     <>
-      <p className="text-[26px] leading-tight font-bold tracking-[-0.02em]">
+      <p className="text-[1.625rem] leading-tight font-bold tracking-[-0.02em]">
         {saved} of {tried} videos saved
       </p>
       {isOld && (

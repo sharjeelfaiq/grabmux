@@ -6,7 +6,7 @@ import type { StartReply } from '@shared/api'
 import { phone, savedPath } from '../native/engine'
 import { startBackend } from '../../src/backend/start-backend'
 import { savedName } from '../../src/platform/saving'
-import { useTextStore } from '../../src/store/text-store'
+import { useTextStore } from '../../src/features/app/text-store'
 import { startLater } from '../start-later'
 import { videoInfo } from '../video-info'
 import { ended, serveVideo, until, type LocalVideo } from './helpers'
@@ -32,6 +32,8 @@ const start = (seconds = 0) =>
       return { ...programs, ytDlp: { ...ytDlp, leadingArgs: startLater(seconds, leadingArgs) } }
     },
   })
+/** Afterwards nothing is left there. The text of a saved video may still be loading in a folder of its own. */
+const workIsGone = () => until(() => readdirSync(join(phone.root, 'work')).length === 0)
 const jobOf = (reply: StartReply) => {
   if (!reply.ok) throw new Error(reply.message)
   return reply.jobId
@@ -66,7 +68,7 @@ withEngine('the backend', () => {
     expect(phone.work[0]).toMatchObject({ title: 'Local: clip' })
 
     expect(await client.getHistory()).toMatchObject([{ title: 'Local: clip', bytes: event.bytes }])
-    expect(readdirSync(join(phone.root, 'work'))).toEqual([])
+    await workIsGone()
     expect(await client.openDownload({ jobId: event.jobId, action: 'open' })).toBeNull()
     expect(phone.opened.at(-1)).toMatch(/^content:\/\/media\S+ video\/mp4$/)
   })
@@ -212,7 +214,7 @@ withEngine('the backend', () => {
     phone.connect('free')
     await until(async () => (await client.getQueue()).items[0]?.state === 'done')
     expect((await client.getQueue()).items).toHaveLength(1)
-    expect(readdirSync(join(phone.root, 'work'))).toEqual([])
+    await workIsGone()
     await until(() => !phone.isWorking)
   })
 

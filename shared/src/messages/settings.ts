@@ -1,11 +1,11 @@
 import { z } from 'zod'
-import { usualContainerSchema, qualityChoiceSchema } from '../quality'
-import { subtitleFormatSchema, usualLanguagesSchema } from '../subtitles'
-import { sponsorKindSchema, sponsorWishSchema } from '../sponsors'
-import { presetsSchema } from '../preset'
-import { proxyModeSchema } from '../proxy'
-import { speedLimitSchema } from '../speed-limit'
-import { themeSchema } from '../theme'
+import { usualContainerSchema, qualityChoiceSchema } from '@shared/facts/video/quality'
+import { subtitleFormatSchema, usualLanguagesSchema } from '@shared/facts/text/subtitles'
+import { sponsorKindSchema, sponsorWishSchema } from '@shared/facts/parts/sponsors'
+import { presetsSchema } from '@shared/facts/video/preset'
+import { proxyModeSchema } from '@shared/facts/internet/proxy'
+import { speedLimitSchema } from '@shared/facts/downloads/speed-limit'
+import { themeSchema } from '@shared/facts/app/theme'
 
 /** Room for a long list of links. */
 export const MAX_CLIPBOARD = 20_000
@@ -28,6 +28,12 @@ export type WhenClosed = z.infer<typeof whenClosedSchema>
 const fileNameSchema = z.enum(['title', 'channel', 'date'])
 const fileDateSchema = z.enum(['saved', 'published'])
 
+/** The size of subtitles while watching. */
+const subtitleSizeSchema = z.enum(['small', 'normal', 'large'])
+
+/** In steps of Chromium: 0 is the normal size, and each whole step is a fifth more. */
+export const WINDOW_ZOOM = { least: -2, most: 5 }
+
 export const settingsSchema = z.object({
   /** Windows Downloads until the user chooses another folder. */
   saveFolder: z.string().min(1),
@@ -43,11 +49,19 @@ export const settingsSchema = z.object({
   /** True once Windows has said where a minimised Grabmux is. A phone has no such place. */
   hiddenNoticeRead: z.boolean(),
   whenClosed: whenClosedSchema,
+  /** How large everything in the window is. Android has its own size of text for all apps. */
+  windowZoom: z.number().min(WINDOW_ZOOM.least).max(WINDOW_ZOOM.most),
   theme: themeSchema,
+  /** The colours that Android makes from the wallpaper. Windows has no such colours. */
+  wallpaperColours: z.boolean(),
   /** Windows notifications when a download or the queue ends. */
   notifications: z.boolean(),
   /** The two sounds of Grabmux, see sounds.ts. */
   sounds: z.boolean(),
+  /** How far a download is, in the status bar of Android 16. Windows has the taskbar for it. */
+  statusBar: z.boolean(),
+  /** A link that another app shares opens a panel above that app. On Windows, links are copied and not shared. */
+  sharePanel: z.boolean(),
   copiedLinks: copiedLinksSchema,
   /** Downloads wait while the connection can cost data. */
   onlyFreeConnection: z.boolean(),
@@ -59,8 +73,14 @@ export const settingsSchema = z.object({
   severalPieces: z.boolean(),
   /** Links of sites that nobody tested may be tried, after a notice. */
   untestedSites: z.boolean(),
+  /** yt-dlp, and on Windows Deno, are renewed without asking (GM-342). */
+  renewsItself: z.boolean(),
+  /** True once Grabmux has offered that. */
+  renewalOffered: z.boolean(),
   /** AI apps on this PC may save videos through Grabmux. Only the Windows app can do that. */
   aiApps: z.boolean(),
+  /** They may also search the saved videos and look at pictures of them. */
+  aiSavedVideos: z.boolean(),
   /** For everything that is downloaded, except the recording of a stream. */
   speedLimit: speedLimitSchema,
   /** Title, channel, date and link are written into each saved file. */
@@ -72,6 +92,12 @@ export const settingsSchema = z.object({
   /** Chosen by themselves if a video has them, as codes like "en". */
   subtitleLanguages: usualLanguagesSchema,
   subtitleFormat: subtitleFormatSchema,
+  /** While watching in Grabmux, and in which language, by its name. */
+  showSubtitles: z.boolean(),
+  watchLanguage: z.string().max(120).nullable(),
+  subtitleSize: subtitleSizeSchema,
+  /** What is said in the saved videos is kept, to search in it. */
+  keepTexts: z.boolean(),
   /** Inside the video in place of a file beside it. */
   embedSubtitles: z.boolean(),
   /** What happens with the parts that viewers have marked in videos of YouTube. */

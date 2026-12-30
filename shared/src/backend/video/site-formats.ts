@@ -1,5 +1,5 @@
-import type { Site } from '@shared/sites'
-import type { VideoFormat } from './parse-details'
+import type { Site } from '@shared/facts/sites/sites'
+import type { VideoFormat } from './details-schema'
 
 const SOUND_ONLY = /^(m4a|mp3|aac|opus|ogg|weba|wav|aiff|flac)$/
 

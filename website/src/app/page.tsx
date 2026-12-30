@@ -1,6 +1,6 @@
 import { Fragment, type ReactNode } from 'react'
-import { formatBytes } from '@app/format-bytes'
-import { SITES } from '@app/sites'
+import { formatBytes } from '@app/common/format-bytes'
+import { SITES } from '@app/facts/sites/sites'
 import { DownloadCount } from '@/components/download-count'
 import { OpenField } from '@/components/open-field'
 import { Page } from '@/components/page'
@@ -55,7 +55,16 @@ function Kept() {
         <p>
           Everything you saved is in Grabmux, with the newest video first. Press a picture to{' '}
           <TextLink href="/docs/watch">watch it</TextLink>, or{' '}
-          <TextLink href="/docs/listen">listen with the screen off</TextLink>.{forNow('watch')}
+          <TextLink href="/docs/listen">listen with the screen off</TextLink>.
+          {has('searchText') && (
+            <>
+              {' '}
+              If you remember only a sentence,{' '}
+              <TextLink href="/docs/search-what-is-said">search what is said</TextLink> in your
+              videos.
+            </>
+          )}
+          {forNow('watch')}
         </p>
         <p>
           <TextLink href="/docs/collections">Sort the videos into collections</TextLink>, and{' '}
@@ -63,6 +72,20 @@ function Kept() {
             send them between your phone and PC
           </TextLink>{' '}
           without a cloud.
+          {has('favourites') && (
+            <>
+              {' '}
+              A press on the heart puts a video into your{' '}
+              <TextLink href="/docs/collections#favourites">favourites</TextLink>.
+            </>
+          )}
+          {has('several') && (
+            <>
+              {' '}
+              You can also{' '}
+              <TextLink href="/docs/choose-several-videos">choose several at once</TextLink>.
+            </>
+          )}
         </p>
       </div>
     </section>
@@ -99,7 +122,17 @@ function WithoutWindow() {
         <div className="two">
           <div>
             <h3>In a terminal</h3>
-            <p className="soft">One command saves one video and prints where the file is.</p>
+            <p className="soft">
+              {has('aiSearch') ? (
+                <>
+                  One command saves one video, or{' '}
+                  <TextLink href="/docs/save-a-list-of-links">all links of a text file</TextLink>,
+                  and prints where each file is.
+                </>
+              ) : (
+                'One command saves one video and prints where the file is.'
+              )}
+            </p>
             <pre className="shell" tabIndex={0}>
               <code>
                 {'> '}
@@ -116,7 +149,18 @@ function WithoutWindow() {
           <div>
             <h3>From an AI app</h3>
             <p className="soft">
-              Claude and other apps that speak MCP can save a video for you, if you allow it.
+              Claude and other apps that speak MCP can find and save videos for you, if you allow
+              it.
+              {has('aiSearch') && (
+                <>
+                  {' '}
+                  With a second switch, they can also{' '}
+                  <TextLink href="/docs/what-an-ai-app-can-do">
+                    look into your saved videos
+                  </TextLink>
+                  .
+                </>
+              )}
             </p>
             <div className="talk">
               <p className="me">Save this video for me: youtube.com/watch?v=sample_0001</p>
@@ -152,8 +196,9 @@ const QUESTIONS: { question: string; answer: ReactNode }[] = [
     question: 'Is it really free?',
     answer: (
       <p>
-        Yes, on Windows and on Android. There is no paid version and no test period, and no function
-        costs extra.
+        {
+          'Yes, on Windows and on Android. There is no paid version and no test period, and no function costs extra.'
+        }
       </p>
     ),
   },
@@ -239,10 +284,10 @@ function End() {
           <h2>Get Grabmux for both</h2>
           <div className="btns">
             <a className="on-yellow" href="/download">
-              For Windows
+              Get it for Windows
             </a>
             <a className="on-yellow" href="/download#android">
-              For Android
+              Get it for Android
             </a>
           </div>
           <p className="fine">

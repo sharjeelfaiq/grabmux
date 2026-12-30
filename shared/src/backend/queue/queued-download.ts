@@ -1,20 +1,20 @@
 import type { RequestInput } from '@shared/api'
-import type { BackendOptions } from '../options'
-import { FollowLimits } from '../reading/follow-limits'
-import { asGuest } from '../reading/list-answers'
-import type { QualityChoice } from '@shared/quality'
-import { linkTo } from '@shared/video-link'
-import type { Downloads } from '../downloads/downloads'
-import type { DownloadChoice } from '../downloads/job'
+import type { BackendOptions } from '@shared/backend/options'
+import { FollowLimits } from '@shared/backend/lists/follow-limits'
+import { asGuest } from '@shared/backend/lists/list-answers'
+import type { QualityChoice } from '@shared/facts/video/quality'
+import { linkTo } from '@shared/facts/sites/video-link'
+import type { Downloads } from '@shared/backend/downloads/downloads'
+import type { DownloadChoice } from '@shared/backend/downloads/job'
 import {
   isFresh,
   stopReading,
   type KnownVideo,
   type Reading,
   type Readings,
-} from '../reading/readings'
-import { estimateDownload } from '../video/qualities'
-import type { VideoDetails } from '../video/parse-details'
+} from '@shared/backend/video/readings'
+import { estimateDownload } from '@shared/backend/video/estimate-size'
+import type { VideoDetails } from '@shared/backend/video/parse-details'
 import type { QueueOutcome } from './queue-parts'
 import type { SavedQueueItem } from './queue-store'
 import type { QueuedDetails } from './queued-details'

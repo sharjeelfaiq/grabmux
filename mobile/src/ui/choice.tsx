@@ -1,46 +1,68 @@
 import type { ReactNode } from 'react'
-import { Pressable, View, type ViewStyle } from 'react-native'
+import { Animated, View, type ViewStyle } from 'react-native'
 import Svg, { Path } from 'react-native-svg'
 import { RADIUS, useColours } from './colours'
-import { Released } from './released'
+import { useSprung } from './motion'
+import { Pressable } from './pressable'
+import { RowButton, useInRows } from './rows/group'
 import { Text } from './text'
 
-/** Only a drawing. The row around it is the control. */
+/** The tick that all marks and chips share. */
+export const Tick = ({ colour }: { colour: string }) => (
+  <Svg width={14} height={11} viewBox="0 0 14 11">
+    <Path
+      d="M1.5 5.5 5 9l7.5-7.5"
+      fill="none"
+      stroke={colour}
+      strokeWidth={2.5}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </Svg>
+)
+
+const MARK = { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' } as const
+
+/** Only a drawing. The row around it is the control. What is chosen grows from the middle. */
 export function Mark({ isChosen, isRound }: { isChosen: boolean; isRound: boolean }) {
   const colours = useColours()
+  const size = useSprung(Number(isChosen))
+  const borderRadius = isRound ? 12 : RADIUS.inner
   return (
     <View
       style={{
-        width: 24,
-        height: 24,
-        borderWidth: isChosen ? 0 : 2,
-        borderRadius: isRound ? 12 : RADIUS.small,
-        borderColor: colours.input,
-        backgroundColor: isChosen ? colours.mark : undefined,
-        alignItems: 'center',
-        justifyContent: 'center',
+        ...MARK,
+        borderWidth: 2,
+        borderRadius,
+        borderColor: isChosen ? colours.mark : colours.input,
       }}
     >
-      {isChosen && isRound && (
-        <View
-          style={{
-            width: 9,
-            height: 9,
-            borderRadius: 5,
-            backgroundColor: colours['mark-foreground'],
-          }}
-        />
-      )}
-      {isChosen && !isRound && (
-        <Svg width={14} height={11} viewBox="0 0 14 11">
-          <Path
-            d="M1.5 5.5 5 9l7.5-7.5"
-            fill="none"
-            stroke={colours['mark-foreground']}
-            strokeWidth={2.5}
+      <Animated.View
+        testID="mark"
+        style={{
+          ...MARK,
+          position: 'absolute',
+          // Over the line around it.
+          ...{ left: -2, top: -2 },
+          borderRadius,
+          backgroundColor: colours.mark,
+          opacity: size,
+          transform: [{ scale: size }],
+        }}
+      >
+        {isRound ? (
+          <View
+            style={{
+              width: 9,
+              height: 9,
+              borderRadius: 5,
+              backgroundColor: colours['mark-foreground'],
+            }}
           />
-        </Svg>
-      )}
+        ) : (
+          <Tick colour={colours['mark-foreground']} />
+        )}
+      </Animated.View>
     </View>
   )
 }
@@ -61,16 +83,7 @@ export function PictureMark({ isChosen }: { isChosen: boolean }) {
         justifyContent: 'center',
       }}
     >
-      {isChosen && (
-        <Svg width={14} height={11} viewBox="0 0 14 11">
-          <Path
-            d="M1.5 5.5 5 9l7.5-7.5"
-            fill="none"
-            stroke={colours['primary-foreground']}
-            strokeWidth={2.5}
-          />
-        </Svg>
-      )}
+      {isChosen && <Tick colour={colours['primary-foreground']} />}
     </View>
   )
 }
@@ -85,14 +98,61 @@ interface ChoiceProps {
   style?: ViewStyle
 }
 
-/** A radio button or a checkbox together with its text. All of it can be touched. */
+interface ChoiceWordsProps {
+  name: string
+  /** Beside a short name in bold. */
+  facts?: string
+  /** At the right, like the size of the file. With large text it goes below. */
+  end: string | null
+}
+
+export function ChoiceWords({ name, facts, end }: ChoiceWordsProps) {
+  const isShort = facts !== undefined
+  return (
+    <View
+      style={{
+        ...{ flex: 1, flexDirection: 'row', flexWrap: 'wrap' },
+        ...{ alignItems: 'center', columnGap: 10 },
+      }}
+    >
+      <Text isBold={isShort} style={!isShort && { flexGrow: 1, flexShrink: 1, flexBasis: 130 }}>
+        {name}
+      </Text>
+      {!!facts && <Text tone="muted">{facts}</Text>}
+      {!!end && (
+        <Text
+          size={isShort ? 'normal' : 'small'}
+          tone="muted"
+          style={{ marginLeft: 'auto', fontVariant: ['tabular-nums'] }}
+        >
+          {end}
+        </Text>
+      )}
+    </View>
+  )
+}
+
+/** A radio button or a checkbox together with its text. All of it can be touched. In a group it is a row. */
 export function Choice({ isChosen, onChoose, label, isMany, children, style }: ChoiceProps) {
+  const control = {
+    accessibilityRole: isMany ? 'checkbox' : 'radio',
+    accessibilityState: { checked: isChosen },
+    accessibilityLabel: label,
+    onPress: onChoose,
+  } as const
+  if (useInRows()) {
+    return (
+      <RowButton {...control} isChosen={isChosen}>
+        <Mark isChosen={isChosen} isRound={!isMany} />
+        {children}
+      </RowButton>
+    )
+  }
   return (
     <Pressable
-      accessibilityRole={isMany ? 'checkbox' : 'radio'}
-      accessibilityState={{ checked: isChosen }}
-      accessibilityLabel={label}
-      onPress={onChoose}
+      {...control}
+      radius={RADIUS.medium}
+      inset={{ x: -8 }}
       style={[
         { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, paddingVertical: 8 },
         style,
@@ -101,72 +161,5 @@ export function Choice({ isChosen, onChoose, label, isMany, children, style }: C
       <Mark isChosen={isChosen} isRound={!isMany} />
       {children}
     </Pressable>
-  )
-}
-
-interface RadioChoicesProps<T> {
-  /** Names the group for screen readers. */
-  label: string
-  choices: readonly { value: T; label: string }[]
-  chosen: T
-  onChange: (value: T) => void
-}
-
-/** A few choices on one line, all in view. */
-export function RadioChoices<T>({ label, choices, chosen, onChange }: RadioChoicesProps<T>) {
-  const colours = useColours()
-  return (
-    <View
-      accessibilityRole="radiogroup"
-      accessibilityLabel={label}
-      style={{
-        flexDirection: 'row',
-        flexWrap: 'wrap',
-        gap: 4,
-        padding: 4,
-        borderRadius: RADIUS.large,
-        backgroundColor: colours.muted,
-      }}
-    >
-      {choices.map((choice) => {
-        const isChosen = choice.value === chosen
-        return (
-          <Pressable
-            key={choice.label}
-            accessibilityRole="radio"
-            accessibilityState={{ checked: isChosen }}
-            onPress={() => onChange(choice.value)}
-            style={({ pressed }) => ({
-              flexGrow: 1,
-              minHeight: 48,
-              alignItems: 'center',
-              justifyContent: 'center',
-              paddingHorizontal: 12,
-              borderRadius: RADIUS.medium,
-              backgroundColor: isChosen
-                ? colours.foreground
-                : pressed
-                  ? colours['muted-hover']
-                  : undefined,
-            })}
-          >
-            {({ pressed }) => (
-              <>
-                {!isChosen && (
-                  <Released
-                    isPressed={pressed}
-                    colour={colours['muted-hover']}
-                    radius={RADIUS.medium}
-                  />
-                )}
-                <Text isBold tone={isChosen ? 'onChosen' : 'normal'}>
-                  {choice.label}
-                </Text>
-              </>
-            )}
-          </Pressable>
-        )
-      })}
-    </View>
   )
 }

@@ -85,7 +85,7 @@ function follow(answer: Answer) {
 }
 
 const BUTTON =
-  'min-w-[7.75rem] rounded-md border-2 border-input px-5 py-2 font-semibold hover:bg-muted'
+  'min-h-12 min-w-[7.75rem] rounded-md border-2 border-input px-5 font-semibold hover:bg-muted'
 const TEXTS = {
   question: `<strong class="block font-semibold">May this website count your visits?</strong>
     Google Analytics would do it, with cookies. It shows which pages are read, where visitors come
@@ -115,7 +115,7 @@ function ask(before: Answer | null, isRefused: boolean, whenDone?: () => void) {
         ['Allow', 'yes'],
         ['No thanks', 'no'],
       ]
-  question.innerHTML = `<div class="wide flex flex-wrap items-center justify-between gap-x-10 gap-y-3 py-4 text-[15px] leading-snug">
+  question.innerHTML = `<div class="wide flex flex-wrap items-center justify-between gap-x-10 gap-y-3 py-3 text-[0.9375rem] sm:py-4 leading-snug">
     <p class="max-w-[72ch] flex-[1_1_18rem]">${isRefused ? TEXTS.refused : TEXTS.question}</p>
     <div class="flex gap-2">${buttons.map(([name]) => `<button type="button" class="${BUTTON}">${name}</button>`).join('')}</div>
   </div>`
@@ -142,11 +142,10 @@ function ask(before: Answer | null, isRefused: boolean, whenDone?: () => void) {
 
 function addChoice(isRefused: boolean) {
   const item = document.createElement('li')
-  item.innerHTML =
-    '<button type="button" class="cursor-pointer py-1 text-link">Cookie choice</button>'
+  item.innerHTML = '<button type="button" class="text-link">Cookie choice</button>'
   const button = item.querySelector('button')!
   button.addEventListener('click', () => ask(read(), isRefused, () => button.focus()))
-  document.querySelector('.turn-page > footer ul')?.append(item)
+  document.querySelector('#legal-links')?.append(item)
 }
 
 function read(): Answer | null {

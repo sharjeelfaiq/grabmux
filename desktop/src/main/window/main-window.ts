@@ -1,15 +1,16 @@
 import { app, type BrowserWindow } from 'electron'
 import type { Backend } from '@shared/backend/backend'
-import type { Crashes } from '@shared/backend/crashes'
+import type { Crashes } from '@shared/backend/problems/crashes'
 import type { SettingsStore } from '@shared/backend/database/settings'
-import { askBeforeClosing } from '../close-guard'
-import { reviveWindow } from '../crash-watch'
-import { askToClose } from '../dialogs'
-import type { Notify } from '../notifications'
+import { askBeforeClosing } from './close-guard'
+import { reviveWindow } from '../problems/crash-watch'
+import { askToClose } from './dialogs'
+import type { Notify } from '../app/notifications'
 import { bringBack } from './bring-back'
 import { HiddenIcon } from './hidden-icon'
 import { openWindow } from './open-window'
 import { hideWhenMinimised } from './stay-hidden'
+import { giveKeys } from './window-keys'
 
 /** What the window needs, once everything behind it runs. */
 export interface Running {
@@ -30,9 +31,10 @@ export function openMainWindow(
   { work, crashes, settings, notify }: Running,
 ): MainWindow {
   const window = openWindow(address)
+  giveKeys(window, settings)
   reviveWindow(window, crashes)
   const icon = new HiddenIcon({
-    title: () => work.currentTitle,
+    title: () => work.running.video?.title,
     open: () => bringBack(window),
     startQueue: () => void work['queue:start'](),
     exit: () => {

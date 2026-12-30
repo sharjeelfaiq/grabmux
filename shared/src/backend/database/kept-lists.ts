@@ -1,8 +1,8 @@
 import { z } from 'zod'
 import type { KeptList, ListEntry, RequestInput } from '@shared/api'
-import { followSchema } from '@shared/follow'
+import { followSchema } from '@shared/facts/lists/follow'
 import { listEntry } from '@shared/messages/lists'
-import { qualityChoiceSchema, type QualityChoice } from '@shared/quality'
+import { qualityChoiceSchema, type QualityChoice } from '@shared/facts/video/quality'
 import type { Database } from './database'
 
 const json = <T extends z.ZodType>(schema: T) =>

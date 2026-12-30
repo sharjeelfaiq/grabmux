@@ -1,11 +1,10 @@
 import engine from '../../modules/grabmux-engine'
-import type { RunOptions } from '@shared/backend/running'
-import { runProgram } from '../../src/platform/run-program'
-import { check, pause, same, test, until } from './harness'
+import type { RunOptions } from '@shared/backend/common/running'
+import { check, pause, same, startProgram, test, until } from './harness'
 
 async function run(options: RunOptions) {
   const lines: string[] = []
-  const program = runProgram({ ...options, onLine: (line) => lines.push(line) })
+  const program = startProgram({ ...options, onLine: (line) => lines.push(line) })
   return { ...(await program.finished), lines }
 }
 
@@ -81,7 +80,11 @@ test('stops a program and everything it started', async () => {
   const { python, qjs } = await engine.prepare(false)
   const code = `import subprocess, sys; subprocess.Popen([sys.argv[1], "-e", "while (1) {}"]); print("up", flush=True); subprocess.run([sys.argv[1], "-e", "while (1) {}"])`
   let isUp = false
-  const program = runProgram({ file: python, args: ['-c', code, qjs], onLine: () => (isUp = true) })
+  const program = startProgram({
+    file: python,
+    args: ['-c', code, qjs],
+    onLine: () => (isUp = true),
+  })
   await until(() => isUp, 'The start')
   await until(async () => (await engine.listPrograms()).length >= 3, 'Three running programs')
   const start = Date.now()

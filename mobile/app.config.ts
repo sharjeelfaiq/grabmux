@@ -29,12 +29,10 @@ const config: ExpoConfig = {
     allowBackup: false,
     adaptiveIcon: {
       foregroundImage: './assets/icon-front.png',
-      monochromeImage: './assets/icon-front.png',
+      monochromeImage: './assets/icon-one-colour.png',
       backgroundColor: '#ffc629',
     },
     intentFilters: [
-      // The share menu of other apps. It accepts text, which is then checked for a video link.
-      { action: 'SEND', category: ['DEFAULT'], data: [{ mimeType: 'text/plain' }] },
       // The code on a PC, which the camera reads. The website names this app, so Android opens it at once.
       {
         action: 'VIEW',
@@ -57,9 +55,9 @@ const config: ExpoConfig = {
       'expo-font',
       {
         fonts: [
-          './assets/fonts/Figtree-Regular.ttf',
-          './assets/fonts/Figtree-SemiBold.ttf',
-          './assets/fonts/Figtree-Bold.ttf',
+          './assets/fonts/GoogleSans-Regular.ttf',
+          './assets/fonts/GoogleSans-SemiBold.ttf',
+          './assets/fonts/GoogleSans-Bold.ttf',
         ],
       },
     ],

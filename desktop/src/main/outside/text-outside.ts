@@ -1,6 +1,6 @@
-import { isInLanguage } from '@shared/language-codes'
-import { trackName, type SubtitleTrack } from '@shared/subtitles'
-import type { Paragraph } from '@shared/video-text'
+import { isInLanguage } from '@shared/facts/text/language-codes'
+import { trackName, type SubtitleTrack } from '@shared/facts/text/subtitles'
+import type { Paragraph } from '@shared/facts/text/video-text'
 import type { Around } from './outside-save'
 import { readOutside, STOPPED, type Problem } from './read-outside'
 

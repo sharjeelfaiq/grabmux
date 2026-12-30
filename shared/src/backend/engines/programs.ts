@@ -1,8 +1,8 @@
 import { stat } from 'node:fs/promises'
 import { basename } from 'node:path'
 import type { EngineStatus } from '@shared/api'
-import { classifyFailure } from '../video/classify-failure'
-import type { KeptPlayers } from './keep-player'
+import { classifyFailure } from './classify-failure'
+import type { KeptPlayers } from '@shared/backend/engines/additions/keep-player'
 
 /** Programs that can be replaced without a new version of Grabmux. */
 export type UpdatableEngine = EngineStatus['engines'][number]['name']
@@ -32,6 +32,9 @@ export interface Programs {
 
 /** Thrown when an engine runs but does not do its job, or does not run at all. */
 export class SelfTestError extends Error {}
+
+/** A download that is not the file that its makers have published. */
+export class WrongFileError extends Error {}
 
 /** A program that is not there or was changed, and that Grabmux could not repair. */
 export class BrokenProgram extends Error {

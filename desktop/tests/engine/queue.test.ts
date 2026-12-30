@@ -138,7 +138,7 @@ it('cancels the current download at any moment, and goes on with the next one', 
   const direct = await backend['download:start']({ videoId: 'hangs_00001', quality: best })
   if (!direct.ok) throw new Error(direct.message)
   const [first, second] = (await backend['queue:get']()).items
-  await backend['queue:move']({ id: second!.id, to: 'up' })
+  await backend['queue:move']({ what: { id: second!.id }, to: 'up' })
   await backend['queue:start']()
 
   // It is waiting for the other download, so it has no job yet.

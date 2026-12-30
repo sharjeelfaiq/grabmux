@@ -6,6 +6,7 @@ import android.system.OsConstants
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
+import java.io.OutputStream
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.concurrent.thread
 
@@ -18,7 +19,14 @@ internal class Programs(
   private val running = ConcurrentHashMap<Int, Int>()
 
   /** The caller chooses the number, so that it can listen before the first line arrives. */
-  fun start(id: Int, program: String, args: List<String>, folder: String?, extra: Map<String, String>) {
+  fun start(
+    id: Int,
+    program: String,
+    args: List<String>,
+    folder: String?,
+    extra: Map<String, String>,
+    input: InputStream?,
+  ) {
     val file = File(program)
     if (!files.isOwnProgram(file)) throw IOException("Refusing to run $program: it is not a part of Grabmux")
     val builder = ProcessBuilder(listOf(files.runner.path, file.path) + args)
@@ -29,7 +37,8 @@ internal class Programs(
       putAll(extra)
     }
     val process = builder.start()
-    process.outputStream.close()
+    if (input == null) process.outputStream.close()
+    else thread(name = "grabmux-stdin-$id") { give(input, process.outputStream) }
     val output = process.inputStream.buffered()
     // The runner makes a group of its own for the program, and names it in the first line.
     val group = readFirstLine(output).removePrefix(GROUP).toIntOrNull()
@@ -47,6 +56,13 @@ internal class Programs(
       running.remove(id)
       onExit(id, code)
     }
+  }
+
+  /** A program that has read enough closes its end. */
+  private fun give(input: InputStream, output: OutputStream) = try {
+    input.use { from -> output.use { from.copyTo(it, BUFFER_BYTES) } }
+  } catch (_: IOException) {
+    // The program has ended.
   }
 
   /** Ends a program and everything it started. */
@@ -108,5 +124,6 @@ internal class Programs(
   private companion object {
     const val GROUP = "grabmux-group "
     const val MAX_LINES = 200
+    const val BUFFER_BYTES = 256 * 1024
   }
 }

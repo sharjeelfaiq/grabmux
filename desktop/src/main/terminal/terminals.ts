@@ -1,15 +1,20 @@
 import { setTimeout as sleep } from 'node:timers/promises'
 import { APP_NAME } from '@shared/app-info'
-import { errorText } from '@shared/backend/error-text'
+import { errorText } from '@shared/backend/common/error-text'
+import { AiLists } from '../ai/ai-lists'
+import { AiRules } from '../ai/ai-rules'
+import { AiSaved } from '../ai/ai-saved'
 import { AiSaves } from '../ai/ai-saves'
 import { AiTexts } from '../ai/ai-texts'
 import type { Ai } from '../ai/serve-ai'
 import type { Outside } from '../outside/outside'
 import { Terminal } from './connection'
+import { findFor } from './find'
 import { infoFor } from './info'
-import { toJson } from './plain'
+import { toJson } from '../outside/plain'
 import { refuse, SAVED, WRONG } from './refuse'
 import { saveFor } from './save'
+import { saveListFor } from './save-list'
 import { textFor } from './text'
 import { HELP, isForPrograms, readTyped } from './typed'
 
@@ -38,8 +43,23 @@ export class Terminals {
     readonly outside: Outside,
     private readonly host: Host,
   ) {
-    const saves = new AiSaves(outside)
-    this.ai = { saves, texts: new AiTexts(outside, saves) }
+    const rules = new AiRules(outside.around.settings)
+    this.ai = {
+      rules,
+      lists: new AiLists(outside, rules),
+      saved: new AiSaved(outside, rules),
+      saves: new AiSaves(outside, rules),
+      texts: new AiTexts(outside, rules),
+    }
+  }
+
+  /** For the page, which shows it in Settings. */
+  readonly aiSaves = {
+    running: () => this.ai.saves.running.length,
+    stop: async () => {
+      this.ai.rules.stop()
+      await this.ai.saves.stopAll()
+    },
   }
 
   /** Without a window, Grabmux ends when the last one is answered. */
@@ -54,8 +74,10 @@ export class Terminals {
       this.open--
     }
     // An AI app may have gone before its videos were saved, and the user may have planned a recording.
+    // The text of what was saved may still be on its way.
     const { outside } = this
-    while (outside.isSaving || outside.around.backend.isDownloading) await sleep(500)
+    const { backend } = outside.around
+    while (outside.isSaving || backend.isDownloading || backend.keeping.isBusy) await sleep(500)
     if (this.open === 0 && !this.host.hasWindow()) this.host.quit()
   }
 
@@ -98,8 +120,12 @@ export class Terminals {
         return infoFor(terminal, outside, command)
       case 'text':
         return textFor(terminal, outside, command)
+      case 'find':
+        return findFor(terminal, outside, command)
       case 'save':
         return saveFor(terminal, outside, command)
+      case 'save-list':
+        return saveListFor(terminal, outside, command)
     }
   }
 }

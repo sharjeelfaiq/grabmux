@@ -75,7 +75,7 @@ const NAMES = {
   ],
   pieces: [
     ['Settings', 'Internet', 'Several pieces at once'],
-    ['Settings', 'Internet', 'Load several pieces at once'],
+    ['Settings', 'Internet', 'Proxy and connection', 'Load several pieces at once'],
   ],
   proxy: [
     ['Settings', 'Internet', 'Proxy'],
@@ -109,33 +109,30 @@ export type NameKey = keyof typeof NAMES
  * something differently in the end, change it in the guide and take it out here.
  */
 export const NAMES_TO_COME: readonly string[] = [
-  // GM-328
-  'Favourites',
-  // GM-336
-  'Only a part',
-  'Largest file size',
-  'Extra files',
-  'Load several pieces at once',
-  'Proxy and connection',
-  'Updates and versions',
-  'Follow this channel',
-  'Follow',
-  'Following',
-  'Only when I ask',
   // GM-329, 333, 338, 341, 342 and 343
   'Send in WhatsApp',
   'For status',
-  'Let AI apps look into saved videos',
-  'What Grabmux can do',
-  'Keep downloads working by itself',
-  'Send Grabmux to a friend',
+  'Copy for WhatsApp',
+  'For WhatsApp',
+  // GM-523, 524 and 545
+  'Receive',
+  'From this phone',
+  'In the picture',
+  // GM-335
+  'Save two at once from different sites',
 ]
 /** Names that only the versions before the new look have. The apps in this repository are newer. */
 export const NAMES_BEFORE: readonly string[] = [
   'Save only a part',
   'Start queue',
+  'Change list',
   'More choices',
   'Copied links',
+  'Largest size',
+  'Also save',
+  'Several pieces at once',
+  'Keep this list',
+  'Lists you keep',
 ]
 
 const steps = (name: Name) => (typeof name === 'string' ? [name] : [...name])

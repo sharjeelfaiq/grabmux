@@ -20,20 +20,21 @@ import {
   type DownloadEvent,
 } from '@shared/api'
 import { APP_ID } from '@shared/app-info'
-import { linkFromAddress } from '@shared/video-link'
-import { aiSetup } from './ai/ai-setup'
-import { APP_URL, registerSchemes, serveApp } from './app-protocol'
+import { linkFromAddress } from '@shared/facts/sites/video-link'
+import { otherPrograms } from './terminal/other-programs'
+import { APP_URL, registerSchemes, serveApp } from './app/app-protocol'
 import { Backend } from '@shared/backend/backend'
-import { connectBackend } from './backend/connect'
-import { watchCrashes } from './crash-watch'
-import { Connection } from './connection/connection'
-import { deleteFile, filesBeside, renameFile } from './saved-file'
-import { createDialogs } from './dialogs'
+import { connectBackend } from './app/connect'
+import { watchCrashes } from './problems/crash-watch'
+import { Connection } from './internet/connection'
+import { deleteFile, filesBeside, readBeside, renameFile } from './saved/saved-file'
+import { createDialogs } from './window/dialogs'
 import type { Database } from 'better-sqlite3'
 import { openOrAsk } from './database/open-or-ask'
 import { DeviceStore } from '@shared/backend/database/devices'
 import { FailedStore } from '@shared/backend/database/failed'
 import { HistoryStore } from '@shared/backend/database/history'
+import { openTexts } from './database/open-texts'
 import { KeptListStore } from '@shared/backend/database/kept-lists'
 import { PictureStore } from '@shared/backend/database/pictures'
 import { SettingsStore } from '@shared/backend/database/settings'
@@ -44,33 +45,34 @@ import { keepPrograms, type Programs } from '@shared/backend/engines/programs'
 import { EngineStore } from './engines/store'
 import { engineInfo } from './engines/info'
 import type { Fetch } from '@shared/backend/engines/releases'
+import { Renewal } from '@shared/backend/engines/renewal'
 import { createEngineUpdates } from './engines/create-updates'
-import { AppUpdates } from '@shared/backend/app-updates'
-import { OutageNotice } from '@shared/backend/outage-notice'
-import { loadUpdater } from './app-updates'
-import { encryptedFiles } from './encrypted-files'
-import { createKeepAwake } from './keep-awake'
-import { licenceFiles } from './licences'
-import { createCopyWatch, newCopies } from './copied-links'
-import { watchConnection } from './metered'
-import { createNotifier } from './notifications'
-import { askQuiet } from './quiet'
+import { AppUpdates } from '@shared/backend/app/app-updates'
+import { OutageNotice } from '@shared/backend/problems/outage-notice'
+import { loadUpdater } from './app/app-updates'
+import { encryptedFiles } from './app/encrypted-files'
+import { createKeepAwake } from './app/keep-awake'
+import { licenceFiles } from './app/licences'
+import { COPIED_NOTICE, createCopyWatch, newCopies } from './sites/copied-links'
+import { watchConnection } from './internet/metered'
+import { createNotifier } from './app/notifications'
+import { askQuiet } from './app/quiet'
 import { removeOldProgramFolders } from './platform/program-folder'
-import { OwnConnection } from '@shared/backend/proxy/own-connection'
-import { Sessions } from '@shared/backend/session/sessions'
+import { OwnConnection } from '@shared/backend/internet/own-connection'
+import { Sessions } from '@shared/backend/sign-in/sessions'
 import {
   applyContentSecurityPolicy,
   contentSecurityPolicy,
   denyPermissions,
   disableSpellChecker,
-} from './security'
+} from './window/security'
 import { createPcSending } from './send/pc-sending'
-import { showOnTaskbar } from './taskbar'
+import { taskbar } from './window/taskbar'
 import { Outside } from './outside/outside'
 import { terminalIn } from './terminal/connection'
 import { Terminals } from './terminal/terminals'
-import { SponsorBlock } from '@shared/backend/sponsor-block'
-import { fetchCover, fetchPicture } from '@shared/backend/video/fetch-picture'
+import { SponsorBlock } from '@shared/backend/parts/sponsor-block'
+import { fetchCover, fetchPicture } from '@shared/backend/files/fetch-picture'
 import { serveSavedFiles } from './watch/saved-files'
 import { bringBack } from './window/bring-back'
 import type { HiddenIcon } from './window/hidden-icon'
@@ -106,6 +108,7 @@ function showWindow(): void {
   const { window, icon } = openMainWindow(devServerUrl ?? APP_URL, running)
   mainWindow = window
   hiddenIcon = icon
+  taskbar.follow(window)
   window.once('closed', () => {
     hiddenIcon = undefined
     mainWindow = undefined
@@ -143,7 +146,8 @@ function startBackend(database: Database): void {
     testPrograms ? loadPrograms : undefined,
   )
   // Runs once the window is visible, so it cannot slow the start down.
-  if (!testPrograms) checkForUpdates = () => void updates.check().catch(() => undefined)
+  const renewal = new Renewal({ updates, settings })
+  if (!testPrograms) checkForUpdates = () => renewal.start()
   const sessions = new Sessions(data, secrets)
   void sessions.cleanUp().catch(() => undefined)
   void removeOldProgramFolders()
@@ -159,25 +163,16 @@ function startBackend(database: Database): void {
     readClipboard,
     () => mainWindow?.isFocused() ?? false,
     (link) =>
-      showNotification(
-        {
-          title: 'You copied a video link',
-          body: 'Click here to save the video with Grabmux.',
-          moment: 'A video link was copied',
-        },
-        (window) => {
-          waitingLink = link
-          window.webContents.send(LINK_EVENT)
-        },
-      ),
+      showNotification(COPIED_NOTICE, (window) => {
+        waitingLink = link
+        window.webContents.send(LINK_EVENT)
+      }),
   )
   watchCopies(settings.get().copiedLinks)
   const ownFolders = app.isPackaged ? [data, dirname(app.getPath('exe'))] : [data]
   const history = new HistoryStore(database)
   serveSavedFiles(history)
-  const pictures = new PictureStore(database, (videoId, address) =>
-    fetchPicture(videoId, address, fetch),
-  )
+  const pictures = new PictureStore(database, (id, url) => fetchPicture(id, url, fetch))
   const work = new Backend({
     version: app.getVersion(),
     appUpdates: new AppUpdates(app.getVersion(), () => {
@@ -191,6 +186,7 @@ function startBackend(database: Database): void {
     engines: engineInfo,
     licenceFiles: licenceFiles(),
     updates,
+    renewal,
     sessions,
     outage: new OutageNotice({
       system: 'windows',
@@ -203,11 +199,12 @@ function startBackend(database: Database): void {
     programs: () => connection.programs(loadPrograms),
     settings,
     connection,
-    applyTheme: (theme) => (nativeTheme.themeSource = theme),
+    applyTheme: ({ theme }) => (nativeTheme.themeSource = theme),
     applyCopiedLinks: watchCopies,
     queue: new QueueStore(database),
     unfinished: new UnfinishedStore(database),
     history,
+    texts: openTexts(data),
     failed: new FailedStore(database),
     kept: new KeptListStore(database),
     pictures,
@@ -221,16 +218,18 @@ function startBackend(database: Database): void {
       join(data, 'sending.bin'),
     ),
     sponsorBlock: new SponsorBlock({ fetch }),
-    fetchCover: (videoId, addresses) => fetchCover(videoId, addresses, fetch),
+    fetchCover: (id, urls) => fetchCover(id, urls, fetch),
     openFile: (file) => shell.openPath(file),
     deleteFile: (file, savedAt) => deleteFile(file, savedAt, (file) => shell.trashItem(file)),
     renameFile,
     filesBeside,
-    openPage: (address) => shell.openExternal(address),
+    readBeside,
+    openPage: (url) => shell.openExternal(url),
     showInFolder: (file) => shell.showItemInFolder(file),
-    dragFile: async (file) => {
+    dragFiles: async (files) => {
+      const [file = ''] = files
       const icon = await app.getFileIcon(file)
-      mainWindow?.webContents.startDrag({ file, icon })
+      mainWindow?.webContents.startDrag({ file, files, icon })
     },
     takeLink: () => {
       const link = waitingLink ?? null
@@ -242,20 +241,20 @@ function startBackend(database: Database): void {
     writeClipboard: (text) => clipboard.writeText(text),
     ...(testPrograms && { queuePauseMs: 0 }),
     watchConnection: watchConnection(app.isPackaged),
-    aiSetup: aiSetup(app.isPackaged),
+    ...otherPrograms(app.isPackaged, () => terminals),
     logFolder: join(data, 'logs'),
     crashes,
     ownFolders,
     send: (event: DownloadEvent) => {
       terminals?.outside.hear(event)
       hiddenIcon?.hear(event)
-      if (!mainWindow) return
-      showOnTaskbar(mainWindow, event)
-      mainWindow.webContents.send(DOWNLOAD_EVENT, event)
+      taskbar.hear(event)
+      mainWindow?.webContents.send(DOWNLOAD_EVENT, event)
     },
     sendQueue: (queue) => {
       terminals?.outside.hearQueue(queue)
       hiddenIcon?.hearQueue(queue)
+      taskbar.hearQueue(queue)
       mainWindow?.webContents.send(QUEUE_EVENT, queue)
     },
     // Without a window nobody would see it.

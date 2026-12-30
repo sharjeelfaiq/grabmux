@@ -1,16 +1,17 @@
 import type { DownloadEvent, Progress, QueueState } from '@shared/api'
-import { choiceOf, findPreset } from '@shared/preset'
-import { withContainer, type QualityChoice } from '@shared/quality'
-import { siteOf } from '@shared/sites'
-import { SAVED_LOW } from '@shared/ui/held-back'
-import { SAVED_NOTES } from '@shared/ui/progress-text'
-import { linkTo } from '@shared/video-link'
+import { choiceOf, findPreset } from '@shared/facts/video/preset'
+import { withContainer, type QualityChoice } from '@shared/facts/video/quality'
+import { FILE_GONE } from '@shared/facts/problems/same-words'
+import { siteOf } from '@shared/facts/sites/sites'
+import { SAVED_LOW } from '@shared/ui/sign-in/held-back'
+import { SAVED_NOTES } from '@shared/ui/downloads/progress-text'
+import { linkTo } from '@shared/facts/sites/video-link'
 import type { Backend } from '@shared/backend/backend'
 import type { SettingsStore } from '@shared/backend/database/settings'
-import { errorText } from '@shared/backend/error-text'
-import { hidePrivateText } from '@shared/backend/private-text'
-import type { KnownVideo } from '@shared/backend/reading/readings'
-import { estimateSpaceNeeded } from '@shared/backend/video/qualities'
+import { errorText } from '@shared/backend/common/error-text'
+import { hidePrivateText } from '@shared/backend/common/private-text'
+import type { KnownVideo } from '@shared/backend/video/readings'
+import { estimateSpaceNeeded } from '@shared/backend/video/estimate-size'
 import { checkSaveFolder } from '../platform/saving'
 import { problemOf, readOutside, STOPPED, type Problem } from './read-outside'
 
@@ -193,7 +194,7 @@ export class OutsideSave {
     const { id, jobId, notes, missingSubtitles, isHeldBack } = item
     this.open.delete(id)
     const found = this.files.get(jobId ?? '')
-    if (!found) return this.giveUp(id, { kind: 'unknown', message: 'Its file was not found.' })
+    if (!found) return this.giveUp(id, { kind: 'unknown', message: FILE_GONE })
     const missing = missingSubtitles.length > 0 && 'Not all of its subtitles could be saved.'
     this.saved.push({
       title: item.title,

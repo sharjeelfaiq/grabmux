@@ -1,10 +1,28 @@
+import { wallpapers } from '../native/wallpapers'
+
+/** As in "settings+wallpaper-blue". */
+const wallpaper = /wallpaper-(\w+)/.exec(location.hash)?.[1] ?? ''
+
 export default {
+  wallpaperTones: () => wallpapers[wallpaper] ?? null,
+  feel: () => undefined,
+  isSharing: () => location.hash.includes('shared'),
+  shareReady: () => Promise.resolve(true),
+  closeShare: () => Promise.resolve(),
+  openFromShare: () => Promise.resolve(),
+  has24Hours: () => location.search.includes('24'),
+  pickTime: () => Promise.resolve('07:45'),
   canStartOnTime: () => Promise.resolve(!location.search.includes('refused')),
   addListener: () => ({ remove: () => undefined }),
   folders: () => ({ files: '/files', work: '/work', cache: '/cache', programs: '/programs' }),
   describeFolder: () => Promise.resolve({ name: 'Holiday videos' }),
+  signState: () => Promise.resolve('refused'),
   setButtonsForDark: () => Promise.resolve(),
-  shareVideo: () => Promise.resolve(),
+  // The lines at the icon of the app.
+  showShortcuts: () => Promise.resolve(),
+  takeShortcut: () => Promise.resolve(null),
+  hasFocus: () => Promise.resolve(true),
+  shareFiles: () => Promise.resolve(),
   // The player of saved sound.
   open: () => Promise.resolve(),
   setSpeed: () => Promise.resolve(),

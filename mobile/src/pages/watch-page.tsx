@@ -1,19 +1,22 @@
-import { useIsHeld } from '@shared/ui/video-text-store'
-import { useWatched, useWatchStore, type Shown } from '@shared/ui/watch-store'
+import { useIsHeld } from '@shared/ui/text/video-text-store'
+import { useWatched, useWatchStore, type Shown } from '@shared/ui/watch/watch-store'
 import type { VideoPlayer } from 'expo-video'
 import { useEffect, useRef, useState } from 'react'
-import { FlatList, View } from 'react-native'
+import { Animated, FlatList, View } from 'react-native'
 import engine from '../../modules/grabmux-engine'
-import { DeleteDialog } from '../components/delete-dialog'
-import { watchReturn } from '../components/watch/own-doing'
-import { SavedPhoto } from '../components/watch/saved-photo'
-import { SavedVideo } from '../components/watch/saved-video'
-import type { Size } from '../components/watch/size'
-import { WatchControls } from '../components/watch/watch-controls'
-import { useWatchKeys } from '../components/watch/watch-keys'
-import { WatchOptions } from '../components/watch/watch-options'
-import { hasOptions } from '../store/open-status'
+import { DeleteDialog } from '../features/saved/delete-dialog'
+import type { ShownView } from '../features/saved/picture-places'
+import { watchReturn } from '../features/watch/own-doing'
+import { SavedPhoto } from '../features/watch/saved-photo'
+import { SavedVideo } from '../features/watch/saved-video'
+import type { Size } from '../features/watch/size'
+import { WatchControls } from '../features/watch/watch-controls'
+import { useWatchKeys } from '../features/watch/watch-keys'
+import { WatchOptions } from '../features/watch/watch-options'
+import { hasOptions } from '../features/statuses/open-status'
 import { hasMotion } from '../ui/motion'
+import { FILL } from '../ui/picture'
+import { useOpening } from './growing-picture'
 
 /** One saved video, photo or status at a time. A swipe goes to the one before or after it. */
 export function WatchPage() {
@@ -21,6 +24,8 @@ export function WatchPage() {
   const { now } = useWatched()
   const isBelow = useIsHeld()
   const [screen, setScreen] = useState<Size | null>(null)
+  const room = useRef<ShownView>(null)
+  const opening = useOpening(now?.key, room)
   const [lastPlayer, setPlayer] = useState<VideoPlayer | null>(null)
   // Beside a photo, the player of the video before it is on its way out.
   const player = now?.kind === 'video' ? lastPlayer : null
@@ -29,15 +34,33 @@ export function WatchPage() {
   if (!list || !now) return null
   return (
     <View
-      style={{ flex: 1, backgroundColor: '#000000' }}
-      onLayout={({ nativeEvent: { layout } }) =>
+      ref={room}
+      testID="watch"
+      collapsable={false}
+      style={{ flex: 1 }}
+      onLayout={({ nativeEvent: { layout } }) => {
+        if (screen && screen.width !== layout.width) opening.forget()
         setScreen({ width: layout.width, height: layout.height })
-      }
+      }}
     >
-      {screen && (
-        <Pages list={list} screen={screen} isHeld={isBelow || isFast} onPlayer={setPlayer} />
-      )}
-      <WatchControls key={now.key} now={now} player={player} />
+      <Animated.View style={[FILL, opening.ground]} />
+      <View style={{ flex: 1, opacity: opening.isOpening ? 0 : 1 }}>
+        {screen && (
+          <Pages
+            list={list}
+            screen={screen}
+            isHeld={isBelow || isFast}
+            onPlayer={setPlayer}
+            onSeen={opening.onSeen}
+          />
+        )}
+      </View>
+      <View pointerEvents="none" style={FILL}>
+        {opening.picture}
+      </View>
+      <Animated.View pointerEvents="box-none" style={[FILL, opening.comes]}>
+        <WatchControls key={now.key} now={now} player={player} />
+      </Animated.View>
       {areOptionsOpen && hasOptions(now) && <WatchOptions now={now} player={player} />}
       <DeleteDialog />
     </View>
@@ -50,15 +73,18 @@ interface PagesProps {
   /** Only one finger holds the picture, or a question lies above it. */
   isHeld: boolean
   onPlayer: (player: VideoPlayer) => void
+  onSeen: () => void
 }
 
 /** All below each other. Only the one in view and the next one are loaded. */
-function Pages({ list, screen, isHeld, onPlayer }: PagesProps) {
+function Pages({ list, screen, isHeld, onPlayer, onSeen }: PagesProps) {
   const { at, show } = useWatchStore()
   const pages = useRef<FlatList>(null)
   /** Where the user or this page has scrolled to. */
   const shown = useRef({ at, height: screen.height })
   const { height } = screen
+  /** The page that lies under the finger the most, while there is one. */
+  const under = useRef<number | null>(null)
   useEffect(() => {
     const before = shown.current
     shown.current = { at, height }
@@ -69,6 +95,7 @@ function Pages({ list, screen, isHeld, onPlayer }: PagesProps) {
   return (
     <FlatList
       ref={pages}
+      testID="videos"
       data={list}
       keyExtractor={({ key }) => key}
       extraData={at}
@@ -84,6 +111,16 @@ function Pages({ list, screen, isHeld, onPlayer }: PagesProps) {
       initialNumToRender={1}
       maxToRenderPerBatch={2}
       windowSize={3}
+      scrollEventThrottle={32}
+      onScrollBeginDrag={() => void (under.current = at)}
+      onScroll={({ nativeEvent }) => {
+        const next = Math.round(nativeEvent.contentOffset.y / height)
+        if (under.current === null || under.current === next) return
+        // Letting go counts from here on.
+        if (next !== at) engine.feel('pass')
+        under.current = next
+      }}
+      onScrollEndDrag={() => void (under.current = null)}
       onMomentumScrollEnd={({ nativeEvent }) => {
         const wanted = Math.round(nativeEvent.contentOffset.y / height)
         shown.current = { at: wanted, height }
@@ -93,9 +130,15 @@ function Pages({ list, screen, isHeld, onPlayer }: PagesProps) {
         <View style={screen}>
           {(index === at || index === at + 1) &&
             (item.kind === 'photo' ? (
-              <SavedPhoto one={item} isShown={index === at} />
+              <SavedPhoto one={item} isShown={index === at} onSeen={onSeen} />
             ) : (
-              <SavedVideo one={item} screen={screen} isShown={index === at} onPlayer={onPlayer} />
+              <SavedVideo
+                one={item}
+                screen={screen}
+                isShown={index === at}
+                onPlayer={onPlayer}
+                onSeen={onSeen}
+              />
             ))}
         </View>
       )}

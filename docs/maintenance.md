@@ -30,7 +30,7 @@ emergency.
 Usually yt-dlp needs an update, and Grabmux itself does not. Users get that update inside
 the app, without a new version of Grabmux.
 
-1. In Grabmux, open Settings, choose "Check now" and then "Install update" if there is one.
+1. In Grabmux, open Settings, App, "Updates and versions", choose "Check now" and then "Install update" if there is one.
    Try the video again.
 2. If it still fails, look at the title of the message:
 
@@ -48,12 +48,13 @@ the app, without a new version of Grabmux.
      Settings, under "Download engine", choose "Preview". If that helps, users can do the same, and
      Grabmux offers it to them when a video cannot be read. "Stable" goes back.
    - Otherwise wait for yt-dlp's next stable release. Grabmux offers it by itself.
-   - If a new yt-dlp made it worse, users can go back with "Use version ..." in Settings.
+   - If a new yt-dlp made it worse, users can go back with "Use version ..." in Settings. With "Keep downloads working by
+     itself" on, Grabmux goes back once by itself if the version before still reads the site.
    - If only Grabmux has it, the fault is in Grabmux. Fix it and make a release.
    - On Android, a preview may need a newer Python than the app has. Grabmux then refuses it and says
      so. Only a new version of the app brings another Python.
 4. If yt-dlp has a new error text, add it to `desktop/tests/samples/errors.json` and to
-   `shared/src/backend/video/classify-failure.ts`, so that users see the right message.
+   `shared/src/backend/engines/classify-failure.ts`, so that users see the right message.
 
 Never put a log with a cookie or a stream address in a public issue.
 
@@ -93,7 +94,7 @@ A notice that nobody removes ends by itself after its last day. Write only what 
 promise a date for a fix, and never write that a fix helps against the bot check.
 
 If you have no computer at hand, edit `notice.json` on GitHub. The tests of `shared/` say whether the
-apps can read it. The rules are in `shared/src/outage.ts`: plain English letters, at most 200 characters,
+apps can read it. The rules are in `shared/src/facts/problems/outage.ts`: plain English letters, at most 200 characters,
 no web address, at most 60 days.
 
 The file is on `raw.githubusercontent.com`, and not on grabmux.app, for these reasons:
@@ -140,6 +141,38 @@ of Grabmux". It names the failed tests and the run.
 4. QuickJS and FFmpeg reach users only with a new version of Grabmux. Leave `engines.json` as it is until
    the reason is known.
 5. Close the issue when Grabmux works with that version, or when a newer one has replaced it.
+
+## When a program has a known fault
+
+The same workflow compares every program in `desktop/engines.json` and `mobile/engines.json`, and the curl inside
+curl-impersonate, with public lists of security faults: [osv.dev](https://osv.dev), the American list NVD, the makers' own
+notices on GitHub, and CISA's list of faults that are being used. If the job "faults" fails, GitHub sends the owner a mail.
+The packages of npm are not in it, because Dependabot watches them.
+
+1. Open the run and read the lines "Look at". Each names the program, the fault, and what somebody can do with it. "Not
+   checked" means that a list could not be read or no longer knows the program: run it again, then repair `PLACES` in
+   `.github/scripts/known-faults.mjs`.
+2. Read about the fault. Can a video, a link or a site reach that part in Grabmux? Filters of FFmpeg that Grabmux never
+   calls are left out by the check itself.
+3. **If not**, add it to `.github/known-faults.json` with the reason and the day. The check then leaves it out.
+4. **If so**, act this fast, counted from the day of the mail:
+
+   | The fault                                                      | A new version of Grabmux |
+   | -------------------------------------------------------------- | ------------------------ |
+   | A video or a link can use it, and it is being used             | Within 3 days            |
+   | A video or a link can use it to read, change or run something  | Within 14 days           |
+   | Everything else, for example a video that only stops a program | With the next version    |
+
+   yt-dlp and Deno for Windows reach users without a new version of Grabmux, but new users still get the old one.
+
+5. Write nothing about it in a public issue before the repair is out. Use a private notice under "Security" on GitHub.
+
+New versions of programs and packages go into Grabmux only 3 days after they came out, because most that somebody has
+tampered with are found by then. The trial says from which day on, and Dependabot waits by itself. Only a repair of a fault
+in the first two rows does not wait.
+
+This check cannot see what is inside yt-dlp.exe and Deno, for example their own Python. Their makers renew these, so take
+their new versions soon.
 
 ## Update yt-dlp, Deno and FFmpeg
 
@@ -203,7 +236,7 @@ answers:
 
 ### The kept player of YouTube
 
-`shared/src/backend/engines/keep-player.ts` holds a small plugin for yt-dlp, which Grabmux writes
+`shared/src/backend/engines/additions/keep-player.ts` holds a small plugin for yt-dlp, which Grabmux writes
 beside each version of yt-dlp. yt-dlp's own file is not changed. While a video is read, it does this:
 
 - It switches on `_ENABLE_PREPROCESSED_PLAYER_CACHE`, with which yt-dlp keeps the prepared player.
@@ -221,7 +254,7 @@ names above in yt-dlp's `extractor/youtube/`. When yt-dlp keeps the player by it
 
 ### Parts of a video
 
-`shared/src/backend/engines/cut-parts.ts` is another file of that plugin. yt-dlp lets FFmpeg read a part, but picture and
+`shared/src/backend/engines/additions/cut-parts.ts` is another file of that plugin. yt-dlp lets FFmpeg read a part, but picture and
 sound then begin at different times. The file changes `FFmpegFD._call_downloader`, so that both begin with the last full
 picture before the chosen time. After an update of yt-dlp or FFmpeg, `desktop/tests/engine/parts.test.ts` must pass.
 
@@ -229,7 +262,7 @@ With a speed limit, the same file lets FFmpeg read slower with `-readrate`, see 
 
 For a video in pieces, yt-dlp adds each piece to the file and writes its number into the `.ytdl` file beside it. With
 several pieces at once this number can be too high, and after a break pieces would be missing. So
-`shared/src/backend/engines/keep-pieces.ts`, also a file of that plugin, writes the right number and the length of the
+`shared/src/backend/engines/additions/keep-pieces.ts`, also a file of that plugin, writes the right number and the length of the
 file, and `work-folder.ts` cuts the file to this length before yt-dlp goes on. It changes
 `FragmentFD._write_ytdl_file`. After an update of yt-dlp, `keep-pieces.test.ts` and `long-recording.test.ts` must pass.
 
@@ -237,11 +270,11 @@ Splitting a video into its chapters uses the same cut, see `split-video.ts` and 
 
 Leaving out sponsor parts joins pieces of the same file with FFmpeg's `concat`, see `sponsor-parts.ts`. If SponsorBlock
 changes its address or its answer, the app says that it cannot be reached and saves whole videos. Then compare
-`shared/src/backend/sponsor-block.ts` with https://wiki.sponsor.ajay.app/w/API_Docs and with `sponsorblock.py` of yt-dlp.
+`shared/src/backend/parts/sponsor-block.ts` with https://wiki.sponsor.ajay.app/w/API_Docs and with `sponsorblock.py` of yt-dlp.
 
 ### Live streams
 
-`shared/src/backend/engines/record-live.ts` is another file of that plugin. yt-dlp lets FFmpeg record a stream, and that
+`shared/src/backend/engines/additions/record-live.ts` is another file of that plugin. yt-dlp lets FFmpeg record a stream, and that
 ends at the first break of the connection. The file fetches the pieces of the stream itself, writes each one at once,
 asks the site again when an address is used up, and prints lines that begin with `@live`. It also reads from the page of
 Facebook whether a stream still runs, which yt-dlp does not say. After an update of yt-dlp,
@@ -250,19 +283,19 @@ tried by hand: record a minute of a public stream on each one.
 
 ### Clips of YouTube
 
-yt-dlp gives a clip its own name and length, although it reads the whole video. `shared/src/backend/engines/clips.ts`
+yt-dlp gives a clip its own name and length, although it reads the whole video. `shared/src/backend/engines/additions/clips.ts`
 changes `YoutubeClipIE._real_extract`, so that Grabmux gets the whole video and the times of the clip.
 `desktop/tests/engine/keep-player.test.ts` checks it. If it fails, look at yt-dlp's `extractor/youtube/_clip.py`.
 
 ### Videos with an age limit
 
-`shared/src/backend/engines/age-limit.ts` stops yt-dlp from asking YouTube again as players that do not check the
-age. `mobile/tests/unit/age-limit.test.ts` runs the real yt-dlp with made-up answers. If it fails after an update, look
+`shared/src/backend/engines/additions/age-limit.ts` stops yt-dlp from asking YouTube again as players that do not check the
+age. `mobile/tests/unit/engines/age-limit.test.ts` runs the real yt-dlp with made-up answers. If it fails after an update, look
 for `_is_agegated` in yt-dlp's `extractor/youtube/_video.py`. The function must have no other use there.
 
 ### Stories of Instagram
 
-`shared/src/backend/engines/read-stories.ts` stands in for yt-dlp's own reader (GM-324), because the request of that one
+`shared/src/backend/engines/additions/read-stories.ts` stands in for yt-dlp's own reader (GM-324), because the request of that one
 fails: https://github.com/yt-dlp/yt-dlp/issues/17755. After each update of yt-dlp:
 
 1. Look whether `_real_extract` of `InstagramStoryIE` in `yt_dlp/extractor/instagram.py` still has
@@ -281,6 +314,8 @@ Take it only from [BtbN's builds](https://github.com/BtbN/FFmpeg-Builds/releases
   the end. Never use a file with `gpl` but not `lgpl` in its name. The scripts refuse it.
 - Change `folder` to the name of the zip file without `.zip`. The numbers in the `.dll` names
   in `files` change with a new main version of FFmpeg.
+- Then run `npm run ffmpeg-licences` in `desktop/`, before `npm run engines`, and commit the texts with it.
+  [licences.md](licences.md#when-ffmpeg-changes-in-desktopenginesjson) says what to do if a library is new or gone.
 - `source` needs the full commit. The letters after `-g` in the version are its beginning:
 
   ```
@@ -410,15 +445,15 @@ for each site, without links:
 
 | Result              | What to do                                                                                                                                                                                                           |
 | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| works               | Write the day into `tried` in `shared/src/site-list.ts`. The apps and the website show it                                                                                                                            |
+| works               | Write the day into `tried` in `shared/src/facts/sites/site-list.ts`. The apps and the website show it                                                                                                                |
 | slow                | Reading took more than 30 seconds. Try again later. If it stays, look for the reason in the log                                                                                                                      |
-| sign-in needed      | Usual for Instagram now and then. If a site that worked without one asks for it every time, change `signIn` in `shared/src/site-list.ts`                                                                             |
+| sign-in needed      | Usual for Instagram now and then. If a site that worked without one asks for it every time, change `signIn` in `shared/src/facts/sites/site-list.ts`                                                                 |
 | too many requests   | Wait an hour, then try again                                                                                                                                                                                         |
 | no connection       | Check your connection and whether the site itself is down                                                                                                                                                            |
 | choose another link | That video is gone, protected or not for everyone. Put another one into the file                                                                                                                                     |
 | changed             | Go through [the steps for YouTube](#when-youtube-breaks-downloads), which are the same for every site: an update of the engine, then its preview. If yt-dlp has no repair yet, mark the site as described below here |
 
-To mark a site as broken, add this to it in `shared/src/site-list.ts` and bring it to `main`. The website
+To mark a site as broken, add this to it in `shared/src/facts/sites/site-list.ts` and bring it to `main`. The website
 then shows it within minutes, without a new version of the apps:
 
 ```
@@ -427,7 +462,7 @@ broken: { since: '2027-01-05', what: 'most videos cannot be read.' },
 
 If many people have the problem, also [tell them in the apps](#tell-everyone-about-a-problem). If the
 error text is new, add it to `desktop/tests/samples/errors.json` and to
-`shared/src/backend/video/classify-failure.ts`. Take the mark away when the site works again.
+`shared/src/backend/engines/classify-failure.ts`. Take the mark away when the site works again.
 
 Update curl_cffi and the other Python packages of the Android app when a site refuses the phone and not
 the PC, and otherwise with every second release. [The engine of the Android
@@ -439,7 +474,7 @@ that is named at the top of [yt-dlp-options.md](yt-dlp-options.md). Add each new
 or why it is left out, make a ticket for one that is useful, and change the version and the day.
 
 Then run `npm run site-names` in `desktop/`, after `npm run engines`. It writes the names of the sites that yt-dlp
-knows and nobody tested into `shared/src/untested-sites.json`, which both apps search under "Which sites work". It leaves
+knows and nobody tested into `shared/src/facts/sites/untested-sites.json`, which both apps search under "Which sites work". It leaves
 out what is broken, tested or for adults. Read what changed before you commit it.
 
 **Trial run:** on 2026-12-25 the command was tried with a stand-in for yt-dlp, because the sites refuse the
@@ -450,24 +485,24 @@ computer it was written on. The first run with real links is still to be done by
 Only after the owner agreed, and never one whose videos are sold or protected. Until then its links
 can be tried like those of every other site ([requirements](requirements.md#websites-that-nobody-tested)).
 
-1. Name it in `shared/src/sites.ts` and teach `shared/src/site-links.ts` the forms of its links. Take it
+1. Name it in `shared/src/facts/sites/sites.ts` and teach `shared/src/facts/sites/site-links.ts` the forms of its links. Take it
    out of the list `LATER` there.
 2. Let yt-dlp read a public video that you may save. Put its answer, with made-up names and addresses,
    into `desktop/tests/samples`, and look at which qualities belong together (`video/site-formats.ts`).
 3. Add its error texts to the samples and to `classify-failure.ts`.
-4. If it can need a sign-in, add its cookies to `session/session-sites.ts` and what it says about who can
-   see a video to `engines/say-public.ts`.
-5. Write what works and what does not into `shared/src/site-list.ts`, and the site into the form
+4. If it can need a sign-in, add its cookies to `sign-in/session-sites.ts` and what it says about who can
+   see a video to `additions/say-public.ts`.
+5. Write what works and what does not into `shared/src/facts/sites/site-list.ts`, and the site into the form
    `.github/ISSUE_TEMPLATE/feedback.yml`.
-6. Tests: the links, right and wrong (`shared/tests/video-link.test.ts`), the qualities and the names
-   (`desktop/tests/unit/sites.test.ts` and `mobile/tests/unit/sites.test.ts`), and the errors. None of them
+6. Tests: the links, right and wrong (`shared/tests/sites/video-link.test.ts`), the qualities and the names
+   (`desktop/tests/unit/sites/sites.test.ts` and `mobile/tests/unit/sites/sites.test.ts`), and the errors. None of them
    may ask the site.
 7. Run `npm run trial` with five real links on a home connection, and try the app on a phone.
 8. Add the addresses that it uses to [security.md](security.md) and to the privacy page.
 
 ## When yt-dlp changes how it connects
 
-`shared/src/backend/engines/only-public.ts` changes some functions inside yt-dlp, so that pages of untested sites
+`shared/src/backend/engines/additions/only-public.ts` changes some functions inside yt-dlp, so that pages of untested sites
 cannot reach a device at home. If a new yt-dlp renames one of them, links of untested sites fail with "Part of
 Grabmux is missing or damaged", and the other sites work as before. Look at the log and correct the file. Never leave
 out a check to make it work. A new way to connect, such as another request handler, stays off until its name is
@@ -481,6 +516,9 @@ added to `CHECKED`, and only add one that uses Python's own sockets.
    reason. Both apps get a new function at nearly the same time: publish the Windows app and the Android
    app within a few days of each other. If one has to wait, the release notes and the website name the
    function only for the other one.
+   In `shared/src/facts/app/functions-*.ts`, give each new function the number of the version that brings it. The line after
+   an update and the top of "What Grabmux can do" come from there. Take the new messages out of
+   `shared/src/facts/problems/help-pages.ts`, so that the website gets their pages.
 3. Go through [the table in security.md](security.md#what-is-protected-and-how) for everything that changed since the
    last version. A new way into Grabmux needs its line and its test. The checks in step 7 run these tests.
 4. In [reliability.md](reliability.md#survived), write the number of the version in place of "next". No count may be
@@ -575,8 +613,14 @@ Both apps are published on the same page of GitHub, so their releases must not b
   were marked as the latest, Windows copies would find no update and the website would not build.
   It would keep showing the version from before.
 - If it happened, edit the newest Windows release and turn on "Set as the latest release".
-- The website knows Android versions by their tag (`shared/src/release-tags.ts`). Any other kind of
+- The website knows Android versions by their tag (`shared/src/facts/app/release-tags.ts`). Any other kind of
   tag stops its build, so use only these two.
+- The texts of the website for new functions are written already, and each comes by itself with the version that has it
+  (`website/src/lib/functions.ts`). Only the README and the release on GitHub are written by hand:
+  - With "Keep downloads working by itself" (GM-342), change in README.md "installs them when you say so" to "installs them when
+    you say so. If you allow it once, Grabmux renews yt-dlp and Deno by itself. Before an update of Grabmux it always asks."
+  - The release names what is new by the names in `functions-start.ts` and `functions-after.ts`, also "Search what is said", "AI
+    apps" and "Terminal".
 
 ## Release the Android app
 
@@ -663,7 +707,7 @@ back to an earlier version.
 ### Change a text
 
 1. Find the sentence in `website/src/app` or `website/src/content`. Titles and messages of the help
-   come from `shared/src/failures.ts`, and what is new comes from the release on GitHub.
+   come from `shared/src/facts/problems/failures.ts`, and what is new comes from the release on GitHub.
 2. Change it on a branch of its own, in plain English and true for the newest published version.
    After a change of the privacy, terms or licence page, also change `LEGAL_CHANGED` in
    `website/src/lib/site.ts`. The owner approves these three pages.

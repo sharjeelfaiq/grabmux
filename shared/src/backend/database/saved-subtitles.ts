@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { subtitleChoiceSchema, type SubtitleChoice } from '@shared/subtitles'
+import { subtitleChoiceSchema, type SubtitleChoice } from '@shared/facts/text/subtitles'
 
 /** Reads a column with a subtitle choice. One that makes no sense counts as no choice. */
 export const savedSubtitles = z

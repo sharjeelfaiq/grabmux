@@ -1,7 +1,7 @@
 import type { QueueState, RequestInput } from '@shared/api'
-import { nameOfSite, siteOf, type Site } from '@shared/sites'
-import type { SettingsStore } from '../database/settings'
-import type { Notice } from '../notices'
+import { nameOfSite, siteOf, type Site } from '@shared/facts/sites/sites'
+import type { SettingsStore } from '@shared/backend/database/settings'
+import type { Notice } from '@shared/backend/app/notices'
 import type { SavedQueueItem } from './queue-store'
 
 const HOUR = 60 * 60 * 1000

@@ -1,17 +1,20 @@
+import { aiDeedSchema, type AiDeed } from '@shared/messages/ai-apps'
 import { keptAiSavesSchema, type KeptAiSaves } from './ai-saves'
 import { z } from 'zod'
 import { queueScheduleSchema, settingsSchema, type QueueSchedule, type Settings } from '@shared/api'
 import { cutOffSchema, type CutOff } from '@shared/messages/cut-off'
-import { FAILURES } from '@shared/failures'
-import { COUNTED, type Ended } from '@shared/health'
-import { USUAL_NAMING } from '@shared/naming'
-import { plannedSchema, type Planned } from '@shared/planned'
-import { FIRST_PRESETS } from '@shared/preset'
-import { DEFAULT_CONTAINER } from '@shared/quality'
-import { siteSchema } from '@shared/site-schema'
-import { USUAL_SPONSORS } from '@shared/sponsors'
-import { DEFAULT_THEME } from '@shared/theme'
-import { placedSchema } from '../downloads/placed'
+import { FAILURES } from '@shared/facts/problems/failures'
+import { COUNTED, type Ended } from '@shared/facts/problems/health'
+import { USUAL_NAMING } from '@shared/facts/files/naming'
+import { plannedSchema, type Planned } from '@shared/facts/live/planned'
+import { FIRST_PRESETS } from '@shared/facts/video/preset'
+import { DEFAULT_CONTAINER } from '@shared/facts/video/quality'
+import { siteSchema } from '@shared/facts/sites/site-schema'
+import { USUAL_SPONSORS } from '@shared/facts/parts/sponsors'
+import { DEFAULT_THEME } from '@shared/facts/app/theme'
+import { guideStateSchema, type GuideState } from '@shared/backend/guide/guide-state'
+import { renewalStateSchema, type RenewalState } from '@shared/backend/engines/renewal-state'
+import { placedSchema } from '@shared/backend/downloads/placed'
 import type { Database } from './database'
 
 /** Beside the settings of the user, who never sees them. */
@@ -20,11 +23,16 @@ const BOT_CHECKS = 'botChecks'
 const SCHEDULE = 'schedule'
 const PLANNED = 'planned'
 const AI_REQUESTS = 'aiRequests'
+const AI_LOOKS = 'aiLooks'
 const AI_SAVES = 'aiSaves'
+const AI_DEEDS = 'aiDeeds'
+const AI_CONNECTED = 'aiConnected'
 const WORK = 'work'
 const CUT_OFF = 'cutOff'
 const PLACED = 'placed'
 const ENDS = 'ends'
+const GUIDE = 'guide'
+const RENEWAL = 'renewal'
 
 const botChecksSchema = z.partialRecord(
   siteSchema,
@@ -69,17 +77,24 @@ export class SettingsStore {
       noticeRead: false,
       storyNoticeRead: false,
       theme: DEFAULT_THEME,
+      wallpaperColours: false,
       notifications: true,
       sounds: true,
+      statusBar: true,
+      sharePanel: true,
       copiedLinks: 'fill',
       onlyFreeConnection: false,
       proxy: 'system',
       onlyIPv4: false,
       severalPieces: true,
       untestedSites: true,
+      renewsItself: false,
+      renewalOffered: false,
       aiApps: false,
+      aiSavedVideos: false,
       hiddenNoticeRead: false,
       whenClosed: 'ask',
+      windowZoom: 0,
       speedLimit: null,
       fileDetails: true,
       chapters: true,
@@ -88,15 +103,20 @@ export class SettingsStore {
       subtitleLanguages: [],
       subtitleFormat: 'srt',
       embedSubtitles: false,
+      keepTexts: true,
+      showSubtitles: false,
+      watchLanguage: null,
+      subtitleSize: 'normal',
       ...USUAL_SPONSORS,
       ...USUAL_NAMING,
       ...this.defaults,
     }
     for (const { key, value } of rows) {
       const saved = parseJson(value)
-      if (saved === undefined) continue
-      const parsed = settingsSchema.partial().safeParse({ [key]: saved })
-      if (parsed.success) Object.assign(settings, parsed.data)
+      // What is beside the settings of the user has no place here.
+      if (saved === undefined || !Object.hasOwn(settingsSchema.shape, key)) continue
+      const parsed = settingsSchema.shape[key as keyof Settings].safeParse(saved)
+      if (parsed.success) Object.assign(settings, { [key]: parsed.data })
     }
     return settings
   }
@@ -144,12 +164,42 @@ export class SettingsStore {
 
   /** When AI apps asked a site for something, in milliseconds. */
   get aiRequests(): number[] {
-    const parsed = z.array(z.number()).safeParse(parseJson(this.read(AI_REQUESTS) ?? '[]'))
-    return parsed.success ? parsed.data : []
+    return this.times(AI_REQUESTS)
   }
 
   set aiRequests(times: number[]) {
     this.save({ [AI_REQUESTS]: times })
+  }
+
+  /** When they looked at a picture of a saved video. */
+  get aiLooks(): number[] {
+    return this.times(AI_LOOKS)
+  }
+
+  set aiLooks(times: number[]) {
+    this.save({ [AI_LOOKS]: times })
+  }
+
+  private times(key: string): number[] {
+    return z.array(z.number()).safeParse(parseJson(this.read(key) ?? '[]')).data ?? []
+  }
+
+  /** What they did last, the newest one first. */
+  get aiDeeds(): AiDeed[] {
+    return z.array(aiDeedSchema).safeParse(parseJson(this.read(AI_DEEDS) ?? '[]')).data ?? []
+  }
+
+  set aiDeeds(deeds: AiDeed[]) {
+    this.save({ [AI_DEEDS]: deeds })
+  }
+
+  /** When an AI app has started Grabmux last. */
+  get aiConnectedAt(): number | null {
+    return z.number().safeParse(parseJson(this.read(AI_CONNECTED) ?? 'null')).data ?? null
+  }
+
+  set aiConnectedAt(at: number | null) {
+    this.save({ [AI_CONNECTED]: at })
   }
 
   /** What AI apps have saved lately, so that they can still ask after a new start. */
@@ -196,6 +246,24 @@ export class SettingsStore {
 
   addEnd(ended: Ended): void {
     this.save({ [ENDS]: [...this.ends, ended].slice(-COUNTED) })
+  }
+
+  /** What the hints depend on, see guide/guide.ts. */
+  get guide(): GuideState {
+    return guideStateSchema.parse(parseJson(this.read(GUIDE) ?? '{}') ?? {})
+  }
+
+  set guide(state: GuideState) {
+    this.save({ [GUIDE]: state })
+  }
+
+  /** What became of the last renewals, see engines/renewal.ts. */
+  get renewal(): RenewalState {
+    return renewalStateSchema.parse(parseJson(this.read(RENEWAL) ?? '{}') ?? {})
+  }
+
+  set renewal(state: RenewalState) {
+    this.save({ [RENEWAL]: state })
   }
 
   set(changes: Partial<Settings>): Settings {

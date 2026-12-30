@@ -1,0 +1,139 @@
+import type { SendState } from '@shared/api'
+import { formatBytes } from '@shared/common/format-bytes'
+import { useSendStore } from '@shared/ui/send/send-store'
+import { sendName, sendView, useSendChoice } from '@shared/ui/send/send-view'
+import { QrCode } from './qr-code'
+import { BLOCK, ROW } from '@/ui/rows/block'
+import { VideoParts } from '@/ui/rows/video-parts'
+import { Button } from '@/ui/button'
+import { Panel } from '@/ui/panel'
+import { useGlide, WaitingLine } from '@/ui/progress'
+import { TickRow } from '@/ui/choice'
+import { Alert } from '@/ui/notice'
+
+/** Sends saved videos to a phone in the same home network, and gets some from there. */
+export function SendPanel() {
+  const { isOpen, state } = useSendStore()
+  if (!isOpen) return null
+  if (!state) return <Choose />
+  return state.step === 'code' ? <Code address={state.address ?? ''} /> : <Step state={state} />
+}
+
+function Choose() {
+  const close = useSendStore((store) => store.close)
+  const { items, chosen, choose, note, size, action, start } = useSendChoice()
+  return (
+    <Panel
+      title={sendName()}
+      onClose={close}
+      footer={
+        <div className="flex items-center gap-4">
+          {size && <p className="text-sm text-muted-foreground tabular-nums">{size}</p>}
+          <Button variant="default" size="large" onClick={start}>
+            {action}
+          </Button>
+        </div>
+      }
+    >
+      <p className="text-sm text-muted-foreground">{note}</p>
+      <ul aria-label="Saved videos" className={`shrink-0 ${BLOCK}`}>
+        {items.map(({ id, videoId, title, bytes }) => (
+          <li key={id}>
+            <TickRow checked={chosen.has(id)} onChange={() => choose(id)}>
+              <VideoParts videoId={videoId} title={title} facts={formatBytes(bytes!)} />
+            </TickRow>
+          </li>
+        ))}
+      </ul>
+    </Panel>
+  )
+}
+
+const CODE_TITLE = 'Read this code with your phone'
+
+function Code({ address }: { address: string }) {
+  const { close, again } = useSendStore()
+  return (
+    <Panel title={CODE_TITLE} onBack={again} onClose={close} depth={1}>
+      <QrCode text={address} className="max-w-80 self-center" />
+      <p>Point the camera of your phone at the code and open the link. Grabmux opens there.</p>
+      <p className="text-sm text-muted-foreground">
+        A phone that is paired already needs no code. Open Send to PC on it.
+      </p>
+      <p className="text-sm text-muted-foreground">
+        Both devices have to be in the same home network. If Windows asks about its firewall, allow
+        Grabmux in private networks. Guest networks often keep devices apart.
+      </p>
+    </Panel>
+  )
+}
+
+/** Everything after the code: the number, the questions, the progress and the end. */
+function Step({ state }: { state: SendState }) {
+  const { close, again, answer } = useSendStore()
+  const view = sendView(state)
+  const { title, text, list, percent, yes, no } = view
+  const hasEnded = state.step === 'done' || state.step === 'failed'
+  return (
+    <Panel
+      title={title}
+      onClose={close}
+      depth={2}
+      footer={
+        <div className="flex flex-wrap items-center gap-2">
+          {yes && (
+            <Button variant="default" size="large" onClick={() => answer(true)}>
+              {yes}
+            </Button>
+          )}
+          {no && <Button onClick={() => answer(false)}>{no}</Button>}
+          {hasEnded && (
+            <Button variant="default" size="large" onClick={close}>
+              Close
+            </Button>
+          )}
+          {hasEnded && <Button onClick={again}>Send more</Button>}
+          {!yes && !hasEnded && <Button onClick={close}>Stop</Button>}
+        </div>
+      }
+    >
+      {state.step === 'compare' && (
+        <p className="text-5xl font-bold tracking-widest tabular-nums">{state.digits}</p>
+      )}
+      {percent !== null && <Bar percent={percent} />}
+      {view.isWaiting && <WaitingLine />}
+      {text &&
+        (view.isProblem ? (
+          <Alert>{text}</Alert>
+        ) : (
+          <p role={percent === null ? 'status' : undefined} className="tabular-nums">
+            {text}
+          </p>
+        ))}
+      {list.length > 0 && (
+        <ul className={`shrink-0 ${BLOCK}`}>
+          {list.map(({ title, size }, index) => (
+            <li key={index} className={`flex gap-4 px-4 py-3 ${ROW}`}>
+              <span className="min-w-0 flex-1 wrap-anywhere">{title}</span>
+              <span className="text-muted-foreground tabular-nums">{size}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Panel>
+  )
+}
+
+function Bar({ percent }: { percent: number }) {
+  const { cover } = useGlide(percent)
+  return (
+    <div
+      role="progressbar"
+      aria-label="Sent so far"
+      aria-valuenow={Math.floor(percent)}
+      className="h-1 shrink-0 overflow-hidden rounded-sm bg-muted"
+    >
+      <div className="h-full rounded-sm bg-primary" style={cover} />
+    </div>
+  )
+}

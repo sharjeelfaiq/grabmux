@@ -6,7 +6,7 @@ import { SAVED } from '@/content/guides/saved'
 import { START } from '@/content/guides/start'
 import { AI, TERMINAL } from '@/content/guides/without-window'
 import { compareVersions } from '../../../../shared/src/backend/engines/version'
-import { FUNCTIONS, type Since, type System } from '@/lib/functions'
+import { FUNCTIONS, type FunctionName, type Since, type System } from '@/lib/functions'
 import { has } from '@/lib/site'
 
 /** Every guide, also those about functions that are not published yet. */
@@ -31,6 +31,8 @@ export interface Entry {
   name: string
   /** Other words for the search. */
   words: string
+  /** The function that a guide explains. */
+  needs?: FunctionName
 }
 
 /** The pages about problems. They are older than the docs and keep their addresses. */
@@ -79,6 +81,7 @@ export const menu: { group: GroupId; name: string; entries: Entry[] }[] = (
             .map((guide) => ({
               path: pathOf(guide.id),
               name: guide.short ?? guide.name,
+              needs: guide.functions[0],
               words: [
                 guide.name,
                 guide.words,

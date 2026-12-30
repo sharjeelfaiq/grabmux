@@ -9,7 +9,7 @@ export const LINK = 'https://youtu.be/localvid_01'
 /** The button beside the bar, which only the main pages have. */
 export const MAIN_PAGE = 'Paste'
 export const results = join(import.meta.dirname, '../../test-results')
-export const pictures = join(results, 'pictures')
+const pictures = join(results, 'pictures')
 mkdirSync(pictures, { recursive: true })
 
 // Android has stopped answering when one command takes this long.
@@ -18,7 +18,22 @@ export const adb = (...args) =>
 export const shell = (command) => adb('shell', command)
 export const sleep = (ms) => new Promise((done) => setTimeout(done, ms))
 export const api = Number(shell('getprop ro.build.version.sdk'))
+/** Android 16 got a sign in the status bar for what runs, but not with its first version. */
+export const hasSigns = Number(shell('getprop ro.build.version.sdk_full')) >= 36.1
 
+/** The animations of Android. The emulator starts without them. */
+export function setMotion(isOn) {
+  for (const kind of ['window_animation', 'transition_animation', 'animator_duration']) {
+    shell(`settings put global ${kind}_scale ${isOn ? 1 : 0}`)
+  }
+}
+
+/** The points of the screen, each as red, green, blue and one more. */
+export function screenPoints() {
+  const shot = execFileSync('adb', ['exec-out', 'screencap'], { maxBuffer: 64e6 })
+  const [width, height] = [shot.readUInt32LE(0), shot.readUInt32LE(4)]
+  return { width, height, points: shot.subarray(shot.length - width * height * 4) }
+}
 export const picture = (name) =>
   writeFileSync(
     join(pictures, `${name}.png`),
@@ -67,16 +82,19 @@ export function look() {
       words: [value('text'), value('content-desc')].filter(Boolean),
       isOn: value('selected') === 'true' || value('checked') === 'true',
       type: value('class'),
+      // The testID of the app.
+      id: value('resource-id'),
+      hasFocus: value('focused') === 'true',
       box,
     }
   })
 }
-export const matches = (wanted) => (words) =>
+const matches = (wanted) => (words) =>
   wanted instanceof RegExp ? wanted.test(words) : wanted === words
 export const find = (wanted) => look().find(({ words }) => words.some(matches(wanted)))
 
 const isHidden = ({ left, top, right, bottom }) => right <= left || bottom <= top
-const press = ({ left, top, right, bottom }) =>
+export const press = ({ left, top, right, bottom }) =>
   shell(`input tap ${(left + right) >> 1} ${(top + bottom) >> 1}`)
 /**
  * Another app of the phone can crash or hang, for example Messages when the phone is full, and Android
@@ -115,11 +133,19 @@ export async function touch(wanted, seconds) {
   press(box)
   await sleep(600)
 }
+/** A part of the app, in the bar. The title of its page has the same words, stands before it and is no button. */
+export async function touchPart(name) {
+  const isIt = ({ words, type }) =>
+    !type.endsWith('TextView') && words.some((text) => new RegExp(`^${name}(, |$)`).test(text))
+  await until(() => look().some(isIt), `the part ${name}`, 30)
+  press(look().findLast(isIt).box)
+  await sleep(600)
+}
 /** A field to write in. The words above it can be the same, and a touch on them does nothing. */
-export async function touchField(name) {
+export async function touchField(name, touchIt = press) {
   const isIt = ({ words, type }) => type === 'android.widget.EditText' && words.includes(name)
   await until(() => look().some(isIt), `the field ${name}`, 30)
-  press(look().find(isIt).box)
+  touchIt(look().find(isIt).box)
   await sleep(600)
 }
 /** Scrolls down until it is there. */
@@ -158,9 +184,15 @@ export const check = (is, text) => {
 /** Node would use a connection again that the server has closed while a command of adb was running. */
 export const control = (query) =>
   fetch(`http://127.0.0.1:8787/control?${query}`, { headers: { connection: 'close' } })
+/** Opens the whole app with a link, as a website can. */
+export const openLink = (link) => {
+  const address = `grabmux://open/${encodeURIComponent(link)}`
+  return shell(`am start -W -n ${APP}/.MainActivity -a android.intent.action.VIEW -d '${address}'`)
+}
+/** What the share menu of another app does. */
 export const share = (text) =>
   shell(
-    `am start -W -n ${APP}/.MainActivity -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT '${text}'`,
+    `am start -n ${APP}/app.grabmux.engine.ShareEntry -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT '${text}'`,
   )
 export const saved = () =>
   shell('ls /sdcard/Download/Grabmux 2>/dev/null || true').split(/\r?\n/).filter(Boolean)
@@ -251,15 +283,28 @@ export async function start(wants = '', first = MAIN_PAGE) {
   )
   await waitFor(first, 60)
 }
+/** As just installed, with nothing saved or waiting. The files that it saved stay on the phone. */
+export async function startOver() {
+  shell(`pm clear ${APP}`)
+  allowNotifications()
+  await restart()
+  await touch('I understand')
+}
 /** The page Saved, from its top, without a panel. */
 export async function goHome() {
-  for (let i = 0; i < 6 && !find(MAIN_PAGE); i++) {
-    shell('input keyevent KEYCODE_BACK')
+  for (let i = 0; i < 6; i++) {
+    const screen = look()
+    if (screen.some(({ words }) => words.includes(MAIN_PAGE))) break
+    // Android describes nothing while the screen changes, for example during a download. Back could leave the app then.
+    if (screen.length > 0) shell('input keyevent KEYCODE_BACK')
     await sleep(1000)
   }
-  await waitFor(MAIN_PAGE, 10)
-  // The versions before 1.2.0 have only one page.
-  if (find('Saved')) await touch('Saved')
+  // The versions before 1.2.0 have only one page. While something new is there, the bar says how much.
+  const saved = /^Saved(, \d+ new)?$/
+  // One look can still find nothing, and then the part would stay as it is.
+  let screen = []
+  await until(() => (screen = look()).some(({ words }) => words.includes(MAIN_PAGE)), 'the bar', 60)
+  if (screen.some(({ words }) => words.some(matches(saved)))) await touch(saved)
   for (let i = 0; i < 4; i++) scroll('up')
   await sleep(1000)
 }
@@ -290,12 +335,26 @@ export const addToQueue = () => touch(/^(Later: )?Add to queue$/)
 /** Takes out every video that waits, also those of earlier tests. */
 export async function emptyQueue() {
   await openDownloads()
-  for (let i = 0; i < 8 && find('Next'); i++) {
-    await touchBelow(/^More: (?!All waiting videos)/)
-    await touch(/^Remove( all)?: /)
+  // Those that failed stand above the others.
+  const heading = /^(Not saved|Next)$/
+  for (let i = 0; i < 8 && find(heading); i++) {
+    const screen = look()
+    const next = screen.find(({ words }) => words.some(matches(heading)))
+    // What was just saved stands above it and has a menu too.
+    const more = screen.find(
+      ({ words, box }) =>
+        next &&
+        box.top > next.box.top &&
+        !isHidden(box) &&
+        words.some(matches(/^More: (?!All waiting videos)/)),
+    )
+    if (more) press(more.box)
+    else scroll()
+    await sleep(600)
+    if (more) await touch(/^Remove( all)?: /)
     await sleep(500)
   }
-  check(!find('Next'), 'Something is still waiting')
+  check(!find(heading), 'Something is still in the queue')
 }
 /** Opens Settings, and one of its lines. */
 export async function openSettings(line) {
@@ -322,7 +381,8 @@ export async function saveToFolder(name) {
   await sleep(2500)
   // Newer versions begin above it, and Android 10 in the folder that was chosen last, which is empty.
   const isEmpty = 'No items'
-  await until(() => [name, 'Download', isEmpty].some(find), 'the folders in the picker', 20)
+  // On a busy computer, one look at the screen can take half a minute.
+  await until(() => [name, 'Download', isEmpty].some(find), 'the folders in the picker', 90)
   if (find(isEmpty)) {
     await touch(/^show roots$/i)
     await touch('Downloads')
@@ -335,7 +395,7 @@ export async function saveToFolder(name) {
 /** Shows the panel of the clip, ready to choose. */
 export async function showClip() {
   await goHome()
-  share(LINK)
+  openLink(LINK)
   // Only the panel has this choice.
   await waitStill('Audio only', 60)
 }
@@ -351,7 +411,8 @@ export async function waitStill(wanted, seconds) {
     box = find(wanted)?.box
     return box && last && box.top === last.top && box.left === last.left
   }
-  await until(isStill, `${wanted} stands still`, 20)
+  // On a busy computer, one look at the screen can take half a minute.
+  await until(isStill, `${wanted} stands still`, 90)
 }
 export async function until(is, text, seconds = 60) {
   const end = Date.now() + seconds * 1000

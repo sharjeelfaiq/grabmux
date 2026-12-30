@@ -1,15 +1,17 @@
-import { MAIN_SITES } from '@shared/sites'
-import { ScrollView, useWindowDimensions, View } from 'react-native'
-import { useBarSpace } from '../components/bottom-bar'
-import { Notices } from '../components/notices'
-import { PartButtons } from '../components/top-bar'
-import { LargeLines } from '../ui/logo'
+import { MAIN_SITES } from '@shared/facts/sites/sites'
+import { ScrollView, View } from 'react-native'
+import { useBarSpace } from './bar/lines'
+import { Notices } from '../features/app/notices'
+import { PartButtons } from '../features/app/top-bar'
+import { LargeLines } from '../features/app/logo'
 import { Heading, Text } from '../ui/text'
+import { useRoom } from '../ui/room'
 
 /** Nothing was saved yet, so there is only one thing to do. */
 export function FirstPage() {
   const barSpace = useBarSpace()
-  const { height, width } = useWindowDimensions()
+  const { height, width, fontScale } = useRoom()
+  const isWide = width > 560
   const hasRoom = height > 560 && height > width
   return (
     <View style={{ flex: 1 }}>
@@ -22,7 +24,7 @@ export function FirstPage() {
               flex: 1,
               width: '100%',
               maxWidth: 600,
-              minHeight: 170,
+              minHeight: 90,
               overflow: 'hidden',
               left: 20,
             }}
@@ -35,14 +37,18 @@ export function FirstPage() {
             width: '100%',
             maxWidth: 640,
             padding: 20,
-            paddingTop: hasRoom ? 28 : 64,
+            // The buttons at the right of a wide screen leave the words their line.
+            paddingTop: hasRoom ? 28 : isWide ? 16 : 64,
             paddingBottom: barSpace,
             gap: 12,
           }}
         >
           <Heading
-            style={{ fontSize: 34, lineHeight: 40, letterSpacing: -0.5, maxWidth: 300 }}
-            maxFontSizeMultiplier={1.5}
+            size="start"
+            // Beside the buttons at the right of a wide screen.
+            style={{
+              maxWidth: !isWide ? 300 * Math.max(fontScale, 1) : hasRoom ? undefined : width - 248,
+            }}
           >
             Save a video to this phone
           </Heading>
@@ -51,10 +57,11 @@ export function FirstPage() {
           </Text>
           <Notices />
         </View>
+        {/* They go with the page, or its words would pass below them. */}
+        <View style={{ position: 'absolute', top: 8, right: 8, flexDirection: 'row' }}>
+          <PartButtons />
+        </View>
       </ScrollView>
-      <View style={{ position: 'absolute', top: 8, right: 8, flexDirection: 'row' }}>
-        <PartButtons />
-      </View>
     </View>
   )
 }

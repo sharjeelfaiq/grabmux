@@ -1,12 +1,11 @@
-import { classifyFailure } from '@shared/backend/video/classify-failure'
+import { classifyFailure } from '@shared/backend/engines/classify-failure'
 import engine from '../../modules/grabmux-engine'
-import { runProgram } from '../../src/platform/run-program'
-import { check, same, test } from './harness'
+import { check, same, startProgram, test } from './harness'
 
 async function python(args: string[]) {
   const { python: file } = await engine.prepare(false)
   const lines: string[] = []
-  const program = runProgram({ file, args, onLine: (line) => lines.push(line) })
+  const program = startProgram({ file, args, onLine: (line) => lines.push(line) })
   return { code: (await program.finished).code, text: lines.join('\n') }
 }
 

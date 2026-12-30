@@ -112,7 +112,7 @@ test('after "Allow", only the page, the website before it and the downloads are 
   expect(heard.told[2]![1]).toMatchObject({ page_location: 'https://grabmux.app/download' })
 
   heard.told.length = 0
-  const files = page.getByRole('link', { name: /^Download Grabmux [\d.]+/ })
+  const files = page.getByRole('link', { name: /^Download for / })
   await files.first().click()
   await expect.poll(() => heard.told).toEqual([['event', 'download_windows']])
   await files.last().click()
@@ -208,11 +208,11 @@ test('the question gives both answers the same look and covers nothing for good'
       }),
     )
     expect(allow).toEqual(refuse)
+    expect(allow!.height).toBeGreaterThanOrEqual(48)
     const place = await question(page).boundingBox()
     expect(place!.y + place!.height).toBeCloseTo(height, 0)
     expect(place!.height, 'most of the window stays free').toBeLessThan(height * 0.36)
-    if (width > 1000) {
-      const button = page.getByRole('link', { name: 'Download for Windows 11' }).first()
+    for (const button of await page.locator('#story').getByRole('link', { name: /^Down/ }).all()) {
       const download = (await button.boundingBox())!
       expect(download.y + download.height).toBeLessThanOrEqual(place!.y)
     }

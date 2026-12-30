@@ -9,22 +9,34 @@ const ONLY_ONE: Record<string, string> = {
   drop: 'Windows: a file is dropped on the window. On Android it is shared to Grabmux',
   setAiApps: 'Windows: AI apps on a phone cannot start a program there (GM-269)',
   hiddenNoticeRead: 'Windows: the icon beside the clock, which a phone does not have (GM-273)',
+  windowZoom: 'Windows: a phone has a size of text for all apps, and Grabmux follows it (GM-498)',
   setWhenClosed:
     'Windows: an app on a phone has no close button, and downloads go on there (GM-102)',
   getAiSetup: 'Windows: the same',
   copyAiSetup: 'Windows: the same',
-  pageAbove: "Android: the phone's own way back",
-  showUndoFor: 'Android: the user can ask the phone for more time to read',
-  dateInSentence: 'Both: Windows uses it only through other texts',
+  showAiFile: 'Windows: the same',
+  getAiActivity: 'Windows: the same',
+  stopAiSaves: 'Windows: the same',
+  getTerminalSetup: 'Windows: phones have no terminal of this kind (GM-268)',
+  copyTerminalLine: 'Windows: the same',
+  copyForFriend: 'Windows: the phone has the Share menu of Android (GM-343)',
+  MENU_GROUPS: 'Windows: only a right click makes a menu of what the bar for chosen videos offers',
+  KEYS_AND_MOUSE: 'Windows: the phone has the list TOUCHES (GM-336)',
+  TOUCHES: 'Android: Windows has the list KEYS_AND_MOUSE (GM-336)',
   clockText: 'Both: Windows uses it only through other texts',
-  changeGroup: 'Both: Android uses it only through useGroupRow',
   changeView: 'Both: Android uses it only through useHistoryList',
   WHOLE_HISTORY:
     'Windows: a field over the page shows a few saved videos, and Saved shows them all',
-  openGroup: 'Windows: Settings shows one group at a time',
-  SETTINGS_GROUPS: 'Windows: Settings shows one group at a time',
+  openGroup: 'Windows: Android opens Settings at a line, not at a group',
   STATUS_FILTERS: 'Android: WhatsApp on a PC keeps its statuses locked (GM-326)',
   openOthers: 'Android: the same, for a status that is not saved (GM-327)',
+  openSeveral: 'Windows: a phone has the Share menu of Android for several files (GM-308)',
+  savedAmong: 'Windows: dragging several files into another program (GM-308)',
+  setClock: 'Android: the clock with 12 or 24 hours is a setting of its own there (GM-462)',
+  timeOfDayText: 'Android: Windows writes the time into a field of its own (GM-462)',
+  setWallpaperColours: 'Android: Windows makes no colours for apps from the wallpaper (GM-479)',
+  setStatusBar: 'Android: Windows shows the progress in its taskbar (GM-477)',
+  setSharePanel: 'Android: Windows offers a copied link in a notification (GM-332)',
   hearEnd: 'Android: it ends a player some time after a pause. A window keeps its own',
 }
 
@@ -44,7 +56,12 @@ const windows = wordsOf(codeIn('desktop/src'))
 const android = wordsOf(codeIn('mobile/src'))
 const usedByOne = (name: string) => windows.has(name) !== android.has(name)
 
-const actions = names(read('shared/src/api.ts').split('interface GrabmuxApi')[1]!, /^ {2}(\w+)\(/gm)
+const actions = ['api.ts', 'programs-api.ts'].flatMap((file) =>
+  names(
+    read(`shared/src/${file}`).split(/interface (?:Grabmux|Programs)Api/)[1]!,
+    /^ {2}(\w+)\(/gm,
+  ),
+)
 const settings = names(
   read('shared/src/messages/settings.ts').split('settingsSchema = z.object(')[1]!.split('\n})')[0]!,
   /^ {2}(\w+):/gm,
@@ -68,9 +85,9 @@ it('offers every action and setting in both apps', () => {
     (name) => !(name in ONLY_ONE) && !both.has(name) && usedByOne(name),
   )
   expect(missing).toEqual([])
+  // What no screen uses is found by check-code.
   expect([...actions, ...settings].filter((name) => !both.has(name) && !windows.has(name))).toEqual(
-    // Only the tests ask for it, to look at the rules for links.
-    ['checkLink'],
+    [],
   )
 })
 

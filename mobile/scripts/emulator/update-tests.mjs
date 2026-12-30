@@ -12,6 +12,7 @@ import {
   APP,
   MAIN_PAGE,
   adb,
+  allowNotifications,
   check,
   clearLog,
   control,
@@ -137,6 +138,8 @@ for (const start of starts) {
     adb('uninstall', APP)
     shell('rm -rf /sdcard/Download/Grabmux')
     install(start)
+    // One look for the question of Android can come too early, and it then hides the app.
+    allowNotifications()
     const before = version()
     await clearLog()
     await restart('?signin')
@@ -146,7 +149,6 @@ for (const start of starts) {
     await showClip()
     await control('stalls=1')
     await pressDownload()
-    if (find('Allow')) await touch('Allow')
     await waitFor(/^\d+%$/, 60)
     await sleep(2000)
     endApp()
@@ -201,7 +203,7 @@ test('says that the database is from a newer version, and changes nothing', asyn
   const sum = () => asRoot(`sha256sum ${files}/grabmux.db`).split(' ')[0]
   const before = sum()
   startNormally()
-  await waitFor(/saved by a newer version of Grabmux/, 60)
+  await waitFor(/newer version of Grabmux saved your settings/, 60)
   picture('newer-database')
   endApp()
   check(sum() === before, 'The database was changed')
@@ -233,12 +235,18 @@ test('goes back to the good copy when the history is damaged', async () => {
   check(kept.includes('grabmux-damaged.db'), `The damaged file is gone: ${kept}`)
 })
 
-test('explains a full phone, and goes on when there is room', async () => {
+/** The app makes one before it changes the database of an earlier version. It was there if there was room. */
+const COPY = `${files}/grabmux-before-update-*`
+const hasCopy = () => asRoot(`ls ${COPY} 2>/dev/null || true`).trim() !== ''
+
+/** Starts the app on a full phone. False if Android has made room for the copy meanwhile. */
+async function isFullPhoneExplained() {
   const filler = '/data/local/tmp/grabmux-filler'
   writeDatabase(() => undefined, oldDatabase())
   // The app deletes the copy of an earlier test first, and that would be room enough for a new one.
-  asRoot(`rm -f ${files}/grabmux-before-update-*`)
-  const before = titles(readDatabase())
+  asRoot(`rm -f ${COPY}`)
+  // Android itself makes room when there is none, by emptying the caches of apps. So nothing is left in them.
+  shell('pm trim-caches 999G')
   const free = () => Number(/\s(\d+)\s+\d+%/.exec(shell('df -k /data'))?.[1])
   shell(`fallocate -l ${(free() - 1_000_000) * 1024} ${filler}0`)
   // Too little for the copy, but enough for Android to describe the screen in a file later.
@@ -249,24 +257,38 @@ test('explains a full phone, and goes on when there is room', async () => {
     shell(`dd if=/dev/zero of=${filler}${++fillers} bs=${bytes} 2>/dev/null; true`)
   try {
     fill(1048576)
-    // Android itself makes room when there is none, by emptying the caches of apps. A start in the
-    // middle of that would find enough for the copy.
+    // A start while Android still makes room would find enough for the copy.
     for (let looks = 0, full = 0; looks < 40 && full < 6; looks++) {
       full = free() < 2000 ? full + 1 : 0
       fill(4096)
       await sleep(1000)
     }
+    const before = free()
     startNormally()
+    const after = free()
     for (const end = Date.now() + 25_000; Date.now() < end; await sleep(1000)) fill(4096)
     shell(`rm -f ${filler}-screen`)
-    await waitFor(/free space/, 30)
+    try {
+      await waitFor(/Not enough space to update/, 30)
+    } catch (error) {
+      console.log(`     Free: ${before} KB before the start, ${after} KB after it`)
+      // An app that opens without a copy has a fault.
+      if (hasCopy()) return false
+      throw error
+    }
     picture('full-phone')
+    return true
   } finally {
     shell(`rm -f ${filler}-screen`)
     for (let i = 0; i <= fillers; i++) shell(`rm -f ${filler}${i}`)
   }
+}
+
+test('explains a full phone, and goes on when there is room', async () => {
+  let tries = 1
+  while (!(await isFullPhoneExplained())) check(++tries <= 3, 'Android made room each time')
   endApp()
-  check(titles(readDatabase()) === before, 'The database was changed')
+  check(titles(readDatabase()) === titles(oldDatabase()), 'The database was changed')
   startNormally()
   await expectOldContent()
 })

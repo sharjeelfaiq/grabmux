@@ -1,9 +1,9 @@
 import * as Clipboard from 'expo-clipboard'
-import { useEffect, useState, type ComponentType } from 'react'
+import { useEffect, useState, type ComponentProps, type ComponentType } from 'react'
 import { Linking, Text } from 'react-native'
 import engine from '../../modules/grabmux-engine'
 import type { Web } from '../../src/backend/app-updater'
-import { loadApp } from '../../src/load-app'
+import { loadApp, loadShare } from '../../src/load-app'
 import { ChosenFile } from './chosen-file'
 import { useMadeUpSignIn } from './sign-in'
 import { runAll } from './harness'
@@ -28,6 +28,7 @@ import './link-file'
 import './reminder'
 import './quick-work'
 import './saved-files'
+import './texts'
 
 /** These addresses start tests instead of the usual app. scripts/emulator opens them. */
 const TESTS = 'grabmux://device-tests'
@@ -48,11 +49,25 @@ const OWN_GITHUB: Web = {
 /** Kept, because Android can make the screen again while the app stays. */
 let chosen: Promise<ComponentType> | undefined
 
-/** Android has opened the app only for the queue, so there is no screen that could choose. */
-if (engine.isWoken()) {
-  chosen = useLocalVideo({ isHuge: false, isUnhurried: false }).then((changePrograms) =>
+const withClip = () =>
+  useLocalVideo({ isHuge: false, isUnhurried: false }).then((changePrograms) =>
     loadApp({ changePrograms }),
   )
+
+/** Android has opened the app only for the queue, so there is no screen that could choose. */
+if (engine.isWoken()) {
+  chosen = withClip()
+}
+
+/** A shared link opened the app, or the app is open already with the clip of the video server. */
+type ShareProps = ComponentProps<ReturnType<typeof loadShare>>
+export function ShareOrTests(props: ShareProps) {
+  const [Shown, setShown] = useState<ComponentType<ShareProps> | null>(null)
+  useEffect(() => {
+    chosen ??= withClip()
+    void chosen.then(() => setShown(() => loadShare()))
+  }, [])
+  return Shown && <Shown {...props} />
 }
 
 export function AppOrTests() {

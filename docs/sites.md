@@ -1,8 +1,8 @@
 # Sites
 
 Grabmux saves videos from YouTube, TikTok, Facebook, Instagram, X, Reddit, Vimeo, Dailymotion, Twitch,
-Kick, Pinterest, Snapchat, LinkedIn, Bluesky, SoundCloud, Bandcamp and Mixcloud. `shared/src/sites.ts` names the sites.
-`shared/src/site-links.ts`, `video-site-links.ts`, `stream-site-links.ts` and `post-site-links.ts` beside it know the forms of their links. yt-dlp does the reading, as
+Kick, Pinterest, Snapchat, LinkedIn, Bluesky, SoundCloud, Bandcamp and Mixcloud. `shared/src/facts/sites/sites.ts` names the sites.
+`shared/src/facts/sites/site-links.ts`, `video-site-links.ts`, `stream-site-links.ts` and `post-site-links.ts` beside it know the forms of their links. yt-dlp does the reading, as
 it does for YouTube.
 
 | Site        | Links                                                                    | What differs from YouTube                                                                                |
@@ -42,7 +42,7 @@ apps offer an optional sign-in, with the rules in [AGENTS.md](../AGENTS.md).
 
 1. The link is always read as a guest first.
 2. If the site asks for a sign-in and one is saved, yt-dlp reads the link again with it.
-3. `shared/src/backend/engines/say-public.ts` passes on what the site says about who can see the video.
+3. `shared/src/backend/engines/additions/say-public.ts` passes on what the site says about who can see the video.
    "Private", and no answer at all, both end with a refusal.
 
 yt-dlp's own fields do not have this, so the names come from what the sites' pages are known to contain.
@@ -51,7 +51,7 @@ often, but never too seldom.
 
 ## Posts of X and Reddit
 
-- yt-dlp names their videos by the file. No link leads to that, so `video/post-names.ts` gives them the ID of
+- yt-dlp names their videos by the file. No link leads to that, so `sites/post-names.ts` gives them the ID of
   the post, like `x:1900000000000000001` and `reddit:1kite01`.
 - Both sizes of X hold the same recording. Grabmux takes picture and sound apart, because X names the right
   sizes only there (measured with two posts on 2026-12-25).
@@ -69,7 +69,7 @@ often, but never too seldom.
 Neither has a sign-in in Grabmux, because both show their public videos to everyone.
 
 - yt-dlp cannot read Vimeo's own pages without an account. Vimeo's public player works for guests, but wants to
-  know on which page it is. Grabmux names its own address, `https://grabmux.app/` (`video/vimeo.ts`). It never names
+  know on which page it is. Grabmux names its own address, `https://grabmux.app/` (`sites/vimeo.ts`). It never names
   another page. Where an owner allows only some websites, Vimeo refuses, and Grabmux says that the video is not
   available.
 - The names of the copy-protected streams of Vimeo have `/drm/` in their addresses. yt-dlp would notice that only while
@@ -84,7 +84,7 @@ Neither has a sign-in in Grabmux, because both show their public videos to every
 - What is sold or rented (`/ondemand/`) is refused before anything is asked.
 - **Lists.** Profiles, channels, groups and showcases of Vimeo, and profiles and playlists of Dailymotion, open like
   those of YouTube. yt-dlp does not ask for the titles of a showcase and of all lists of Dailymotion, so
-  `engines/name-lists.ts` adds them to the same request. Vimeo's other lists give titles, but no lengths or dates.
+  `additions/name-lists.ts` adds them to the same request. Vimeo's other lists give titles, but no lengths or dates.
 - yt-dlp reads Dailymotion's video files with requests like those of a normal browser. Dailymotion accepts nothing
   else, and the videos are public (GM-135).
 
@@ -106,17 +106,18 @@ Running streams are for GM-196.
 - Twitch deletes most recordings after some days or weeks, and mutes parts with music that somebody owns. Those parts are
   silent in the saved file too.
 - Twitch offers some clips once more in a form for phones, cut at the sides. Grabmux leaves that out.
-- `engines/name-lists.ts` keeps the dates of Twitch's recordings, and what is running or only for subscribers. It also
+- `additions/name-lists.ts` keeps the dates of Twitch's recordings, and what is running or only for subscribers. It also
   asks Kick for its newer clips, which yt-dlp does not find: on 2026-12-25 four new clips of two channels were "not found"
   without it. Kick states the length of its clips wrong by up to seven seconds, so it is
-  counted from the pieces of the clip.
+  counted from the pieces of the clip. A wrong length no longer stops a download (GM-525), but the page shows it and parts
+  are chosen by it, so the count stays.
 - Kick accepts only requests like those of a normal browser. yt-dlp makes them, and the videos are public (GM-135).
 
 ## Pinterest, Snapchat, LinkedIn and Bluesky
 
 They work without a sign-in, and Grabmux offers none. Only single posts are saved, no boards, accounts or feeds.
 
-- `engines/post-sites.ts` is a file of Grabmux for yt-dlp. On 2026-12-25 yt-dlp found nothing on the pages of
+- `additions/post-sites.ts` is a file of Grabmux for yt-dlp. On 2026-12-25 yt-dlp found nothing on the pages of
   Snapchat, which had changed. The file reads what these pages tell search engines about their video. For LinkedIn it
   adds the size, the account, the day and the length, and the numbers of a post that yt-dlp does not know.
 - **Bluesky** lets people ask that only those with an account see their posts. The public answer has such posts anyway.
@@ -129,8 +130,8 @@ They work without a sign-in, and Grabmux offers none. Only single posts are save
 
 ## SoundCloud, Bandcamp and Mixcloud
 
-They have only sound, so `isMusic` in `shared/src/sites.ts` changes the words of the app to "track" and leaves out
-every choice with a picture. `shared/src/backend/video/music.ts` completes what yt-dlp says about a track.
+They have only sound, so `isMusic` in `shared/src/facts/sites/sites.ts` changes the words of the app to "track" and leaves out
+every choice with a picture. `shared/src/backend/sites/music.ts` completes what yt-dlp says about a track.
 
 - **SoundCloud** plays many tracks to guests only for 30 seconds. yt-dlp marks these parts, and would save them as if
   they were whole. Grabmux refuses them with the reason `preview`. The link of a private track ends with a secret
@@ -144,7 +145,7 @@ every choice with a picture. `shared/src/backend/video/music.ts` completes what 
   their own are not recognised.
 - **Mixcloud** names the codec only of the copies in pieces. The whole file holds the same sound, so it gets
   those facts.
-- `shared/src/backend/engines/music-lists.ts` completes the lists, as `name-lists.ts` does for other sites. yt-dlp
+- `shared/src/backend/engines/additions/music-lists.ts` completes the lists, as `name-lists.ts` does for other sites. yt-dlp
   gives only the addresses for SoundCloud and Mixcloud, and no lengths for Bandcamp.
 
 On 2026-12-25 all three sites answered on the owner's connection. Six tracks were saved and checked: two of
@@ -160,7 +161,7 @@ They work only with the Instagram sign-in (GM-150). yt-dlp has no support for st
 - Photos of a story are saved as pictures in the largest size that Instagram gives, unchanged. Photos in posts stay out.
 - Someone who opens many stories with other programs than Instagram's own can get a warning or lose the account, so both
   apps say this too. Only a link that the user opens is read, once.
-- `shared/src/backend/engines/read-stories.ts` reads the page of the story (GM-324), because Instagram answers yt-dlp's
+- `shared/src/backend/engines/additions/read-stories.ts` reads the page of the story (GM-324), because Instagram answers yt-dlp's
   own request with the error 500 since about September 2026. If the page does not say who may see a story, the story is
   left out. If Instagram wants to check the account, Grabmux says so and stops.
 - A video or photo of a story is named by its page, like `instagram:stories/kites/3570766765028588803`, and one

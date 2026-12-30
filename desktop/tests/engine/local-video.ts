@@ -62,6 +62,8 @@ export interface LocalVideo {
   sends: number
   /** How many of the next connections break after the first bytes. */
   drops: number
+  /** What happens in the middle of the next answers with this file. */
+  faults: Record<string, ('goes silent' | 'breaks off')[]>
 }
 
 /**
@@ -80,7 +82,7 @@ export async function serveLocalVideo(
   make('opus.webm', [...AUDIO_INPUT, '-c:a', 'libopus'])
 
   const requests: string[] = []
-  const local = { stalls: false, sends: 2048, drops: 0 }
+  const local = { stalls: false, sends: 2048, drops: 0, faults: {} as LocalVideo['faults'] }
   const server = createServer((request, response) => {
     const [name = ''] = (request.url ?? '').slice(1).split('?')
     requests.push(name)
@@ -110,6 +112,13 @@ export async function serveLocalVideo(
       local.drops--
       const part = readFileSync(file).subarray(start, start + local.sends)
       return response.write(part, () => setTimeout(() => response.destroy(), 50))
+    }
+    const fault = local.faults[name]?.shift()
+    if (fault) {
+      const half = readFileSync(file).subarray(start, (start + size) >> 1)
+      return response.write(half, () => {
+        if (fault === 'breaks off') setTimeout(() => response.destroy(), 50)
+      })
     }
     createReadStream(file, { start }).pipe(response)
   })

@@ -1,5 +1,5 @@
 import type { RequestInput } from '@shared/api'
-import { canTryAgain } from '@shared/failures'
+import { canTryAgain } from '@shared/facts/problems/failures'
 import type { DownloadQueue } from './download-queue'
 import type { QueueStore, SavedQueueItem } from './queue-store'
 
@@ -24,8 +24,6 @@ export class QueueGroups {
       case 'remove':
         this.remove(groupId)
         return this.stopRunning(groupId, true)
-      default:
-        return this.queue.move({ groupId }, action)
     }
   }
 

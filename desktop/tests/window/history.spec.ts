@@ -6,11 +6,13 @@ import { fakeEngine, type Behaviour } from './fake-engine'
 import { launchApp, newProfile } from './launch'
 import { pasteLink } from './paste'
 import {
+  menuLine,
   button,
   download,
   downloadButton,
   lastDownload,
   openPart,
+  openSettings,
   panel,
   queueRows,
   savedTiles,
@@ -59,6 +61,7 @@ test.beforeEach(async () => {
 test.afterEach(() => app.close())
 
 const press = (name: string) => button(page, name).click()
+const choose = (name: string) => menuLine(page, name).click()
 const tiles = () => savedTiles(page)
 const pathOf = (title: string, id: string) => join(folder, `${title} [${id}].mp4`)
 const first = () => pathOf('First video', 'works_00001')
@@ -89,9 +92,9 @@ test('shows saved videos after a restart, and opens them', async () => {
   await expect(page.getByText(/^2 files, /)).toBeVisible()
   await press('More: First video')
   await expect(page.getByText(first())).toBeVisible()
-  await press('Show in folder: First video')
+  await choose('Show in folder: First video')
   await press('More: First video')
-  await press('Open in another app: First video')
+  await choose('Open in another app: First video')
   await expect.poll(opened).toEqual([`show ${first()}`, `open ${first()}`])
 })
 
@@ -105,6 +108,9 @@ test('drags a saved video into another program', async () => {
         `drag ${file} ${typeof icon === 'string' || icon.isEmpty()}`,
       )
   })
+  // The page waits half a second after a drag. On a slow PC, the test may need longer than that.
+  await page.clock.install()
+  await page.clock.pauseAt(Date.now() + 1000)
   await button(page, 'Watch: First video').dispatchEvent('dragstart')
   await expect.poll(opened).toEqual([`drag ${first()} false`])
 
@@ -117,7 +123,7 @@ test('drags a saved video into another program', async () => {
   const offer = page.getByText('Drop a text file with links')
   await page.locator('body').dispatchEvent('dragover', { dataTransfer: files })
   await expect(offer).toHaveCount(0)
-  await page.waitForTimeout(600)
+  await page.clock.runFor(600)
   await page.locator('body').dispatchEvent('dragover', { dataTransfer: files })
   await expect(offer).toBeVisible()
 })
@@ -165,11 +171,13 @@ test('removes and clears only the list, never a video', async () => {
   await expect(await tiles()).toHaveCount(1)
   expect(existsSync(pathOf('Second video', 'works_00002'))).toBe(true)
 
-  await press('Clear history')
+  await press('More: All saved videos')
+  await choose('Clear history')
   const dialog = page.getByRole('dialog', { name: 'Clear the history?' })
   await dialog.getByRole('button', { name: 'Keep history' }).click()
   await expect(await tiles()).toHaveCount(1)
-  await press('Clear history')
+  await press('More: All saved videos')
+  await choose('Clear history')
   await dialog.getByRole('button', { name: 'Clear history' }).click()
   await expect(start()).toBeVisible()
   await expect(page.getByText('Removed from the history: 2 videos')).toBeVisible()
@@ -178,12 +186,31 @@ test('removes and clears only the list, never a video', async () => {
   expect(readdirSync(folder)).toHaveLength(2)
 
   // Closing Grabmux ends the chance to have it back.
-  await press('Clear history')
+  await press('More: All saved videos')
+  await choose('Clear history')
   await dialog.getByRole('button', { name: 'Clear history' }).click()
   await expect(button(page, 'Undo')).toBeVisible()
   await app.close()
   await open()
   await expect(start()).toBeVisible()
+  await expect(button(page, 'Undo')).toHaveCount(0)
+})
+
+test('offers Undo until it is closed or another page is opened', async () => {
+  await save('works_00001')
+  await save('works_00002')
+  const removed = page.getByText('Removed from the history: Second video')
+  await useMenu(page, 'Second video', 'Remove from list')
+  // Longer than the message of any system stays.
+  await page.waitForTimeout(11_000)
+  await expect(removed).toBeVisible()
+  await press('Close')
+  await expect(button(page, 'Undo')).toHaveCount(0)
+  await expect(await tiles()).toHaveCount(1)
+
+  await useMenu(page, 'First video', 'Remove from list')
+  await expect(button(page, 'Undo')).toBeVisible()
+  await openSettings(page, 'App')
   await expect(button(page, 'Undo')).toHaveCount(0)
 })
 
@@ -252,8 +279,8 @@ test('keeps a failed video with its reason, until it is saved after all', async 
     'First video',
   ])
   await press('More: Refused video')
-  await expect(button(page, 'Download again: Refused video')).toHaveCount(0)
-  await press('Copy log: Refused video')
+  await expect(menuLine(page, 'Download again: Refused video')).toHaveCount(0)
+  await choose('Copy log: Refused video')
   await expect((await tiles()).first()).toContainText('The log was copied.')
   const log = await app.evaluate(({ clipboard }) => clipboard.readText())
   expect(log).toContain('HTTP Error 403')

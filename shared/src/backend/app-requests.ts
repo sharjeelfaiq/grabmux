@@ -1,42 +1,58 @@
+import { FOR_A_FRIEND } from '@shared/facts/app/for-a-friend'
 import { MAX_CLIPBOARD } from '@shared/api'
-import { checkVideoLink } from '@shared/video-link'
-import { describeApp, openLicence } from './about'
+import { describeApp, openLicence } from '@shared/backend/app/about'
 import type { Handlers } from './answer-request'
-import { Backups } from './backup/backups'
-import { forgetBotCheck } from './bot-checks'
-import { getHealth, healthReport } from './health'
-import { openLinkFile, saveLinks, takeLinkFile } from './link-files'
-import { openPage } from './open-page'
+import { Backups } from '@shared/backend/settings/backups'
+import { forgetBotCheck } from '@shared/backend/sign-in/bot-checks'
+import { Guide } from '@shared/backend/guide/guide'
+import { getHealth, healthReport } from '@shared/backend/problems/health'
+import { openLinkFile, saveLinks, takeLinkFile } from '@shared/backend/saved/link-files'
+import { openPage } from '@shared/backend/app/open-page'
 import type { BackendOptions, ChosenFile } from './options'
-import { renameSaved } from './rename-saved'
+import { pictureAt } from '@shared/backend/saved/picture-at'
+import { renameSaved } from '@shared/backend/saved/rename-saved'
+import type { KeepTexts } from '@shared/backend/text/keep-texts'
+import { SavedSubtitles } from '@shared/backend/text/saved-subtitles'
+import { searchSaved, searchTexts, type FoundVideo } from '@shared/backend/text/search-texts'
+import type { VideoTexts } from '@shared/backend/text/video-texts'
 import {
   addSession,
   deleteChosenFile,
   deleteSession,
   sessionState,
-} from './session/session-requests'
+} from '@shared/backend/sign-in/session-requests'
 import {
   chooseSaveFolder,
   copyLink,
   spaceProblem,
   resetSaveFolder,
   withFolderState,
-} from './user-settings'
+} from '@shared/backend/settings/user-settings'
 
 type Answer<N extends keyof Handlers> = Handlers[N]
 
-/** Answers the requests that need nothing of what is being read or saved. */
-export class AppRequests {
+/** Answers the requests that need nothing or little of what is being read or saved. */
+export abstract class AppRequests {
+  abstract readonly texts: VideoTexts
+  abstract readonly keeping: KeepTexts
   private readonly backups: Backups
+  private readonly guide: Guide
+  private readonly subtitles: SavedSubtitles
   /** The file with the sign-in that was just added, until it is deleted. */
   private signInFile: ChosenFile | null = null
 
   constructor(protected readonly options: BackendOptions) {
+    this.guide = new Guide(options)
     this.backups = new Backups(options)
+    this.subtitles = new SavedSubtitles(options)
   }
 
-  'link:check': Answer<'link:check'> = async ({ text }) => checkVideoLink(text)
-  'link:take': Answer<'link:take'> = async () => this.options.takeLink()
+  'link:take': Answer<'link:take'> = async () => {
+    const link = this.options.takeLink()
+    // Whoever shares a link knows how.
+    if (link !== null) this.guide.end(['share'])
+    return link
+  }
   'link:copy': Answer<'link:copy'> = ({ videoId }) => copyLink(this.options, videoId)
   'links:open': Answer<'links:open'> = () => openLinkFile(this.options)
   'links:take': Answer<'links:take'> = () => takeLinkFile(this.options)
@@ -48,13 +64,15 @@ export class AppRequests {
   'folder:reset': Answer<'folder:reset'> = () => resetSaveFolder(this.options)
   'list:space': Answer<'list:space'> = ({ bytes }) => spaceProblem(this.options, bytes)
 
-  'engines:get': Answer<'engines:get'> = () => this.options.updates.status()
-  'engines:check': Answer<'engines:check'> = () => this.options.updates.check()
-  'engines:install': Answer<'engines:install'> = () => this.options.updates.install()
+  'engines:get': Answer<'engines:get'> = () =>
+    this.options.renewal.tell(this.options.updates.status())
+  'engines:check': Answer<'engines:check'> = () => this.options.renewal.check()
+  'engines:install': Answer<'engines:install'> = () =>
+    this.options.renewal.tell(this.options.updates.install())
   'engines:use-previous': Answer<'engines:use-previous'> = ({ name }) =>
-    this.options.updates.usePrevious(name)
+    this.options.renewal.usePrevious(name)
   'engines:use-channel': Answer<'engines:use-channel'> = ({ channel }) =>
-    this.options.updates.useChannel(channel)
+    this.options.renewal.tell(this.options.updates.useChannel(channel))
 
   'app-update:get': Answer<'app-update:get'> = async () => this.options.appUpdates.status()
   'app-update:check': Answer<'app-update:check'> = () => this.options.appUpdates.check()
@@ -94,11 +112,36 @@ export class AppRequests {
     this.options.history.setPlace(id, place)
     return null
   }
+  'subtitles:saved': Answer<'subtitles:saved'> = (input) => this.subtitles.list(input)
+  'subtitles:lines': Answer<'subtitles:lines'> = (input) => this.subtitles.lines(input)
+  'text:get': Answer<'text:get'> = (input) => this.texts.getForPage(input)
+  'text:stop': Answer<'text:stop'> = async () => {
+    this.texts.stop()
+    return null
+  }
+  'text:copy': Answer<'text:copy'> = (input) => this.texts.copy(input)
+  'text:save': Answer<'text:save'> = (input) => this.texts.save(input)
+  findSaved = (words: string, most?: number): FoundVideo[] => searchSaved(this.options, words, most)
+  pictureAt = (videoId: string, seconds: number) => pictureAt(this.options, videoId, seconds)
+  'texts:find': Answer<'texts:find'> = async ({ words }) => searchTexts(this.options, words)
+  'texts:state': Answer<'texts:state'> = async () => this.keeping.state()
+  'texts:add': Answer<'texts:add'> = async () => {
+    this.keeping.add()
+    return this.keeping.state()
+  }
+  'texts:stop': Answer<'texts:stop'> = async () => {
+    this.keeping.stop()
+    return this.keeping.state()
+  }
+  'texts:delete': Answer<'texts:delete'> = async () => {
+    this.keeping.delete()
+    return this.keeping.state()
+  }
   'collections:get': Answer<'collections:get'> = async () => this.options.history.collections.list()
   'collections:change': Answer<'collections:change'> = async (wish) =>
     this.options.history.collections.change(wish)
 
-  'backup:save': Answer<'backup:save'> = () => this.backups.save()
+  'backup:save': Answer<'backup:save'> = (input) => this.backups.save(input)
   'backup:open': Answer<'backup:open'> = () => this.backups.open()
   'backup:add-videos': Answer<'backup:add-videos'> = () => this.backups.addVideos()
 
@@ -106,6 +149,29 @@ export class AppRequests {
   'ai:copy-setup': Answer<'ai:copy-setup'> = async ({ app }) => {
     const { aiSetup, writeClipboard } = this.options
     if (aiSetup) await writeClipboard(aiSetup[app])
+    return null
+  }
+
+  'ai:show-file': Answer<'ai:show-file'> = async () => {
+    const { aiFile, showInFolder } = this.options
+    if (aiFile) showInFolder(aiFile)
+    return null
+  }
+  'ai:activity': Answer<'ai:activity'> = async () => {
+    const { settings, aiSaves } = this.options
+    const { aiConnectedAt: connectedAt, aiDeeds: deeds } = settings
+    return { connectedAt, deeds, saving: aiSaves?.running() ?? 0 }
+  }
+  'ai:stop-saves': Answer<'ai:stop-saves'> = async () => {
+    await this.options.aiSaves?.stop()
+    return null
+  }
+
+  'terminal:setup': Answer<'terminal:setup'> = async () =>
+    (await this.options.terminalSetup?.()) ?? null
+  'terminal:copy': Answer<'terminal:copy'> = async ({ line }) => {
+    const setup = await this.options.terminalSetup?.()
+    if (setup) await this.options.writeClipboard(setup[line])
     return null
   }
 
@@ -121,10 +187,27 @@ export class AppRequests {
   'send:devices': Answer<'send:devices'> = async () => this.options.sending.devices.list()
   'send:forget': Answer<'send:forget'> = async ({ id }) => this.options.sending.forget(id)
 
+  'guide:note': Answer<'guide:note'> = async (did) => this.guide.note(did)
+  'guide:hint': Answer<'guide:hint'> = async () => this.guide.hint()
+  'guide:shown': Answer<'guide:shown'> = async ({ id }) => {
+    this.guide.shown(id)
+    return null
+  }
+  'guide:end': Answer<'guide:end'> = async ({ id }) => {
+    this.guide.end([id])
+    return null
+  }
+  'guide:news': Answer<'guide:news'> = async () => this.guide.news()
+  'guide:news-seen': Answer<'guide:news-seen'> = async () => {
+    this.guide.newsSeen()
+    return null
+  }
+
   'about:get': Answer<'about:get'> = () => describeApp(this.options)
   'licence:open': Answer<'licence:open'> = ({ name }) => openLicence(this.options, name)
   'feedback:open': Answer<'feedback:open'> = () => openPage(this.options, 'feedback')
-  'website:open': Answer<'website:open'> = ({ page }) => openPage(this.options, page)
+  'website:open': Answer<'website:open'> = ({ page, problem }) =>
+    openPage(this.options, page, problem)
   'report:open': Answer<'report:open'> = () => openPage(this.options, 'report')
   'crash:note': Answer<'crash:note'> = async ({ text }) => {
     await this.options.crashes.note('page', text)
@@ -133,6 +216,10 @@ export class AppRequests {
   'health:get': Answer<'health:get'> = () => getHealth(this.options)
   'crash:copy': Answer<'crash:copy'> = async () => {
     await this.options.writeClipboard(await healthReport(this.options))
+    return null
+  }
+  'friend:copy': Answer<'friend:copy'> = async () => {
+    await this.options.writeClipboard(FOR_A_FRIEND)
     return null
   }
   'outage:get': Answer<'outage:get'> = () => this.options.outage.get()

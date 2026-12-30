@@ -1,8 +1,8 @@
-import type { Part } from '@shared/part'
+import type { Part } from '@shared/facts/parts/part'
 import { savedFile } from '../../src/platform/saving'
 import engine from '../../modules/grabmux-engine'
 import { check, same, test } from './harness'
-import { SERVER } from './local-video'
+import { control, SERVER } from './local-video'
 import { saveClip } from './save-clip'
 
 // Android's own decoders and encoder make the exact cut, and no computer has those. Where the parts
@@ -23,6 +23,22 @@ for (const part of [
     console.log(`DEVICE-INFO part ${JSON.stringify(part)}: ${event.bytes} bytes\n${requests}`)
   })
 }
+
+// What happens to a part in pieces is tested in desktop/tests/engine/part-faults.test.ts.
+test('goes on with a part when the connection says nothing more', async () => {
+  const start = Date.now()
+  // From the beginning, because otherwise the silence would meet the search for the full picture.
+  const part = { start: 0, end: 2 }
+  const quality = { kind: 'best', container: 'mp4', part } as const
+  const { isOnlyWhole } = await saveClip(quality, { fault: 'silent=1' })
+  const seconds = (Date.now() - start) / 1000
+  const requests = await (await fetch(`${SERVER}/requests`)).text()
+  await control('')
+  check(!isOnlyWhole, 'It downloaded the whole video')
+  // It is asked again after 20 seconds. Only after ten minutes would Grabmux end FFmpeg itself.
+  check(seconds > 15 && seconds < 90, `It took ${seconds} seconds`)
+  check(/bytes=[1-9]/.test(requests), `It did not go on where it stopped: ${requests}`)
+})
 
 // More about sponsor parts is tested in desktop/tests/engine/sponsors.test.ts.
 test('leaves out what SponsorBlock tells about this video', async () => {

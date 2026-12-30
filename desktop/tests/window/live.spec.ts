@@ -1,7 +1,7 @@
 import { mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
-import { keepPlayers } from '@shared/backend/engines/keep-player'
+import { keepPlayers } from '@shared/backend/engines/additions/keep-player'
 import { look } from '../engine/local-minute'
 import { serveStreams, type LocalStreams } from '../engine/local-stream'
 import { ffmpeg, ffprobe } from '../engine/local-video'
@@ -91,10 +91,10 @@ test('records a running stream until the user ends it', async () => {
   await expect(panel(page).getByRole('radio', { name: /^Best, 180p/ })).toBeVisible()
   await expect(panel(page)).toContainText('429 MB an hour')
   await expect(queueButton(page)).toHaveCount(0)
-  for (const name of ['Part', 'Subtitles', 'File type', 'Also save'])
+  for (const name of ['Only a part', 'Subtitles', 'File type', 'Extra files'])
     await expect(await option(page, name)).toHaveCount(0)
   await leaveOptions(page)
-  const stops = panel(page).getByRole('combobox', { name: 'Stop by itself' })
+  const stops = panel(page).getByRole('combobox', { name: 'Stop recording' })
   await expect(stops).toHaveValue('')
   await stops.selectOption('After 1 hour')
   await record()
@@ -143,7 +143,7 @@ test('saves what was recorded before a crash', async () => {
 
 test('saves the recording before Grabmux closes', async () => {
   await app.evaluate(({ dialog }) => {
-    // What the question says is in tests/unit/close-guard.test.ts.
+    // What the question says is in tests/unit/window/close-guard.test.ts.
     dialog.showMessageBox = () => Promise.resolve({ response: 1, checkboxChecked: false })
   })
   await record()

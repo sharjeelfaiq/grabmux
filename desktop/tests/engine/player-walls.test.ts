@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { keepPlayers } from '@shared/backend/engines/keep-player'
+import { keepPlayers } from '@shared/backend/engines/additions/keep-player'
 import { readDetails } from '@shared/backend/video/read-details'
 import { playerScript, serveLocalYouTube } from './local-youtube'
 

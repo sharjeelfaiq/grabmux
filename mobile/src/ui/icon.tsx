@@ -1,7 +1,9 @@
-import { ICONS, type IconName } from '@shared/ui/icons'
-import { Pressable, type PressableProps, type ViewStyle } from 'react-native'
+import { ICONS, type IconName } from '@shared/ui/common/icons'
+import type { Ref } from 'react'
+import type { HostInstance, PressableProps, ViewStyle } from 'react-native'
 import Svg, { Path } from 'react-native-svg'
-import { ON_PICTURE, TAG, useColours, type ColourName } from './colours'
+import { ON_PICTURE, RADIUS, TAG, useColours, type ColourName } from './colours'
+import { Ground, Pressable } from './pressable'
 
 interface IconProps {
   name: IconName
@@ -34,20 +36,28 @@ export function Icon({ name, size = 24, colour = 'foreground', weight = 2 }: Ico
 }
 
 interface IconButtonProps extends Omit<PressableProps, 'children' | 'style'>, IconProps {
+  ref?: Ref<HostInstance>
   /** What a screen reader says. */
   label: string
+  /** Something was chosen behind it, and it has a ground that shows this. */
+  isOn?: boolean
   style?: ViewStyle
 }
 
 /** A button without words, for what everybody knows. A finger has the usual room. */
 export function IconButton(props: IconButtonProps) {
-  const { name, size, colour, weight, label, style, ...others } = props
+  const { name, size, colour, weight, label, isOn, style, ...others } = props
   const colours = useColours()
+  const shape = { radius: 20, pressedRadius: RADIUS.medium }
+  const icon = <Icon {...{ name, size, colour, weight }} />
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      android_ripple={{ color: colours['muted-hover'], borderless: true, radius: 22 }}
+      ground={colour === ON_PICTURE ? 'picture' : colour === 'background' ? 'dark' : 'page'}
+      {...shape}
+      inset={4}
+      isDrawnInside={isOn}
       style={[
         { minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
         others.disabled && { opacity: 0.35 },
@@ -55,7 +65,19 @@ export function IconButton(props: IconButtonProps) {
       ]}
       {...others}
     >
-      <Icon {...{ name, size, colour, weight }} />
+      {isOn ? (
+        <Ground
+          {...shape}
+          style={{
+            ...{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
+            backgroundColor: colours.chosen,
+          }}
+        >
+          {icon}
+        </Ground>
+      ) : (
+        icon
+      )}
     </Pressable>
   )
 }
@@ -67,6 +89,8 @@ export const CloseOnPicture = ({ onPress }: { onPress: () => void }) => (
     accessibilityLabel="Close"
     onPress={onPress}
     hitSlop={8}
+    ground="picture"
+    radius={22}
     style={{
       position: 'absolute',
       top: 12,

@@ -3,15 +3,15 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync }
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import type { Extra } from '@shared/extras'
-import type { QualityChoice } from '@shared/quality'
-import { factsOf } from '@shared/backend/video/about-files'
+import type { Extra } from '@shared/facts/video/extras'
+import type { QualityChoice } from '@shared/facts/video/quality'
+import { factsOf } from '@shared/backend/files/about-files'
 import { parseDetails } from '@shared/backend/video/parse-details'
 import { downloadSettings } from '@shared/backend/video/download-settings'
-import { downloadVideo, type DownloadRequest } from '@shared/backend/video/download-video'
-import { failureKind } from '@shared/backend/video/failure-kind'
-import type { Picture } from '@shared/backend/video/fetch-picture'
-import { saveFiles } from '@shared/backend/video/save-files'
+import { downloadVideo, type DownloadRequest } from '@shared/backend/downloads/download-video'
+import { failureKind } from '@shared/backend/downloads/failure-kind'
+import type { Picture } from '@shared/backend/files/fetch-picture'
+import { saveFiles } from '@shared/backend/downloads/save-files'
 import { ffprobe, makeMedia, serveLocalVideo, type LocalVideo } from './local-video'
 
 let root: string
@@ -79,7 +79,7 @@ describe('the preview picture as its own file', () => {
       { title: 'Video', file },
       { title: 'Preview picture', file: picture },
     ]
-    expect(result).toEqual({ status: 'saved', file, files, notes: [] })
+    expect(result).toEqual({ status: 'saved', file, files, cuts: [null], notes: [] })
     expect(readFileSync(picture).equals(pictures.get(type)!.bytes)).toBe(true)
     expect(readdirSync(wanted.saveFolder)).toHaveLength(2)
   })
@@ -111,7 +111,7 @@ describe('the preview picture as its own file', () => {
     const wanted = request(name, getPicture)
     const file = join(wanted.saveFolder, `${NAME}.mp4`)
     const result = await downloadVideo(wanted).result
-    expect(result).toEqual({ status: 'saved', file, notes: [] })
+    expect(result).toEqual({ status: 'saved', file, cuts: [null], notes: [] })
     expect(readdirSync(wanted.saveFolder)).toEqual([`${NAME}.mp4`])
   })
 })
@@ -156,7 +156,11 @@ describe('a photo of a story', () => {
   ] as const)('is saved exactly as the site sends it: %s', async (type, ending) => {
     const wanted = photo(`photo-${type}`, of(type))
     const file = join(wanted.saveFolder, `${NAME}.${ending}`)
-    expect(await saveFiles(wanted).result).toEqual({ status: 'saved', file, notes: [] })
+    expect(await saveFiles(wanted).result).toEqual({
+      status: 'saved',
+      file,
+      notes: [],
+    })
     expect(readFileSync(file).equals(pictures.get(type)!.bytes)).toBe(true)
     expect(readdirSync(wanted.saveFolder)).toHaveLength(1)
   })
@@ -174,7 +178,11 @@ describe('the preview picture without the video', () => {
   it('is saved under the name of the video', async () => {
     const wanted = request('alone', of('jpeg'), alone)
     const file = join(wanted.saveFolder, `${NAME}.jpg`)
-    expect(await saveFiles(wanted).result).toEqual({ status: 'saved', file, notes: [] })
+    expect(await saveFiles(wanted).result).toEqual({
+      status: 'saved',
+      file,
+      notes: [],
+    })
     expect(readdirSync(wanted.saveFolder)).toEqual([`${NAME}.jpg`])
   })
 

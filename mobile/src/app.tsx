@@ -1,15 +1,18 @@
-import { targetIn } from '@shared/send-address'
-import { useAppStore, type HomePart } from '@shared/ui/app-store'
-import { offerCopiedLink } from '@shared/ui/copied-link'
+import { setClock } from '@shared/ui/common/date-text'
+import { targetIn } from '@shared/facts/send/send-address'
+import { useAppStore } from '@shared/ui/app/app-store'
+import { offerCopiedLink } from '@shared/ui/sites/copied-link'
 import { onStarted, partWithNews } from '@shared/ui/home'
-import { useLinkFileStore } from '@shared/ui/link-file-store'
-import { plugSound } from '@shared/ui/listen-store'
+import { useLinkFileStore } from '@shared/ui/saved/link-file-store'
+import { plugSound } from '@shared/ui/listen/listen-store'
+import { followUndo } from '@shared/ui/follow-undo'
+import { followUse } from '@shared/ui/follow-use'
 import { loadAtStart } from '@shared/ui/load-at-start'
-import { useSendStore } from '@shared/ui/send-store'
-import { useVideoStore } from '@shared/ui/video-store'
+import { useSendStore } from '@shared/ui/send/send-store'
+import { useVideoStore } from '@shared/ui/video/video-store'
 import { StatusBar } from 'expo-status-bar'
 import { setBackgroundColorAsync } from 'expo-system-ui'
-import { useEffect, type ComponentType } from 'react'
+import { useEffect } from 'react'
 import { AppState, BackHandler, KeyboardAvoidingView, useColorScheme, View } from 'react-native'
 import {
   initialWindowMetrics,
@@ -17,60 +20,28 @@ import {
   useSafeAreaInsets,
 } from 'react-native-safe-area-context'
 import engine from '../modules/grabmux-engine'
-import { BottomBar } from './components/bottom-bar'
-import { ChangePanel } from './components/change-panel'
-import { CollectionPanel } from './components/collections'
-import { KeptPanel } from './components/kept-panel'
-import { ListenLine, ListenPanel } from './components/listening'
-import { BackupDialog } from './components/settings/backup'
-import { PresetPanel } from './components/settings/preset-settings'
-import { RunningNow } from './components/top-bar'
-import { SendPanel } from './components/send-panel'
-import { VideoPanel } from './components/video-panel'
-import { SavedText } from './components/video-text'
-import { AboutPage } from './pages/about-page'
-import { ListsPage, PlannedPage, UnfinishedPage } from './pages/extra-pages'
-import { HomePage } from './pages/home-page'
-import { SearchPage } from './pages/search-page'
-import { SettingsPage } from './pages/settings-page'
-import { SitesPage } from './pages/sites-page'
-import { StatusPage } from './pages/status-page'
-import { TextPage } from './pages/text-page'
-import { WatchPage } from './pages/watch-page'
-import {
-  depthOfPlace,
-  goBack,
-  isInBar,
-  openExtra,
-  showHome,
-  showPart,
-  usePlace,
-  type Place,
-} from './store/place-store'
-import { tellBySound } from './store/play-sound'
-import { followPlayer, soundOutput } from './store/sound-output'
-import { followShortcuts } from './store/shortcuts'
-import { useStatusStore } from './store/status-store'
-import { useTextStore } from './store/text-store'
-import { useColours } from './ui/colours'
+import { ChangePanel } from './features/queue/change-panel'
+import { CollectionPanel } from './features/saved/collections'
+import { KeptPanel } from './features/lists/kept-panel'
+import { ListenPanel } from './features/listen/listening'
+import { BackupDialog } from './features/settings/backup'
+import { TravellingPicture } from './features/downloads/travelling-picture'
+import { PresetPanel } from './features/settings/preset-settings'
+import { SendPanel } from './features/send/send-panel'
+import { endShare } from './pages/share/share-store'
+import { VideoPanel } from './pages/video-panel'
+import { SavedText } from './features/text/video-text'
+import { usePageGround } from './pages/page-ground'
+import { PageStack } from './pages/page-stack'
+import { goBack, openExtra, showHome, showPart, usePath } from './features/app/place-store'
+import { tellBySound } from './features/listen/play-sound'
+import { followPlayer, soundOutput } from './features/listen/sound-output'
+import { BehindAndroid } from './features/app/title-ground'
+import { followShortcuts } from './features/app/shortcuts'
+import { useStatusStore } from './features/statuses/status-store'
+import { useTextStore } from './features/app/text-store'
 import { useIsTyping } from './ui/keyboard'
 import { watchMotion } from './ui/motion'
-import { MovingPage, useWay, WayContext } from './ui/moving-page'
-
-const PAGES: Record<Exclude<Place, HomePart>, ComponentType> = {
-  statuses: StatusPage,
-  search: SearchPage,
-  planned: PlannedPage,
-  unfinished: UnfinishedPage,
-  lists: ListsPage,
-  settings: SettingsPage,
-  sites: SitesPage,
-  about: AboutPage,
-  watch: WatchPage,
-}
-
-/** A log or a licence can be opened from every page. */
-const TEXT_DEPTH = 3
 
 export function App() {
   return (
@@ -80,6 +51,10 @@ export function App() {
   )
 }
 
+/** The user can change it in Android at any time. */
+const readClock = () => setClock(engine.has24Hours())
+readClock()
+
 function useConnections(): void {
   const loadSettings = useAppStore((state) => state.loadSettings)
   useEffect(() => {
@@ -87,12 +62,16 @@ function useConnections(): void {
     void useStatusStore.getState().lookForApps()
     // The folder may have been moved or restored while another app was in front.
     const change = AppState.addEventListener('change', (state) => {
-      if (state === 'active') void loadSettings()
+      if (state !== 'active') return
+      readClock()
+      void loadSettings()
     })
     return () => change.remove()
   }, [loadSettings])
 
   useEffect(loadAtStart, [])
+  useEffect(followUse, [])
+  useEffect(followUndo, [])
   useEffect(watchMotion, [])
   useEffect(() => {
     plugSound(soundOutput)
@@ -105,6 +84,8 @@ function useConnections(): void {
   useEffect(
     () =>
       onStarted((where) => {
+        // The user is in another app, and the page here stays as it was.
+        if (engine.isSharing()) return
         showPart('downloading')
         if (where === 'planned') openExtra('planned')
       }),
@@ -122,11 +103,14 @@ function useConnections(): void {
         if (await useLinkFileStore.getState().take()) showHome()
         return
       }
+      endShare()
       if (targetIn(link)) return void useSendStore.getState().start(link)
       showHome()
       useVideoStore.getState().changeLink(link, true)
     }
     const showCopied = async () => {
+      // Then something above another app was touched, and not Grabmux.
+      if (engine.isSharing()) return
       if (await offerCopiedLink()) showHome()
     }
     // A video that another app sends comes before one that was only copied.
@@ -150,26 +134,23 @@ function useConnections(): void {
 
 function Frame() {
   useConnections()
-  const colours = useColours()
   const insets = useSafeAreaInsets()
   const isTyping = useIsTyping()
-  const place = usePlace()
+  const path = usePath()
   const shown = useTextStore((state) => state.shown)
+  const ground = usePageGround(shown ? 'text' : path.at(-1)!)
   // A video fills the whole screen, on black.
-  const isWatching = place === 'watch' && !shown
+  const isWatching = path.includes('watch') && !shown
   const isDark = useColorScheme() === 'dark' || isWatching
   useEffect(() => {
-    void setBackgroundColorAsync(colours.background)
+    // It would colour the panel that is open above another app.
+    if (engine.isSharing()) return
+    void setBackgroundColorAsync(ground)
     void engine.setButtonsForDark(isDark)
-  }, [colours.background, isDark])
-  const hasBar = !shown && isInBar(place)
-  const way = useWay(shown ? 'text' : place, shown ? TEXT_DEPTH : depthOfPlace(place))
+  }, [ground, isDark])
 
   return (
-    <KeyboardAvoidingView
-      behavior="padding"
-      style={{ flex: 1, backgroundColor: colours.background }}
-    >
+    <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: ground }}>
       <View
         style={{
           flex: 1,
@@ -182,32 +163,10 @@ function Frame() {
         }}
       >
         <StatusBar style={isWatching ? 'light' : 'auto'} />
-        {/* The bar has its place in here, so it stays above the buttons of Android. */}
-        <View style={{ flex: 1 }}>
-          <WayContext value={way}>
-            {shown ? (
-              <MovingPage key="text">
-                <TextPage shown={shown} />
-              </MovingPage>
-            ) : place === 'saved' || place === 'downloading' ? (
-              <HomePage key={place} part={place} />
-            ) : (
-              <OtherPage key={place} place={place} />
-            )}
-          </WayContext>
-          {hasBar ? (
-            <BottomBar place={place} />
-          ) : (
-            place !== 'search' &&
-            !isWatching && (
-              <>
-                <RunningNow />
-                <ListenLine />
-              </>
-            )
-          )}
-        </View>
+        <PageStack path={path} text={shown} />
+        {!isWatching && <BehindAndroid {...insets} />}
       </View>
+      <TravellingPicture />
       {/* A log or a licence that was opened from one of these is above it. */}
       {!shown && <VideoPanel />}
       {!shown && <ChangePanel />}
@@ -219,14 +178,5 @@ function Frame() {
       {!shown && <PresetPanel />}
       {!shown && <BackupDialog />}
     </KeyboardAvoidingView>
-  )
-}
-
-function OtherPage({ place }: { place: keyof typeof PAGES }) {
-  const Page = PAGES[place]
-  return (
-    <MovingPage>
-      <Page />
-    </MovingPage>
   )
 }

@@ -6,15 +6,16 @@ import type {
   StartReply,
 } from '@shared/api'
 import { isDeepStrictEqual } from 'node:util'
-import { choiceOf, findPreset } from '@shared/preset'
-import { withPart } from '@shared/quality'
-import { isMusic, siteOf } from '@shared/sites'
-import type { SubtitleChoice } from '@shared/subtitles'
-import { checkVideoLink } from '@shared/video-link'
-import type { DownloadChoice } from '../downloads/job'
-import type { BackendOptions } from '../options'
-import type { KnownVideo, Reading, Readings } from '../reading/readings'
-import { usableQuality } from '../video/qualities'
+import { DETAILS_GONE } from '@shared/facts/problems/same-words'
+import { choiceOf, findPreset } from '@shared/facts/video/preset'
+import { withPart } from '@shared/facts/video/quality'
+import { isMusic, siteOf } from '@shared/facts/sites/sites'
+import type { SubtitleChoice } from '@shared/facts/text/subtitles'
+import { checkVideoLink } from '@shared/facts/sites/video-link'
+import type { DownloadChoice } from '@shared/backend/downloads/job'
+import type { BackendOptions } from '@shared/backend/options'
+import type { KnownVideo, Reading, Readings } from '@shared/backend/video/readings'
+import { usableQuality } from '@shared/backend/video/qualities'
 import type { DownloadQueue } from './download-queue'
 import { newVideos, videosOfLinks } from './new-videos'
 import { isInQueue } from './queue-store'
@@ -22,6 +23,9 @@ import type { QueuedDetails } from './queued-details'
 
 /** Puts videos into the queue, whatever is known about them. */
 export class QueueAdditions {
+  /** The user saves this one now with one press on its link. Forgotten when it ends, waits or is paused. */
+  asked: number | null = null
+
   constructor(
     private readonly options: Pick<BackendOptions, 'queue' | 'settings' | 'pictures' | 'kept'>,
     private readonly queue: DownloadQueue,
@@ -36,7 +40,7 @@ export class QueueAdditions {
   /** Adds a video whose details were read, or several parts of it. */
   add({ videoId, quality, subtitles, parts, start }: RequestInput<'queue:add'>): QueueAddReply {
     const known = this.readings.find(videoId)
-    if (!known) return { ok: false, message: 'Paste the link again.' }
+    if (!known) return { ok: false, message: DETAILS_GONE }
     if (known.details.isLive)
       return { ok: false, message: 'A live stream cannot wait in the queue.' }
     const { isPhoto } = known.details
@@ -53,7 +57,7 @@ export class QueueAdditions {
   /** Adds several videos of one post. Each one gets the next best quality if it lacks this one. */
   addPost({ videoIds, quality, subtitles, start }: RequestInput<'queue:add-post'>): QueueAddReply {
     const videos = videoIds.flatMap((videoId) => this.readings.find(videoId) ?? [])
-    if (videos.length < videoIds.length) return { ok: false, message: 'Paste the link again.' }
+    if (videos.length < videoIds.length) return { ok: false, message: DETAILS_GONE }
     this.addRead(videos, { quality, subtitles, start })
     return { ok: true, queue: this.queue.state() }
   }
@@ -160,6 +164,7 @@ export class QueueAdditions {
       this.details.keepReading(id, reading)
       this.whenRead(id, reading)
     }
+    if (!isBusy) this.asked = id
     this.queue.startOnly(id)
     return { queue: this.queue.state(), outcome: isBusy ? 'waiting' : 'started' }
   }

@@ -1,13 +1,13 @@
 import { z } from 'zod'
-import { failureSchema } from '../failures'
-import { MAX_PARTS, partSchema } from '../part'
-import { plannedFactsSchema, plannedSchema } from '../planned'
+import { failureSchema } from '@shared/facts/problems/failures'
+import { MAX_PARTS, partSchema } from '@shared/facts/parts/part'
+import { plannedFactsSchema, plannedSchema } from '@shared/facts/live/planned'
 import { cutOffSchema } from './cut-off'
-import { qualityChoiceSchema } from '../quality'
-import { siteSchema } from '../site-schema'
+import { qualityChoiceSchema } from '@shared/facts/video/quality'
+import { siteSchema } from '@shared/facts/sites/site-schema'
 import { videoIdSchema } from './video-id'
-import { subtitleChoiceSchema } from '../subtitles'
-import { MAX_LINKS } from '../video-link'
+import { subtitleChoiceSchema } from '@shared/facts/text/subtitles'
+import { MAX_LINKS } from '@shared/facts/sites/video-link'
 import { downloadChoice, jobId, savedNotes } from './downloads'
 import { videoSchema } from './videos'
 
@@ -18,6 +18,8 @@ export const MAX_FROM_LIST = 1000
 const usualSubtitles = subtitleChoiceSchema.nullish()
 
 const queueId = z.number().int().positive()
+/** A video of the queue, or a whole list in it. */
+const queuePart = z.union([z.strictObject({ id: queueId }), z.strictObject({ groupId: queueId })])
 const queueTimes = {
   /** In milliseconds. */
   startAt: z.number(),
@@ -208,19 +210,22 @@ export const queueRequests = {
    */
   'planned:add': { input: plannedFactsSchema, output: z.string().nullable() },
   'planned:remove': { input: z.strictObject({ videoId: videoIdSchema }), output: z.null() },
-  /** Changes places with the waiting download before or after it. */
+  /**
+   * Puts a waiting video or a whole list elsewhere: one place on, to an end, or before another one. A
+   * video of a list moves only inside it.
+   */
   'queue:move': {
-    input: z.strictObject({ id: queueId, to: z.enum(['up', 'down']) }),
+    input: z.strictObject({
+      what: queuePart,
+      to: z.union([z.enum(['up', 'down', 'top', 'end']), z.strictObject({ before: queuePart })]),
+    }),
     output: queueState,
   },
-  /**
-   * Does something with a whole list. What is paused or removed stops, and its files stay. Moving
-   * changes places with the video or the list before or after it.
-   */
+  /** Does something with a whole list. What is paused or removed stops, and its files stay. */
   'queue:group': {
     input: z.strictObject({
       groupId: queueId,
-      action: z.enum(['start', 'pause', 'retry', 'remove', 'up', 'down']),
+      action: z.enum(['start', 'pause', 'retry', 'remove']),
     }),
     output: queueState,
   },

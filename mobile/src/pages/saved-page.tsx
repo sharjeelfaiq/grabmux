@@ -1,32 +1,32 @@
-import { useEffect, useRef, type ComponentRef } from 'react'
-import { ScrollView, View } from 'react-native'
-import { useBarSpace } from '../components/bottom-bar'
-import { Notices } from '../components/notices'
-import { Saved } from '../components/saved'
-import { PartTitle } from '../components/top-bar'
+import { View } from 'react-native'
+import { useBarSpace } from './bar/lines'
+import { Notices } from '../features/app/notices'
+import { GuideLine } from '../features/guide/hint-line'
+import { Saved } from '../features/saved/saved'
+import { paste } from '../features/app/place-store'
+import { PartPage } from './part-page'
+import { useScrollPlace } from './scroll-place'
 
 /** How far down the user was before they opened another part. */
-let lastPlace = 0
+const savedPlace = { y: 0 }
 
 /** Everything that was saved, with its pictures. */
 export function SavedPage() {
   const barSpace = useBarSpace()
-  const page = useRef<ComponentRef<typeof ScrollView>>(null)
-  useEffect(() => page.current?.scrollTo({ y: lastPlace, animated: false }), [])
+  const scroll = useScrollPlace(savedPlace, barSpace)
   return (
-    <ScrollView
-      ref={page}
-      contentContainerStyle={{ paddingBottom: barSpace }}
-      scrollEventThrottle={100}
+    <PartPage
+      {...{ name: 'saved', title: 'Saved', scroll, place: savedPlace }}
       // It would also take the first touch in the question for a name, which lies above it.
       keyboardShouldPersistTaps="handled"
-      onScroll={({ nativeEvent }) => void (lastPlace = nativeEvent.contentOffset.y)}
     >
-      <PartTitle title="Saved" />
       <View style={{ width: '100%', maxWidth: 640, paddingHorizontal: 20, gap: 12 }}>
         <Notices />
+        <GuideLine />
+        {/* For the same distance below the last piece of news, if there is one. */}
+        <View />
       </View>
-      <Saved />
-    </ScrollView>
+      <Saved onPaste={() => void paste()} />
+    </PartPage>
   )
 }

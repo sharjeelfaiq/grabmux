@@ -1,4 +1,4 @@
-import type { SoundNews } from '@shared/ui/listen-store'
+import type { SoundNews } from '@shared/ui/listen/listen-store'
 import { requireNativeModule, type NativeModule } from 'expo'
 
 type Events = {

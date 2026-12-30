@@ -21,7 +21,9 @@ import {
   until,
   waitFor,
 } from './phone.mjs'
-import { isSilent, plays, swipe } from './playing.mjs'
+import { isSilent, swipeToSound } from './playing.mjs'
+import { dragOver } from './fingers.mjs'
+import { isPart, placeOf, swipeAside } from './swiping.mjs'
 
 // These tests delete the folder of WhatsApp and saved statuses, which could be real on a phone.
 if (!adb('get-serialno').startsWith('emulator-')) throw new Error('Only for an emulator')
@@ -124,9 +126,8 @@ test('opens a status with a tap, plays it from the folder of WhatsApp, and copie
   await waitFor('Ask the person who posted it before you share it.', 20)
   await waitFor('Save')
   picture('status-photo-open')
-  swipe('up')
   // The player reads the file of WhatsApp itself, which no other test shows.
-  await plays()
+  await swipeToSound()
   picture('status-video-open')
   const { width, height } = size()
   shell(`input tap ${width >> 1} ${Math.round(height * 0.4)}`)
@@ -138,12 +139,35 @@ test('opens a status with a tap, plays it from the folder of WhatsApp, and copie
   await until(() => tiles().length === 3, 'the statuses again', 20)
 })
 
+test('lies between Saved and Downloading for a swipe, and keeps the place in its list', async () => {
+  await openStatuses()
+  await until(() => tiles().length > 0, 'the statuses', 30)
+  swipeAside('left')
+  await isPart('Downloading')
+  swipeAside('right')
+  await isPart('Statuses', 'WhatsApp Status')
+  await until(() => tiles().length > 0, 'the statuses again', 30)
+  picture('swiped-to-statuses')
+  swipeAside('right')
+  await isPart('Saved')
+  swipeAside('left')
+  await isPart('Statuses', 'WhatsApp Status')
+})
+
 test('leaves the choosing with Back before it leaves the page', async () => {
   await choose(tiles()[0])
   await waitFor('1 chosen')
   shell('input keyevent KEYCODE_BACK')
   await until(() => !find('1 chosen'), 'the end of choosing', 20)
   check(tiles().length === 3, tiles().join())
+})
+
+test('chooses all on the way of a finger that held one', async () => {
+  const all = tiles()
+  dragOver(placeOf(all[0]), placeOf(all[2]))
+  await waitFor('3 chosen')
+  shell('input keyevent KEYCODE_BACK')
+  await until(() => !find('3 chosen'), 'the end of choosing', 20)
 })
 
 test('saves two of them unchanged and marks them', async () => {
@@ -170,8 +194,7 @@ test('saves two of them unchanged and marks them', async () => {
   await waitFor('Options')
   check(!find(/^0:0\d \/ /), 'A photo has no position')
   picture('saved-photo-open')
-  swipe('up')
-  await plays()
+  await swipeToSound()
   shell('input keyevent KEYCODE_BACK')
   await isSilent()
   await waitFor(/^Open photo: WhatsApp Status/, 20)
@@ -204,7 +227,7 @@ test('explains a full phone, and leaves no broken file', async () => {
     shell(`fallocate -l ${(free() - 400_000) * 1024} ${filler}`)
     await choose(tiles().find((text) => text.startsWith('Video')))
     await touch('Save 1')
-    await waitFor('The phone is full. Free some space, then save again.', 90)
+    await waitFor('Not enough space on the phone. Free some space, then save again.', 90)
     picture('status-phone-is-full')
   } finally {
     shell(`rm -f ${filler}`)
@@ -233,7 +256,7 @@ test('leaves nothing of a copy during which the app was ended', async () => {
   shell(`rm -f ${STATUSES}/large.mp4`)
 })
 
-test('has a folder of its own for WhatsApp Business', async () => {
+test('has a folder of its own for WhatsApp Business, and saves a status that is open', async () => {
   execFileSync('bash', [join(here, 'stand-in.sh'), 'com.whatsapp.w4b'], { stdio: 'inherit' })
   put(PHOTO, `${BUSINESS}/Media/.Statuses`, 'offer.jpg', '202612251000')
   await openStatuses()
@@ -241,6 +264,19 @@ test('has a folder of its own for WhatsApp Business', async () => {
   await allow()
   await until(() => tiles().length === 1, 'the status of WhatsApp Business', 30)
   picture('statuses-business')
+  // Only what is saved can be marked, shared and sorted.
+  await touch(tiles()[0])
+  await waitFor('Save')
+  check(!find('Favourite') && !find('Share'), 'There is more than Save')
+  picture('status-before-saving')
+  await touch('Save')
+  await touch('Favourite', 30)
+  await until(() => find('Favourite')?.isOn, 'the filled heart', 20)
+  for (const name of ['Share', 'Collections']) await waitFor(name)
+  // Only a video has them, as long as it is shown among the statuses.
+  check(!find('Options'), 'A photo has options')
+  check(!find('Save'), 'It can be saved again')
+  picture('status-after-saving')
 })
 
 test('explains a folder without statuses, one that is gone, and an access taken back', async () => {

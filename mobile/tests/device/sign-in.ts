@@ -1,4 +1,4 @@
-import { SessionStore } from '@shared/backend/session/session-store'
+import { SessionStore } from '@shared/backend/sign-in/session-store'
 import { join } from 'node:path'
 import engine from '../../modules/grabmux-engine'
 

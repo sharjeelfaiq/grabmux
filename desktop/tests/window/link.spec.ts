@@ -1,9 +1,9 @@
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
-import type { FailureKind } from '../../../shared/src/failures'
+import type { FailureKind } from '../../../shared/src/facts/problems/failures'
 import { fakeDetails, linkOf, readCount, sampleVideo } from './fake-details'
 import { launchApp } from './launch'
 import { linkField, pasteLink } from './paste'
-import { openReport } from './screen'
+import { openReport, problemOf } from './screen'
 
 let app: ElectronApplication
 let page: Page
@@ -76,7 +76,7 @@ test('explains a failure and offers one next step and the log', async () => {
     })
   })
   await paste(linkOf('sample_0001'))
-  const problem = page.getByRole('alert')
+  const problem = problemOf(page)
   await expect(problem).toContainText('YouTube could not be reached')
   await openReport(page)
   await problem.getByRole('button', { name: 'Open log' }).click()
@@ -117,7 +117,7 @@ test('installs an engine update and tries exactly once more', async () => {
     ({ status: 'failed', failure: { kind: 'extraction', log: null, engineUpdate } }) as const
   await fakeDetails(app, { sample_0001: { reply: failed('available') } })
   await paste(linkOf('sample_0001'))
-  const problem = page.getByRole('alert')
+  const problem = problemOf(page)
   await expect(problem).toContainText('update is available')
 
   const answerInstall = (problem: string | null) =>
@@ -154,9 +154,8 @@ test('offers a preview of the download engine once', async () => {
     }))
   })
   await paste(linkOf('sample_0001'))
-  const problem = page.getByRole('alert')
-  await expect(problem).toContainText('A preview version of it has newer repairs')
-  await expect(problem).toContainText('go back')
+  const problem = problemOf(page)
+  await expect(problem).toContainText('A preview of the download engine may fix this')
 
   await fakeDetails(app, { sample_0001: { reply: failed('preview-known') } })
   const install = page.getByRole('button', { name: 'Install preview and try again' })
@@ -171,7 +170,7 @@ test('stops at the bot check and leaves the next try to the user', async () => {
   const failure = { kind: 'bot-check', log: null, engineUpdate: 'available' } as const
   await fakeDetails(app, { sample_0001: { reply: { status: 'failed', failure } } })
   await paste(linkOf('sample_0001'))
-  const problem = page.getByRole('alert')
+  const problem = problemOf(page)
   await expect(problem).toContainText('YouTube asked for proof that you are not a bot')
   await problem.getByRole('button', { name: 'Other things to try' }).click()
   await expect(problem).toContainText('If you use a VPN, turn it off')

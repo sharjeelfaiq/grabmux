@@ -10,7 +10,11 @@ on:
   # A change to this workflow is tried at once, and then opens no issue.
   push:
     branches: ['**']
-    paths: ['.github/workflows/new-engines.yml', '.github/scripts/new-engines.mjs']
+    paths:
+      - '.github/workflows/new-engines.yml'
+      - '.github/scripts/new-engines.mjs'
+      - '.github/scripts/known-faults.mjs'
+      - '.github/known-faults.json'
 
 permissions:
   contents: read
@@ -24,6 +28,20 @@ defaults:
     shell: bash
 
 jobs:
+  # Are there known security faults in the versions that Grabmux brings now? A find makes this fail,
+  # and GitHub sends the owner a mail (docs/maintenance.md).
+  faults:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: node .github/scripts/known-faults.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
   find:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -31,15 +49,15 @@ jobs:
       desktop: ${{ steps.find.outputs.desktop }}
       mobile: ${{ steps.find.outputs.mobile }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
       - id: find
         run: node .github/scripts/new-engines.mjs find engines
         env:
           GITHUB_TOKEN: ${{ github.token }}
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: engines
@@ -58,29 +76,38 @@ jobs:
       fail-fast: false
       matrix:
         new: ${{ fromJSON(needs.find.outputs.desktop) }}
+    # Names from other projects reach a command only like this, never as a part of it.
+    env:
+      ENGINE: ${{ matrix.new.engine }}
+      VERSION: ${{ matrix.new.version }}
     defaults:
       run:
         shell: bash
         working-directory: desktop
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
           cache-dependency-path: desktop/package-lock.json
       - run: npm ci
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: engines
           path: new
-      - run: cp "../new/desktop-${{ matrix.new.engine }}.json" engines.json
+      - run: cp "../new/desktop-$ENGINE.json" engines.json
       # Fetches the programs and refuses a file with the wrong checksum. A failure counts only when it
       # comes twice, because a server or a computer of GitHub can be busy.
       # Not in Git Bash: its programs may write into folders that are locked, and one test needs a lock.
       - id: tests
         shell: pwsh
         run: |
+          # The licence texts belong to one build of FFmpeg, and "npm run engines" refuses those of another one.
+          if ($env:ENGINE -eq 'ffmpeg') {
+            npm run ffmpeg-licences
+            if ($LASTEXITCODE -ne 0) { Start-Sleep 60; npm run ffmpeg-licences }
+          }
           npm run engines
           if ($LASTEXITCODE -ne 0) { Start-Sleep 60; npm run engines }
           if ($LASTEXITCODE -ne 0) { exit 1 }
@@ -92,8 +119,10 @@ jobs:
       - if: always() && steps.tests.outcome != 'skipped' && steps.tests.outcome != 'cancelled'
         run: >
           node ../.github/scripts/new-engines.mjs result desktop
-          "${{ matrix.new.engine }}" "${{ matrix.new.version }}" "${{ steps.tests.outcome }}" report.json ../result
-      - uses: actions/upload-artifact@v7
+          "$ENGINE" "$VERSION" "$OUTCOME" report.json ../result
+        env:
+          OUTCOME: ${{ steps.tests.outcome }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: result-desktop-${{ matrix.new.engine }}
@@ -111,17 +140,20 @@ jobs:
       fail-fast: false
       matrix:
         new: ${{ fromJSON(needs.find.outputs.mobile) }}
+    env:
+      ENGINE: ${{ matrix.new.engine }}
+      VERSION: ${{ matrix.new.version }}
     defaults:
       run:
         shell: bash
         working-directory: mobile
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # The tests read the databases of all published versions from their tags.
           fetch-depth: 0
           filter: blob:none
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
@@ -130,11 +162,11 @@ jobs:
             shared/package-lock.json
       - run: sudo apt-get install -y --no-install-recommends nasm pkg-config zlib1g-dev libssl-dev
       - run: npm ci
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: engines
           path: new
-      - run: cp "../new/mobile-${{ matrix.new.engine }}.json" engines.json
+      - run: cp "../new/mobile-$ENGINE.json" engines.json
       # Builds the same programs for this computer. A file with the wrong checksum stops it.
       - id: tests
         run: |
@@ -143,8 +175,10 @@ jobs:
       - if: always() && steps.tests.outcome != 'skipped' && steps.tests.outcome != 'cancelled'
         run: >
           node ../.github/scripts/new-engines.mjs result mobile
-          "${{ matrix.new.engine }}" "${{ matrix.new.version }}" "${{ steps.tests.outcome }}" report.json ../result
-      - uses: actions/upload-artifact@v7
+          "$ENGINE" "$VERSION" "$OUTCOME" report.json ../result
+        env:
+          OUTCOME: ${{ steps.tests.outcome }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: result-mobile-${{ matrix.new.engine }}
@@ -162,11 +196,11 @@ jobs:
       contents: read
       issues: write
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: result-*
           merge-multiple: true

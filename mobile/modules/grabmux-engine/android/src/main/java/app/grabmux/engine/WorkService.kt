@@ -8,10 +8,27 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
-import android.graphics.drawable.Icon
-import android.os.Bundle
+import android.graphics.Bitmap
+import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
+import expo.modules.kotlin.records.Field
+import expo.modules.kotlin.records.Record
+
+/** What the notification of the work says. */
+class WorkFacts : Record {
+  @Field var title: String = ""
+  @Field var text: String = ""
+  /** Null when nobody knows how far it is. */
+  @Field var percent: Double? = null
+  /** Only then is there a line. Otherwise Grabmux waits for something. */
+  @Field var isMoving: Boolean = true
+  /** The words of its buttons, or null without them. */
+  @Field var pause: String? = null
+  @Field var cancel: String? = null
+  /** For the status bar, or null when it does not belong there. */
+  @Field var sign: String? = null
+}
 
 /**
  * Keeps downloads going while another app is in front or the screen is off. Android asks for a
@@ -23,8 +40,12 @@ class WorkService : Service() {
   override fun onBind(intent: Intent?): IBinder? = null
 
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-    if (intent?.action == CANCEL) {
-      onCancel?.invoke()
+    intent?.action?.let { press ->
+      when (press) {
+        PAUSE -> onPause?.invoke()
+        CANCEL -> onCancel?.invoke()
+        PUT_AWAY -> synchronized(Companion) { putAway = newest.title }
+      }
       return START_NOT_STICKY
     }
     synchronized(Companion) {
@@ -75,6 +96,8 @@ class WorkService : Service() {
 
   internal companion object {
     private const val CANCEL = "app.grabmux.CANCEL"
+    private const val PAUSE = "app.grabmux.PAUSE"
+    private const val PUT_AWAY = "app.grabmux.PUT_AWAY"
     private const val CHANNEL = "work"
     const val NOTICE = 1
     private const val LONGEST_MS = 12 * 60 * 60 * 1000L
@@ -83,7 +106,13 @@ class WorkService : Service() {
      * What the notification has to say. Android starts the service a moment after it was asked to,
      * and an update in between must not be replaced by the older words.
      */
-    private var newest: Bundle = Bundle.EMPTY
+    private var newest = WorkFacts()
+
+    /** Of the video that is being saved. */
+    private var picture: Bitmap? = null
+
+    /** The title of what the user has swiped away. It does not come back until something else is said. */
+    private var putAway: String? = null
 
     /** Whether there is work that has to go on behind other apps. */
     var isWanted = false
@@ -96,11 +125,13 @@ class WorkService : Service() {
     private val isNeeded get() = isWanted && !TransferJob.isRunning
 
     var onCancel: (() -> Unit)? = null
+    var onPause: (() -> Unit)? = null
     var onTimeOver: (() -> Unit)? = null
 
-    fun start(context: Context, title: String, text: String, percent: Double?, cancel: String?) {
+    fun start(context: Context, facts: WorkFacts) {
       synchronized(this) {
-        newest = extras(title, text, percent, cancel)
+        newest = facts
+        putAway = null
         isWanted = true
         if (TransferJob.isRunning) return show(context)
       }
@@ -133,14 +164,22 @@ class WorkService : Service() {
       }
     }
 
-    fun update(context: Context, title: String, text: String, percent: Double?, cancel: String?) =
-      synchronized(this) {
-        newest = extras(title, text, percent, cancel)
-        show(context)
-      }
+    fun update(context: Context, facts: WorkFacts) = synchronized(this) {
+      newest = facts
+      show(context)
+    }
 
-    private fun show(context: Context) =
+    /** It is seen with the next words. */
+    fun showPicture(base64: String?) {
+      val new = Notices.pictureOf(base64)
+      synchronized(this) { picture = new }
+    }
+
+    private fun show(context: Context) {
+      if (newest.title == putAway) return
+      putAway = null
       context.getSystemService(NotificationManager::class.java).notify(NOTICE, notification(context))
+    }
 
     fun notification(context: Context) = createNotification(context, newest)
 
@@ -160,43 +199,50 @@ class WorkService : Service() {
       }
     }
 
-    private fun extras(title: String, text: String, percent: Double?, cancel: String?) = Bundle().apply {
-      putString("title", title)
-      putString("text", text)
-      putInt("percent", percent?.toInt() ?: -1)
-      putString("cancel", cancel)
-    }
-
-    private fun createNotification(context: Context, values: Bundle): Notification {
+    private fun createNotification(context: Context, facts: WorkFacts): Notification {
       context.getSystemService(NotificationManager::class.java).createNotificationChannel(
         // Quiet: it changes twice a second.
         NotificationChannel(CHANNEL, "Downloads in progress", NotificationManager.IMPORTANCE_LOW),
       )
-      val percent = values.getInt("percent", -1)
-      val builder = Notification.Builder(context, CHANNEL)
-        .setSmallIcon(R.drawable.grabmux_notice)
-        .setContentTitle(values.getString("title"))
-        .setContentText(values.getString("text"))
-        .setContentIntent(Notices.openApp(context, "download"))
+      val builder = Notices.begin(context, CHANNEL, "download")
+        .setContentTitle(facts.title)
+        .setContentText(facts.text)
         .setOngoing(true)
         .setOnlyAlertOnce(true)
         .setShowWhen(false)
-        .setProgress(100, maxOf(percent, 0), percent < 0)
-      if (android.os.Build.VERSION.SDK_INT >= 31) {
+        .setDeleteIntent(press(context, PUT_AWAY))
+      facts.sign?.let { StatusBar.ask(builder, it) }
+      picture?.let(builder::setLargeIcon)
+      if (facts.isMoving) addLine(builder, facts.percent)
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         builder.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
       }
-      values.getString("cancel")?.let { label ->
-        val cancel = PendingIntent.getService(
-          context,
-          0,
-          Intent(context, WorkService::class.java).setAction(CANCEL),
-          PendingIntent.FLAG_IMMUTABLE,
-        )
-        builder.addAction(
-          Notification.Action.Builder(Icon.createWithResource(context, R.drawable.grabmux_notice), label, cancel).build(),
-        )
+      for ((word, action) in listOf(facts.pause to PAUSE, facts.cancel to CANCEL)) {
+        if (word != null) builder.addAction(Notices.button(context, word, press(context, action)))
       }
       return builder.build()
     }
+
+    /** Android 16 has a style of its own for something that goes on. */
+    private fun addLine(builder: Notification.Builder, percent: Double?) {
+      val done = percent?.toInt() ?: 0
+      if (Build.VERSION.SDK_INT < Build.VERSION_CODES.BAKLAVA) {
+        builder.setProgress(100, done, percent == null)
+        return
+      }
+      builder.setStyle(
+        Notification.ProgressStyle()
+          .addProgressSegment(Notification.ProgressStyle.Segment(100).setColor(Notices.COLOUR))
+          .setProgress(done)
+          .setProgressIndeterminate(percent == null),
+      )
+    }
+
+    private fun press(context: Context, action: String) = PendingIntent.getService(
+      context,
+      0,
+      Intent(context, WorkService::class.java).setAction(action),
+      PendingIntent.FLAG_IMMUTABLE,
+    )
   }
 }

@@ -1,6 +1,7 @@
 import { REPORT_PAGE } from '@app/app-info'
-import { explain, type FailureKind } from '@app/failures'
-import type { KnownSite } from '@app/sites'
+import { explain, failureMessage, type FailureKind } from '@app/facts/problems/failures'
+import type { KnownSite } from '@app/facts/sites/sites'
+import { OLDER_TEXTS } from '@/content/older-texts'
 import { has, isPcAhead } from '@/lib/site'
 
 /** Each of these pages links it at its end. Its button in the app has another name in older versions. */
@@ -17,7 +18,7 @@ export interface Answer {
 export const GROUPS = {
   video: 'The video itself',
   youtube: 'YouTube or your connection',
-  pc: 'Your PC or the finished file',
+  pc: 'Your device or the finished file',
 } as const
 
 /** A site that these messages are about. YouTube never shows them. */
@@ -31,12 +32,22 @@ const SITE_OF: Partial<Record<FailureKind, KnownSite>> = {
 
 /** What the published versions say. */
 export function textOf(kind: FailureKind) {
-  const { title, message } = explain(kind, SITE_OF[kind])
+  const { title, message } = {
+    ...explain(kind, SITE_OF[kind]),
+    ...(!has('newTexts') && OLDER_TEXTS[kind]),
+  }
+  // Without a sign-in, the app offers one here (GM-206).
+  if (kind === 'age-check' && has('ageLimit'))
+    return { title, message: failureMessage({ kind, site: 'youtube', signIn: 'none', log: null }) }
   // The app names the website of the link here.
   return kind === 'refused-site'
     ? { title: title.replace('YouTube', 'this website'), message }
     : { title, message }
 }
+
+/** Where the new look has moved something to. */
+const VERSIONS = has('look') ? 'Settings, App, Updates and versions' : 'Settings, App'
+const PROXY = has('look') ? 'Settings, Internet, Proxy and connection' : 'Settings, Internet'
 
 /** One answer for each problem that the app can show. A missing one stops the type check. */
 export const ANSWERS: Record<FailureKind, Answer> = {
@@ -171,9 +182,11 @@ export const ANSWERS: Record<FailureKind, Answer> = {
   },
   'age-check': {
     group: 'video',
-    meaning:
-      'YouTube shows this video only to people who are signed in and old enough. Grabmux does not save it.',
-    steps: ['If the video is yours, download it in YouTube Studio.'],
+    meaning: `YouTube shows this video only to people who are signed in and old enough. Grabmux saves it only with the optional sign-in of an account that may watch it, and does not look for a way around the age limit.${isPcAhead ? ' The app for Android cannot save it yet.' : ''}`,
+    steps: [
+      'If you have an account that may watch the video, use its sign-in. Take a spare account, because YouTube may ban one that is used this way.',
+      'If the video is yours, you can also download it in YouTube Studio.',
+    ],
   },
   'sign-in': {
     group: 'youtube',
@@ -253,8 +266,7 @@ export const ANSWERS: Record<FailureKind, Answer> = {
   },
   network: {
     group: 'youtube',
-    meaning:
-      'When the connection drops during a download, Grabmux tries three more times and waits longer each time. After that it stops and keeps the unfinished file, so the download can go on from where it was.',
+    meaning: `When the connection drops during a download, Grabmux tries three more times and waits longer each time. ${has('look') ? 'If the internet is gone, it then waits and goes on by itself. Otherwise it stops' : 'After that it stops'} and keeps the unfinished file, so the download can go on from where it was.`,
     steps: [
       'Open youtube.com in your browser to check your connection.',
       'If you use a VPN, a proxy or a firewall, check that it lets Grabmux through.',
@@ -286,7 +298,7 @@ export const ANSWERS: Record<FailureKind, Answer> = {
     meaning:
       'Grabmux goes to the internet through a proxy, and the proxy did not answer or did not accept the name and password. Grabmux does not go around it.',
     steps: [
-      'Open Settings, Internet and choose “Test the connection”.',
+      `Open ${PROXY} and choose “Test the connection”.`,
       'Compare the address, name and password with those from the person who looks after your network.',
       'If you need no proxy, choose “No proxy” there.',
     ],
@@ -297,7 +309,7 @@ export const ANSWERS: Record<FailureKind, Answer> = {
       'FFmpeg, the program that fetches parts of a video and some streams, knows only plain HTTP proxies. Yours is of another kind, such as SOCKS5.',
     steps: [
       'Save the whole video instead of a part.',
-      'If your network also has an HTTP proxy, enter its address in Settings, Internet.',
+      `If your network also has an HTTP proxy, enter its address in ${PROXY}.`,
     ],
   },
   refused: {
@@ -311,18 +323,20 @@ export const ANSWERS: Record<FailureKind, Answer> = {
       'YouTube changes its pages from time to time. The download engine, yt-dlp, then needs an update. Grabmux itself usually does not.',
     steps: [
       'If the button “Install update and try again” is there, choose it.',
-      'If not, open Settings, choose “Check now” under Download engine, and install an update if there is one.',
+      `If not, open ${VERSIONS} and choose “Check now” under Download engine. Install an update if there is one.`,
       'If the engine is up to date, there is no fix yet. Try again later.',
     ],
   },
   'disk-full': {
     group: 'pc',
-    meaning:
-      'There is not enough space for the picture, the sound and the finished file. What was downloaded is kept.',
+    meaning: has('joinWhileSaving')
+      ? 'There is not enough space for the video. Most need little more than their own size, and a live stream needs about twice its size for a while. What was downloaded is kept.'
+      : 'There is not enough space for the picture, the sound and the finished file. Until they are joined, a video needs about twice its size. What was downloaded is kept.',
     steps: [
       'Free some space, or choose “Change folder” to save to another drive.',
       'Choose “Continue download”.',
     ],
+    more: `On a phone, the message is “The phone is full”.${has('look') ? ' With no space at all, Grabmux cannot open and says that the device is full. Free some space and open it again.' : ''}`,
   },
   'file-too-large': {
     group: 'pc',
@@ -375,7 +389,7 @@ export const ANSWERS: Record<FailureKind, Answer> = {
     meaning: 'This is a problem that Grabmux has no better words for yet.',
     steps: [
       'Choose “Try again”.',
-      `If it returns, choose “Copy log” and tell us about it in ${FORM}. Read the log first, because it names the video${REPORT_PAGE ? '' : ' and the form is public'}.`,
+      `If it returns, choose ${has('look') ? '“Log and report”, then “Copy log”,' : '“Copy log”'} and tell us about it in ${FORM}. Read the log first, because it names the video${REPORT_PAGE ? '' : ' and the form is public'}.`,
     ],
   },
 }

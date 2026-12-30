@@ -1,7 +1,7 @@
 import { APP_NAME, FEEDBACK_PAGE, REPORT_PAGE, WEBSITE } from '@app/app-info'
 import type { Metadata } from 'next'
 import saved from '@/generated/releases.json'
-import { SITE_IDS, type KnownSite } from '@app/sites'
+import { SITE_IDS, type KnownSite } from '@app/facts/sites/sites'
 import { FUNCTIONS, hasSince, type FunctionName, type System } from '@/lib/functions'
 import type { Releases } from '@/lib/releases'
 import { visits, visitsId } from '@/lib/visits'
@@ -15,6 +15,8 @@ export const ALL_VERSIONS = `${PROJECT}/releases`
 export const MAKER = { name: 'Sharjeel Faiq', address: 'https://github.com/sharjeelfaiq' }
 /** Where questions about privacy and copyright go. The owner chose it in GM-075. */
 export const CONTACT = `${PROJECT}/issues`
+/** GitHub shows SECURITY.md there, with its private form. */
+export const SECURITY_PAGE = `${PROJECT}/security/policy`
 
 const releases = saved as unknown as Releases & { countedOn: string }
 export const { newest, versions, downloads, countedOn } = releases
@@ -23,10 +25,20 @@ if (!releases.android) throw new Error('GitHub has no Android version')
 export const android = releases.android
 
 /** The day the privacy, terms and licence pages were last changed. */
-const TEXT_CHANGED = '2026-12-27'
+const TEXT_CHANGED = '2026-12-31'
+/** They say more from the day on which the versions with the new functions are published. */
+const FUNCTIONS_CAME = versions
+  .filter(
+    ({ system, version }) =>
+      version === (system === 'Windows' ? FUNCTIONS.look.windows : FUNCTIONS.look.android),
+  )
+  .map(({ publishedAt }) => publishedAt.slice(0, 10))
 /** Counting visits changes the privacy page on the day it is switched on. */
-export const LEGAL_CHANGED =
-  visitsId && visits.since && visits.since > TEXT_CHANGED ? visits.since : TEXT_CHANGED
+export const LEGAL_CHANGED = [
+  TEXT_CHANGED,
+  ...FUNCTIONS_CAME,
+  ...(visitsId && visits.since ? [visits.since] : []),
+].reduce((last, day) => (day > last ? day : last))
 
 const published = { windows: newest.version, android: android.version }
 const isAllShown = process.env.SHOW_ALL === '1'

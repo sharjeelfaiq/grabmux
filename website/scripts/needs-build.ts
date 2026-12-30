@@ -6,7 +6,7 @@
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
-import { isOldResult } from '../../shared/src/reliability/age.ts'
+import { isOldResult } from '../../shared/src/facts/engines/age.ts'
 import { isOldCount } from '../src/lib/downloads.ts'
 import { readReleases } from '../src/lib/releases.ts'
 

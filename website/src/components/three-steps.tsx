@@ -1,20 +1,42 @@
 import { ScreenPicture } from '@/components/shot'
+import { hasOn } from '@/lib/site'
 
+/** What the guides say about each step, on a PC and on a phone. */
 const STEPS = [
   {
     name: 'Paste the link',
-    text: 'Grabmux shows the title, the length and the picture before it downloads anything.',
-    more: 'On a phone, tap Share where you watch the video and choose Grabmux.',
+    pc: [
+      `Copy the link of a video and press Paste${hasOn('windows', 'mouse') ? ', or drag the link into the window' : ''}.`,
+      'Grabmux shows the title, the length and the picture before it downloads anything.',
+    ],
+    phone: [
+      'Tap Share where you watch the video and choose Grabmux. Or copy the link and press Paste.',
+      'Grabmux shows the title, the length and the picture before it downloads anything.',
+    ],
   },
   {
     name: 'Choose the quality',
-    text: 'You see only the qualities that the video really has, with their sizes.',
-    more: 'One is chosen already, so you can also skip this.',
+    pc: [
+      'You see only the qualities that the video really has, with their sizes.',
+      'The best one is chosen already, so you can also skip this.',
+    ],
+    phone: [
+      'You see only the qualities that the video really has, with their sizes.',
+      'The one that plays anywhere is chosen already, because many phones cannot play the best one well.',
+    ],
   },
   {
     name: 'Press Download',
-    text: 'The yellow line shows how far it is. Afterwards, open the file or its folder.',
-    more: 'On a phone it goes on while you use other apps or turn the screen off.',
+    pc: [
+      'The yellow line shows how far it is. The file goes to your Downloads folder.',
+      hasOn('windows', 'background')
+        ? 'You can close the window and let Grabmux keep running beside the clock.'
+        : 'Leave the window open until the end, also behind others.',
+    ],
+    phone: [
+      'The yellow line shows how far it is. The file goes to the folder Grabmux in your Downloads.',
+      'It goes on while you use other apps or turn the screen off.',
+    ],
   },
 ]
 
@@ -78,12 +100,12 @@ function Screens({ app }: { app: keyof typeof APPS }) {
 }
 
 /**
- * How the app is used, on a PC or on a phone. The choices are radio buttons, so it works without a
- * script. The script only chooses the phone on a narrow screen.
+ * How the app is used, on a PC or on a phone. The choices are radio buttons, and home.css shows the
+ * words and pictures of the chosen ones, so it works without a script. The script only chooses the phone on a narrow screen.
  */
 export function ThreeSteps() {
   return (
-    <section className="how wrap">
+    <section className="how wrap" id="three-steps">
       <div className="how-top">
         <h2>In the app, it takes three steps</h2>
         <fieldset className="switch">
@@ -105,7 +127,7 @@ export function ThreeSteps() {
         </div>
         <fieldset className="steps">
           <legend className="sr-only">Show the step</legend>
-          {STEPS.map(({ name, text, more }, place) => (
+          {STEPS.map(({ name, ...texts }, place) => (
             <div key={name} className="step">
               <label>
                 <input
@@ -118,8 +140,12 @@ export function ThreeSteps() {
                 {name}
               </label>
               <div id={`about-step-${place + 1}`}>
-                <p>{text}</p>
-                <p className="soft">{more}</p>
+                {(['pc', 'phone'] as const).map((app) => (
+                  <div key={app} className={`on-${app}`}>
+                    <p>{texts[app][0]}</p>
+                    <p className="soft">{texts[app][1]}</p>
+                  </div>
+                ))}
               </div>
             </div>
           ))}

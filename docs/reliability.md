@@ -72,13 +72,14 @@ see whether YouTube's own player offers more.
 ## Faults that Grabmux has to survive
 
 Each line is something that goes wrong on real devices, with the test that makes it happen. A fault counts as
-survived when it has such a test, because nothing is published while a test fails. "On Windows only" means that the
+survived when it has such a test, because nothing is published while a test fails. The tests in "renewal-scenes" run in both apps. "On Windows only" means that the
 phone runs the same shared code, but nobody has tried it on a phone. That counts as not survived there.
 
 | Fault                                                              | Windows                                                                                | Android                                                      |
 | ------------------------------------------------------------------ | -------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
 | The internet is gone for 5 or 30 minutes                           | lost-internet.spec: waits for the internet                                             | connection-tests: waits for the internet                     |
 | The connection drops again and again for a moment                  | network-drops.test: goes on by itself after short drops                                | faults: goes on by itself after short drops                  |
+| The connection goes silent or breaks off while a part is saved     | part-faults.test: is saved without a hole                                              | parts: goes on with a part when the connection               |
 | One site breaks off while others answer                            | network-drops.test: does not wait for a site                                           | faults: does not wait for a site                             |
 | Wi-Fi is gone, and mobile data is not wanted                       | metered.spec: waits while the connection costs data                                    | connection-tests: waits for Wi-Fi                            |
 | The device sleeps or its screen goes off                           | lost-internet.spec: waits for the internet, and goes on by itself when the PC wakes up | app-tests: goes on behind other apps with the screen off     |
@@ -100,6 +101,9 @@ phone runs the same shared code, but nobody has tried it on a phone. That counts
 | The history is from a newer version                                | database.test: refuses a database from a newer version                                 | update-tests: says that the database is from a newer version |
 | yt-dlp is missing or damaged while Grabmux is open                 | broken-programs.test: repairs a damaged yt-dlp                                         | connection-tests: repairs yt-dlp                             |
 | Deno is missing                                                    | broken-programs.test: repairs yt-dlp and Deno                                          | cannot happen                                                |
+| A new yt-dlp fails its test or was changed on the way              | renewal-scenes: keeps the old version if the new one                                   | renewal-scenes: keeps the old version if the new one         |
+| A site changes, and only a newer yt-dlp can read it                | renewal.test: renews when a video cannot be read                                       | renewal-scenes: waits a day with a new version, but not      |
+| A site fails after yt-dlp was renewed                              | renewal.test: goes back when only the new version                                      | renewal-scenes: goes back once                               |
 | A program cannot be repaired                                       | broken-programs.test: names the program                                                | faults.test: names the program                               |
 | The drive is full while a video is saved                           | folder-problems.test: continues in another folder                                      | function-tests: says that the phone is full                  |
 | The drive is full while the history is written                     | full-drive.test: says that a video is saved but not listed                             | faults.test: says that a video is saved but not listed       |
@@ -107,6 +111,8 @@ phone runs the same shared code, but nobody has tried it on a phone. That counts
 | The save folder is read-only                                       | folder-problems.test: continues when a read-only folder                                | cannot happen                                                |
 | The drive or card takes no file over 4 GB                          | save-folder.test: asks the drive only about a large file                               | saved-files: knows a memory card                             |
 | Logs fill the drive                                                | log-files.test: keeps no more than 50 MB                                               | faults.test: keeps no more than 200 logs                     |
+| A site states a wrong length, and the file is complete             | real-length.test: saves the complete video                                             | faults: saves a complete video of which the site states      |
+| A stream is cut off, and the site states a wrong length            | real-length.test: refuses streams that are cut off                                     | faults: tells a stream that is cut off from a complete one   |
 | A partial file is damaged                                          | resume.test: finds damage                                                              | faults: finds damage                                         |
 | The device was off at the chosen start time or restarted before it | schedule.spec: says that the queue did not start                                       | function-tests: still knows the chosen time                  |
 | Android ends the work after its limit for a day                    | cannot happen                                                                          | list-tests: waits when Android ends the work                 |
@@ -127,15 +133,19 @@ phone runs the same shared code, but nobody has tried it on a phone. That counts
 | A site is too slow for an answer in time      | ai-answers.spec: answers in time about a slow site    |
 | Grabmux ends while an AI app saves videos     | ai-answers.spec: knows what became of its videos      |
 | An AI app asks after Grabmux was closed       | command.spec: answers an AI app                       |
+| A site asks an AI app for a proof             | ai-finds.spec: searches YouTube and lists a channel   |
+| A saved file is gone when an AI app looks     | ai-finds.spec: looks into saved videos                |
+| One link of a text file does not work         | terminal.spec: saves the links of a text file         |
+| The file of links is no list                  | terminal.spec: refuses a file that is no list         |
 
 ### Survived
 
-Before a version is published, its line is written here, and `shared/tests/faults.test.ts` counts again. A version
+Before a version is published, its line is written here, and `shared/tests/problems/faults.test.ts` counts again. A version
 comes out only when no number got worse. The versions before this table were not counted.
 
 | Version | Windows  | Android  | Terminal and AI apps |
 | ------- | -------- | -------- | -------------------- |
-| next    | 33 of 33 | 33 of 33 | 9 of 9               |
+| next    | 39 of 39 | 39 of 39 | 13 of 13             |
 
 ## Videos
 

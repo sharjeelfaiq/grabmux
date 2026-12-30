@@ -5,6 +5,7 @@ import { fakeEngine, type Behaviour } from './fake-engine'
 import { launchApp, newProfile } from './launch'
 import { linkField, pasteLink } from './paste'
 import {
+  menuLine,
   addToQueue,
   button,
   closePanel,
@@ -150,10 +151,10 @@ test('shows the steps inside a panel in the same way', async () => {
     .getByRole('button', { name: /^Options/ })
     .click()
   await expect(panel(page)).toHaveAccessibleName('Options')
-  expect(await direction()).toEqual(['div 24px', 'footer 24px'])
+  expect(await direction()).toEqual(['div 24px', 'div 24px', 'footer 24px'])
   await press('Done')
   await expect(videoTitle(page)).toHaveText('First video')
-  expect(await direction()).toEqual(['div -24px', 'footer -24px'])
+  expect(await direction()).toEqual(['div -24px', 'div -24px', 'footer -24px'])
 })
 
 /** What glides or appears in a list now, by its first words. */
@@ -179,19 +180,20 @@ test('lets the rows of the queue glide to their new places', async () => {
   await expect.poll(() => inList(list)).toEqual([])
   await slowDown()
   await press('More: Third video')
-  await press('Move up: Third video')
-  const titles = () => queueRows(page).locator('p.font-semibold')
+  await menuLine(page, 'Move up: Third video').click({ force: true })
+  // Each menu has the title of its row too.
+  const titles = () => queueRows(page).locator('p.font-semibold:not([popover] *)')
   await expect(titles()).toHaveText(['First video', 'Third video', 'Second video'])
   expect(await inList(list)).toEqual(
     expect.arrayContaining(['Second video glides', 'Third video glides']),
   )
   // The keyboard stays on its button, and it can be pressed again in the middle of the motion.
-  await expect(button(page, 'Move up: Third video')).toBeFocused()
+  await expect(menuLine(page, 'Move up: Third video')).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(titles()).toHaveText(['Third video', 'First video', 'Second video'])
 
   await arrive()
-  await press('Remove: Third video')
+  await menuLine(page, 'Remove: Third video').click({ force: true })
   await expect(titles()).toHaveText(['First video', 'Second video'])
   expect(await inList(list)).toContain('Second video glides')
   await arrive()
@@ -289,10 +291,13 @@ test('lets a switch slide and a choice change its colours', async () => {
   await control.click({ force: true })
   await expect(control).toBeChecked({ checked: !wasOn })
   expect(await changing(track)).toContain('translate')
-  // What is pointed at changes its colour and nothing else.
+  // What is pointed at changes its colours and nothing else.
   await button(page, 'Lists').hover()
   // It begins with the next picture of the window.
-  await expect.poll(() => changing(button(page, 'Lists'))).toEqual(['color'])
+  const colours = ['background-color', 'color']
+  await expect
+    .poll(() => changing(button(page, 'Lists')).then((all) => all.sort()))
+    .toEqual(colours)
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await control.click({ force: true })
   await expect(control).toBeChecked({ checked: wasOn })

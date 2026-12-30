@@ -58,6 +58,10 @@ test('does nothing until the user allows it', async () => {
     ['save_video', { link: linkOf('works_00001') }],
     ['saving_progress', { id: '01234567' }],
     ['stop_saving', { id: '01234567' }],
+    ['search_videos', { words: 'kites' }],
+    ['list_videos', { link: 'https://www.youtube.com/@kites' }],
+    ['search_saved', { words: 'kites' }],
+    ['look_at_saved', { link: linkOf('works_00001'), seconds: 1 }],
   ] as const) {
     expect(await app.refusal(name, input)).toContain('has not allowed AI apps')
   }
@@ -76,6 +80,10 @@ test('reads and saves a video, and marks what strangers wrote', async () => {
     'save_video',
     'saving_progress',
     'stop_saving',
+    'search_videos',
+    'list_videos',
+    'search_saved',
+    'look_at_saved',
   ])
   // Neither a folder nor a setting.
   expect(tools.flatMap(({ inputSchema }) => Object.keys(inputSchema.properties))).toEqual([
@@ -89,6 +97,11 @@ test('reads and saves a video, and marks what strangers wrote', async () => {
     'preset',
     'id',
     'id',
+    'words',
+    'link',
+    'words',
+    'link',
+    'seconds',
   ])
 
   const read = await app.call('read_video', { link: linkOf('works_00001') })
@@ -205,6 +218,9 @@ test('stops a video, and refuses what is not allowed', async () => {
   )
   expect(await app.refusal('saving_progress', { id: '../../settings' })).toContain('id')
   expect(await app.refusal('saving_progress', { id: '01234567' })).toContain('does not know')
+  // Beside the sentence stands a word for programs, see docs/ai-apps.md.
+  const { _meta } = await app.call('saving_progress', { id: '01234567' })
+  expect(_meta).toMatchObject({ 'grabmux.app/problem': 'unknown-id' })
   expect(await app.refusal('read_video', { link: 'https://192.168.1.1/admin' })).toBeTruthy()
   expect(await app.refusal('read_video', { link: 'https://films.example/watch/1' })).toContain(
     'another site',
@@ -258,7 +274,7 @@ test('is allowed in Settings, which also has the lines for the AI app', async ()
       clipboard.writeText = async (text) => void Object.assign(globalThis, { copied: text })
     })
     const copied = () => app.evaluate(() => (globalThis as { copied?: string }).copied)
-    await line.getByRole('button', { name: 'Copy for Claude Desktop' }).click()
+    await line.getByRole('button', { name: 'Copy for Other AI apps' }).click()
     await expect(line).toContainText('Copied')
     const { mcpServers } = JSON.parse((await copied())!) as {
       mcpServers: { grabmux: { command: string; args: string[] } }

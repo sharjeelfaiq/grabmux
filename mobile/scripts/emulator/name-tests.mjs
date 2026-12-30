@@ -5,6 +5,7 @@ import {
   closeOptions,
   find,
   goHome,
+  look,
   openOption,
   openSettings,
   picture,
@@ -24,14 +25,20 @@ import {
   until,
   waitFor,
 } from './phone.mjs'
+import { pressEnter } from './typing.mjs'
 
 allowNotifications()
 const FOLDER = '/sdcard/Download/Kites'
 const inFolder = () => shell(`ls ${FOLDER} 2>/dev/null || true`).split(/\r?\n/).filter(Boolean)
 /** At the end of what stands in the field already. */
 async function addToName(words) {
-  await touchField('Name')
-  shell('input keyevent KEYCODE_MOVE_END')
+  // When the cursor is there already, Android may take this key as the way to the last button, and the space
+  // would press it.
+  await until(async () => {
+    await touchField('Name')
+    shell('input keyevent KEYCODE_MOVE_END')
+    return look().some(({ type, hasFocus }) => hasFocus && type === 'android.widget.EditText')
+  }, 'the cursor in the name')
   shell(`input text '${words.replaceAll(' ', '%s')}'`)
   await sleep(500)
 }
@@ -78,7 +85,7 @@ test('gives a video in a folder of the user another name, and does not take one 
   const [file] = inFolder()
   const ending = /\.\w+$/.exec(file)[0]
   shell(`echo mine > '${FOLDER}/Local clip three [localvid_01]${ending}'`)
-  await rename('Local: clip', ' three', () => shell('input keyevent KEYCODE_ENTER'))
+  await rename('Local: clip', ' three', () => pressEnter(() => !find(SAVE)))
   const files = inFolder().sort()
   check(files.length === 2, `There is: ${files.join(', ')}`)
   check(

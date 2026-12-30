@@ -7,6 +7,12 @@ export const collectionNameSchema = z.string().trim().min(1).max(COLLECTION_NAME
 /** The numbers of saved videos. */
 const videos = z.array(id).max(100_000)
 
+/**
+ * The one that Grabmux brings along. No collection of the user can get its number, so one with the same
+ * name stays as it is.
+ */
+export const FAVOURITES = { id: 1_000_000_000, name: 'Favourites' } as const
+
 const collection = z.object({ id, name: z.string() })
 /** A list with a name of its own, in which the user puts saved videos. The files stay where they are. */
 export type Collection = z.infer<typeof collection>
@@ -24,7 +30,7 @@ const change = z.discriminatedUnion('do', [
 export type CollectionChange = z.infer<typeof change>
 
 export const collectionRequests = {
-  /** In the order of the user. */
+  /** In the order of the user, without the favourites. */
   'collections:get': { input: z.undefined(), output: z.array(collection) },
   'collections:change': { input: change, output: z.array(collection) },
 } as const

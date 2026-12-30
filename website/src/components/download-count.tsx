@@ -6,7 +6,7 @@ export function DownloadCount() {
   const text = downloadsText(downloads)
   if (!text) return null
   return (
-    <p data-counted={countedOn} className="mt-4 text-[15px] font-semibold">
+    <p data-counted={countedOn} className="mt-4 text-[0.9375rem] font-semibold">
       {text}, counted on {dayText(countedOn)}.
     </p>
   )

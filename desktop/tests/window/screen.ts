@@ -1,5 +1,5 @@
 import { expect, type ElectronApplication, type Page } from '@playwright/test'
-import type { SettingsGroup } from '../../../shared/src/ui/settings-choices'
+import type { SettingsGroup } from '../../../shared/src/ui/settings/settings-choices'
 import { linkOf } from './fake-details'
 import { pasteLink } from './paste'
 
@@ -11,15 +11,22 @@ export const videoTitle = (page: Page) =>
   panel(page).getByRole('region', { name: 'Video', exact: true }).getByRole('heading')
 export const downloadButton = (page: Page) => panel(page).getByRole('button', { name: /^Download/ })
 export const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
+/** A line of a menu that is open. */
+export const menuLine = (page: Page, name: string) =>
+  page.getByRole('menuitem', { name, exact: true })
 export const closePanel = (page: Page) => button(page, 'Close').last().click()
 
+/** What went wrong, with its next steps. */
+export const problemOf = (page: Page) => page.getByRole('region', { name: 'Problem', exact: true })
 /** The video that is being saved, and how the last one ended. */
 export const now = (page: Page) => page.getByRole('region', { name: 'Downloading now' })
 export const lastDownload = (page: Page) => page.getByRole('region', { name: 'Last download' })
 
 /** The videos that wait or could not be saved. */
 export const queueRows = (page: Page) =>
-  page.getByRole('list', { name: 'Videos in the queue' }).getByRole('listitem')
+  page
+    .getByRole('list', { name: /^Videos (in the queue|that were not saved)$/ })
+    .getByRole('listitem')
 
 /** The parts of the app, in the title bar. */
 export const partButton = (page: Page, part: 'Saved' | 'Downloading') =>
@@ -137,12 +144,12 @@ export async function stop(
 /** What is seldom needed is in a menu of its own. */
 export async function useMenu(page: Page, title: string, entry: string): Promise<void> {
   await button(page, `More: ${title}`).click()
-  await button(page, `${entry}: ${title}`).click()
+  await menuLine(page, `${entry}: ${title}`).click()
 }
 
 export async function changeAll(page: Page): Promise<void> {
   await button(page, 'More: All waiting videos').click()
-  await button(page, 'Change all waiting videos').click()
+  await menuLine(page, 'Change all waiting videos').click()
 }
 
 /** How all videos of a list are saved. */

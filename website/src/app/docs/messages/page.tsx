@@ -23,6 +23,10 @@ export default function MessagesPage() {
         <p className="lead">
           Look for the title that Grabmux shows. The page behind it says what to do.
         </p>
+        <p>
+          If a site has a problem for everyone, Grabmux and this website say so at the top. Then
+          nothing is wrong with your device.
+        </p>
         {groups.map((group) => (
           <section key={group}>
             <h2 id={placeName(GROUPS[group])}>{GROUPS[group]}</h2>

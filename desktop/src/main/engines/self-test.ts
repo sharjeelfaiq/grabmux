@@ -5,7 +5,7 @@ import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { downloadSettings } from '@shared/backend/video/download-settings'
-import { downloadVideo } from '@shared/backend/video/download-video'
+import { downloadVideo } from '@shared/backend/downloads/download-video'
 import { SelfTestError, type Programs } from '@shared/backend/engines/programs'
 import {
   asSelfTestError,

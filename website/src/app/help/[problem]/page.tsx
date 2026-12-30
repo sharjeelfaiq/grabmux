@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import type { FailureKind } from '@app/failures'
+import type { FailureKind } from '@app/facts/problems/failures'
 import { DocsPage, SeeAlso } from '@/components/docs-page'
 import { Steps, TextLink } from '@/components/parts'
 import { TellUs } from '@/components/tell-us'

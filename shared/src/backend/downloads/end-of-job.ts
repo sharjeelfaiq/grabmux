@@ -1,20 +1,27 @@
 import type { DownloadEvent } from '@shared/api'
-import { EXTRA_NAMES } from '@shared/extras'
-import { FAILURES } from '@shared/failures'
-import { isWithoutStreams, withOwnPieces, withSplit } from '@shared/quality'
+import { EXTRA_NAMES } from '@shared/facts/video/extras'
+import { FAILURES } from '@shared/facts/problems/failures'
+import { isWithoutStreams, withOwnPieces, withSplit } from '@shared/facts/video/quality'
 import type { JobLog } from '@platform/job-log'
 import { savedBytes } from '@platform/saving'
-import { errorText } from '../error-text'
-import type { Logs } from '../logs'
-import type { BackendOptions } from '../options'
-import { classifyFailure } from '../video/classify-failure'
-import type { DownloadResult } from '../video/download-video'
-import { failureKind } from '../video/failure-kind'
-import { findWorkFiles } from '../video/fetch-streams'
+import { errorText } from '@shared/backend/common/error-text'
+import { folderExists } from '@shared/backend/files/folders'
+import type { Logs } from '@shared/backend/problems/logs'
+import type { BackendOptions } from '@shared/backend/options'
+import { classifyFailure } from '@shared/backend/engines/classify-failure'
+import type { DownloadResult } from './download-video'
+import { failureKind } from './failure-kind'
+import { findWorkFiles } from './fetch-streams'
 import type { Job } from './job'
 import { discard } from './unfinished-files'
+import type { KeepTexts } from '@shared/backend/text/keep-texts'
 
-type EndOptions = Pick<BackendOptions, 'settings' | 'history' | 'pictures' | 'unfinished'>
+export type EndOptions = Pick<
+  BackendOptions,
+  'settings' | 'history' | 'pictures' | 'unfinished'
+> & {
+  keeping: KeepTexts
+}
 type Result<S extends DownloadResult['status']> = Extract<DownloadResult, { status: S }>
 
 /** A download that is running. */
@@ -57,8 +64,8 @@ export async function endOfJob(
     const output = errorText(error)
     log.write(output)
     const failure = await logs.failure(classifyFailure(output), log, job.details.id)
-    const canResume =
-      !job.details.isLive && options.unfinished.find(job.details.id, job.quality) !== undefined
+    const folder = options.unfinished.find(job.details.id, job.quality)?.folder
+    const canResume = !job.details.isLive && folder !== undefined && (await folderExists(folder))
     return { type: 'failed', jobId, failure, canResume, canMergeAgain: false }
   }
 }
@@ -77,10 +84,10 @@ export function afterLoss(
 }
 
 async function saved(
-  { settings, history, pictures, unfinished }: EndOptions,
+  { settings, history, pictures, unfinished, keeping }: EndOptions,
   { jobId, job, log, workFolder }: RunningJob,
   { savedFiles }: EndedJobs,
-  { file, files, subtitles, notes, recordedSeconds }: Result<'saved'>,
+  { file, files, cuts, subtitles, notes, recordedSeconds }: Result<'saved'>,
 ): Promise<DownloadEvent> {
   savedFiles.set(jobId, file)
   const finishedAt = new Date()
@@ -90,11 +97,11 @@ async function saved(
   const details =
     job.details.isLive || isWithoutStreams(job.quality)
       ? { ...job.details, durationSeconds: recordedSeconds ?? null }
-      : job.details
+      : { ...job.details, durationSeconds: job.realSeconds ?? job.details.durationSeconds }
   const isSplit = job.split !== undefined && !notes.includes('not-split')
   const usedQuality = isSplit ? quality : withSplit(quality, undefined)
   const list = () => {
-    const id = history.add(details, usedQuality, file, files, finishedAt)
+    const id = history.add(details, usedQuality, file, files, finishedAt, cuts)
     history.collections.put(job.place?.collection ?? null, [id])
     void pictures.save(job.details.id)
   }
@@ -111,6 +118,7 @@ async function saved(
       notes.push(classifyFailure(reason) === 'disk-full' ? 'not-listed-full' : 'not-listed')
     }
   }
+  keeping.saved(job)
   const missing = (job.quality.extras ?? []).filter(
     (one) => !files?.some(({ title }) => title === EXTRA_NAMES[one]),
   )

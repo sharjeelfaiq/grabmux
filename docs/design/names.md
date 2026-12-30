@@ -1,12 +1,12 @@
 # Names that say what they do
 
-A proposal for GM-336, made on 2026-12-27 from the code of both apps. Nothing is changed yet: the owner decides first.
-About 500 names, buttons and short texts were compared. Nearly all are clear, and both apps already use the same words
+Made for GM-336 on 2026-12-27 from the code of both apps. The owner approved it the same day, and both apps have these names
+now. `shared/src/facts/app/functions.ts` is the list that they take them from. About 500 names, buttons and short texts were compared. Nearly all are clear, and both apps already use the same words
 for the same thing. So only these change.
 
 ## Change
 
-| Today                                        | Proposed                                                       | Where                                      | Why                                                                                                               |
+| Before                                       | Now                                                            | Where                                      | Why                                                                                                               |
 | -------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
 | Keep this list                               | Follow this channel, Follow this playlist, Follow this profile | Panel of a list                            | "Keep" sounds like saving the list. It does not say that new videos follow, and in the test app it was overlooked |
 | Lists you keep                               | Following                                                      | Downloading                                | The word that TikTok, Instagram and Twitch use for it. It is always there, also when it is empty                  |
@@ -27,8 +27,8 @@ for the same thing. So only these change.
 
 ## Following in at most three presses
 
-Today it takes seven after the link is open: Keep this list, Close, Downloading, Lists you keep, Change, the switch, Save
-choice. Proposed:
+Before, it took seven after the link is open: Keep this list, Close, Downloading, Lists you keep, Change, the switch, Save
+choice. Now:
 
 1. **Follow this channel.** The choice opens at once: Only when I ask, Once a day, Once a week.
 2. Choose one. "Only when I ask" is chosen at first, so nothing is saved by itself until you say so.

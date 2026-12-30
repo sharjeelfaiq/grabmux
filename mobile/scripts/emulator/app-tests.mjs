@@ -19,6 +19,7 @@ import {
   notices,
   open,
   openDownloads,
+  openLink,
   openSettings,
   picture,
   pressDownload,
@@ -26,8 +27,8 @@ import {
   results,
   runTests,
   saved,
+  screenPoints,
   scroll,
-  share,
   shell,
   showClip,
   size,
@@ -39,6 +40,7 @@ import {
   until,
   waitFor,
 } from './phone.mjs'
+import { noticeOf, pressOrSend } from './shade.mjs'
 
 test('opens on its first page and shows the notice about permission', async () => {
   shell(`pm clear ${APP}`)
@@ -51,8 +53,8 @@ test('opens on its first page and shows the notice about permission', async () =
   check(!find('I understand'), 'The notice is still there')
 })
 
-test('takes a link from the share menu of another app', async () => {
-  share(`Look at this ${LINK}?si=abc`)
+test('opens a link from another program', async () => {
+  openLink(`${LINK}?si=abc`)
   await waitFor('Audio only', 60)
   await waitFor('Local: clip')
   picture('video')
@@ -92,19 +94,19 @@ test('goes on behind other apps with the screen off, and tells when it ends', as
   while (saved().length === before && Date.now() < end) await sleep(1000)
   check(saved().length === before + 1, 'It did not end behind other apps')
   await sleep(1500)
+  // First, because a dark screen would let every test after this one fail too.
+  shell('input keyevent KEYCODE_WAKEUP')
+  shell('wm dismiss-keyguard')
+  await control('')
   check(!isWorking(), 'The service is still there after the end')
-  const shown = notices()
-  check(/Saved and checked/.test(shown), 'There is no notification about the end')
-  const [, channel] =
-    new RegExp(`NotificationRecord\\(.*pkg=${APP} .*channel=(\\S+)`).exec(shown) ?? []
+  const shown = noticeOf(/Saved and checked/)
+  check(shown, 'There is no notification about the end')
+  const [, channel] = /\bchannel=(\w+)/.exec(shown) ?? []
   check(channel === 'saved', `The notification has the category ${channel}`)
   check(shown.includes(`${APP}/raw/grabmux_saved`), 'It does not have the sound of Grabmux')
   // The notification plays it, and the app stays silent.
   check(soundsPlayed() <= 1, 'The sound was played twice')
-  writeFileSync(join(results, 'notifications.txt'), shown)
-  shell('input keyevent KEYCODE_WAKEUP')
-  shell('wm dismiss-keyguard')
-  await control('')
+  writeFileSync(join(results, 'notifications.txt'), notices())
 })
 
 const isOpen = () =>
@@ -206,38 +208,12 @@ test('is stopped from its notification', async () => {
   await pressDownload()
   await waitFor(/^\d+%$/, 30)
   freezePrograms()
-  const { width, height } = size()
-  // Android 10 goes on describing the app behind the notifications until a finger touches them.
-  for (let i = 0; i < 4 && !find(/^(Manage|Clear all)$/i); i++) {
-    shell('cmd statusbar expand-notifications')
-    await sleep(1500)
-    if (i > 0)
-      shell(`input swipe ${width >> 1} ${height >> 1} ${width >> 1} ${(height >> 1) - 60} 200`)
-  }
-  picture('notification')
-  const cancel = /^cancel$/i
-  const press = async () => {
-    if (!find(cancel)) {
-      // The notification is folded. Pulling at it shows its button.
-      // The last one, because above it can be the news of an earlier download that ended.
-      await waitFor(/Local: clip/, 15)
-      const { box } = look().findLast(({ words }) =>
-        words.some((text) => text.includes('Local: clip')),
-      )
-      shell(`input swipe ${width >> 1} ${box.top} ${width >> 1} ${box.top + 500} 600`)
-      await sleep(1000)
-      picture('notification-open')
-    }
-    await touch(cancel, 15)
-  }
-  try {
-    await press()
-  } catch {
-    // Some versions never describe their notifications. Then Android gets what the button sends.
-    console.log('     The button was not found, so its message was sent without a touch')
-    shell(`su 0 am startservice -n ${APP}/app.grabmux.engine.WorkService -a app.grabmux.CANCEL`)
-  }
-  shell('cmd statusbar collapse')
+  const service = `${APP}/app.grabmux.engine.WorkService`
+  await pressOrSend(
+    /Local: clip/,
+    /^cancel$/i,
+    `am startservice -n ${service} -a app.grabmux.CANCEL`,
+  )
   const end = Date.now() + 30_000
   while (isWorking() && Date.now() < end) await sleep(500)
   check(!isWorking(), 'The download goes on')
@@ -254,9 +230,19 @@ test('keeps a crash on the phone for a report', async () => {
   await clearLog()
   await restart()
   await openSettings('Downloads and errors')
-  await touch('Copy report')
-  await waitFor(/^The report was copied/)
-  picture('crash-report')
+  // Android 13 and later show what was copied. With the long time of run-all.sh that stays over the app for minutes and
+  // takes so much of a virtual phone that each start of the app needs five seconds more.
+  const wait = (ms) => shell(`settings put secure accessibility_interactive_ui_timeout_ms ${ms}`)
+  wait(0)
+  try {
+    await touch('Copy report')
+    await waitFor(/^The report was copied/)
+    picture('crash-report')
+    const isShown = () => shell('dumpsys window windows').includes('ClipboardOverlay')
+    await until(() => !isShown(), 'Android no longer shows what was copied', 30)
+  } finally {
+    wait(600_000)
+  }
   const kept = shell(`su 0 cat /data/data/${APP}/files/crashes.jsonl`)
   check(/"where":"system"/.test(kept) && /android\.app\./.test(kept), `It has only: ${kept}`)
 })
@@ -320,7 +306,12 @@ for (const [name, { begin, end }] of Object.entries(LOOKS)) {
       picture(`${name}-home`)
       await openSettings()
       picture(`${name}-settings`)
-      for (const line of ['Quality', 'Names and folders', 'Connection', 'Versions']) {
+      for (const line of [
+        'Quality',
+        'Names and folders',
+        'Proxy and connection',
+        'Updates and versions',
+      ]) {
         await touchBelow(new RegExp(`^${line}`))
         await waitFor('Close')
         picture(`${name}-${line.split(' ')[0].toLowerCase()}`)
@@ -336,6 +327,63 @@ for (const [name, { begin, end }] of Object.entries(LOOKS)) {
   })
 }
 
+/** How many points of the screen have this colour, written as "ffc629". */
+function pointsIn(colour) {
+  const wanted = Buffer.from(colour, 'hex')
+  const { points } = screenPoints()
+  let count = 0
+  for (let at = 0; at < points.length; at += 4) {
+    if (points.subarray(at, at + 3).equals(wanted)) count++
+  }
+  return count
+}
+
+test('takes the colours of the wallpaper, and a new one at once', async () => {
+  const YELLOW = 'ffc629'
+  const name = 'Colors of the wallpaper'
+  // The button Paste alone has more.
+  const isOnScreen = (colour) => pointsIn(colour) > 5000
+  await restart()
+  check(isOnScreen(YELLOW), 'The usual colour is missing')
+  await openSettings(/^Theme/)
+  if (api < 31) return check(!find(name), 'The choice is there before Android 12')
+  // As Android's own page for the wallpaper notes it.
+  const choose = (colour) => {
+    const kind = 'android.theme.customization'
+    const choice = {
+      [`${kind}.system_palette`]: colour,
+      [`${kind}.theme_style`]: 'TONAL_SPOT',
+      [`${kind}.color_source`]: 'preset',
+    }
+    shell(`settings put secure theme_customization_overlay_packages '${JSON.stringify(choice)}'`)
+  }
+  const tone = () => {
+    const answer = shell('su 0 cmd overlay lookup android android:color/system_accent1_200')
+    return /#ff([0-9a-f]{6})/i.exec(answer)?.[1]?.toLowerCase()
+  }
+  const usual = tone()
+  try {
+    await touch(name)
+    await goHome()
+    await until(() => isOnScreen(usual), `the colour ${usual}`, 20)
+    check(!isOnScreen(YELLOW), 'The usual colour is still there')
+    // The virtual phone of Android 12 makes no colours itself. Its log then has "Applying overlays:" and nothing behind it.
+    if (api === 31) return
+    // The app stays in front.
+    choose('1E8E3E')
+    await until(() => tone() !== usual, 'the new colours of Android', 30)
+    await until(() => isOnScreen(tone()), `the colour ${tone()}`, 20)
+    picture('wallpaper-green')
+  } finally {
+    shell('settings delete secure theme_customization_overlay_packages')
+    await sleep(3000)
+    await openSettings(/^Theme/)
+    await touch(name)
+    await goHome()
+  }
+  await until(() => isOnScreen(YELLOW), 'the usual colour', 20)
+})
+
 test('shows About and a licence, and goes back with the Back button', async () => {
   await openSettings()
   await touchBelow('About and licences')
@@ -344,10 +392,32 @@ test('shows About and a licence, and goes back with the Back button', async () =
   await touchBelow(/^Read the Python licence/)
   await waitFor('Copy all')
   picture('licence')
-  for (const wanted of ['Included programs', /^Save to/, MAIN_PAGE]) {
+  // Settings comes back as it was left, with its last lines.
+  for (const wanted of ['Included programs', 'Downloads and errors', MAIN_PAGE]) {
     shell('input keyevent KEYCODE_BACK')
     await waitFor(wanted, 10)
   }
+})
+
+test('lists what Grabmux can do, and hands its address to a friend', async () => {
+  await restart()
+  await openSettings()
+  await touchBelow('What Grabmux can do')
+  await touch(/^Paste a link\. /)
+  await waitFor('How it works, in your browser')
+  picture('what-it-can-do')
+  shell('input keyevent KEYCODE_BACK')
+  await touchBelow('Send Grabmux to a friend')
+  const chooser = /ChooserActivity|ResolverActivity/
+  await until(
+    () => chooser.test(shell('dumpsys activity activities')),
+    "Android's page for sharing",
+    20,
+  )
+  await sleep(2000)
+  picture('for-a-friend')
+  shell('input keyevent KEYCODE_BACK')
+  await waitFor('Send Grabmux to a friend')
 })
 
 /** Android's picker sometimes never fills its list. Then it is closed and opened again, as a person would. */

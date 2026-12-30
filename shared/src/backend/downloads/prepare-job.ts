@@ -1,30 +1,29 @@
 import type { SponsorReply, StartReply } from '@shared/api'
 import { checkSaveFolder, takesLargeFiles, workBase } from '@platform/saving'
-import { timeText } from '@shared/time-text'
-import { isWithoutStreams, type QualityChoice } from '@shared/quality'
-import type { SponsorWish } from '@shared/sponsors'
-import type { BackendOptions } from '../options'
-import type { KnownVideo } from '../reading/readings'
-import { detailsOfPart, fetchesPart } from '../video/cut-part'
-import type { Cover } from '../video/cover'
-import { factsOf } from '../video/about-files'
-import { downloadSettings } from '../video/download-settings'
-import type { VideoDetails } from '../video/parse-details'
-import { planSplit, shareOf, type SplitPlan } from '../video/split-video'
-import type { SponsorPlan } from '../video/sponsor-parts'
-import { fileDetailsOf, songDetailsOf, titled } from '../video/file-details'
-import { folderExists, sizeOf } from '../video/folders'
+import { timeText } from '@shared/common/time-text'
+import { isWithoutStreams, type QualityChoice } from '@shared/facts/video/quality'
+import type { SponsorWish } from '@shared/facts/parts/sponsors'
+import type { BackendOptions } from '@shared/backend/options'
+import type { KnownVideo } from '@shared/backend/video/readings'
+import { detailsOfPart, fetchesPart } from '@shared/backend/parts/cut-part'
+import type { Cover } from '@shared/backend/files/cover'
+import { factsOf } from '@shared/backend/files/about-files'
+import { downloadSettings } from '@shared/backend/video/download-settings'
+import type { VideoDetails } from '@shared/backend/video/parse-details'
+import { planSplit, shareOf, type SplitPlan } from '@shared/backend/parts/split-video'
+import type { SponsorPlan } from '@shared/backend/parts/sponsor-parts'
+import { fileDetailsOf, songDetailsOf, titled } from '@shared/backend/files/file-details'
+import { folderExists, sizeOf } from '@shared/backend/files/folders'
 import {
-  estimateDownload,
-  estimateSpaceNeeded,
   listQualities,
   listVersions,
   smallestSound,
   soundOf,
   soundsOf,
-} from '../video/qualities'
-import { checkFileSize } from '../video/space'
-import { isInside } from '../video/work-folder'
+} from '@shared/backend/video/qualities'
+import { estimateDownload, estimateSpaceNeeded } from '@shared/backend/video/estimate-size'
+import { checkFileSize } from './space'
+import { isInside } from './work-folder'
 import type { DownloadChoice, Job } from './job'
 
 type JobOptions = Pick<
@@ -131,7 +130,7 @@ const RECORDING_LEFT = {
   ok: false,
   problem: 'cannot-record',
   message:
-    'An earlier recording of this stream is not saved yet. Save it or delete it under "Unfinished downloads" on the first page, then record again.',
+    'An earlier recording of this stream is not saved yet. Save or delete it under "Unfinished downloads", then record again.',
 } as const
 const NO_RECORDER = {
   ok: false,

@@ -3,7 +3,7 @@ import { Shot } from '@/components/shot'
 import { Bullets, Steps, TextLink } from '@/components/parts'
 import { TellUs } from '@/components/tell-us'
 import type { Guide } from '@/content/guide'
-import { hasOn, isPcAhead, newest, android } from '@/lib/site'
+import { has, hasOn, isPcAhead, newest, android } from '@/lib/site'
 
 const written = '2026-12-27'
 const hasNoWindow = hasOn('windows', 'terminal')
@@ -21,7 +21,9 @@ const COMPARED = [
   ],
   [
     'How a link gets in',
-    'Copy it and press Paste.',
+    hasOn('windows', 'mouse')
+      ? 'Copy it and press Paste, or drag it into the window.'
+      : 'Copy it and press Paste.',
     'The same, or Share in the app where you watch.',
   ],
   [
@@ -31,6 +33,26 @@ const COMPARED = [
       : 'Keep Grabmux open. It keeps the PC awake until the download ends.',
     'It goes on in other apps and with the screen off. Android 15 and newer allow about 6 hours of this a day.',
   ],
+  ...(has('touches')
+    ? [
+        [
+          'Going back',
+          hasOn('windows', 'mouse') ? 'The back button of the mouse, or Esc.' : 'The Back button.',
+          hasOn('android', 'swipe')
+            ? 'A swipe to the right, or the way back of Android.'
+            : 'The way back of Android.',
+        ],
+      ]
+    : []),
+  ...(has('larger')
+    ? [
+        [
+          'Larger words',
+          'Hold Ctrl and press +.',
+          'Grabmux takes the size that you chose in the settings of Android.',
+        ],
+      ]
+    : []),
   ...(isPcAhead
     ? [
         [
@@ -54,6 +76,32 @@ const COMPARED = [
     : []),
 ]
 
+const ON_A_PHONE = [
+  ['Swipe left or right on Saved, Statuses or Downloading', 'You go to the part beside it.'],
+  ['Swipe to the right on any other page, such as Settings', 'You go one step back.'],
+  ['Press the part that is open once more', 'You are at the top of its page again.'],
+  ['Pull a panel down', 'It closes, and nothing is started.'],
+  ['Hold a saved picture or a status', 'You choose it. Drag on to choose more.'],
+  ['Hold a waiting video and drag it', 'It gets another place in the queue.'],
+  ['Pull up the line of a playing sound', 'Its large view opens.'],
+  ['Swipe that line to the side', 'You hear the next one, or the one before.'],
+  ['Hold the icon of Grabmux', 'You go straight to Paste, Statuses or Downloading.'],
+]
+const ON_A_PC = [
+  ['The back button of the mouse, or Alt and ←', 'You go one step back.'],
+  [
+    'Drop a link from your browser on the window',
+    'Grabmux shows its video, as if you had pasted it.',
+  ],
+  ['Right click on a video', 'Its menu opens. The menu key or Shift and F10 do the same.'],
+  ['Right click in a field', 'You can cut, copy and paste there.'],
+  ['Click pictures while you hold Ctrl or Shift', 'You choose several. Ctrl and A takes all.'],
+  ['Drag a saved picture into another program', 'That program gets the file.'],
+  ['Drag a waiting video', 'It gets another place in the queue.'],
+  ['↑, ↓ and Enter in a menu', 'You choose without the mouse. Esc closes it.'],
+  ['Ctrl and +, − or 0', 'Everything gets larger, smaller or normal again.'],
+]
+
 export const START: Guide[] = [
   {
     id: '',
@@ -74,11 +122,15 @@ export const START: Guide[] = [
             <Bullets>
               <li>
                 <TextLink href="/docs/install-on-windows">Install on Windows</TextLink>, for PCs
-                with 64-bit Windows 11
+                with 64-bit <If has="windows10">Windows 10 or </If>Windows 11
               </li>
               <li>
                 <TextLink href="/docs/install-on-android">Install on Android</TextLink>, for phones
-                and tablets with Android 10 or newer
+                and tablets with Android{' '}
+                <If has="android8" otherwise="10">
+                  8
+                </If>{' '}
+                or newer
               </li>
             </Bullets>
           </>
@@ -89,7 +141,10 @@ export const START: Guide[] = [
         content: (
           <>
             <Steps>
-              <li>Open Grabmux.</li>
+              <li>
+                Open Grabmux. The first time, read the note about permission and press{' '}
+                <Press>I understand</Press>.
+              </li>
               <li>Copy the address of a public video from your browser or from an app.</li>
               <li>
                 Press <Press>Paste</Press>. Reading the details can take a few seconds or longer.
@@ -121,6 +176,10 @@ export const START: Guide[] = [
           <p>
             On a PC, files go to your Downloads folder. On a phone, they go to the folder Grabmux in
             your Downloads. <TextLink href="/docs/find-your-files">Choose another folder</TextLink>
+            <If has="look">
+              . In Grabmux, a small point beside <Press>Saved</Press> tells you that something new
+              is there.
+            </If>
           </p>
         ),
       },
@@ -135,10 +194,17 @@ export const START: Guide[] = [
     title: 'Install Grabmux on Windows 11, and what to do at the warning',
     description:
       'How to install Grabmux on a PC with 64-bit Windows 11: check the file, get past the blue warning, and update or remove the app later.',
-    lead: 'For PCs with 64-bit Windows 11. Windows 10 has not been tested.',
-    functions: ['save'],
+    lead: (
+      <If
+        has="windows10"
+        otherwise="For PCs with 64-bit Windows 11. Windows 10 has not been tested."
+      >
+        For PCs with 64-bit Windows 11, or with Windows 10 in its last version, 22H2.
+      </If>
+    ),
+    functions: ['save', 'windows10'],
     words:
-      'setup exe installer smartscreen protected your pc unknown publisher hash checksum sha256 uninstall remove update smart app control',
+      'windows 10 setup exe installer smartscreen protected your pc unknown publisher hash checksum sha256 uninstall remove update smart app control',
     sections: [
       {
         heading: 'Download and install',
@@ -161,6 +227,13 @@ export const START: Guide[] = [
               the programs it uses: <TextLink href="/licences">yt-dlp, Deno and FFmpeg</TextLink>.
               No other software is added.
             </p>
+            <If has="terminal">
+              <p>
+                It asks whether you want the{' '}
+                <TextLink href="/docs/save-from-a-terminal">command for a terminal</TextLink>. Most
+                people can say no.
+              </p>
+            </If>
           </>
         ),
       },
@@ -173,8 +246,12 @@ export const START: Guide[] = [
               “Windows protected your PC”. Your browser may warn you as well.
             </p>
             <p>
-              If Smart App Control is on, Windows may block the installer completely. Then Grabmux
-              cannot be installed on that PC for now. Please do not turn off any protection for it.
+              If Smart App Control is on, Windows may block the installer completely.{' '}
+              <If has="store" otherwise="Then Grabmux cannot be installed on that PC for now.">
+                Then take the version from the{' '}
+                <TextLink href="/docs/microsoft-store">Microsoft Store</TextLink>.
+              </If>{' '}
+              Please do not turn off any protection for it.
             </p>
           </>
         ),
@@ -216,8 +293,83 @@ export const START: Guide[] = [
         ),
       },
     ],
-    related: ['', 'keep-it-up-to-date', 'install-on-android'],
+    related: ['', 'keep-it-up-to-date', 'microsoft-store'],
     written,
+  },
+  {
+    id: 'microsoft-store',
+    group: 'start',
+    name: 'Install from the Microsoft Store',
+    short: 'Microsoft Store',
+    title: 'Install Grabmux from the Microsoft Store on a PC',
+    description:
+      'Get Grabmux from the Microsoft Store, where Windows shows no warning. What is different from the installer, and how to take your history along.',
+    lead: 'It is the same app. Microsoft signs this version, so Windows does not warn you.',
+    functions: ['store'],
+    words: 'store smart app control smartscreen signed msix warning update history',
+    sections: [
+      {
+        heading: 'What is different',
+        content: (
+          <Bullets>
+            <li>The Store brings new versions of Grabmux.</li>
+            <li>
+              yt-dlp and Deno are <TextLink href="/docs/keep-it-up-to-date">renewed</TextLink> in
+              Grabmux, as in the other version.
+            </li>
+            <li>
+              If you remove it, Windows deletes its settings and its history without asking.{' '}
+              <TextLink href="/docs/move-to-a-new-device">Make a copy first</TextLink>. The videos
+              you saved are kept.
+            </li>
+          </Bullets>
+        ),
+      },
+      {
+        heading: 'If you have the other version already',
+        content: (
+          <p>
+            Grabmux offers once to take your history, your settings and your collections along. The
+            videos stay where they are.
+          </p>
+        ),
+      },
+    ],
+    related: ['install-on-windows', 'install-with-winget', 'keep-it-up-to-date'],
+    written: '2026-12-31',
+  },
+  {
+    id: 'install-with-winget',
+    group: 'start',
+    name: 'Install with winget',
+    title: 'Install Grabmux on a PC with one winget command',
+    description:
+      'winget is a part of Windows that installs programs with a command. One line in PowerShell installs Grabmux, and another one brings a new version.',
+    lead: 'winget is a part of Windows that installs programs with a command.',
+    functions: ['winget'],
+    words: 'package manager command line powershell terminal install upgrade uninstall',
+    sections: [
+      {
+        heading: 'Install it',
+        content: (
+          <>
+            <p>Open PowerShell and run:</p>
+            <Code>winget install SharjeelFaiq.Grabmux</Code>
+          </>
+        ),
+      },
+      {
+        heading: 'Update it',
+        content: (
+          <>
+            <p>Grabmux tells you about new versions by itself. You can also run:</p>
+            <Code>winget upgrade SharjeelFaiq.Grabmux</Code>
+          </>
+        ),
+      },
+    ],
+    related: ['install-on-windows', 'keep-it-up-to-date'],
+    written: '2026-12-31',
   },
   {
     id: 'install-on-android',
@@ -226,8 +378,16 @@ export const START: Guide[] = [
     title: 'Install Grabmux on an Android phone or tablet',
     description:
       'How to install Grabmux on a phone or tablet with Android 10 or newer, why Android asks first, and how to check the file or remove the app.',
-    lead: 'For 64-bit phones and tablets with Android 10 or newer.',
-    functions: ['save'],
+    lead: (
+      <>
+        For 64-bit phones and tablets with Android{' '}
+        <If has="android8" otherwise="10">
+          8
+        </If>{' '}
+        or newer.
+      </>
+    ),
+    functions: ['save', 'android8'],
     words: 'apk phone tablet play store play protect unknown apps sideload checksum remove',
     sections: [
       {
@@ -252,6 +412,16 @@ export const START: Guide[] = [
               Play Store. You can take the permission away from your browser again afterwards.
             </p>
           </>
+        ),
+      },
+      {
+        heading: 'On Android 8 and 9',
+        needs: 'android8',
+        content: (
+          <p>
+            When you save the first file, Android asks whether Grabmux may write to your storage. If
+            you say no, choose a folder for your videos instead. Newer versions do not ask this.
+          </p>
         ),
       },
       {
@@ -296,10 +466,10 @@ export const START: Guide[] = [
     title: 'Save a video with Share, or with a link you copied',
     description:
       'Two short ways into Grabmux: tap Share in the app where you watch a video on your phone, or copy its link and let Grabmux fill it in for you.',
-    lead: 'On a phone, Share is the shortest way. On a PC and on a phone, a copied link is filled in by itself.',
-    functions: ['share', 'copiedLink', 'shareSheet', 'iconMenu'],
+    lead: 'On a phone, Share is the shortest way. A copied link is filled in by itself, also on a PC.',
+    functions: ['share', 'copiedLink', 'shareSheet', 'iconMenu', 'mouse'],
     words:
-      'share menu youtube app tiktok clipboard copied link shortcut icon hold panel open in grabmux',
+      'share menu youtube app tiktok clipboard copied link shortcut icon hold panel open in grabmux drag drop',
     sections: [
       {
         heading: 'With Share, on a phone',
@@ -316,8 +486,14 @@ export const START: Guide[] = [
             </Steps>
             <If has="shareSheet">
               <p>
-                Grabmux opens as a small panel at the bottom, so the app where you watch stays
-                behind it. After Download the panel closes, and you go on watching.
+                Grabmux opens as a small panel above the app where you watch. Drag along the line to
+                change the quality. <Press>More</Press> has the other choices. After Download, the
+                panel closes by itself. To close it without saving, pull it down.
+              </p>
+              <p>
+                For a list or a live stream, press <Press>Open Grabmux</Press> there. If you always
+                want the whole app, switch off <Press>Show a small panel when sharing</Press> in
+                Settings, under <Press>App</Press>.
               </p>
             </If>
           </>
@@ -329,10 +505,9 @@ export const START: Guide[] = [
           <>
             <p>
               Copy the link of a video and go to Grabmux. The link is already filled in, and nothing
-              is saved before you press <Press>Download</Press>. Anything else that you copied is
-              ignored and never kept.
+              is saved before you press <Press>Download</Press>. Anything else you copied is ignored
+              and never kept.
             </p>
-            <On system="Android">Android may tell you that Grabmux read what you copied.</On>
             <p>
               You can switch this off in Settings, under{' '}
               <If has="look" otherwise={<Press>Copied links</Press>}>
@@ -340,7 +515,18 @@ export const START: Guide[] = [
               </If>
               .
             </p>
+            <On system="Windows">
+              Windows can also tell you as soon as you copy a link, if you choose it there.
+            </On>
+            <On system="Android">Android may tell you that Grabmux read what you copied.</On>
           </>
+        ),
+      },
+      {
+        heading: 'By dragging it, on a PC',
+        needs: 'mouse',
+        content: (
+          <p>Drag a link out of your browser and drop it anywhere on the window of Grabmux.</p>
         ),
       },
       {
@@ -348,9 +534,8 @@ export const START: Guide[] = [
         needs: 'iconMenu',
         content: (
           <p>
-            Hold the icon of Grabmux on your phone. You then see <Press>Paste</Press>,{' '}
-            <Press>Statuses</Press> and <Press>Downloading</Press>, and each one leads straight to
-            its place.
+            Hold the icon of Grabmux on your phone to see <Press>Paste</Press>,{' '}
+            <Press>Statuses</Press> and <Press>Downloading</Press>.
           </p>
         ),
       },
@@ -443,7 +628,7 @@ export const START: Guide[] = [
             </li>
             <li>It checks the picture, the sound and the length of each file.</li>
             <li>It goes on where it stopped after a lost connection.</li>
-            <li>It has no ads, and nobody pays for more.</li>
+            <li>It has no ads, and saving videos is free.</li>
           </Bullets>
         ),
       },
@@ -467,10 +652,20 @@ export const START: Guide[] = [
       {
         heading: 'Grabmux itself',
         content: (
-          <p>
-            It downloads and installs a new version only when you say so. On a phone, Android asks
-            you once more. <TextLink href="/releases">What is new in each version</TextLink>
-          </p>
+          <>
+            <p>
+              It downloads and installs a new version only when you say so. Press{' '}
+              <Press>Download new version</Press>, and then <Press>Restart and install</Press> on a
+              PC or <Press>Install</Press> on a phone. There, Android asks you once more.
+            </p>
+            <p>
+              Your settings, your saved videos and the queue stay.{' '}
+              <TextLink href="/releases">What is new in each version</TextLink>
+            </p>
+            <If has="store">
+              <p>If you got Grabmux from the Microsoft Store, the Store brings new versions.</p>
+            </If>
+          </>
         ),
       },
       {
@@ -493,19 +688,26 @@ export const START: Guide[] = [
         heading: 'Without asking each time',
         needs: 'keepWorking',
         content: (
-          <p>
-            Switch on <Press>Keep downloads working by itself</Press> in the same place. Grabmux
-            then renews the engine once a day when it is needed and nothing is being saved. Grabmux
-            itself still asks you first.
-          </p>
+          <>
+            <p>
+              Switch on <Press>Keep downloads working by itself</Press> in the same place. Grabmux
+              then looks for a new engine once a day and renews it while nothing is being saved. On
+              a PC it renews Deno too, a program that yt-dlp needs.
+            </p>
+            <p>
+              This is off at first. When there is a new engine for the first time, you can also
+              press <Press>Always do this</Press>. An update of Grabmux itself still waits for you.
+            </p>
+          </>
         ),
       },
       {
         heading: 'When nothing helps',
         content: (
           <p>
-            Preview versions of yt-dlp have repairs earlier than stable ones, but they can also have
-            new faults. You choose them in the same place.
+            <Press>Preview</Press> versions of yt-dlp have repairs earlier than{' '}
+            <Press>Stable</Press> ones, but they can also have new faults. You choose them in the
+            same place.
           </p>
         ),
       },
@@ -534,7 +736,8 @@ export const START: Guide[] = [
         content: (
           <p>
             Type what you want to do, like mp3 or auto download. A press on a line shows where the
-            function is, and <Press>Open</Press> leads you there.
+            function is or how to use it, often with a button that leads you there. On a phone, the
+            list is also behind <Press>Search</Press>.
           </p>
         ),
       },
@@ -543,7 +746,17 @@ export const START: Guide[] = [
         content: (
           <p>
             One line above your videos says what is new. Now and then a short hint names a function
-            that fits what you do. Close it, and it does not come back.
+            that fits what you do, at most one a day. Close it, and it does not come back. All of
+            this is counted on your device and sent nowhere.
+          </p>
+        ),
+      },
+      {
+        heading: 'When a message is not clear',
+        content: (
+          <p>
+            Press <Press>What this means</Press> below it. That opens the page about this message in
+            your browser.
           </p>
         ),
       },
@@ -552,13 +765,178 @@ export const START: Guide[] = [
         needs: 'giveGrabmux',
         content: (
           <p>
-            In the same place, <Press>Send Grabmux to a friend</Press> shares the address of this
-            website. On a PC it also shows a code for the camera of a phone.
+            In Settings, under <Press>Help</Press>, <Press>Send Grabmux to a friend</Press> has one
+            sentence with the address of this website. On a phone you choose the app and the person.
+            On a PC you copy it, or let the camera of a phone read the code. Grabmux sends nothing
+            by itself.
           </p>
         ),
       },
     ],
-    related: ['', 'pc-and-phone'],
+    related: ['touches-and-keys', '/docs/messages', '/docs/report-a-problem'],
     written,
+  },
+  {
+    id: 'touches-and-keys',
+    group: 'start',
+    name: 'Use touches, the mouse and keys',
+    short: 'Touches, mouse and keys',
+    title: 'Touches on a phone, mouse and keys on a PC in Grabmux',
+    description:
+      'Swipe between the parts of Grabmux and pull panels down on a phone. On a PC, go back with the mouse, drop links and open menus with a right click.',
+    lead: 'These ways are quicker, but you never need them. Everything has a button too.',
+    functions: ['touches', 'swipe', 'mouse'],
+    words:
+      'gesture swipe pull drag drop hold back shortcut keyboard keys right click context menu mouse button vibration',
+    sections: [
+      {
+        heading: 'On a phone',
+        needs: 'swipe',
+        content: (
+          <>
+            <Table
+              name="Touches on a phone"
+              head={['What you do', 'What happens']}
+              rows={ON_A_PHONE}
+            />
+            <p>
+              A light tap in your hand tells you that holding or pulling counts now. You feel it
+              only if Android gives such an answer to touches on your phone.
+            </p>
+          </>
+        ),
+      },
+      {
+        heading: 'On a PC',
+        needs: 'mouse',
+        content: (
+          <>
+            <Table
+              name="Mouse and keys on a PC"
+              head={['What you do', 'What happens']}
+              rows={ON_A_PC}
+            />
+            <p>
+              If you typed a name or a time and did not save it yet, going back stops there first.
+            </p>
+          </>
+        ),
+      },
+      {
+        heading: 'While a video plays',
+        content: (
+          <p>
+            Then other touches and keys count. They are in{' '}
+            <TextLink href="/docs/watch">Watch saved videos</TextLink>, and in the app under{' '}
+            <Press>Options</Press>.
+          </p>
+        ),
+      },
+    ],
+    related: ['watch', 'change-the-look', 'what-grabmux-can-do'],
+    written: '2026-12-31',
+  },
+  {
+    id: 'change-the-look',
+    group: 'start',
+    name: 'Change how Grabmux looks',
+    short: 'Look and size',
+    title: 'Light or dark, colors and larger words in Grabmux',
+    description:
+      'Choose a light or a dark look for Grabmux on your PC or phone, or let it follow your device. It also says how to make words and buttons larger.',
+    lead: 'Grabmux is light or dark like your device. You can also choose one of them yourself.',
+    functions: [
+      'theme',
+      'wallpaper',
+      'larger',
+      'tablet',
+      'languages',
+      'rightToLeft',
+      'websiteLanguages',
+    ],
+    words:
+      'theme dark mode light night colour color wallpaper zoom font size bigger text contrast accessibility language urdu arabic translate tablet',
+    sections: [
+      {
+        heading: 'Light or dark',
+        content: (
+          <p>
+            Open <Press>Settings</Press>, then <Press>App</Press> and <Press>Theme</Press>. Choose{' '}
+            <Press>Light</Press> or <Press>Dark</Press>. To follow your device again, choose{' '}
+            <Press>Same as Windows</Press> or <Press>Same as the phone</Press>.
+          </p>
+        ),
+      },
+      {
+        heading: 'The colors of your wallpaper',
+        needs: 'wallpaper',
+        content: (
+          <p>
+            On a phone with Android 12 or newer, <Press>Colors of the wallpaper</Press> is in the
+            same place. Grabmux then has the same colors as your other apps, and changes them
+            together with your wallpaper. Its logo stays yellow.
+          </p>
+        ),
+      },
+      {
+        heading: 'Larger words and buttons',
+        content: (
+          <>
+            <If has="larger">
+              <On system="Windows">
+                Hold Ctrl and press + or −. Ctrl and 0 brings the normal size back. Grabmux keeps
+                the size for the next start. The contrast themes of Windows work in Grabmux too.
+              </On>
+            </If>
+            <On system="Android">
+              Choose the size of words in the settings of Android. Grabmux follows it
+              <If has="look" on="android">
+                , also at 200%
+              </If>
+              .
+            </On>
+          </>
+        ),
+      },
+      {
+        heading: 'Without motion',
+        needs: 'touches',
+        content: (
+          <p>
+            If you switched off animations in Windows or Android, nothing moves in Grabmux either.
+          </p>
+        ),
+      },
+      {
+        heading: 'On a tablet',
+        needs: 'tablet',
+        content: (
+          <p>
+            Paste and the parts of Grabmux stand at the left edge there. On a large tablet, Settings
+            has its groups at the left and the lines of the open one beside them.
+          </p>
+        ),
+      },
+      {
+        heading: 'Your language',
+        needs: 'languages',
+        content: (
+          <>
+            <p>
+              Grabmux speaks the language of your device if it knows it, and otherwise English. You
+              can choose another one in Settings. Titles of videos stay as they are.
+            </p>
+            <If has="rightToLeft">
+              <p>In Arabic and Urdu, the whole app is laid out from right to left.</p>
+            </If>
+            <If has="websiteLanguages">
+              <p>You can change the language of this website on each page.</p>
+            </If>
+          </>
+        ),
+      },
+    ],
+    related: ['touches-and-keys', 'pc-and-phone', 'what-grabmux-can-do'],
+    written: '2026-12-31',
   },
 ]

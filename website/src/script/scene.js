@@ -573,11 +573,12 @@ export function makeScene(gl, pictures) {
       spot = pickShot(spots, q)
     const ratio = width / tall
     if (intro < 1) {
-      const k = intro * intro * intro * (intro * (intro * 6 - 15) + 10)
-      az *= k
-      el = mix(90, el, k)
-      dist *= mix(0.92, 1, k)
-    } // flat like the logo at first
+      const k = intro * intro * intro * (intro * (intro * 6 - 15) + 10),
+        rise = 0.3 * sin(k * PI)
+      az *= 1 - rise
+      el = mix(el, 90, rise)
+      dist *= mix(1, 0.92, rise)
+    } // It rises a little towards the logo and comes back, so it begins and ends like the still picture.
     if (!isTall && ratio < 1.6) dist *= 1.6 / ratio
     if (isTall) dist *= max(1, 0.5 / ratio)
     az = ((az + look.x * 3 * (1 - ease(3, 4, q))) * PI) / 180

@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { afterAll, beforeAll, expect, it } from 'vitest'
 import { testVideo } from '../../scripts/reliability'
 import type { Programs } from '@shared/backend/engines/programs'
-import type { QualityChoice } from '../../../shared/src/quality'
+import type { QualityChoice } from '../../../shared/src/facts/video/quality'
 import { fakeEngine, sampleText } from '../window/fake-engine'
 
 // The script of the 50-video test with a stand-in for yt-dlp. YouTube is not contacted.

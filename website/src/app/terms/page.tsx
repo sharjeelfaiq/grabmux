@@ -1,6 +1,6 @@
 import { LegalPage } from '@/components/legal-page'
 import { Bullets, Row, TextLink } from '@/components/parts'
-import { CONTACT, pageMetadata } from '@/lib/site'
+import { CONTACT, has, pageMetadata } from '@/lib/site'
 
 const PAGE = {
   path: '/terms',
@@ -24,6 +24,7 @@ export default function TermsPage() {
         <p>
           Permission can come from the owner of the video or from the law where you live. You are
           responsible for having it, and for what you do with the file afterwards.
+          {has('statuses') && ' The same counts for the photos and videos of WhatsApp statuses.'}
         </p>
         <p>
           <TextLink href="https://www.youtube.com/t/terms">YouTube&apos;s terms</TextLink> generally
@@ -41,16 +42,17 @@ export default function TermsPage() {
       <Row name="No warranty">
         <p>
           Grabmux and this website are free and come as they are, without any warranty, as far as
-          the law allows. YouTube can change at any time, and Grabmux may then stop working.
-          Sections 15 and 16 of the <TextLink href="/licences">licence of Grabmux</TextLink> say
-          this in full.
+          the law allows. YouTube and the other sites can change at any time, and Grabmux may then
+          stop working. Sections 15 and 16 of the{' '}
+          <TextLink href="/licences">licence of Grabmux</TextLink> say this in full.
         </p>
       </Row>
       <Row name="Independent of YouTube and Google">
         <p>
           Grabmux is an independent project. It is not made, approved or sponsored by YouTube or
           Google. YouTube is a trademark of Google LLC and is named here only to say what Grabmux
-          works with.
+          works with. The same holds for{' '}
+          <TextLink href="/sites">the other sites that it works with</TextLink> and their names.
         </p>
       </Row>
       <Row name="Copyright questions">

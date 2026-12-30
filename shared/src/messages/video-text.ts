@@ -1,6 +1,6 @@
 import { z } from 'zod'
-import { subtitleTrackSchema } from '../subtitles'
-import { videoTextSchema } from '../video-text'
+import { subtitleTrackSchema } from '@shared/facts/text/subtitles'
+import { videoTextSchema } from '@shared/facts/text/video-text'
 import { videoIdSchema } from './video-id'
 
 const language = z.string().regex(/^\w[\w-]{0,63}$/)

@@ -8,6 +8,10 @@ import { expect, test } from '@playwright/test'
 const folder = path.join(import.meta.dirname, '../test-results/looks')
 const PAGES = {
   docs: '/docs',
+  look: '/docs/change-the-look',
+  words: '/docs/search-what-is-said',
+  problems: '/docs/words-for-problems',
+  missing: '/not-a-page',
   guide: '/docs/only-the-sound',
   statuses: '/docs/whatsapp-statuses',
   terminal: '/docs/all-options',
@@ -24,6 +28,7 @@ const PAGES = {
 }
 const SCREENS = {
   pc: { width: 1440, height: 900 },
+  tablet: { width: 820, height: 1100 },
   phone: { width: 390, height: 780 },
 } as const
 const THEMES = ['light', 'dark'] as const
@@ -57,6 +62,24 @@ for (const [screen, viewport] of Object.entries(SCREENS)) {
         }
       })
 
+      test('the start page before its scene is there', async ({ page }) => {
+        await page.route('**/scene.js', () => undefined)
+        await page.goto('/')
+        await page.waitForTimeout(2500)
+        await page.screenshot({ path: file('start-still'), type: 'jpeg', quality: 70 })
+      })
+
+      test('a contrast theme', async ({ page }) => {
+        await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' })
+        for (const [name, address] of [
+          ['contrast-start', '/'],
+          ['contrast-docs', '/docs/only-the-sound'],
+        ] as const) {
+          await page.goto(address)
+          await page.screenshot({ path: file(name), type: 'jpeg', quality: 70, fullPage: true })
+        }
+      })
+
       test('the start page without motion', async ({ page }) => {
         await page.emulateMedia({ reducedMotion: 'reduce' })
         await page.goto('/')
@@ -83,7 +106,7 @@ for (const [screen, viewport] of Object.entries(SCREENS)) {
 
       test('the side bar', async ({ page }) => {
         await page.goto('/docs/only-the-sound')
-        if (screen === 'phone') await page.locator('.unfold').click()
+        if (screen !== 'pc') await page.locator('.unfold').click()
         await page.getByLabel('Find a guide').fill('whatsapp')
         await page.screenshot({ path: file('side'), type: 'jpeg', quality: 70 })
       })

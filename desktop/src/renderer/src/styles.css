@@ -1,9 +1,18 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/figtree';
+@import '../../../../shared/fonts/google-sans.css';
 @import './motion.css';
+@import './contrast.css';
 
 /* A window with little height, where the choices matter more than the picture. */
 @custom-variant short (@media (max-height: 600px));
+/* A panel has no room for a large picture above four qualities. */
+@custom-variant cramped (@media (max-height: 719px));
+/* An enlarged window that is so low that nothing may keep its place while the rest scrolls. */
+@custom-variant low (@media (max-height: 399px));
+/* Too narrow for two things beside each other, like the parts of Settings and their lines. */
+@custom-variant narrow (@media (max-width: 599px));
+/* The smallest window when it is enlarged by half or more. */
+@custom-variant slim (@media (max-width: 479px));
 
 /* The colours and type from docs/design, under the names shadcn/ui uses. */
 @theme {
@@ -16,7 +25,14 @@
   --color-muted: light-dark(#eff1ed, #262a27);
   --color-muted-hover: light-dark(#e2e5df, #343935);
   --color-muted-foreground: light-dark(#565e58, #a9b1ab);
+  /* The ground of a page or a panel with groups, a row of a group on it, and what is chosen there. */
+  --color-ground: light-dark(#eff1ed, #181b19);
+  --color-row: light-dark(#ffffff, #262a27);
+  --color-row-hover: light-dark(#e6e9e4, #343935);
+  --color-chosen: light-dark(#ffe7a3, #4d3d0a);
   --color-border: light-dark(#dfe3dc, #2f3431);
+  /* The part of a progress line that is still missing. */
+  --color-track: light-dark(#6b736c, #565e58);
   --color-input: light-dark(#7a827b, #737c76);
   --color-primary: #ffc629;
   --color-primary-hover: #ffd65c;
@@ -30,28 +46,86 @@
   /* Words on a picture. */
   --color-tag: rgb(10 12 11 / 86%);
   --color-tag-foreground: #ffffff;
+  /* Beside the yellow line that goes through a picture. */
+  --color-line-edge: #121512;
   /* Around a video that plays, in both designs. */
   --color-stage: #000000;
-  --color-backdrop: light-dark(rgb(12 15 13 / 46%), rgb(0 0 0 / 62%));
+  --color-backdrop: light-dark(rgb(12 15 13 / 34%), rgb(0 0 0 / 50%));
 
-  --font-sans: 'Figtree Variable', 'Segoe UI Variable Text', 'Segoe UI', sans-serif;
+  --font-sans: 'Google Sans', 'Segoe UI Variable Text', 'Segoe UI', sans-serif;
 
-  /* Words on pictures, what can be pressed, pictures and groups, and what lies above the page. */
+  /* The sizes of type from docs/design, under names that Tailwind knows. */
+  --text-*: initial;
+  --text-xs: 13px;
+  --text-sm: 14px;
+  --text-sm--line-height: 20px;
+  --text-base: 15px;
+  --text-lg: 18px;
+  --text-xl: 20px;
+  --text-xl--line-height: 25px;
+  --text-2xl: 26px;
+  --text-2xl--line-height: 33px;
+  --text-4xl: 40px;
+  --text-4xl--line-height: 44px;
+  --text-5xl: 52px;
+  --text-5xl--line-height: 56px;
+
+  /* Between rows, words on pictures, what can be pressed, pictures and groups, and what lies above the page. */
   --radius-*: initial;
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --radius-xl: 20px;
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 28px;
+}
+
+/* Who asks for more contrast without a contrast theme gets darker grey words and lines, and nothing else. */
+@media (prefers-contrast: more) and (forced-colors: none) {
+  :root {
+    --color-muted-foreground: light-dark(#3f4641, #d6dbd7);
+    --color-border: light-dark(#747c75, #828b85);
+    --color-input: light-dark(#747c75, #828b85);
+  }
+}
+
+/* For a menu that has too little room below its button and above it. */
+@position-try --over-button {
+  position-area: span-all span-inline-start;
+  /* Down to the end of the window, so that its first line stays as close as it can. */
+  align-self: end;
+}
+
+/* What stands in a row of a block and can be pressed differs from the row by a layer of the text colour. */
+@utility on-row {
+  & > * {
+    --color-muted: color-mix(in srgb, var(--color-foreground) 8%, transparent);
+    --color-muted-hover: color-mix(in srgb, var(--color-foreground) 14%, transparent);
+  }
+}
+
+/* On the toned ground of a panel or a question, what is grey elsewhere is as light as a row. A menu above it has a
+   plain ground of its own. */
+:is(.panel, .question) {
+  --color-muted: var(--color-row);
+  --color-muted-hover: var(--color-row-hover);
+  & .menu {
+    --color-muted: var(--grey);
+    --color-muted-hover: var(--grey-hover);
+  }
 }
 
 @layer base {
   /* Follows Windows, or the choice in Settings, which the backend applies. */
   :root {
     color-scheme: light dark;
+    --grey: var(--color-muted);
+    --grey-hover: var(--color-muted-hover);
     /* So much room Windows takes for its three buttons, at the right end of the title bar. */
     --window-buttons: calc(
       100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, calc(100vw - 138px))
     );
+    /* And so much below its upper edge. They stay as they are when the page is enlarged. */
+    --below-buttons: env(titlebar-area-height, 48px);
     scrollbar-color: var(--color-input) transparent;
   }
   * {
@@ -63,13 +137,63 @@
     height: 100%;
   }
   body {
-    @apply bg-background font-sans text-[15px] leading-normal text-foreground;
+    @apply bg-background font-sans text-base leading-normal text-foreground;
   }
   button:not(:disabled) {
     cursor: pointer;
   }
-  :focus-visible {
+}
+
+/* Where the keyboard is: the same line everywhere. The colour of the page parts it from yellow and from pictures.
+   What is only a part of what can be pressed has the class "inner", and the line goes around the whole. */
+@layer base {
+  :focus-visible,
+  :has(> .inner:focus-visible) {
     outline: 2px solid var(--color-ring);
-    outline-offset: 2px;
+    outline-offset: 1px;
+    box-shadow: 0 0 0 1px var(--color-background);
+  }
+  .inner:focus-visible,
+  dialog:focus-visible {
+    outline: none;
+    box-shadow: none;
+  }
+}
+
+/* What is pressed gets a layer in the colour of its words. A picture has nothing below it, so there it lies above. */
+@layer base {
+  :where(button, select, label:has(input:is([type='checkbox'], [type='radio']))):active:not(
+      :disabled
+    ) {
+    background-image: linear-gradient(
+      color-mix(in srgb, currentcolor 10%, transparent),
+      color-mix(in srgb, currentcolor 10%, transparent)
+    );
+  }
+  .on-picture:active::after {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: rgb(127 127 127 / 25%);
+    content: '';
+  }
+}
+
+/* A finger needs 48, also where what is drawn is smaller. */
+@media (any-pointer: coarse) {
+  @layer base {
+    .target::before {
+      position: absolute;
+      inset: min(0px, calc((100% - 48px) / 2));
+      content: '';
+    }
+  }
+  [role='switch'] {
+    top: -10px;
+    height: 48px;
+  }
+  .menu button,
+  label:has(input:is([type='checkbox'], [type='radio'])) {
+    min-height: 48px;
   }
 }

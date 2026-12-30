@@ -1,8 +1,9 @@
-import { useEffect, useRef } from 'react'
-import { Notices } from '@/components/notices'
-import { Saved } from '@/components/saved'
-import { Moving } from '@/components/ui/moving'
-import { PAGE } from '@/components/ui/page'
+import { useLayoutEffect, useRef } from 'react'
+import { Notices } from '@/features/app/notices'
+import { GuideLine } from '@/features/guide/hint-line'
+import { Saved } from '@/features/saved/saved'
+import { Moving } from '@/ui/moving'
+import { PAGE, useHomeAndEnd } from '@/ui/page'
 
 /** How far down the user was before they opened another part. */
 let lastPlace = 0
@@ -10,7 +11,9 @@ let lastPlace = 0
 /** Everything that was saved, with its pictures. */
 export function SavedPage() {
   const page = useRef<Moving>(null)
-  useEffect(() => void page.current?.element.current?.scrollTo({ top: lastPlace }), [])
+  useHomeAndEnd()
+  // Before the picture of a video that was closed looks for its place.
+  useLayoutEffect(() => void page.current?.element.current?.scrollTo({ top: lastPlace }), [])
   return (
     <Moving
       as="main"
@@ -20,6 +23,7 @@ export function SavedPage() {
     >
       <h1 className="sr-only">Saved</h1>
       <Notices />
+      <GuideLine />
       <Saved />
     </Moving>
   )

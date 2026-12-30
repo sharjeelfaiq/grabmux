@@ -1,5 +1,6 @@
 package app.grabmux.engine
 
+import android.content.ClipData
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
@@ -232,14 +233,8 @@ internal class Saving(private val context: Context) {
     Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(uri), type).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),
   )
 
-  fun share(uri: String, type: String) = start(
-    Intent.createChooser(
-      Intent(Intent.ACTION_SEND).setType(type).putExtra(Intent.EXTRA_STREAM, Uri.parse(uri))
-        .apply { clipData = android.content.ClipData.newRawUri(null, Uri.parse(uri)) }
-        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),
-      null,
-    ),
-  )
+  /** The other app may read exactly these files, which are named a second time for that. */
+  fun share(files: List<Uri>, type: String) = start(sharing(files, type))
 
   /** Opens the phone's file app in the folder with the videos. */
   fun showFolder(tree: String?) {
@@ -258,10 +253,20 @@ internal class Saving(private val context: Context) {
 
   private fun start(intent: Intent) = context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 
-  private companion object {
-    const val FOLDER = "Grabmux"
-    const val MOST_COPIES = 500
-    const val STORAGE = "com.android.externalstorage.documents"
-    const val BUFFER = 1024 * 1024
+  companion object {
+    private const val FOLDER = "Grabmux"
+    private const val MOST_COPIES = 500
+    private const val STORAGE = "com.android.externalstorage.documents"
+    private const val BUFFER = 1024 * 1024
+
+    /** Android's own list of the apps that take these files. */
+    fun sharing(files: List<Uri>, type: String): Intent {
+      val intent = when (files.size) {
+        1 -> Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, files[0])
+        else -> Intent(Intent.ACTION_SEND_MULTIPLE).putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(files))
+      }
+      intent.clipData = ClipData.newRawUri(null, files[0]).apply { files.drop(1).forEach { addItem(ClipData.Item(it)) } }
+      return Intent.createChooser(intent.setType(type).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), null)
+    }
   }
 }

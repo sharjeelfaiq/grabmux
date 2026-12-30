@@ -5,6 +5,7 @@ import { fakeEngine } from './fake-engine'
 import { launchApp, newProfile } from './launch'
 import { linkField } from './paste'
 import {
+  menuLine,
   button,
   download,
   lastDownload,
@@ -92,12 +93,12 @@ test('sorts videos into collections, and shows one with one press', async () => 
 
   // The words are looked for in the open one, or in all.
   await linkField(page).fill('i')
-  await expect(button(page, 'Show 1 in Study')).toBeVisible()
-  await button(page, 'Show 1 in Study').click()
+  await expect(menuLine(page, 'Show 1 in Study')).toBeVisible()
+  await menuLine(page, 'Show 1 in Study').click()
   await expect(await savedTiles(page)).toContainText(['Hills'])
   await expect(await savedTiles(page)).toHaveCount(1)
   await linkField(page).fill('i')
-  await button(page, 'Show 2 in Saved').click()
+  await menuLine(page, 'Show 2 in Saved').click()
   await expect(await savedTiles(page)).toHaveCount(2)
   await expect(inLine('Everything')).toHaveAttribute('aria-pressed', 'true')
 
@@ -133,8 +134,10 @@ test('renames, moves and removes a collection, and never a file', async () => {
     .getByRole('button', { name: /^Evening/ })
     .click()
   await button(page, 'Remove collection').click()
-  await expect(panel(page)).toContainText('Its videos and files stay.')
-  await button(page, 'Yes, remove collection').click()
+  await expect(page.getByRole('dialog', { name: 'Remove this collection?' })).toContainText(
+    'Its videos and files stay.',
+  )
+  await button(page, 'Remove the collection').click()
   await expect(panel(page).getByRole('button', { name: /^Evening/ })).toHaveCount(0)
   await button(page, 'Close').click()
   await expect(await savedTiles(page)).toHaveCount(3)

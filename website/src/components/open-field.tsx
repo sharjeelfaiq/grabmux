@@ -1,4 +1,5 @@
 import { TextLink } from '@/components/parts'
+import { Sign } from '@/components/sign'
 
 /**
  * Hands a link to the installed app. The script in src/script does it, and the link stays in the
@@ -19,7 +20,10 @@ export function OpenField({ systems }: { systems: string }) {
         />
         <button className="on-yellow">Open in Grabmux</button>
       </div>
-      <p id="open-answer" role="status" />
+      <div className="answer">
+        <Sign />
+        <p id="open-answer" role="status" />
+      </div>
       <p id="open-hint">
         It opens the app on this device with the video, and you choose there what to save. The link
         goes only to the app. No app yet?{' '}

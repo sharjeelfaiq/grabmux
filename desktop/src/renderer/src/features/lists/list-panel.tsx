@@ -1,0 +1,176 @@
+import { useEffect } from 'react'
+import { useChannelStore, type OpenedList } from '@shared/ui/lists/channel-store'
+import { useKeepList } from '@shared/ui/lists/kept-lists'
+import { useSpaceProblem } from '@shared/ui/lists/list-space'
+import { useListStore } from '@shared/ui/lists/list-store'
+import { useListTexts, waitingTexts } from '@shared/ui/lists/list-texts'
+import { FailureMessage } from '@/features/problems/failure-message'
+import { FollowStep } from './follow-form'
+import { KeepList } from './kept-lists'
+import { ListChoices } from './list-choices'
+import { ListRows } from './list-rows'
+import { ReadingList } from './reading-list'
+import { BackToResults, closePanel, Footer, Simple } from '@/features/video/panel-parts'
+import { Panel } from '@/ui/panel'
+import { Button } from '@/ui/button'
+import { Connected } from '@/ui/connected'
+import { Alert } from '@/ui/notice'
+
+/** The videos of a playlist or a channel, to choose which of them go to the queue. */
+export function ListPanel({ opened }: { opened: OpenedList }) {
+  const { name, open, close } = useChannelStore()
+  const list = useListStore()
+  useEffect(() => {
+    void open(opened)
+    return close
+  }, [opened, open, close])
+  const known = list.facts?.title ?? name
+  if (known) return <Videos title={known} />
+  const { title, reading } = waitingTexts(opened, list)
+  if (!list.refusal) return <ReadingList title={title} reading={reading} />
+  return (
+    <Simple title={title}>
+      <Refusal onTryAgain={() => void open(opened)} />
+    </Simple>
+  )
+}
+
+/** Why the list is not shown. */
+function Refusal({ onTryAgain }: { onTryAgain: () => void }) {
+  const { refusal } = useListStore()
+  if (refusal?.status === 'failed') {
+    return (
+      <FailureMessage
+        failure={refusal.failure}
+        onTryAgain={onTryAgain}
+        onReadAgain={onTryAgain}
+        onAnotherLink={closePanel}
+      />
+    )
+  }
+  return <Alert>{refusal?.message}</Alert>
+}
+
+function Videos({ title }: { title: string }) {
+  const { facts, progress, problem, empty, videos } = useListTexts()
+  const { entries, ticked, tick, isComplete, refusal, hasPlaylists } = useListStore()
+  const { tab, choose, openPlaylist } = useChannelStore()
+  const { step } = useKeepList()
+  if (step) return <FollowStep {...step} />
+  return (
+    <Panel
+      title={title}
+      note={facts}
+      onClose={closePanel}
+      footer={hasPlaylists ? undefined : <SaveButtons />}
+    >
+      <BackToResults />
+      <ChannelParts />
+      <KeepList />
+      {refusal ? (
+        <Refusal onTryAgain={() => void (tab && choose(tab))} />
+      ) : isComplete && entries.length === 0 ? (
+        <p>{empty}</p>
+      ) : (
+        <>
+          {!hasPlaylists && <ListChoices />}
+          {isComplete && videos.length === 0 ? (
+            <p>{empty}</p>
+          ) : (
+            <ListRows
+              videos={videos}
+              ticked={ticked}
+              onTick={tick}
+              onOpen={(link) => void openPlaylist(link)}
+            />
+          )}
+        </>
+      )}
+      {progress && !refusal && (
+        <p role="status" className="text-sm text-muted-foreground">
+          {progress}
+        </p>
+      )}
+      {problem && <Alert>{problem}</Alert>}
+    </Panel>
+  )
+}
+
+/** Videos, Shorts and so on, for a channel. */
+function ChannelParts() {
+  const { tabs, tab, isInPlaylist, choose } = useChannelStore()
+  if (isInPlaylist && tab) {
+    return (
+      <div>
+        <Button onClick={() => void choose(tab)}>Back to the playlists</Button>
+      </div>
+    )
+  }
+  if (tabs.length < 2) return null
+  return (
+    <Connected
+      label="Parts of the channel"
+      choices={tabs}
+      chosen={tab}
+      onChange={(tab) => void (tab && choose(tab))}
+    />
+  )
+}
+
+function SaveButtons() {
+  const { count, canAdd, question } = useListTexts()
+  const { asked, save, forgetAsked } = useListStore()
+  if (asked && question) {
+    return (
+      <Footer
+        note={
+          <p role="alert" className="font-semibold">
+            {question}
+          </p>
+        }
+      >
+        <Button
+          variant="default"
+          size="large"
+          disabled={!canAdd}
+          onClick={() => void save(asked.start)}
+        >
+          {asked.start ? 'Yes, download' : 'Yes, add'} {count}
+        </Button>
+        <Button size="large" onClick={forgetAsked}>
+          Choose fewer
+        </Button>
+      </Footer>
+    )
+  }
+  return (
+    <Footer note={<FolderNote />}>
+      <Button variant="default" size="large" disabled={!canAdd} onClick={() => void save(true)}>
+        Download {count}
+      </Button>
+      <Button
+        variant="plain"
+        className="min-h-12 px-4"
+        aria-label="Later: Add to queue"
+        disabled={!canAdd}
+        onClick={() => void save(false)}
+      >
+        Later
+      </Button>
+    </Footer>
+  )
+}
+
+/** What the videos take up, and whether there is room for them. */
+function FolderNote() {
+  const { size, folder } = useListTexts()
+  const { problem } = useSpaceProblem()
+  return (
+    <>
+      <p className="text-sm text-muted-foreground">
+        {folder} {size}
+      </p>
+      {problem && <Alert>{problem}</Alert>}
+    </>
+  )
+}

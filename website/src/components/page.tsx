@@ -1,24 +1,57 @@
 import type { ReactNode } from 'react'
-import { reportWords } from '@app/reports'
+import { reportWords } from '@app/facts/problems/reports'
 import { KnownProblem } from '@/components/known-problem'
 import { Logo } from '@/components/logo'
 import { outage } from '@/lib/outage'
 import { factsOfPage } from '@/lib/schema'
-import { APP_NAME, FEEDBACK_PAGE, MAKER, PROJECT, REPORT_PAGE, type PageFacts } from '@/lib/site'
+import {
+  APP_NAME,
+  FEEDBACK_PAGE,
+  MAKER,
+  PROJECT,
+  REPORT_PAGE,
+  SECURITY_PAGE,
+  type PageFacts,
+} from '@/lib/site'
 
 const PAGES = [
   { path: '/docs', name: 'Docs' },
   { path: '/releases', name: 'Release notes' },
   { path: '/download', name: 'Download' },
 ]
-const MORE = [
-  { path: '/about', name: 'About' },
-  { path: '/releases', name: 'Release notes' },
-  { path: '/sites', name: 'Sites' },
-  { path: '/reliability', name: 'Test results' },
-  { path: '/privacy', name: 'Privacy' },
-  { path: '/terms', name: 'Terms' },
-  { path: '/licences', name: 'Licences' },
+/** The lists in the footer. */
+const LISTS = [
+  {
+    id: 'grabmux-links',
+    title: APP_NAME,
+    links: [
+      { path: '/about', name: 'About' },
+      { path: '/releases', name: 'Release notes' },
+      { path: '/sites', name: 'Sites' },
+      { path: '/reliability', name: 'Test results' },
+      { path: PROJECT, name: 'Source code on GitHub' },
+    ],
+  },
+  {
+    id: 'help-links',
+    title: 'Help',
+    links: [
+      { path: '/docs', name: 'Docs' },
+      ...(REPORT_PAGE ? [{ path: REPORT_PAGE, name: reportWords.report, isForm: true }] : []),
+      { path: FEEDBACK_PAGE, name: reportWords.github },
+      { path: SECURITY_PAGE, name: 'Report a security problem' },
+    ],
+  },
+  {
+    // The script for counting visits adds "Cookie choice" here.
+    id: 'legal-links',
+    title: 'Legal',
+    links: [
+      { path: '/privacy', name: 'Privacy' },
+      { path: '/terms', name: 'Terms' },
+      { path: '/licences', name: 'Licences' },
+    ],
+  },
 ]
 
 interface PageProps extends Partial<PageFacts> {
@@ -72,6 +105,7 @@ export function Page({
           }}
         />
       )}
+      {outage && <KnownProblem outage={outage} />}
       <a
         href="#content"
         className="absolute top-2 left-2 z-10 -translate-y-20 rounded-md bg-foreground px-4 py-2 text-background focus:translate-y-0"
@@ -93,7 +127,6 @@ export function Page({
       </header>
       <i aria-hidden="true" className={`turn-line turn-line-${kind}`} />
       <div className={`turn-page turn-page-${kind}`}>
-        {outage && <KnownProblem outage={outage} />}
         {side ? (
           <div className="docs">
             {side}
@@ -110,45 +143,37 @@ export function Page({
 
 function Footer({ current }: { current: (page: string) => 'page' | 'true' | undefined }) {
   return (
-    <footer className="bg-muted">
-      <div className="wide py-12 text-[15px]">
-        <p className="mb-6 flex items-center gap-3 text-[19px] font-bold tracking-[-0.02em]">
-          <Logo className="size-8" />
-          {APP_NAME}
-        </p>
-        <ul className="flex flex-wrap gap-x-7 gap-y-1">
-          {MORE.map(({ path: page, name }) => (
-            <li key={page}>
-              <a href={page} aria-current={current(page)} className="inline-block py-1 text-link">
-                {name}
-              </a>
-            </li>
+    <footer className="foot">
+      <div className="wide pt-12 pb-10">
+        <Logo className="mb-5 size-8" />
+        <div className="lists">
+          {LISTS.map(({ id, title, links }) => (
+            <div key={id}>
+              <p id={`${id}-title`}>{title}</p>
+              <ul id={id} aria-labelledby={`${id}-title`}>
+                {links.map(({ path: page, name, ...link }) => (
+                  <li key={page}>
+                    <a
+                      href={page}
+                      aria-current={current(page)}
+                      data-form={'isForm' in link ? '' : undefined}
+                      className="text-link"
+                    >
+                      {name}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
           ))}
-          <li>
-            <a href={PROJECT} className="inline-block py-1 text-link">
-              Source code on GitHub
-            </a>
-          </li>
-          {REPORT_PAGE && (
-            <li>
-              <a href={REPORT_PAGE} data-form="" className="inline-block py-1 text-link">
-                {reportWords.report}
-              </a>
-            </li>
-          )}
-          <li>
-            <a href={FEEDBACK_PAGE} className="inline-block py-1 text-link">
-              {reportWords.github}
-            </a>
-          </li>
-        </ul>
-        <p className="mt-5 max-w-[68ch] text-muted-foreground">
+        </div>
+        <p className="mt-6 max-w-(--line) text-muted-foreground">
           Grabmux is an independent project. It is not made, approved or sponsored by YouTube or
           Google. The videos in the pictures are by NASA, which does not endorse Grabmux.
         </p>
-        <p className="mt-3 text-muted-foreground">
+        <p className="mt-1 text-muted-foreground">
           Made by{' '}
-          <a href="/about" className="inline-block py-1 text-foreground text-link">
+          <a href="/about" className="text-foreground text-link">
             {MAKER.name}
           </a>
         </p>

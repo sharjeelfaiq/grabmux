@@ -9,7 +9,7 @@ import { pipeline } from 'node:stream/promises'
 import type { TLSSocket } from 'node:tls'
 import { Refused, type Door } from '@shared/backend/send/door'
 import type { PcSide } from '@shared/backend/send/pc-side'
-import { isAtHome } from '@shared/send-address'
+import { isAtHome } from '@shared/facts/send/send-address'
 import { fingerprintOf, type Identity } from './certificate'
 
 /** The same one each time if it is free, so a paired phone finds the PC without the code. */

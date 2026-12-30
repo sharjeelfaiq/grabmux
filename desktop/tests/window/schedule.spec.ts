@@ -2,7 +2,16 @@ import { join } from 'node:path'
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { fakeEngine } from './fake-engine'
 import { launchApp, newProfile } from './launch'
-import { addToQueue, button, queueRows, savedTiles, saveTo, stop, openPart } from './screen'
+import {
+  menuLine,
+  addToQueue,
+  button,
+  queueRows,
+  savedTiles,
+  saveTo,
+  stop,
+  openPart,
+} from './screen'
 
 // The real window and backend. Only yt-dlp is replaced.
 let app: ElectronApplication
@@ -45,7 +54,7 @@ test('asks for the times, shows them also after a restart, and takes them back',
   await expect(menu()).toHaveCount(0)
   await addToQueue(page, 'works_00001')
   await menu().click()
-  await press('Start later')
+  await menuLine(page, 'Start later').click()
   await dialog().getByLabel('Start at').fill('')
   await dialog().getByRole('button', { name: 'Set time' }).click()
   await expect(dialog().getByRole('alert')).toHaveText('Choose a time for the start.')
@@ -71,7 +80,7 @@ test('asks for the times, shows them also after a restart, and takes them back',
   await press('Do not start by itself')
   await expect(notice()).toHaveCount(0)
   await menu().click()
-  await expect(button(page, 'Start later')).toBeVisible()
+  await expect(menuLine(page, 'Start later')).toBeVisible()
 })
 
 test('starts and pauses by itself, and goes on when the user wants it', async () => {

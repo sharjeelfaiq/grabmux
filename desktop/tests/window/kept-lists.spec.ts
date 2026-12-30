@@ -46,24 +46,24 @@ test.beforeEach(async () => {
 })
 test.afterEach(() => app.close())
 
-const kept = () => page.getByRole('region', { name: 'Lists you keep' })
+const kept = () => page.getByRole('region', { name: 'Following' })
 const row = (name: string) => kept().getByRole('listitem').filter({ hasText: name })
 const ticks = () => page.getByRole('list', { name: 'Videos of the list' }).getByRole('checkbox')
-async function keep(link: string) {
+async function follow(link: string, of = 'channel') {
   await pasteLink(page, link)
-  await button(page, 'Keep this list').click()
-  await expect(panel(page)).toContainText('You keep this list.')
+  await button(page, `Follow this ${of}`).click()
+  await button(page, 'Follow').click()
+  await expect(panel(page)).toContainText(`You follow this ${of}.`)
   await button(page, 'Close').click()
-  await unfold(page, 'Lists you keep')
+  await unfold(page, 'Following')
 }
 
 test('gets only the new videos of a channel, and only when asked', async () => {
-  await expect(kept()).toHaveCount(0)
-  await keep(channel)
+  await follow(channel)
   await expect(row('Kites')).toContainText('Best quality (MP4), folder Kites')
   await app.close()
   await open()
-  await unfold(page, 'Lists you keep')
+  await unfold(page, 'Following')
   await expect(row('Kites')).toBeVisible()
   expect(asked()).toEqual(['list @kites/videos'])
 
@@ -82,7 +82,7 @@ test('gets only the new videos of a channel, and only when asked', async () => {
   await button(page, 'Download 1 video').click()
   await expect(await savedTiles(page)).toHaveCount(1)
   expect(readdirSync(join(folder, 'Kites'))).toHaveLength(1)
-  await unfold(page, 'Lists you keep')
+  await unfold(page, 'Following')
   await expect(row('Kites')).toContainText('1 new video')
 
   await button(page, 'Show 1 new video: Kites').click()
@@ -94,8 +94,8 @@ test('gets only the new videos of a channel, and only when asked', async () => {
 })
 
 test('looks in all lists, and marks one that is gone', async () => {
-  await keep(channel)
-  await keep(playlist)
+  await follow(channel)
+  await follow(playlist, 'playlist')
   const readError = 'ERROR: [youtube:tab] x: YouTube said: The playlist is private.'
   site({ '@kites/videos': kites('fresh_00001', ...old), [LIST]: { readError } })
   await button(page, 'Look for new videos in all').click()
@@ -106,7 +106,8 @@ test('looks in all lists, and marks one that is gone', async () => {
   const botCheck = 'ERROR: [youtube:tab] x: Sign in to confirm you’re not a bot.'
   site({ '@kites/videos': kites(...old), [LIST]: { readError: botCheck } })
   await button(page, 'Look for new videos in all').click()
-  await expect(kept().getByRole('alert')).toContainText('not a bot')
+  // Two lists are read before that.
+  await expect(kept().getByRole('alert')).toContainText('not a bot', SOON)
   const before = asked().length
   site({ '@kites/videos': kites(...old), [LIST]: { ...boats, listOf: 5 } })
   await kept().getByRole('button', { name: 'Try again' }).click()
@@ -117,7 +118,7 @@ test('looks in all lists, and marks one that is gone', async () => {
 })
 
 test('changes and removes a list without touching the files', async () => {
-  await keep(channel)
+  await follow(channel)
   await button(page, 'Change: Kites').click()
   await page.getByLabel('Folder in the save folder').fill('Flying things')
   const qualities = panel(page).getByRole('combobox', { name: 'Quality' })
@@ -134,22 +135,24 @@ test('changes and removes a list without touching the files', async () => {
   const files = readdirSync(join(folder, 'Flying things'))
   expect(files).toEqual([expect.stringMatching(/\.m4a$/)])
 
-  await unfold(page, 'Lists you keep')
+  await unfold(page, 'Following')
   await button(page, 'Change: Kites').click()
   await button(page, 'Remove list').click()
-  await expect(panel(page)).toContainText('Your files and the history stay.')
-  await button(page, 'Yes, remove list').click()
-  await expect(kept()).toHaveCount(0)
+  await expect(page.getByRole('dialog', { name: 'Remove this list?' })).toContainText(
+    'Your files and the history stay.',
+  )
+  await button(page, 'Remove the list').click()
+  await expect(kept()).toContainText('Follow a channel, playlist or profile')
   await expect(await savedTiles(page)).toHaveCount(1)
   expect(readdirSync(join(folder, 'Flying things'))).toEqual(files)
 })
 
 test('saves the new videos of a channel by itself, also with a hidden window', async () => {
-  await keep(channel)
+  await follow(channel)
   await button(page, 'Change: Kites').click()
-  await page.getByRole('switch', { name: 'Save new videos by itself' }).check({ force: true })
-  await expect(page.getByRole('radio', { name: 'Once a day' })).toBeChecked()
-  await page.getByLabel('Look at').fill('07:30')
+  await expect(page.getByRole('radio', { name: 'Only when I ask' })).toBeChecked()
+  await page.getByRole('radio', { name: 'Once a day' }).check({ force: true })
+  await page.getByLabel('Look at this time').fill('07:30')
   await expect(panel(page)).toContainText('can be hidden beside the clock')
   await button(page, 'Save choice').click()
   // The first look finds out what is old.
@@ -172,7 +175,7 @@ test('saves the new videos of a channel by itself, also with a hidden window', a
   // Every seventh is a private one.
   const many = Array.from({ length: 12 }, (_, place) => `many_${100000 + place}`)
   site({ '@kites/videos': kites(...many, 'fresh_00001', 'fresh_00002', ...old) })
-  await button(page, 'Check now: Kites').click()
+  await button(page, 'Look for new videos: Kites').click()
   await expect(row('Kites')).toContainText('Choose which ones to save')
   await expect(button(page, 'Show 11 new videos: Kites')).toBeVisible()
   expect(files()).toHaveLength(2)
@@ -181,4 +184,34 @@ test('saves the new videos of a channel by itself, also with a hidden window', a
   await expect(row('Kites')).toContainText('Saving by itself is paused.')
   await button(page, 'Go on by itself: Kites').click()
   await expect(row('Kites')).toContainText('Choose which ones to save')
+})
+
+test('follows a channel in three presses, with a time, a folder and a way back', async () => {
+  await pasteLink(page, channel)
+  await button(page, 'Follow this channel').click()
+  await expect(page.getByRole('radio', { name: 'Only when I ask' })).toBeChecked()
+  await expect(panel(page)).toContainText('Nothing is saved by itself.')
+  await expect(page.getByLabel('Look at this time')).toHaveCount(0)
+  // Nothing was followed yet, and the list is as it was.
+  await button(page, 'Back').click()
+  await expect(ticks()).toHaveCount(6)
+
+  await button(page, 'Follow this channel').click()
+  await page.getByRole('radio', { name: 'Once a week' }).check({ force: true })
+  await button(page, 'Follow').click()
+  await expect(panel(page)).toContainText('You follow this channel.')
+  await expect(button(page, 'Follow this channel')).toHaveCount(0)
+  await button(page, 'Close').click()
+  await unfold(page, 'Following')
+  await expect(row('Kites')).toContainText('New videos are saved by themselves.')
+  await expect(row('Kites')).toContainText('folder Kites')
+
+  await pasteLink(page, playlist)
+  await button(page, 'Follow this playlist').click()
+  await page.getByLabel('Folder in the save folder').fill('At sea')
+  await button(page, 'Follow').click()
+  await button(page, 'Close').click()
+  await unfold(page, 'Following')
+  await expect(row('Boats')).toContainText('folder At sea')
+  await expect(row('Boats')).not.toContainText('saved by themselves')
 })

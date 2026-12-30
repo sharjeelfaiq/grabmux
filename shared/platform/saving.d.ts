@@ -1,10 +1,13 @@
-import type { FolderCheck } from '@shared/backend/video/folders'
+import type { FolderCheck } from '@shared/backend/files/folders'
 
 /**
  * Where partial files go. If this is not the save folder itself, a finished file is copied and
  * not only moved, so for a moment there are two of it.
  */
 export declare function workBase(saveFolder: string): string
+
+/** For what is read once and then deleted. The user never sees it in the save folder. */
+export declare function tempBase(): string
 
 /** Checks that a download can be saved, before any of it is downloaded. */
 export declare function checkSaveFolder(
@@ -44,6 +47,9 @@ export declare function placeOf(file: string, saveFolder: string): string
 
 /** Where such places are on this device. Nothing says that the files are there. */
 export declare function addressesOf(places: string[], saveFolder: string): Promise<string[]>
+
+/** How FFmpeg and FFprobe read a saved file, and what has to go into them for it. */
+export declare function openSaved(file: string): { args: string[]; input?: string }
 
 /** Null if the saved file is not there any more. */
 export declare function savedBytes(file: string): Promise<number | null>

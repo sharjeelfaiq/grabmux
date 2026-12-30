@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { formatBytes } from '@app/format-bytes'
+import { formatBytes } from '@app/common/format-bytes'
 import type { AppFile } from '@/lib/releases'
 import { dayText } from '@/lib/site'
 
@@ -23,7 +23,7 @@ export function AppOffer({ app, button, needs, name, id, children }: AppOfferPro
         {button}
       </a>
       <p className="small">
-        {formatBytes(app.bytes)}, published on{' '}
+        Version {app.version}, {formatBytes(app.bytes)}, published on{' '}
         <time dateTime={app.publishedAt}>{dayText(app.publishedAt)}</time>.
       </p>
       <p className="small">{children}</p>

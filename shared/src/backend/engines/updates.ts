@@ -1,6 +1,6 @@
 import type { EngineChannel, EngineStatus } from '@shared/api'
-import type { Failure } from '@shared/failures'
-import { SelfTestError, type Programs, type UpdatableEngine } from './programs'
+import type { Failure } from '@shared/facts/problems/failures'
+import { SelfTestError, WrongFileError, type Programs, type UpdatableEngine } from './programs'
 import type { Release } from './releases'
 import { compareVersions, isPreview } from './version'
 
@@ -22,6 +22,19 @@ interface Found {
   checkedAt: number | null
 }
 
+/** A version that is newer than the one in use. */
+export interface Newer {
+  name: UpdatableEngine
+  installed: string
+  release: Release
+}
+
+/** A refused one has come, but it is damaged or did not pass the test. */
+type Result = 'installed' | 'refused' | 'failed'
+
+/** Without what only Renewal knows. */
+type Versions = Omit<EngineStatus, 'renewed' | 'isOffered'>
+
 /** Knows which engine versions are installed and which newer ones exist. */
 export class EngineUpdates {
   private readonly found: Record<EngineChannel, Found> = {
@@ -37,7 +50,7 @@ export class EngineUpdates {
 
   constructor(private readonly options: EngineUpdatesOptions) {}
 
-  async status(): Promise<EngineStatus> {
+  async status(): Promise<Versions> {
     const programs = await this.options.programs()
     const previous = await this.options.previousVersions()
     const installed = { 'yt-dlp': programs.ytDlp.version, deno: programs.js.version }
@@ -57,12 +70,23 @@ export class EngineUpdates {
       channel,
       isChecking: this.checking !== undefined,
       checkedAt: found.checkedAt,
+      bytes:
+        found.checkedAt && [...found.newest.values()].reduce((sum, { bytes }) => sum + bytes, 0),
       problem: this.problem,
     }
   }
 
+  /** What the last check has found. */
+  async newer(): Promise<Newer[]> {
+    const { engines, channel } = await this.status()
+    return engines.flatMap(({ name, installed, update }) => {
+      const release = this.found[channel].newest.get(name)
+      return update && release ? [{ name, installed, release }] : []
+    })
+  }
+
   /** Being offline is normal, so this never throws. The reason is kept for Settings. */
-  async check(): Promise<EngineStatus> {
+  async check(): Promise<Versions> {
     this.checking ??= this.checkInUse().finally(() => (this.checking = undefined))
     await this.checking
     return this.status()
@@ -82,25 +106,44 @@ export class EngineUpdates {
   }
 
   /** Installs every newer version that was found. The old ones stay until then. */
-  async install(): Promise<EngineStatus> {
+  async install(): Promise<Versions> {
     this.installing ??= this.installNewer().finally(() => (this.installing = undefined))
     await this.installing
     return this.status()
   }
 
-  async usePrevious(name: UpdatableEngine): Promise<EngineStatus> {
+  /** Installs these, unless they are there by now. Answers with how each one went. */
+  async take(wanted: readonly Newer[]): Promise<(Newer & { result: Result })[]> {
+    while (this.installing) await this.installing
+    const taken: (Newer & { result: Result })[] = []
+    const isWanted = ({ name, release }: Newer) =>
+      wanted.some((one) => one.name === name && one.release.version === release.version)
+    this.installing = this.installNewer(isWanted, (one, result) =>
+      taken.push({ ...one, result }),
+    ).finally(() => (this.installing = undefined))
     await this.installing
+    return taken
+  }
+
+  /** Changes to the version before, and with a second call back again. Answers whether it did. */
+  async swap(name: UpdatableEngine): Promise<boolean> {
+    while (this.installing) await this.installing
+    return this.options.usePrevious(name).then(
+      () => true,
+      () => false,
+    )
+  }
+
+  async usePrevious(name: UpdatableEngine): Promise<Versions> {
     this.problem = null
-    try {
-      await this.options.usePrevious(name)
-    } catch {
+    if (!(await this.swap(name))) {
       this.problem = `The earlier ${name} version is missing or damaged, so nothing was changed.`
     }
     return this.status()
   }
 
   /** Installs the newest preview, or goes back to the stable version. */
-  async useChannel(channel: EngineChannel): Promise<EngineStatus> {
+  async useChannel(channel: EngineChannel): Promise<Versions> {
     while (this.installing) await this.installing
     this.installing = this.change(channel).finally(() => (this.installing = undefined))
     await this.installing
@@ -130,21 +173,33 @@ export class EngineUpdates {
     }
   }
 
-  private async installNewer(): Promise<void> {
+  private async installNewer(
+    isWanted: (one: Newer) => boolean = () => true,
+    onResult?: (one: Newer, result: Result) => void,
+  ): Promise<void> {
     this.problem = null
-    const { engines, channel } = await this.status()
-    for (const { name, installed, update } of engines) {
-      const release = this.found[channel].newest.get(name)
-      if (update && release) await this.replace(name, release, installed)
+    for (const one of (await this.newer()).filter(isWanted)) {
+      const result = await this.replace(one.name, one.release, one.installed)
+      onResult?.(one, result)
+      // Whoever asked for these says it in other words.
+      if (onResult && result === 'refused') this.problem = null
     }
   }
 
-  private async replace(name: UpdatableEngine, release: Release, installed: string) {
+  private async replace(
+    name: UpdatableEngine,
+    release: Release,
+    installed: string,
+  ): Promise<Result> {
     try {
       await this.options.install(name, release)
+      return 'installed'
     } catch (error) {
       const kind = isPreview(release.version) ? 'preview' : 'update'
       this.problem = `The ${name} ${kind} ${reasonFor(error)}. Grabmux keeps using version ${installed}.`
+      return error instanceof SelfTestError || error instanceof WrongFileError
+        ? 'refused'
+        : 'failed'
     }
   }
 

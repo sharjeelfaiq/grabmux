@@ -3,7 +3,7 @@ import {
   type RunningProgram,
   type RunOptions,
   type RunResult,
-} from '@shared/backend/running'
+} from '@shared/backend/common/running'
 import engine from '../../modules/grabmux-engine'
 
 let lastId = 0
@@ -32,7 +32,14 @@ export function runProgram(options: RunOptions): RunningProgram {
     if (event.id === id) onExit(event.code)
   })
 
-  const started = engine.start(id, file, args, options.cwd ?? null, options.env ?? {})
+  const started = engine.start(
+    id,
+    file,
+    args,
+    options.cwd ?? null,
+    options.env ?? {},
+    options.input ?? null,
+  )
   const finished = started
     .then(async (): Promise<RunResult> => {
       const code = await exit

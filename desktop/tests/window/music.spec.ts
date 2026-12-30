@@ -82,7 +82,7 @@ test('opens the set of a short link and saves its tracks', async () => {
   await pasteLink(page, 'https://on.soundcloud.com/kItE12345')
   await expect(panel(page).getByRole('heading', { name: 'Hills', exact: true })).toBeVisible()
   await expect(panel(page)).toContainText('3 tracks')
-  await expect(panel(page)).toContainText('Keep this list to get its new tracks later')
+  await expect(panel(page)).toContainText('Get its new tracks later')
   const rows = page.getByRole('list', { name: 'Videos of the list' }).getByRole('listitem')
   await expect(rows.nth(1)).toContainText('Only a short part can be heard')
   await openQuality(page)

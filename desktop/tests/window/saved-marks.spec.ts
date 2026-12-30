@@ -5,7 +5,16 @@ import { fakeEngine } from './fake-engine'
 import { launchApp, newProfile } from './launch'
 import { linkOf } from './fake-details'
 import { pasteLink } from './paste'
-import { button, downloadButton, goHome, openSettings, panel, savedTiles, saveTo } from './screen'
+import {
+  menuLine,
+  button,
+  downloadButton,
+  goHome,
+  openSettings,
+  panel,
+  savedTiles,
+  saveTo,
+} from './screen'
 
 // The real window and backend. Only yt-dlp is replaced, so YouTube is never contacted.
 const LIST = 'PLkites_0000001'
@@ -55,7 +64,8 @@ test('marks saved videos in a list, also after the history was cleared', async (
   await expect(save('2 videos')).toBeEnabled()
   await button(page, 'Close').click()
 
-  await button(page, 'Clear history').click()
+  await button(page, 'More: All saved videos').click()
+  await menuLine(page, 'Clear history').click()
   const dialog = page.getByRole('dialog', { name: 'Clear the history?' })
   await expect(dialog).toContainText('Grabmux still knows that you saved them')
   await dialog.getByRole('button', { name: 'Clear history' }).click()

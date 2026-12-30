@@ -1,4 +1,4 @@
-import { addressFor } from '@shared/send-address'
+import { addressFor } from '@shared/facts/send/send-address'
 import { GONE_MS, newGuest, QUIET_MS, quietOf, Refused, type Door, type Guest } from './door'
 import { ON_PC } from './problems'
 import { itemsOf, Sending, type SendOptions } from './sending'

@@ -1,33 +1,36 @@
 import type {
   About,
   AiSetup,
+  TerminalSetup,
   CopiedLinks,
   DownloadEvent,
   LicenceName,
   QueueState,
 } from '@shared/api'
-import type { Crashes } from './crashes'
+import type { Crashes } from '@shared/backend/problems/crashes'
 import type { CutOff } from '@shared/messages/cut-off'
-import type { Sound } from '@shared/sounds'
-import type { Theme } from '@shared/theme'
-import type { AppUpdates } from './app-updates'
-import type { WatchConnection } from './connection'
+import type { Sound } from '@shared/facts/app/sounds'
+import type { AppUpdates } from '@shared/backend/app/app-updates'
+import type { WatchConnection } from '@shared/backend/internet/connection'
 import type { FailedStore } from './database/failed'
 import type { HistoryStore } from './database/history'
 import type { KeptListStore } from './database/kept-lists'
 import type { PictureStore } from './database/pictures'
-import type { Picture } from './video/fetch-picture'
+import type { Picture } from '@shared/backend/files/fetch-picture'
 import type { SettingsStore } from './database/settings'
+import type { TextStore } from './database/texts'
 import type { UnfinishedStore } from './database/unfinished'
 import type { Programs } from './engines/programs'
+import type { Renewal } from './engines/renewal'
 import type { EngineUpdates } from './engines/updates'
-import type { Notice } from './notices'
-import type { OutageNotice } from './outage-notice'
-import type { OwnConnection } from './proxy/own-connection'
+import type { Notice } from '@shared/backend/app/notices'
+import type { Settings } from '@shared/messages/settings'
+import type { OutageNotice } from '@shared/backend/problems/outage-notice'
+import type { OwnConnection } from '@shared/backend/internet/own-connection'
 import type { QueueStore } from './queue/queue-store'
 import type { Sending } from './send/sending'
-import type { Sessions } from './session/sessions'
-import type { SponsorBlock } from './sponsor-block'
+import type { Sessions } from '@shared/backend/sign-in/sessions'
+import type { SponsorBlock } from '@shared/backend/parts/sponsor-block'
 
 export interface EngineInfo {
   name: About['programs'][number]['name']
@@ -75,6 +78,8 @@ export interface BackendOptions {
   queue: QueueStore
   unfinished: UnfinishedStore
   history: HistoryStore
+  /** What is said in the saved videos. */
+  texts: TextStore
   failed: FailedStore
   /** Playlists and channels that the user keeps. */
   kept: KeptListStore
@@ -82,7 +87,7 @@ export interface BackendOptions {
   /** Gets the large picture of a video. Null when there is no usable one. */
   fetchCover: (videoId: string, addresses: readonly string[]) => Promise<Picture | null>
   /** Shows the window in light or dark colours. */
-  applyTheme: (theme: Theme) => void
+  applyTheme: (settings: Pick<Settings, 'theme' | 'wallpaperColours'>) => void
   /** Only where Grabmux can hear about a copied link at once. */
   applyCopiedLinks?: (choice: CopiedLinks) => void
   version: string
@@ -93,6 +98,8 @@ export interface BackendOptions {
   engines: readonly EngineInfo[]
   licenceFiles: Partial<Record<LicenceName, string>>
   updates: EngineUpdates
+  /** The same without asking, while the user wants that. */
+  renewal: Renewal
   sessions: Sessions
   /** To and from another device. The PC and the phone have different sides of it. */
   sending: Sending
@@ -125,11 +132,13 @@ export interface BackendOptions {
   renameFile: (file: string, savedAt: number, name: string) => Promise<RenameAnswer>
   /** The files in the same folder whose names begin like the one of this file, without its ending. */
   filesBeside: (file: string) => Promise<{ file: string; name: string }[]>
+  /** Reads one of them as text, if Grabmux saved it at this time and it has no more bytes. */
+  readBeside: (file: string, savedAt: number, most: number) => Promise<string>
   /** Opens a web page in the user's browser. Only for addresses in Grabmux's own code. */
   openPage: (address: string) => Promise<void>
   showInFolder: (file: string) => void
   /** Hands the file to the program that the user drags it to. Android has its Share button. */
-  dragFile?: (file: string) => Promise<void>
+  dragFiles?: (files: string[]) => Promise<void>
   /** The video that another program asked for. Null when there is none, or it was taken. */
   takeLink: () => string | null
   readClipboard: () => Promise<string>
@@ -140,6 +149,12 @@ export interface BackendOptions {
   pickFolder: (current: string) => Promise<string | null>
   /** What an AI app needs to start Grabmux. Only on Windows. */
   aiSetup?: AiSetup
+  /** The setup file for Claude, which lies beside the app. */
+  aiFile?: string
+  /** What AI apps are saving now. */
+  aiSaves?: { running: () => number; stop: () => Promise<void> }
+  /** What Settings says about the command for the terminal. Only on Windows. */
+  terminalSetup?: () => Promise<TerminalSetup>
   logFolder: string
   crashes: Crashes
   /** Folders that are deleted together with Grabmux, so no video may go there. */

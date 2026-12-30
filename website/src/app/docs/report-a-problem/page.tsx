@@ -1,8 +1,8 @@
-import { REPORT_FACTS, reportWords } from '@app/reports'
+import { REPORT_FACTS, reportWords } from '@app/facts/problems/reports'
 import { DocsPage, placeName, SeeAlso } from '@/components/docs-page'
-import { Know, Press, To } from '@/components/guide-parts'
+import { If, Know, Press, To } from '@/components/guide-parts'
 import { Bullets, Steps, TextLink } from '@/components/parts'
-import { FEEDBACK_PAGE, pageMetadata, REPORT_PAGE } from '@/lib/site'
+import { android, FEEDBACK_PAGE, hasOn, pageMetadata, REPORT_PAGE } from '@/lib/site'
 
 const PAGE = {
   path: '/docs/report-a-problem',
@@ -41,17 +41,41 @@ export default function ReportPage() {
           </Bullets>
           <p>
             In the app, you find it in <To name="feedback" />. Grabmux itself sends nothing.
+            {/* The form at Tally is newer than Android 1.0.0, like the sites (GM-228). */}
+            {REPORT_PAGE &&
+              !hasOn('android', 'sites') &&
+              ` The app for Android offers only the form on GitHub in version ${android.version}. You can open the other one from this page.`}
           </p>
         </section>
         <section>
           <h2 id={placeName(HEADINGS[1]!)}>{HEADINGS[1]}</h2>
           <Steps>
             <li>What you did, and what happened then.</li>
-            <li>Your device: a PC or a phone, and its version of Windows or Android.</li>
             <li>
-              The log of the video, if there was a message. <Press>Copy log</Press> is below it.
+              Your device: a PC or a phone, and its version of Windows or Android. The version of
+              Grabmux is in <To name="versions" />.
+            </li>
+            <li>
+              The log of the video, if there was a message.{' '}
+              <If
+                has="look"
+                otherwise={
+                  <>
+                    <Press>Copy log</Press> is below it.
+                  </>
+                }
+              >
+                Press <Press>Log and report</Press> below it, then <Press>Copy log</Press>.
+              </If>
             </li>
           </Steps>
+          <If has="look">
+            <p>
+              If downloads fail often, <Press>Downloads and errors</Press> in{' '}
+              <Press>Settings</Press>, <Press>Help</Press> has a short report. It has no links and
+              no names of videos. Press <Press>Copy report</Press> and paste it into the form.
+            </p>
+          </If>
         </section>
         <section>
           <h2 id={placeName(HEADINGS[2]!)}>{HEADINGS[2]}</h2>

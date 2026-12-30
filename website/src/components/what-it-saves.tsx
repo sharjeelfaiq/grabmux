@@ -1,3 +1,4 @@
+import { Mark } from '@/components/guide-parts'
 import type { FunctionName } from '@/lib/functions'
 import { forNow, has } from '@/lib/site'
 
@@ -157,7 +158,10 @@ export function WhatItSaves() {
           <li key={kind.name}>
             <a href={kind.path}>
               <Drawing {...kind} />
-              <strong>{kind.name}</strong>
+              <strong>
+                {kind.name}
+                <Mark of={kind.needs} />
+              </strong>
               <span className="soft">
                 {kind.text}
                 {forNow(kind.needs)}

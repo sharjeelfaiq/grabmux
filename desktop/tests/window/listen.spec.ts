@@ -5,7 +5,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { listen } from './heard'
 import { launchApp, newProfile, projectRoot } from './launch'
-import { button, openPart, openSettings, panel, savedTiles, useMenu } from './screen'
+import { menuLine, button, openPart, openSettings, panel, savedTiles, useMenu } from './screen'
 
 // The real page with real files, which are silent. Nothing is asked from the internet.
 
@@ -141,6 +141,11 @@ test('has steps, speed, another order and a time to stop', async () => {
   await page.waitForTimeout(1500)
   expect(await at()).toBeGreaterThan(from + 2)
 
+  const heart = large().getByRole('button', { name: 'Favourite', exact: true })
+  await heart.click()
+  await expect(heart).toHaveAttribute('aria-pressed', 'true')
+  expect(await state()).toBe('playing')
+
   // The same one goes on when the others change their places.
   await choice('Mixed').check()
   await expect(large()).toContainText('Order, 1 of 6')
@@ -148,7 +153,7 @@ test('has steps, speed, another order and a time to stop', async () => {
   expect(await state()).toBe('playing')
   await choice('In order').check()
 
-  await choice('When this one ends').check()
+  await choice('After this one').check()
   await goTo(1499)
   await expect.poll(state).toBe('paused')
   expect(await now()).toBe('Long talk')
@@ -161,7 +166,7 @@ test('stops after the chosen minutes', async () => {
   await page.clock.install()
   await play('Long talk')
   await showLarge()
-  await large().getByRole('radio', { name: '15 minutes' }).check()
+  await large().getByRole('radio', { name: '15 min' }).check()
   await page.clock.fastForward('14:00')
   expect(await state()).toBe('playing')
   await page.clock.fastForward('01:01')
@@ -220,7 +225,7 @@ test('goes on on other pages and beside the clock, and never beside a video', as
   await expect(watched).toHaveAttribute('aria-valuetext', /of 0:20$/)
   await watched.fill('9')
   await button(page, 'Options').click()
-  await button(page, 'Listen only').click()
+  await menuLine(page, 'Listen only').click()
   await expect(line()).toContainText('Kites')
   await expect(page.locator('video')).toHaveCount(0)
   await showLarge()

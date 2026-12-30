@@ -1,36 +1,34 @@
 import { randomUUID } from 'node:crypto'
 import { setTimeout as sleep } from 'node:timers/promises'
 import type { DownloadEvent, RequestInput } from '@shared/api'
-import { FAILURES, isAboutDevice } from '@shared/failures'
-import { engineLine } from '../engines/version'
-import { errorText } from '../error-text'
-import type { FailedVideos } from '../failed-videos'
-import type { Logs } from '../logs'
-import type { BackendOptions } from '../options'
-import type { KnownVideo } from '../reading/readings'
-import type { DownloadRun } from '../video/download-video'
-import { afterLoss, endOfJob, type EndedJobs, type RunningJob } from './end-of-job'
-import { busy, refused, type DownloadChoice, type Job, type Launched } from './job'
+import { FAILURES, isAboutDevice } from '@shared/facts/problems/failures'
+import { engineLine } from '@shared/backend/engines/version'
+import { errorText } from '@shared/backend/common/error-text'
+import type { FailedVideos } from '@shared/backend/saved/failed-videos'
+import type { Logs } from '@shared/backend/problems/logs'
+import type { BackendOptions } from '@shared/backend/options'
+import type { KnownVideo } from '@shared/backend/video/readings'
+import type { DownloadRun } from './download-video'
+import { afterLoss, endOfJob, type EndedJobs, type EndOptions, type RunningJob } from './end-of-job'
+import { busy, notInQueue, refused, type DownloadChoice, type Job, type Launched } from './job'
 import { listPlaced, notePlaced } from './placed'
 import { coverOf, prepareJob, prepareMerge } from './prepare-job'
-import { noteRecording, readRecording } from './recordings'
-import { runJob, titleOf } from './run-job'
+import { noteRecording, readRecording } from '@shared/backend/live/recordings'
+import { runJob, videoOf } from './run-job'
 import { discard } from './unfinished-files'
 
 type DownloadOptions = Pick<
   BackendOptions,
   | 'programs'
-  | 'settings'
-  | 'history'
   | 'queue'
-  | 'pictures'
   | 'fetchCover'
   | 'sponsorBlock'
-  | 'unfinished'
   | 'ownFolders'
   | 'retrySleep'
+  | 'renewal'
   | 'send'
->
+> &
+  EndOptions
 
 interface ActiveDownload extends RunningJob {
   run: DownloadRun
@@ -41,12 +39,6 @@ interface ActiveDownload extends RunningJob {
 
 /** Measured in docs/speed.md. */
 const PIECES = 4
-
-const NOT_IN_QUEUE = {
-  ok: false,
-  problem: 'cannot-record',
-  message: 'This is a live stream. Open its link on its own to record it.',
-} as const
 
 /** Runs one download at a time, with or without the queue. */
 export class Downloads {
@@ -70,17 +62,17 @@ export class Downloads {
     /** Called after each start and each end. */
     private readonly onChange: () => void,
     /** Called after the window has heard about the end. */
-    private readonly onEnd: (title: string, event: DownloadEvent) => void,
+    private readonly onEnd: (video: ReturnType<typeof videoOf>, event: DownloadEvent) => void,
     /** The internet was lost. Answers whether this one waits until it is back. */
     private readonly mayWait: (job: Job, isQueued: boolean) => boolean,
   ) {
     listPlaced(options)
   }
 
-  get current(): { jobId: string; title: string; workFolder?: string } | undefined {
+  get current() {
     if (!this.active) return undefined
     const { jobId, job, workFolder } = this.active
-    return { jobId, title: titleOf(job), workFolder }
+    return { jobId, ...videoOf(job), workFolder }
   }
 
   /** What is being saved without the queue. */
@@ -103,7 +95,7 @@ export class Downloads {
   }
 
   start(video: KnownVideo, choice: DownloadChoice, isQueued = false): Promise<Launched> {
-    if (isQueued && video.details.isLive) return Promise.resolve(refused(NOT_IN_QUEUE))
+    if (isQueued && video.details.isLive) return Promise.resolve(notInQueue())
     if (isQueued && this.isTaken) return Promise.resolve(busy())
     return this.oneAtATime(async () => {
       const prepared = await prepareJob(this.options, video, choice)
@@ -261,6 +253,8 @@ export class Downloads {
     }
     const lifting = new AbortController()
     const { id } = job.details
+    // The notification shows it from now on.
+    void this.options.pictures.save(id)
     const { speedLimit: megabytes, severalPieces } = this.options.settings.get()
     const hasLimit = megabytes !== null && !this.withoutLimit.has(job.workFolder ?? '')
     const { run, stopReports } = runJob(job, {
@@ -273,12 +267,12 @@ export class Downloads {
       readAgain: () => this.readAgain(id),
       onProgress: (progress) => this.options.send({ type: 'progress', jobId, progress }),
       onPlaced: (file) => notePlaced(this.options, job, running.workFolder ?? '', file),
-      onWorkFolder: (folder) => {
+      onWorkFolder: (folder, isThere) => {
         running.workFolder = folder
         const { quality, subtitles } = job
         const { title } = job.details
         this.options.unfinished.save({ videoId: id, title, quality, subtitles, folder })
-        if (job.details.isLive && !job.mergeOnly) {
+        if (isThere && job.details.isLive && !job.mergeOnly) {
           noteRecording(folder, job).catch((error: unknown) => log.write(errorText(error)))
         }
       },
@@ -302,7 +296,7 @@ export class Downloads {
     this.active = undefined
     this.onChange()
     this.options.send(event)
-    this.onEnd(titleOf(running.job), event)
+    this.onEnd(videoOf(running.job), event)
     return event
   }
 

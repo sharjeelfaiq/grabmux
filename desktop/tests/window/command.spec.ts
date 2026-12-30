@@ -1,8 +1,9 @@
 import { execFileSync, spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
-import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { basename, join } from 'node:path'
 import { expect, test } from '@playwright/test'
+import { buildClaudeFile } from '../../scripts/claude-file'
 import { buildProgram } from '../../scripts/csharp'
 import { aiApp } from './ai-app'
 import { linkOf } from './fake-details'
@@ -124,19 +125,76 @@ test('answers an AI app, also after Grabmux was closed', async () => {
 })
 
 test('says so when Grabmux is not there', async () => {
-  const alone = join(newProfile(), 'a', 'b', 'grabmux.exe')
-  mkdirSync(join(alone, '..'), { recursive: true })
-  buildProgram(join(projectRoot, 'command', 'grabmux.cs'), alone)
-  const { said, ended } = started(spawn(alone, [linkOf('works_00001')], { windowsHide: true }))
+  const { alone, installed, from } = fromClaudeFile()
+  const run = (...args: string[]) => started(spawn(alone, args, { env: from, windowsHide: true }))
+  const { said, ended } = run(linkOf('works_00001'))
   expect(await ended).toBe(1)
-  expect(said.errors).toContain('was not found beside this command')
+  expect(said.errors).toContain('was not found on this PC')
   expect(said.output).toBe('')
-  const forPrograms = started(spawn(alone, ['x', '--json'], { windowsHide: true }))
+  const forPrograms = run('x', '--json')
   expect(await forPrograms.ended).toBe(1)
-  expect(oneLine(forPrograms.said.output)).toEqual({
+  expect(oneLine(forPrograms.said.output)).toMatchObject({
     ...{ ok: false, videos: [], problem: 'not-there' },
-    message: 'Grabmux.exe was not found beside this command.',
   })
+
+  // Older versions do not have the command.
+  mkdirSync(installed, { recursive: true })
+  writeFileSync(join(installed, 'Grabmux.exe'), '')
+  const old = run('x', '--json')
+  expect(await old.ended).toBe(1)
+  expect(oneLine(old.said.output)).toMatchObject({ ok: false, problem: 'too-old' })
+  const { said: heard, ended: gone, input } = run('mcp')
+  const ai = aiApp(
+    (line) => void input.write(`${line}\n`),
+    () => heard.output,
+  )
+  const { error } = await ai.ask('initialize')
+  expect(error?.message).toContain('too old')
+  input.end()
+  expect(await gone).toBe(0)
+})
+
+/** What Claude Desktop unpacks, and where it looks for Grabmux. */
+function fromClaudeFile() {
+  const folder = newProfile()
+  const file = join(folder, 'Grabmux.mcpb')
+  buildClaudeFile(command, file, '1.2.3')
+  const unpacked = join(folder, 'unpacked')
+  mkdirSync(unpacked)
+  execFileSync(join(process.env['SystemRoot']!, 'System32', 'tar.exe'), [
+    '-xf',
+    file,
+    '-C',
+    unpacked,
+  ])
+  const manifest = JSON.parse(readFileSync(join(unpacked, 'manifest.json'), 'utf8')) as {
+    version: string
+    server: { mcp_config: { command: string; args: string[] } }
+  }
+  expect(manifest).toMatchObject({ version: '1.2.3', server: { mcp_config: { args: ['mcp'] } } })
+  const alone = manifest.server.mcp_config.command.replace('${__dirname}', unpacked)
+  const local = join(folder, 'local')
+  return {
+    alone,
+    installed: join(local, 'Programs', 'grabmux'),
+    from: { ...env, LOCALAPPDATA: local },
+  }
+}
+
+test('works from the setup file for Claude with the Grabmux that is installed', async () => {
+  await usedBefore({ profile, programs }, folder, { aiApps: true })
+  const { alone, installed, from } = fromClaudeFile()
+  cpSync(place, installed, { recursive: true })
+  const { said, ended, input } = started(spawn(alone, ['mcp'], { env: from, windowsHide: true }))
+  const ai = aiApp(
+    (line) => void input.write(`${line}\n`),
+    () => said.output,
+  )
+  expect(await ai.greet()).toMatchObject({ serverInfo: { name: 'grabmux' } })
+  const { structuredContent } = await ai.call('read_video', { link: linkOf('works_00001') })
+  expect(structuredContent).toMatchObject({ videos: [{ seconds: 3 }] })
+  input.end()
+  expect(await ended, said.errors).toBe(0)
 })
 
 /** Whatever happens, a program reads exactly one line. */

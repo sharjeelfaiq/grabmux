@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { installRelease } from './install'
 import { isIntact, readRecord, type EngineRecord } from './record'
 import type { EngineChannel } from '@shared/api'
-import { keepPlayers } from '@shared/backend/engines/keep-player'
+import { keepPlayers } from '@shared/backend/engines/additions/keep-player'
 import {
   BrokenProgram,
   type Program,

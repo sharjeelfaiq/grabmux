@@ -1,25 +1,22 @@
 import { randomUUID } from 'node:crypto'
 import type { AiSaveState } from '@shared/backend/database/ai-saves'
-import type { QualityChoice } from '@shared/quality'
-import { checkVideoLink } from '@shared/video-link'
+import type { QualityChoice } from '@shared/facts/video/quality'
+import { checkVideoLink } from '@shared/facts/sites/video-link'
 import type { Outside } from '../outside/outside'
 import type { OutsideSave } from '../outside/outside-save'
 import { readOutside } from '../outside/read-outside'
 import { presetNamed, videoFacts } from '../outside/video-facts'
-import { plain } from '../terminal/plain'
+import type { AiRules } from './ai-rules'
 import { LongReads } from './long-reads'
 import { Refusal } from './refusal'
+import { strange } from './strangers'
 
-const HOUR = 60 * 60 * 1000
-const DAY = 24 * HOUR
-/** An AI app can repeat a mistake very quickly, and sites block who asks too often. */
-const MOST_IN_AN_HOUR = 40
+const DAY = 24 * 60 * 60 * 1000
 const MOST_AT_ONCE = 5
 /** Those that are over are forgotten one after the other. */
 const REMEMBERED = 50
 /** Long enough to hear about a video that cannot be saved, and shorter than an AI app waits. */
 const FIRST_ANSWER_MS = 25_000
-const LONGEST_TITLE = 200
 
 interface AiSave {
   id: string
@@ -28,43 +25,26 @@ interface AiSave {
   save: OutsideSave
 }
 
-/**
- * Characters that nobody sees, but an AI app reads. The two that Persian, Hindi and emojis need to join
- * letters stay.
- */
-const UNSEEN = /[\u00ad\u180e\u200b\u2060-\u2064\ufeff\u{e0000}-\u{e0fff}]/gu
-export const seen = (text: string) => plain(text.replace(UNSEEN, ''))
-
-/** Text that strangers wrote. It may try to give orders to the AI app. */
-export const strange = (text: string) => seen(text).slice(0, LONGEST_TITLE)
-
-/** Everything that AI apps may do. They choose neither the folder nor anything in Settings. */
+/** What AI apps read and save. They choose neither the folder nor anything in Settings. */
 export class AiSaves {
   private readonly saves = new Map<string, AiSave>()
   private readonly reads = new LongReads<Awaited<ReturnType<AiSaves['readNow']>>>()
 
   constructor(
     private readonly outside: Outside,
+    private readonly rules: AiRules,
     private readonly now: () => number = Date.now,
   ) {}
-
-  /** The user can switch it off at any time. */
-  checkAllowed(): void {
-    if (this.outside.around.settings.get().aiApps) return
-    throw new Refusal(
-      'The user has not allowed AI apps to use Grabmux. They can switch this on in the settings of Grabmux.',
-    )
-  }
 
   read(link: string) {
     return this.reads.ask(link, () => this.readNow(link))
   }
 
   private async readNow(link: string) {
-    this.count()
-    const signal = AbortSignal.timeout(2 * 60 * 1000)
-    const read = await readOutside(this.outside.around, link, { signal })
-    if (!read.ok) throw new Refusal(read.problem.message)
+    this.rules.count()
+    const read = await readOutside(this.outside.around, link, { signal: this.rules.patience() })
+    if (!read.ok) throw new Refusal(read.problem.forAi ?? read.problem.message, read.problem.kind)
+    this.rules.note('read', read.videos[0]!.details.title)
     return read.videos.map(videoFacts).map(({ title, channel, ...facts }) => {
       return { title: strange(title), channel: strange(channel), ...facts }
     })
@@ -80,15 +60,18 @@ export class AiSaves {
         ? undefined
         : presetNamed(this.outside.around.settings.get().presets, presetName)
     if (presetName !== undefined && !preset) {
-      throw new Refusal('The user has no preset with this name in Grabmux. Ask them for its name.')
-    }
-    const running = [...this.saves.values()].filter(({ save }) => !save.result)
-    if (running.length >= MOST_AT_ONCE) {
       throw new Refusal(
-        `Grabmux is already saving ${MOST_AT_ONCE} videos for AI apps. Wait until one of them has ended.`,
+        'The user has no preset with this name in Grabmux. Ask them for its name.',
+        'no-preset',
       )
     }
-    this.count()
+    if (this.running.length >= MOST_AT_ONCE) {
+      throw new Refusal(
+        `Grabmux is already saving ${MOST_AT_ONCE} videos for AI apps. Wait until one of them has ended.`,
+        'too-many',
+      )
+    }
+    this.rules.count()
     let begin = () => {}
     const begun = new Promise<void>((done) => (begin = done))
     const save = this.outside.save({ link, quality, preset: preset?.id }, begin)
@@ -107,6 +90,7 @@ export class AiSaves {
     clearTimeout(limit)
     // Now with its title.
     this.keep(one)
+    this.rules.note('save', save.title ?? link)
     return one
   }
 
@@ -118,6 +102,7 @@ export class AiSaves {
     if (!kept || this.now() - kept.at > DAY) {
       throw new Refusal(
         'Grabmux does not know this number any more. The user can see what was saved in the window of Grabmux.',
+        'unknown-id',
       )
     }
     const { save, videoId } = kept
@@ -126,16 +111,37 @@ export class AiSaves {
     const saved = (await this.outside.around.backend['history:get']()).find(
       (video) => video.videoId === videoId && video.finishedAt >= kept.at,
     )
-    if (saved) return { ...save, state: 'saved', percent: 100, files: [saved.file], message: null }
+    if (saved)
+      return {
+        ...save,
+        state: 'saved',
+        percent: 100,
+        files: [saved.file],
+        message: null,
+        problem: null,
+      }
     const message =
-      'Grabmux was closed before this was finished. The user can continue it in the window of Grabmux, or you can save it again if the user wants that.'
-    return { ...save, state: 'not saved', percent: null, message }
+      'Grabmux was closed before this was finished. The user can continue it there, or ask you to save it again.'
+    return { ...save, state: 'not saved', percent: null, message, problem: 'closed' }
   }
 
   async stop(id: string): Promise<AiSaveState> {
     const one = this.saves.get(id)
-    if (one && !one.save.result) await one.save.stop()
+    if (one && !one.save.result) {
+      await one.save.stop()
+      this.rules.note('stop', one.save.title ?? '')
+    }
     return this.look(id)
+  }
+
+  /** What is being saved now. */
+  get running(): AiSave[] {
+    return [...this.saves.values()].filter(({ save }) => !save.result)
+  }
+
+  /** The user has had enough of it. */
+  async stopAll(): Promise<void> {
+    await Promise.all(this.running.map(({ save }) => save.stop()))
   }
 
   /** The number must mean something after the next start, too. */
@@ -163,6 +169,7 @@ export class AiSaves {
         percent: progress?.percent ?? null,
         files: [],
         message: waitsFor ?? save.note ?? null,
+        problem: null,
       }
     }
     const { saved, problem } = result
@@ -173,21 +180,8 @@ export class AiSaves {
       state,
       percent: problem ? null : 100,
       files: saved.map(({ file }) => file),
-      message: problem?.message ?? (notes || null),
+      message: problem?.forAi ?? problem?.message ?? (notes || null),
+      problem: problem?.kind ?? null,
     }
-  }
-
-  /** Remembered in the database, so that closing Grabmux does not begin a new hour. */
-  count(): void {
-    const { settings } = this.outside.around
-    const now = this.now()
-    const lately = settings.aiRequests.filter((at) => at <= now && now - at < HOUR)
-    if (lately.length >= MOST_IN_AN_HOUR) {
-      const minutes = Math.ceil((lately[0]! + HOUR - now) / 60_000)
-      throw new Refusal(
-        `AI apps may read or save ${MOST_IN_AN_HOUR} videos in an hour with Grabmux, so that no site blocks the user. Try again in ${minutes} min.`,
-      )
-    }
-    settings.aiRequests = [...lately, now]
   }
 }

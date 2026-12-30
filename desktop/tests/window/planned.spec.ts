@@ -1,7 +1,7 @@
 import { mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
-import { keepPlayers } from '@shared/backend/engines/keep-player'
+import { keepPlayers } from '@shared/backend/engines/additions/keep-player'
 import { serveStreams } from '../engine/local-stream'
 import { ffmpeg, ffprobe } from '../engine/local-video'
 import { linkOf } from './fake-details'
@@ -11,7 +11,7 @@ import { launchApp, newProfile } from './launch'
 import { pasteLink } from './paste'
 import { button, lastDownload, now, panel, queueRows, savedTiles, saveTo, unfold } from './screen'
 
-// When Grabmux looks is in tests/unit/planned-streams.test.ts. Here are the window and the programs.
+// When Grabmux looks is in tests/unit/live/planned-streams.test.ts. Here are the window and the programs.
 const HOUR = 60 * 60 * 1000
 let profile: string
 let folder: string

@@ -1,11 +1,10 @@
 import engine from '../../modules/grabmux-engine'
-import { runProgram } from '../../src/platform/run-program'
 import parts from './ffmpeg-parts.json'
-import { check, same, test } from './harness'
+import { check, same, startProgram, test } from './harness'
 
 async function run(file: string, args: string[], cwd: string): Promise<string[]> {
   const lines: string[] = []
-  const program = runProgram({ file, args, cwd, onLine: (line) => lines.push(line) })
+  const program = startProgram({ file, args, cwd, onLine: (line) => lines.push(line) })
   const { code } = await program.finished
   check(code === 0, `${args.join(' ')} ended with ${code}: ${lines.join('\n')}`)
   return lines

@@ -14,7 +14,7 @@ export interface Scene {
     isTall: boolean
     /** Where the link stands on an upright first screen, or null for its usual place. */
     low: number | null
-    /** From 0 to 1 while the logo rises from the page at the beginning. */
+    /** From 0 to 1 while the scene wakes up. Both ends show the same view. */
     intro: number
   }): void
   /** Changes a picture. For the number, `part` says how much of it is used. */

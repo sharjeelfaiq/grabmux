@@ -1,5 +1,5 @@
 import { compareVersions } from '../../../shared/src/backend/engines/version.ts'
-import { androidVersion } from '../../../shared/src/release-tags.ts'
+import { androidVersion } from '../../../shared/src/facts/app/release-tags.ts'
 import { z } from 'zod'
 import { countDownloads, totalOf } from './downloads.ts'
 

@@ -16,6 +16,7 @@
     "build": "electron-vite build",
     "command": "node scripts/build-command.ts",
     "sources": "node scripts/release-sources.ts",
+    "ffmpeg-licences": "node scripts/collect-ffmpeg-licences.ts",
     "release-files": "node scripts/release-files.ts",
     "winget": "node scripts/winget.ts",
     "make-update-keys": "node scripts/run-script.mjs make-update-keys.ts",
@@ -48,7 +49,6 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@fontsource-variable/figtree": "^5.3.1",
     "@modelcontextprotocol/server": "^2.6.0",
     "@playwright/test": "^1.66.1",
     "@tailwindcss/vite": "^4.3.5",

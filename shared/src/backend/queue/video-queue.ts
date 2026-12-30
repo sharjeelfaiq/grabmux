@@ -1,44 +1,29 @@
 import type { QueueChangeReply, QueueState, RequestInput, Video } from '@shared/api'
-import { withPart, type QualityChoice } from '@shared/quality'
-import { isClip } from '@shared/sites'
-import { earlierBotCheck } from '../bot-checks'
-import type { ConnectionGuard } from '../connection'
-import type { Downloads } from '../downloads/downloads'
-import type { FailedVideo } from '../database/failed'
-import type { FailedVideos } from '../failed-videos'
-import type { BackendOptions } from '../options'
-import { PlannedDownloads } from '../planned/look-for-planned'
-import { videoForPage } from '../reading/video-for-page'
-import type { Reading, Readings } from '../reading/readings'
-import type { Tell } from '../teller'
-import { usableQuality } from '../video/qualities'
-import type { VideoDetails } from '../video/parse-details'
+import { withPart, type QualityChoice } from '@shared/facts/video/quality'
+import { isClip } from '@shared/facts/sites/sites'
+import { earlierBotCheck } from '@shared/backend/sign-in/bot-checks'
+import type { ConnectionGuard } from '@shared/backend/internet/connection'
+import type { Downloads } from '@shared/backend/downloads/downloads'
+import type { FailedVideo } from '@shared/backend/database/failed'
+import type { FailedVideos } from '@shared/backend/saved/failed-videos'
+import { PlannedDownloads } from '@shared/backend/live/look-for-planned'
+import { videoForPage } from '@shared/backend/video/video-for-page'
+import type { Reading, Readings } from '@shared/backend/video/readings'
+import type { Tell } from '@shared/backend/app/teller'
+import { usableQuality } from '@shared/backend/video/qualities'
+import type { VideoDetails } from '@shared/backend/video/parse-details'
 import { changedChoice, idsToChange } from './change-queued'
 import { CutOffWork } from './cut-off'
 import { describeHold } from './describe-hold'
 import { DownloadQueue } from './download-queue'
 import { QueueAdditions } from './queue-additions'
 import { QueueGroups } from './queue-groups'
-import type { QueueRun } from './queue-parts'
+import type { QueueOptions, QueueRun } from './queue-parts'
 import type { SavedQueueItem } from './queue-store'
 import { QueuedDetails } from './queued-details'
 import { QueuedDownload } from './queued-download'
 import { Reminders } from './reminders'
 import { Schedule } from './schedule'
-
-type QueueOptions = Pick<
-  BackendOptions,
-  | 'queue'
-  | 'unfinished'
-  | 'howEnded'
-  | 'settings'
-  | 'pictures'
-  | 'kept'
-  | 'queuePauseMs'
-  | 'mayStartQueue'
-  | 'isWoken'
-  | 'remindsWhenClosed'
->
 
 /** Between two videos of one site. */
 const PAUSE_MS = 2000
@@ -86,6 +71,7 @@ export class VideoQueue {
       onChange,
       onFailed: (item, failure) => failed.addQueued(item, failure),
       onEnd: (run) => {
+        this.additions.asked = null
         this.schedule.queueEnded()
         onEnd({ ...run, isQuiet: this.details.endRun() })
       },
@@ -108,6 +94,7 @@ export class VideoQueue {
       onHold: (item, isNew) => {
         // The connection came back in this moment.
         if (!guard.hasToWait) return this.queue.goOn()
+        this.additions.asked = null
         void this.readHeld(item)
         if (isNew) onHold()
       },
@@ -116,10 +103,7 @@ export class VideoQueue {
     this.schedule = new Schedule({
       settings: options.settings,
       start: () => this.queue.start(),
-      pause: () => {
-        this.queue.end()
-        void this.hold(true)
-      },
+      pause: () => this.pause(),
       isRunning: () => this.queue.isRunning || this.queue.isWaiting,
       onChange: () => this.queue.report(),
       mayStart: options.mayStartQueue,
@@ -165,8 +149,11 @@ export class VideoQueue {
     return this.queue.isWaiting
   }
 
-  get runningTitle(): string | undefined {
-    return this.queue.state().items.find(({ state }) => state === 'running')?.title
+  /** Everything waits until the user starts it again. What is unfinished stays. */
+  pause(): void {
+    this.additions.asked = null
+    this.queue.end()
+    void this.hold(true)
   }
 
   /** The job of the download that runs, or was the last. */
@@ -222,8 +209,8 @@ export class VideoQueue {
     return this.queue.state()
   }
 
-  move({ id, to }: RequestInput<'queue:move'>): QueueState {
-    this.queue.move({ id }, to)
+  move(input: RequestInput<'queue:move'>): QueueState {
+    this.queue.move(input)
     return this.queue.state()
   }
 

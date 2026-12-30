@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from 'node:util'
 import { z } from 'zod'
-import { qualityChoiceSchema } from '@shared/quality'
-import type { BackendOptions } from '../options'
+import { qualityChoiceSchema } from '@shared/facts/video/quality'
+import type { BackendOptions } from '@shared/backend/options'
 import type { Job } from './job'
 
 /** A finished file that is in the save folder, but not in the history yet. */
@@ -27,7 +27,7 @@ export function notePlaced(options: Around, job: Job, folder: string, file: stri
     options.settings.placed = {
       file,
       folder,
-      video: { id, title, durationSeconds },
+      video: { id, title, durationSeconds: job.realSeconds ?? durationSeconds },
       quality: job.quality,
     }
   } catch {

@@ -1,4 +1,4 @@
-import { existsSync, readdirSync } from 'node:fs'
+import { existsSync, readdirSync, writeFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { expect, test } from '@playwright/test'
 import { linkOf } from './fake-details'
@@ -58,6 +58,34 @@ test('saves a video without a window, and the window knows it later', async () =
   await app.close()
 })
 
+test('finds words in the saved videos, and changes nothing', async () => {
+  const saved = run(linkOf('says_000001'))
+  const file = (await saved.ended).output.trim()
+  // Grabmux ends only when the text is there too.
+  await saved.gone
+  const found = await run('--find', 'HELLO there').ended
+  expect(found).toMatchObject({ code: 0, errors: '' })
+  expect(found.output).toBe(`Kites\n  ${file}\n  0:00  hello there\n`)
+  const { output } = await run('--find', 'kite', '--json').ended
+  expect(output).toMatch(/^[\x20-\x7e]+\n$/)
+  expect(JSON.parse(output)).toEqual({
+    ok: true,
+    videos: [
+      {
+        title: 'Kites',
+        link: linkOf('says_000001'),
+        file,
+        isAutomatic: false,
+        places: [],
+        more: 0,
+      },
+    ],
+  })
+  const nothing = await run('--find', 'owl').ended
+  expect(nothing).toMatchObject({ code: 0, output: '' })
+  expect(nothing.errors).toContain('None of your saved videos')
+})
+
 test('saves only the sound into another folder, and answers another program', async () => {
   const other = newProfile()
   const link = linkOf('works_00002')
@@ -88,6 +116,75 @@ test('saves a video under another name', async () => {
   expect({ code, errors }).toEqual({ code: 0, errors: 'Our trip: day 1\n' })
   expect(basename(output.trimEnd())).toMatch(/^Our trip day 1 \[works_00001\]\.\w+$/)
   expect(files()).toEqual([basename(output.trimEnd())])
+})
+
+test('saves the links of a text file one after the other, and says what failed', async () => {
+  const place = newProfile()
+  const other = newProfile()
+  const lines = [
+    '# My videos',
+    linkOf('works_00001'),
+    linkOf('private_001'),
+    ...['', 'no link\u202e[2J', linkOf('works_00001')],
+    linkOf('works_00002'),
+  ]
+  // As Notepad can write it.
+  writeFileSync(join(place, 'links.txt'), `\ufeff${lines.join('\r\n')}`, 'utf16le')
+  const file = join(place, 'links.txt')
+  const { code, output, errors } = await run('--file', file, '--folder', other).ended
+  expect(code).toBe(1)
+  expect(
+    output
+      .trimEnd()
+      .split('\n')
+      .map((path) => basename(path)),
+  ).toEqual(expect.arrayContaining(readdirSync(other)))
+  expect(readdirSync(other)).toHaveLength(2)
+  expect(errors).toMatch(/^no link \[2J: /m)
+  expect(errors).toContain(`${linkOf('private_001')}: `)
+  expect(errors).toContain('2 of 4 links were not saved.')
+
+  const answer = await run('--file', file, '--folder', other, '--json').ended
+  expect(answer.code).toBe(1)
+  expect(answer.output).toMatch(/^[\x20-\x7e]+\n$/)
+  expect(JSON.parse(answer.output)).toMatchObject({
+    ...{ ok: false, problem: 'some-failed' },
+    videos: [{ link: linkOf('works_00001') }, { link: linkOf('works_00002') }],
+    failed: [{ problem: 'wrong-link' }, { link: linkOf('private_001'), problem: 'private' }],
+  })
+
+  writeFileSync(file, linkOf('works_00001'))
+  const good = await run('--file', file, '--folder', other, '--json').ended
+  expect(good.code).toBe(0)
+  expect(JSON.parse(good.output)).toMatchObject({ ok: true, videos: [{}], failed: [] })
+})
+
+test('ends a list at once when the folder is gone, and names all links', async () => {
+  const file = join(newProfile(), 'links.txt')
+  const links = [linkOf('works_00001'), linkOf('works_00002')]
+  writeFileSync(file, links.join('\n'))
+  const { code, output } = await run('--file', file, '-f', join(folder, 'missing'), '--json').ended
+  expect(code).toBe(1)
+  expect(JSON.parse(output)).toMatchObject({
+    ...{ ok: false, videos: [], problem: 'folder-missing' },
+    failed: links.map((link) => ({ link, problem: 'folder-missing' })),
+  })
+})
+
+test('refuses a file that is no list of links', async () => {
+  const place = newProfile()
+  const refused = async (name: string, content?: string) => {
+    if (content !== undefined) writeFileSync(join(place, name), content)
+    const { code, output, errors } = await run('--file', join(place, name)).ended
+    expect({ code, output }).toEqual({ code: 1, output: '' })
+    return errors
+  }
+  expect(await refused('gone.txt')).toContain('could not be read')
+  expect(await refused('picture.txt', 'PNG\u0000\u0001')).toContain('not a text')
+  expect(await refused('cookies.txt', '# Netscape HTTP Cookie File\nsecret')).not.toContain(
+    'secret',
+  )
+  expect(files()).toEqual([])
 })
 
 test('says what a link leads to, and saves nothing', async () => {
@@ -137,7 +234,7 @@ test('says why a video was not saved', async () => {
   const failures: [string[], number, RegExp][] = [
     [[linkOf('private_001')], 1, /private/i],
     [[linkOf('broken_0001')], 1, /not saved|could not|went wrong|unknown/i],
-    [['https://www.youtube.com/playlist?list=PLabcdefghijklmnop'], 1, /list of videos/],
+    [['https://www.youtube.com/playlist?list=PLabcdefghijklmnop'], 1, /opens a list/],
     [['https://films.example/watch/1'], 1, /another site/],
     [[linkOf('works_00001'), '--folder', join(folder, 'missing')], 1, /was not found/],
     [[linkOf('blocked_001')], 1, /not a bot/],

@@ -111,7 +111,8 @@ test('goes on where it was when the connection comes back', async () => {
   await goHome()
   const pc = await startPc('A long film', LARGE)
   try {
-    await touchBelow('Send to PC')
+    await touchBelow('More: All saved videos')
+    await touch('Send to PC')
     await touchBelow('Only receive')
     await readCode(pc)
     await waitFor('Does Test PC show the same number?', 60)

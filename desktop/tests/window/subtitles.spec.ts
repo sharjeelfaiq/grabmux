@@ -110,7 +110,7 @@ test('saves them for a video in the queue', async () => {
   await expect(queueRows(page)).toContainText('Best quality (MP4) with subtitles, next')
   await button(page, 'Start all').click()
   // It stays in the list, because there is something to say about it.
-  await expect(queueRows(page)).toContainText('saved and checked')
+  await expect(queueRows(page)).toContainText('Saved, Best quality (MP4) with subtitles')
   await expect(queueRows(page)).toContainText('These subtitles could not be saved: French')
 })
 
@@ -178,7 +178,7 @@ test('saves only the subtitles as texts, and shows them in the list of saved vid
   await place('Text').check()
   await expect(panel(page)).toContainText('without times and repeated lines')
   await use()
-  await openOption(page, 'Also save')
+  await openOption(page, 'Extra files')
   await panel(page).getByRole('checkbox', { name: 'Only these files, without the video' }).check()
   await use()
   await expect(panel(page)).toContainText('Grabmux saves only the subtitles, without the video.')
@@ -195,7 +195,7 @@ test('saves only the subtitles as texts, and shows them in the list of saved vid
 
 test('explains before the download that a video has no subtitles', async () => {
   await pasteLink(page, linkOf('nothing_001'))
-  await openOption(page, 'Also save')
+  await openOption(page, 'Extra files')
   const rows = panel(page)
   await expect(rows.getByRole('checkbox', { name: 'Subtitles' })).toHaveCount(0)
   await rows.getByRole('checkbox', { name: 'Preview picture' }).check()
@@ -209,7 +209,7 @@ test('explains before the download that a video has no subtitles', async () => {
 test('saves only the subtitles of a list, and explains a video that has none', async () => {
   await pasteLink(page, `https://www.youtube.com/playlist?list=${LIST}`)
   await openQuality(page)
-  await button(page, 'Also save').click()
+  await button(page, 'Extra files').click()
   await panel(page).getByRole('checkbox', { name: 'Subtitles' }).check()
   await panel(page).getByRole('checkbox', { name: 'Only these files, without the video' }).check()
   await panel(page).getByLabel('Language of the subtitles').selectOption('German')

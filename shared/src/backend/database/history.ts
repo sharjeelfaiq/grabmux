@@ -1,26 +1,29 @@
 import { z } from 'zod'
+import { FAVOURITES } from '@shared/messages/collections'
 import { placeSchema } from '@shared/messages/saved-videos'
-import type { QualityChoice } from '@shared/quality'
-import { withoutName } from '@shared/video-name'
+import type { QualityChoice } from '@shared/facts/video/quality'
+import { withoutName } from '@shared/facts/files/video-name'
+import { fileCutsSchema, type FileCuts } from '@shared/facts/parts/place-in-file'
 import { CollectionStore, collectionsColumn } from './collections'
 import type { Database } from './database'
 import { videoColumns, videoRowReader } from './video-rows'
 import { clearGoodCopies } from './good-copies'
 import { letGoOfCopy } from './migrate'
 import { forgetRemembered, remember, remembered, type RememberedVideo } from './remembered'
-import { putBack, takeOut, type RemovedRow } from './removed-rows'
+import { putBack, takeOut, type RemovedRow, type Which } from './removed-rows'
 
-/** Where the user stopped listening. One that cannot be read is none. */
-const placeColumn = z
-  .string()
-  .nullable()
-  .transform((text) => {
-    try {
-      return text === null ? undefined : placeSchema.parse(JSON.parse(text))
-    } catch {
-      return undefined
-    }
-  })
+/** What cannot be read is missing. */
+const jsonColumn = <T>(schema: z.ZodType<T>) =>
+  z
+    .string()
+    .nullable()
+    .transform((text) => {
+      try {
+        return text === null ? undefined : schema.parse(JSON.parse(text))
+      } catch {
+        return undefined
+      }
+    })
 
 const pieces = z.array(z.object({ title: z.string(), file: z.string() }))
 type Pieces = z.infer<typeof pieces>
@@ -33,7 +36,8 @@ const rowSchema = z.object({
   duration_seconds: z.number().nullable(),
   is_copied: z.number(),
   collections: collectionsColumn,
-  place: placeColumn,
+  place: jsonColumn(placeSchema),
+  cuts: jsonColumn(fileCutsSchema),
   files: z
     .string()
     .nullable()
@@ -58,6 +62,8 @@ interface SavedVideo {
   collections: number[]
   /** Where the user stopped listening to a long recording. It stays on this device. */
   place?: Place | undefined
+  /** Which pieces of the video each file has. Older ones do not say it. */
+  cuts?: FileCuts | undefined
 }
 
 /** The same video, saved in the same way at the same time. */
@@ -73,7 +79,11 @@ interface NewVideo {
   id: string
   title: string
   durationSeconds: number | null
+  channel?: string | null
+  channelLink?: string | null
 }
+
+const channelSchema = z.object({ name: z.string(), link: z.string(), videos: z.number() })
 
 /** The list of saved videos. It never touches the videos themselves. */
 export class HistoryStore {
@@ -107,7 +117,7 @@ export class HistoryStore {
     const rows = this.database
       .prepare('SELECT * FROM downloads ORDER BY finished_at DESC, id DESC')
       .all()
-    const known = new Set(this.collections.list().map(({ id }) => id))
+    const known = new Set([FAVOURITES.id, ...this.collections.list().map(({ id }) => id)])
     return this.read(rows).map(
       ({
         file_path: file,
@@ -134,11 +144,12 @@ export class HistoryStore {
     file: string,
     files?: Pieces,
     finishedAt = new Date(),
+    cuts?: FileCuts,
   ): number {
     const { lastInsertRowid } = this.database
       .prepare(
-        `INSERT INTO downloads (video_id, title, quality, file_path, finished_at, duration_seconds, files)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO downloads (video_id, title, quality, file_path, finished_at, duration_seconds, files, channel, channel_link, cuts)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         video.id,
@@ -148,8 +159,27 @@ export class HistoryStore {
         finishedAt.toISOString(),
         video.durationSeconds,
         files ? JSON.stringify(files) : null,
+        video.channel ?? null,
+        video.channelLink ?? null,
+        cuts ? JSON.stringify(cuts) : null,
       )
     return Number(lastInsertRowid)
+  }
+
+  get count(): number {
+    return this.database.prepare('SELECT count(*) FROM downloads').pluck().get() as number
+  }
+
+  /** From which channels videos were saved, and how many. The one with the newest video is the first. */
+  channels(): z.infer<typeof channelSchema>[] {
+    const rows = this.database
+      .prepare(
+        `SELECT max(channel) AS name, channel_link AS link, count(DISTINCT video_id) AS videos
+         FROM downloads WHERE channel IS NOT NULL AND channel_link IS NOT NULL
+         GROUP BY channel_link ORDER BY max(finished_at) DESC`,
+      )
+      .all()
+    return z.array(channelSchema).parse(rows)
   }
 
   /** The user calls it something else now, which is a part of its quality. */
@@ -199,6 +229,7 @@ export class HistoryStore {
           title: video.title,
           duration_seconds: video.durationSeconds,
           files: video.files ? JSON.stringify(video.files) : null,
+          cuts: video.cuts ? JSON.stringify(video.cuts) : null,
           is_copied: 1,
         })
       }
@@ -210,18 +241,18 @@ export class HistoryStore {
   }
 
   /** Without a number, all of them. That they were saved is still known, see remembered. */
-  remove(id?: number): RemovedRow[] {
+  remove(which?: Which): RemovedRow[] {
     let rows: RemovedRow[] = []
     this.database.transaction(() => {
-      rows = takeOut(this.database, 'downloads', id)
+      rows = takeOut(this.database, 'downloads', which)
       remember(this.database, rows)
     })()
     letGoOfCopy(this.database)
-    if (id === undefined) {
+    if (which === undefined) {
       this.waiting = []
       clearGoodCopies(this.database)
       // Their titles and files are a history too.
-      this.database.prepare("DELETE FROM settings WHERE key = 'aiSaves'").run()
+      this.database.prepare("DELETE FROM settings WHERE key IN ('aiSaves', 'aiDeeds')").run()
     }
     return rows
   }

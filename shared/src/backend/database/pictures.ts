@@ -51,16 +51,21 @@ export class PictureStore {
 
   /** One that came together with a video from another device. It never replaces an own one. */
   put(videoId: string, picture: Uint8Array): void {
-    const jpeg = this.read(videoId) ?? this.latest.get(videoId) ?? picture
+    const jpeg = this.known(videoId) ?? picture
     remember(this.latest, MOST_PICTURES, videoId, jpeg)
     this.keep(videoId, jpeg)
+  }
+
+  /** What is here at this moment. */
+  known(videoId: string): Uint8Array | null {
+    return this.read(videoId) ?? this.latest.get(videoId) ?? null
   }
 
   /** Waits for a picture that is on its way. */
   async get(videoId: string): Promise<Uint8Array | null> {
     await this.pending.get(videoId)
-    const known = this.read(videoId) ?? this.latest.get(videoId)
-    if (known || !(this.addresses.has(videoId) || this.isOfGroup(videoId))) return known ?? null
+    const known = this.known(videoId)
+    if (known || !(this.addresses.has(videoId) || this.isOfGroup(videoId))) return known
     // The page shows a video that is in no list, or one of a playlist that was not read yet.
     await this.save(videoId)
     return this.latest.get(videoId) ?? null

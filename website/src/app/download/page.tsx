@@ -1,6 +1,7 @@
 import { AndroidDownload } from '@/components/android-download'
 import { AppOffer } from '@/components/app-offer'
 import { Page } from '@/components/page'
+import { Planned } from '@/components/planned'
 import {
   Bullets,
   Copied,
@@ -10,8 +11,9 @@ import {
   Steps,
   TextLink,
   TextPage,
+  Tip,
 } from '@/components/parts'
-import { ALL_VERSIONS, android, newest, pageMetadata, PROJECT } from '@/lib/site'
+import { ALL_VERSIONS, android, has, newest, pageMetadata, PROJECT } from '@/lib/site'
 
 const PAGE = {
   path: '/download',
@@ -33,8 +35,12 @@ export default function DownloadPage() {
           <AppOffer
             app={newest}
             name="For your PC"
-            needs="For 64-bit Windows 11. It has not been tested on Windows 10."
-            button={`Download Grabmux ${newest.version}`}
+            needs={
+              has('windows10')
+                ? 'For 64-bit Windows 11, or Windows 10 in its last version, 22H2.'
+                : 'For 64-bit Windows 11. It has not been tested on Windows 10.'
+            }
+            button="Download for Windows 11"
           >
             Windows will warn you. <a href="#warning">See what to do</a>
           </AppOffer>
@@ -42,19 +48,18 @@ export default function DownloadPage() {
             id="android"
             app={android}
             name="For your phone"
-            needs="For 64-bit phones and tablets with Android 10 or newer."
-            button={`Download Grabmux ${android.version} for Android`}
+            needs={`For 64-bit phones and tablets with Android ${has('android8') ? 8 : 10} or newer.`}
+            button="Download for Android"
           >
             Android asks before it installs. <a href="#android-install">See the steps</a>
           </AppOffer>
         </div>
         <div className="mt-5 mb-14 grid items-start gap-5 md:grid-cols-2">
           <PermissionRule />
-          <p className="max-w-[60ch] py-1 text-[16px] text-muted-foreground">
-            YouTube sometimes asks for proof that you are not a bot. Grabmux cannot prevent this,
-            and on some connections it stops every video.{' '}
+          <Tip title="YouTube sometimes asks for proof that you are not a bot.">
+            Grabmux cannot prevent this, and on some connections it stops every video.{' '}
             <TextLink href="/help/bot-check">What you can do then</TextLink>
-          </p>
+          </Tip>
         </div>
 
         <div className="mb-14">
@@ -70,8 +75,18 @@ export default function DownloadPage() {
             </Row>
             <Row id="free" name="Is it really free?">
               <p>
-                Yes, on Windows and on Android. There is no paid version and no test period, and no
-                function costs extra.
+                {
+                  'Yes, on Windows and on Android. There is no paid version and no test period, and no function costs extra.'
+                }
+              </p>
+            </Row>
+            <Row id="space" name="How much free space does it need?">
+              <p>
+                {has('joinWhileSaving')
+                  ? 'Most videos need little more than their own size, because picture and sound are joined while they arrive. A live stream needs about twice its size for a while.'
+                  : 'A video needs about twice its size for a while, because its picture and its sound are saved first and then joined. After that, only the finished file stays.'}{' '}
+                <TextLink href="/docs/free-space">More about free space</TextLink>
+                <Planned of="joinWhileSaving" />
               </p>
             </Row>
           </Rows>
@@ -95,10 +110,41 @@ export default function DownloadPage() {
               <TextLink href="https://support.microsoft.com/en-us/topic/what-is-smart-app-control-285ea03d-fa88-4d56-882e-6698afdb7003">
                 Smart App Control
               </TextLink>{' '}
-              is on, Windows may block the installer completely. Then Grabmux cannot be installed on
-              that PC for now. Please do not turn off any protection for it.
+              is on, Windows may block the installer completely.{' '}
+              {has('store')
+                ? 'Then take the version from the Microsoft Store.'
+                : 'Then Grabmux cannot be installed on that PC for now.'}{' '}
+              Please do not turn off any protection for it.
             </p>
           </Row>
+
+          {(has('store') || has('winget') || has('windows10')) && (
+            <Row level={3} id="other-ways" name="Other ways to install it">
+              <Bullets>
+                {has('store') && (
+                  <li>
+                    From the <TextLink href="/docs/microsoft-store">Microsoft Store</TextLink>,
+                    where Windows does not warn you.
+                    <Planned of="store" />
+                  </li>
+                )}
+                {has('winget') && (
+                  <li>
+                    With <TextLink href="/docs/install-with-winget">one winget command</TextLink>.
+                    winget is a part of Windows that installs programs.
+                    <Planned of="winget" />
+                  </li>
+                )}
+                {has('windows10') && (
+                  <li>
+                    On Windows 10, in the same way as on Windows 11.{' '}
+                    <TextLink href="/docs/install-on-windows">See the steps</TextLink>
+                    <Planned of="windows10" />
+                  </li>
+                )}
+              </Bullets>
+            </Row>
+          )}
 
           <Row level={3} id="check" name="How do I check the file?">
             <p>
@@ -130,12 +176,22 @@ export default function DownloadPage() {
                 two and checks the file.
               </li>
             </Bullets>
+            {has('terminal') && (
+              <p>
+                The installer also asks whether you want to use Grabmux in a terminal. No is chosen
+                first, and most people do not need it.{' '}
+                <TextLink href="/docs/save-from-a-terminal">What the command does</TextLink>
+              </p>
+            )}
           </Row>
 
           <Row level={3} id="updates" name="Updates">
             <p>
               Grabmux looks for a new version when it starts and tells you about it. It downloads
-              and installs one only when you say so. The same goes for its download engine.{' '}
+              and installs one only when you say so.{' '}
+              {has('keepWorking')
+                ? 'Its download engine is renewed when you say so, or by itself if you switch that on.'
+                : 'The same goes for its download engine.'}{' '}
               <TextLink href="/docs/keep-it-up-to-date">More about updates</TextLink>
             </p>
           </Row>

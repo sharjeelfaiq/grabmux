@@ -89,7 +89,7 @@ internal class Picking(private val context: Context) {
     }
   }
 
-  /** The same as decodeText in shared/src/link-file.ts, because Hermes knows only UTF-8. */
+  /** The same as decodeText in shared/src/facts/saved/link-file.ts, because Hermes knows only UTF-8. */
   private fun decode(bytes: ByteArray): String {
     val mark = bytes.take(2).map { it.toInt() and 0xff }
     return when (mark) {

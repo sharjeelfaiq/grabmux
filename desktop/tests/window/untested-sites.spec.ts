@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
-import { ALL_SITES } from '../../../shared/src/sites'
+import { ALL_SITES } from '../../../shared/src/facts/sites/sites'
 import errors from '../samples/errors.json' with { type: 'json' }
 import { fakeEngine } from './fake-engine'
 import { launchApp, newProfile } from './launch'

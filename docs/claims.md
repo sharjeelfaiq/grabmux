@@ -10,25 +10,25 @@ again when a new version is published: names in quotes and numbers can differ be
 letter. Of the 45 names in quotes, 6 belong to Windows itself, one is a button of the website, and all
 others are in the app for Windows.
 
-| Statement                                                 | Page                             | Windows 1.6.0                                 | Android 1.0.0                                       |
-| --------------------------------------------------------- | -------------------------------- | --------------------------------------------- | --------------------------------------------------- |
-| Up to 100 links at once                                   | `/`, `/help`                     | `MAX_LINKS` in `shared/src/video-link.ts`     | Same                                                |
-| Waits for up to 10 planned streams                        | `/help`                          | `MAX_PLANNED` in `shared/src/planned.ts`      | Not there. The page says so                         |
-| Tries three more times after a lost connection            | `/help/network`                  | `RETRIES` in `fetch-streams.ts`               | Same                                                |
-| Checks the file for picture, sound and length             | `/`                              | `check-file.ts`                               | Same                                                |
-| Converts nothing unless MP3 or an exact cut is chosen     | `/`, `/help`                     | `convert-sound.ts`, `cut-parts.ts`            | Only MP3                                            |
-| Looks at the clipboard every second, if the user wants it | `/privacy`                       | `LOOK_EVERY_MS` in `copied-links.ts`          | Only when the app is opened                         |
-| Sends SponsorBlock four characters of a code              | `/privacy`                       | `sponsor-block.ts`                            | Not there. The page says "in versions that"         |
-| Servers that the app contacts                             | `/privacy`                       | All addresses in the code are on the page     | Same                                                |
-| Needs no administrator, for one user only                 | `/download`                      | `perMachine: false` in `electron-builder.yml` | Does not apply                                      |
-| Removing it asks about settings, history and sign-ins     | `/download`                      | `desktop/build/installer.nsh`                 | Android deletes them                                |
-| Keeps the PC awake, goes on behind other apps             | `/`                              | `keep-awake.ts`                               | `WorkService.kt`                                    |
-| Files go to Downloads, on a phone to its folder Grabmux   | `/`, `/help`                     | Same                                          | `mobile/src/platform/saving.ts`                     |
-| 64-bit Windows 11, or Android 10 and newer with 64 bits   | `/`, `/download`                 | `electron-builder.yml`                        | `minSdkVersion` 29, `arm64-v8a`                     |
-| 17 sites and what works there                             | `/`, `/sites`                    | `shared/src/site-list.ts`                     | 4 sites, no lists or live streams. The page says so |
-| Playlists, parts, live streams                            | `/`, `/help`                     | Yes                                           | Not there. "For now, only on Windows"               |
-| Reminds some hours after a bot check                      | `/help/bot-check`                | `reminders.ts`                                | Not there. Corrected, see below                     |
-| "Only one real phone so far", "tested before 1.6.0"       | `/`, `/download`, `/reliability` | [reliability.md](reliability.md)              | [android/progress.md](android/progress.md)          |
+| Statement                                                 | Page                             | Windows 1.6.0                                         | Android 1.0.0                                       |
+| --------------------------------------------------------- | -------------------------------- | ----------------------------------------------------- | --------------------------------------------------- |
+| Up to 100 links at once                                   | `/`, `/help`                     | `MAX_LINKS` in `shared/src/facts/sites/video-link.ts` | Same                                                |
+| Waits for up to 10 planned streams                        | `/help`                          | `MAX_PLANNED` in `shared/src/facts/live/planned.ts`   | Not there. The page says so                         |
+| Tries three more times after a lost connection            | `/help/network`                  | `RETRIES` in `fetch-streams.ts`                       | Same                                                |
+| Checks the file for picture, sound and length             | `/`                              | `check-file.ts`                                       | Same                                                |
+| Converts nothing unless MP3 or an exact cut is chosen     | `/`, `/help`                     | `convert-sound.ts`, `cut-parts.ts`                    | Only MP3                                            |
+| Looks at the clipboard every second, if the user wants it | `/privacy`                       | `LOOK_EVERY_MS` in `copied-links.ts`                  | Only when the app is opened                         |
+| Sends SponsorBlock four characters of a code              | `/privacy`                       | `sponsor-block.ts`                                    | Not there. The page says "in versions that"         |
+| Servers that the app contacts                             | `/privacy`                       | All addresses in the code are on the page             | Same                                                |
+| Needs no administrator, for one user only                 | `/download`                      | `perMachine: false` in `electron-builder.yml`         | Does not apply                                      |
+| Removing it asks about settings, history and sign-ins     | `/download`                      | `desktop/build/installer.nsh`                         | Android deletes them                                |
+| Keeps the PC awake, goes on behind other apps             | `/`                              | `keep-awake.ts`                                       | `WorkService.kt`                                    |
+| Files go to Downloads, on a phone to its folder Grabmux   | `/`, `/help`                     | Same                                                  | `mobile/src/platform/saving.ts`                     |
+| 64-bit Windows 11, or Android 10 and newer with 64 bits   | `/`, `/download`                 | `electron-builder.yml`                                | `minSdkVersion` 29, `arm64-v8a`                     |
+| 17 sites and what works there                             | `/`, `/sites`                    | `shared/src/facts/sites/site-list.ts`                 | 4 sites, no lists or live streams. The page says so |
+| Playlists, parts, live streams                            | `/`, `/help`                     | Yes                                                   | Not there. "For now, only on Windows"               |
+| Reminds some hours after a bot check                      | `/help/bot-check`                | `reminders.ts`                                        | Not there. Corrected, see below                     |
+| "Only one real phone so far", "tested before 1.6.0"       | `/`, `/download`, `/reliability` | [reliability.md](reliability.md)                      | [android/progress.md](android/progress.md)          |
 
 Corrected on 2026-12-27:
 
@@ -67,8 +67,8 @@ app for Windows, and Android 1.0.0 has no such setting.
 | Number                                     | Where it comes from                                         | How it stays right                                           |
 | ------------------------------------------ | ----------------------------------------------------------- | ------------------------------------------------------------ |
 | Versions, days, sizes, checksums           | GitHub, asked by each build                                 | By itself                                                    |
-| 17 sites, "13 more", "the first four"      | `shared/src/site-list.ts`                                   | Counted by the build                                         |
-| Day of the last try of each site           | `shared/src/site-list.ts`                                   | Changed with each try, and shown with its day                |
+| 17 sites, "13 more", "the first four"      | `shared/src/facts/sites/site-list.ts`                       | Counted by the build                                         |
+| Day of the last try of each site           | `shared/src/facts/sites/site-list.ts`                       | Changed with each try, and shown with its day                |
 | 50 of 50 videos, 4 with a lower resolution | `website/src/content/reliability.json`, written by the test | Shown with day, version and connection, marked after 60 days |
 | Downloads, only from 1,000 on              | GitHub, asked by each build. Not shown yet                  | By itself                                                    |
 | 100 links, 10 streams, 3 attempts          | The code, see above                                         | By hand, with each version                                   |

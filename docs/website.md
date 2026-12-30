@@ -12,10 +12,10 @@ rules are in [AGENTS.md](../AGENTS.md), and the look is in [design/README.md](de
 | `/docs`           | The quick start, and the side bar with all guides, which every page of the docs has                                            |
 | `/docs/<guide>`   | One guide for each function, from `website/src/content/guides`                                                                 |
 | `/docs/messages`  | A list of all messages of the app                                                                                              |
-| `/help/<message>` | One answer for each message in `shared/src/failures.ts`. The apps open these addresses, so they stay                           |
+| `/help/<message>` | One answer for each message in `shared/src/facts/problems/failures.ts`. The apps open these addresses, so they stay            |
 | `/about`          | Who makes Grabmux and why, in the owner's words. Only the owner changes them (GM-395)                                          |
 | `/releases`       | What is new in each published version, from GitHub                                                                             |
-| `/sites`          | What works on each site, from `shared/src/site-list.ts`                                                                        |
+| `/sites`          | What works on each site, from `shared/src/facts/sites/site-list.ts`                                                            |
 | `/reliability`    | The results of our own tests with real videos, also bad and older ones                                                         |
 | `/privacy`        | What the website and the app do with data                                                                                      |
 | `/terms`          | What Grabmux may be used for, no warranty, and its independence                                                                |
@@ -32,9 +32,9 @@ rules are in [AGENTS.md](../AGENTS.md), and the look is in [design/README.md](de
 | Logo, icon and pictures                        | `docs/design` and `desktop/build/icon.ico`                                                  |
 | Name, project address and feedback forms       | `shared/src/app-info.ts`                                                                    |
 | Results of the tests with real videos          | `website/src/content/reliability.json`, written by `npm run reliability-page` in `desktop/` |
-| What works on each site                        | `shared/src/site-list.ts`, which the apps show too                                          |
+| What works on each site                        | `shared/src/facts/sites/site-list.ts`, which the apps show too                              |
 | A problem that everyone has                    | `notice.json`, see [maintenance.md](maintenance.md)                                         |
-| Titles and messages of the help                | `shared/src/failures.ts`                                                                    |
+| Titles and messages of the help                | `shared/src/facts/problems/failures.ts`                                                     |
 | Sites of yt-dlp, Deno and FFmpeg               | `desktop/engines.json`                                                                      |
 
 The name and address behind "Made by" in the footer are `MAKER` in `website/src/lib/site.ts` (GM-289).
@@ -78,6 +78,10 @@ sitemap and the facts for search engines follow from it. When its text changes, 
 | `Permission`   | The rule about videos of other people                                    |
 | `Code`,`Table` | A command with Copy, and a small table                                   |
 
+What the apps do not have yet stands in the guides too, behind `planned('GM-...')` in
+`website/src/lib/functions.ts`. Visitors do not see it. A build with `SHOW_ALL=1` shows it with "Planned" beside
+its name. When a ticket is finished, take `planned` away.
+
 A picture of the apps is one of `SHOTS` in `website/src/lib/shots.ts`. It is in `website/pictures/pc` and
 `website/pictures/phone`, in light and dark.
 
@@ -97,6 +101,8 @@ and `src/script/scene.js` draws it in WebGL 1, by hand and without a library.
 
 - It loads after the words and only when it can be drawn, about 200 KB with its pictures. It draws only while
   somebody scrolls or moves the mouse, and rests after 4.4 seconds. A slow device gets fewer pixels.
+- The first still picture stands there until the scene is drawn. The scene begins with the same view, so nothing
+  jumps (GM-500).
 - Without a script or WebGL, in a low window, and where less motion is wanted, still pictures of the same
   scene stand beside the same words.
 - What lies on its surfaces is in `website/pictures/start`: `3d-*` for the scene, `still-*` for the pictures
@@ -106,7 +112,7 @@ and `src/script/scene.js` draws it in WebGL 1, by hand and without a library.
 
 The field on the home page hands a link to the app on the same device.
 
-1. The script checks the link with `shared/src/video-link.ts` and explains a wrong one in the words
+1. The script checks the link with `shared/src/facts/sites/video-link.ts` and explains a wrong one in the words
    of the app.
 2. On Windows it opens `grabmux://open/<link>`. On Android it opens an `intent:` address, which leads
    to the download page if the app is missing and the browser understands it.

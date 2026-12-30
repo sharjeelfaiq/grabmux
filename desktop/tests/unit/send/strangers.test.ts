@@ -5,7 +5,7 @@ import { connect as connectPlain, type Socket } from 'node:net'
 import { connect } from 'node:tls'
 import { afterEach, expect, test, vi } from 'vitest'
 import { promiseOf } from '@shared/backend/send/wire'
-import { isAtHome } from '@shared/send-address'
+import { isAtHome } from '@shared/facts/send/send-address'
 import * as saving from '@platform/saving'
 import { newIdentity } from '../../../src/main/send/certificate'
 import { hello, paired, startPc, status, video } from './stranger'
@@ -233,8 +233,8 @@ test('says so when the drive is full, before and during it', async () => {
   vi.spyOn(there, 'incoming').mockRejectedValue(full)
   there.answer(true)
   await until(() => here.state.step === 'failed')
-  expect(here.state.problem).toContain('drive of the PC is full')
-  expect(there.state.problem).toContain('is full')
+  expect(here.state.problem).toContain('Not enough space on the PC')
+  expect(there.state.problem).toContain('Not enough space')
   expect(pc.options.history.list()).toEqual([])
 })
 

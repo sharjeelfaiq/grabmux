@@ -7,11 +7,11 @@ import {
   MAIN_PAGE,
   find,
   look,
+  openLink,
   picture,
   pressDownload,
   runTests,
   saved,
-  share,
   shell,
   sleep,
   test,
@@ -32,7 +32,7 @@ test('reads and saves one real video in the smallest size', async () => {
   await waitFor(MAIN_PAGE, 60)
   await touch('I understand')
   const start = Date.now()
-  share(LINK)
+  openLink(LINK)
   await waitFor(/^(Audio only|Log and report)$/, 120)
   console.log(`     Answer after ${Math.round((Date.now() - start) / 1000)} s`)
   picture('real-video')

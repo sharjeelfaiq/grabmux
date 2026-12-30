@@ -1,6 +1,8 @@
-import { Copied, Row, Rows, Steps } from '@/components/parts'
+import { Copied, Row, Rows, Steps, TextLink } from '@/components/parts'
+import { Planned } from '@/components/planned'
 import { TellUs } from '@/components/tell-us'
 import type { AppFile } from '@/lib/releases'
+import { has } from '@/lib/site'
 
 /** What to know about the Android app. Shown once its first version is published. */
 export function AndroidDownload({ app }: { app: AppFile }) {
@@ -28,6 +30,14 @@ export function AndroidDownload({ app }: { app: AppFile }) {
             Android or Google Play Protect may warn you, because the app does not come from the Play
             Store. You can take the permission away from your browser again afterwards.
           </p>
+          {has('android8') && (
+            <p>
+              On Android 8 and 9, Android also asks whether Grabmux may write to your storage, when
+              you save the first file.{' '}
+              <TextLink href="/docs/install-on-android">More about it</TextLink>
+              <Planned of="android8" />
+            </p>
+          )}
         </Row>
         <Row level={3} id="android-check" name="Check the file">
           <p>
@@ -40,6 +50,8 @@ export function AndroidDownload({ app }: { app: AppFile }) {
           <p>
             Grabmux looks for a new version when it starts and tells you about it. It downloads one
             only when you say so, and Android asks you before it installs it.
+            {has('keepWorking') &&
+              ' Its download engine is renewed when you say so, or by itself if you switch that on.'}
           </p>
         </Row>
         <Row level={3} id="android-remove" name="Remove it">

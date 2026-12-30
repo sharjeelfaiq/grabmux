@@ -194,7 +194,7 @@ test('shows the engine versions and checks for updates on request', async () => 
       answer('engines:install', null, 1_798_000_000_000)
       answer('engines:use-previous', '2.9.10', 1_798_000_000_000)
     })
-    await openSettings(page, 'App', 'Versions')
+    await openSettings(page, 'App', 'Updates and versions')
     await expect(page.getByRole('row', { name: 'yt-dlp' })).toContainText('2026.12.12')
     const engine = page.getByRole('region', { name: 'Download engine' }).getByRole('status')
     await expect(engine).toHaveText('Not checked for updates yet.')
@@ -247,7 +247,7 @@ test('changes to a preview of yt-dlp and back, and says why when it cannot', asy
         return replies.shift()
       })
     })
-    await openSettings(page, 'App', 'Versions')
+    await openSettings(page, 'App', 'Updates and versions')
     const kinds = page.getByRole('radiogroup', { name: 'yt-dlp versions' })
     const stable = kinds.getByRole('radio', { name: 'Stable' })
     const preview = kinds.getByRole('radio', { name: 'Preview' })
@@ -293,7 +293,7 @@ test('waits for a check that is still running when Settings opens', async () => 
         return { ...status, isChecking: false, checkedAt: 1_798_000_000_000 }
       })
     })
-    await openSettings(page, 'App', 'Versions')
+    await openSettings(page, 'App', 'Updates and versions')
     await expect(page.getByText('Checking for updates')).toBeVisible()
     await expect(
       page.getByRole('region', { name: 'Download engine' }).getByRole('status'),

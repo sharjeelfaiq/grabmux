@@ -1,6 +1,6 @@
 # Grabmux in a terminal
 
-The Windows app brings the command `grabmux` (GM-268). It saves one video without opening the window:
+The Windows app brings the command `grabmux` (GM-268). It saves a video without opening the window:
 
 ```powershell
 grabmux "https://www.youtube.com/watch?v=aqz-KE-bpKQ"
@@ -25,7 +25,26 @@ With `--text` it prints what is said in the video, from its subtitles or automat
 grabmux "https://www.youtube.com/watch?v=aqz-KE-bpKQ" --text > text.txt
 ```
 
+With `--file` it saves the links of a text file, one after the other (GM-333). The file has one link on each line, and lines that
+begin with `#` say nothing. A link that does not work does not stop the others:
+
+```powershell
+grabmux --file links.txt --folder "D:\Talks"
+```
+
+The rules are those of the window: a file with sign-ins, a picture or a file of more than 1 MB is refused, and a link that stands
+there twice is saved once. The other options hold for every video, except `--name`, `--info` and `--text`, which are for one.
+
+With `--find` it lists the saved videos with these words in the title or in what is said, and changes nothing (GM-331). Each one
+has its file and the times, and it works without internet:
+
+```powershell
+grabmux --find "red kites"
+```
+
 ## Switching it on
+
+Settings, App, Terminal says whether it is on, and copies the first of the two lines below and an example (GM-336).
 
 The installer asks whether to add the command, and does so only after a yes. An update and a silent
 installation do not ask. To add it later, or to take it away, run one of these and open a new terminal:
@@ -63,15 +82,37 @@ This changes only the list of folders of this Windows user. Uninstalling Grabmux
   With `--info`, each video has `title`, `channel`, `seconds`, `hasPicture`, `qualities` and `note` instead. With `--text`, it has
   `title`, `language`, `isAutomatic`, `languages` and `paragraphs`, and each of those has `seconds` and `text`.
 
+  With `--find`, each video has `title`, `link`, `file`, `isAutomatic`, `places` and `more`, the number of places that are left out.
+  Each place has `seconds` in the video, `secondsInFile` and `text`. `secondsInFile` is `null` if nobody knows how the file was cut.
+  If nothing is found, `videos` is empty and `ok` is `true`.
+
   Without success `ok` is `false`, `problem` is a short word such as `bot-check`, `private` or `network`, and
   `message` says it in a sentence. `videos` has what was saved before that.
 
+- With `--file`, `failed` has the links that were not saved, each with `link`, `problem` and `message`. If there is one, `ok` is
+  `false`, `problem` is `some-failed` and the command ends with 1. If the folder, the drive or the connection is the reason, the
+  command ends there with that `problem`, and `failed` has all the links that are left.
 - There is always exactly one line with `--json`, also when Grabmux is missing, cannot start or is closed in the middle.
-  Then `problem` is `not-there`, `no-answer`, `cannot-start` or `closed`.
+  Then `problem` is `not-there`, `too-old`, `no-answer`, `cannot-start` or `closed`.
 - `--timeout 600` stops after 600 seconds, if the video is not finished, and deletes its unfinished files. Then `problem`
   is `too-long`. Without it Grabmux waits as long as it takes, also for the videos before this one.
 - It ends with 0 when everything was saved, 1 when something was not, 2 when the command was wrong, and 130
   after Ctrl+C.
+
+## Words for problems
+
+`problem` is one of these words. They never change, because scripts rely on them. If a new case needs a word, it gets a new one.
+
+| Where it comes from                                                                         | Words                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| The video or its site, in [failure-texts.ts](../shared/src/facts/problems/failure-texts.ts) | `private`, `removed`, `unavailable`, `refused-site`, `home-address`, `not-public`, `withheld`, `members-only`, `purchase`, `preview`, `password`, `wrong-password`, `region`, `live`, `not-live`, `upcoming`, `drm`, `age-check`, `sign-in`, `story`, `story-ended`, `account-check`, `no-video`, `elsewhere`, `bot-check`, `no-files`, `rate-limit`, `network`, `stuck`, `server`, `proxy`, `proxy-kind`, `refused`, `extraction`, `disk-full`, `file-too-large`, `folder`, `merge`, `check`, `engine`, `unknown` |
+| The link or the command                                                                     | `wrong-link`, `wrong-file`, `wrong-use`, `wrong-command`, `list`, `untested`, `no-text`, `no-language`, `notice`                                                                                                                                                                                                                                                                                                                                                                                                   |
+| The save folder and the drive                                                               | `folder-missing`, `folder-not-writable`, `folder-of-app`, `not-enough-space`, `file-too-large`                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| The end                                                                                     | `some-failed`, `stopped`, `paused`, `too-long`                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| Grabmux itself                                                                              | `not-there`, `too-old`, `no-answer`, `cannot-start`, `closed`                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+
+`notice` means that the user has to confirm something in the window first. `live` is also the word for a stream that is still
+running, and `unknown` for an error in Grabmux.
 
 ## How it works
 
@@ -79,7 +120,8 @@ This changes only the list of folders of this Windows user. Uninstalling Grabmux
 for it, read its answer or press Ctrl+C. So there is a second, very small program.
 
 1. `desktop/command/grabmux.cs` becomes `grabmux.exe`. It opens a pipe that only this Windows user can use,
-   starts `Grabmux.exe` with the name of the pipe, and passes on what was typed.
+   starts `Grabmux.exe` with the name of the pipe, and passes on what was typed. It takes the `Grabmux.exe` that it was installed
+   with, or the one in `%LOCALAPPDATA%\Programs\grabmux`, because the setup file for Claude has a copy of it.
 2. If Grabmux is open, the new one hands this over to it and ends, as it does for a `grabmux://` address.
    Otherwise the new one does the work without a window, and ends afterwards. So there is always only one
    Grabmux that writes to the database and the save folder.

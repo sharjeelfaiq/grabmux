@@ -7,6 +7,7 @@ export const GROUPS = {
   save: 'Save videos',
   downloading: 'Downloading',
   saved: 'Your saved videos',
+  /** Hidden as long as each of its guides is about something planned. */
   terminal: 'Terminal',
   ai: 'AI apps (MCP)',
   problems: 'Problems',

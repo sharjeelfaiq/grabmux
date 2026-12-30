@@ -1,5 +1,5 @@
-import { MAX_LINKS } from '@app/video-link'
-import { If, Know, On, Only, Press, To } from '@/components/guide-parts'
+import { MAX_LINKS } from '@app/facts/sites/video-link'
+import { If, Know, On, Only, Press, Table, To } from '@/components/guide-parts'
 import { Bullets, Steps, TextLink } from '@/components/parts'
 import { Shot } from '@/components/shot'
 import type { Guide } from '@/content/guide'
@@ -7,6 +7,23 @@ import { hasOn } from '@/lib/site'
 
 const written = '2026-12-27'
 const isNew = hasOn('windows', 'look') || hasOn('android', 'look')
+const canHide = hasOn('windows', 'background')
+
+/** The bold word at the beginning of a row that waits. */
+const STATES = [
+  [<Press key="1">Waiting</Press>, 'Its turn comes by itself.'],
+  [<Press key="2">Paused</Press>, 'It waits until you press Start all.'],
+  [<Press key="3">Planned</Press>, 'It waits for the time that you chose.'],
+  [
+    <Press key="4">Waits for Wi-Fi</Press>,
+    'The connection can cost data, and you do not want that.',
+  ],
+  [
+    <Press key="5">Waits for a connection</Press>,
+    'The internet is gone. It goes on when it is back.',
+  ],
+  [<Press key="6">Failed</Press>, 'It was not saved. The reason stands beside it.'],
+]
 
 export const DOWNLOADING: Guide[] = [
   {
@@ -16,7 +33,7 @@ export const DOWNLOADING: Guide[] = [
     short: 'Several videos',
     title: 'Save several videos in a row with the queue of Grabmux',
     description:
-      'Paste up to 100 links at once, and Grabmux saves the videos one after another. How to start the queue, change its order, and try a video again.',
+      'Paste up to 100 links at once, and Grabmux saves the videos one after another. How to fill the queue, start it, and what happens when a video fails.',
     lead: `Paste up to ${MAX_LINKS} links at once, and the queue saves them one after another.`,
     functions: ['queue', 'twoAtOnce'],
     words:
@@ -50,40 +67,119 @@ export const DOWNLOADING: Guide[] = [
         ),
       },
       {
-        heading: 'Change what waits',
-        content: (
-          <p>
-            {isNew
-              ? 'The three dots beside a video move, change or remove it. Those beside Next change all of them.'
-              : 'Change list moves or removes the videos that wait.'}{' '}
-            If you removed one by mistake, <Press>Undo</Press> brings it back.
-          </p>
-        ),
-      },
-      {
         heading: 'Two at once',
         needs: 'twoAtOnce',
         content: (
-          <p>
-            Two videos are saved at the same time if they come from different sites, so a short clip
-            does not wait for a long film. Videos of one site always wait for each other. The switch
-            is in Settings, under Internet.
-          </p>
+          <>
+            <p>
+              Two videos are saved at the same time if they come from different sites. So a short
+              clip does not wait for a long film. Videos of one site always wait for each other.
+            </p>
+            <p>
+              <Press>Save two at once from different sites</Press> in Settings switches it off. On a
+              hot phone, or with little battery, only one is saved.
+            </p>
+          </>
         ),
       },
       {
         heading: 'When one fails',
         content: (
+          <>
+            <p>
+              The next one follows. Where another attempt can help, the failed one has a{' '}
+              <Press>Try again</Press> button.
+              <If has="look"> Failed videos stand above the others, under Not saved.</If>
+            </p>
+            <p>
+              A full drive or a lost connection would stop every video. The queue then waits, says
+              why, and keeps its order.{' '}
+              <TextLink href="/docs/messages">What a message means</TextLink>
+            </p>
+          </>
+        ),
+      },
+      {
+        heading: 'After a restart',
+        content: <p>The queue is still there. It waits until you start it again.</p>,
+      },
+    ],
+    related: ['change-the-queue', 'links-from-a-text-file', 'start-later'],
+    written,
+  },
+  {
+    id: 'change-the-queue',
+    group: 'downloading',
+    name: 'Change what waits in the queue',
+    short: 'Change the queue',
+    title: 'Change the order and the quality of waiting videos',
+    description:
+      'Put a waiting video first, give it another quality, or take it out of the queue of Grabmux. How to bring back what you removed by mistake.',
+    lead: isNew
+      ? 'Drag a waiting video to another place. Everything else is behind its three dots.'
+      : 'Move a waiting video, give it another quality, or remove it.',
+    functions: ['queue'],
+    words:
+      'order sort drag move first top end quality remove undo paused waiting planned failed state reorder',
+    sections: [
+      {
+        heading: 'Change the order',
+        content: isNew ? (
+          <>
+            <On system="Windows">Drag the video with the mouse.</On>
+            <On system="Android">Hold the video until it lifts, then move it.</On>
+            <p>
+              The three dots do the same with <Press>Move up</Press>, <Press>Move down</Press>,{' '}
+              <Press>To the top</Press> and <Press>To the end</Press>. A playlist moves as one.
+            </p>
+          </>
+        ) : (
           <p>
-            The next one follows. Where another attempt can help, the failed one has a{' '}
-            <Press>Try again</Press> button.{' '}
-            <TextLink href="/docs/messages">What a message means</TextLink>
+            Press <Press>Change list</Press>. Each video then has <Press>Move up</Press> and{' '}
+            <Press>Move down</Press>.
           </p>
         ),
       },
+      {
+        heading: 'Change the quality',
+        content: (
+          <p>
+            {isNew ? (
+              <>
+                Choose <Press>Change quality</Press> behind the three dots.
+              </>
+            ) : (
+              <>
+                After <Press>Change list</Press>, each video can also get another quality.
+              </>
+            )}{' '}
+            <Press>Change all waiting videos</Press> does it for all of them. A video that is being
+            saved cannot be changed.
+          </p>
+        ),
+      },
+      {
+        heading: 'Remove, and undo',
+        content: (
+          <p>
+            <Press>Remove</Press> takes a video out. <Press>Undo</Press> brings it back to its
+            place.{' '}
+            {isNew
+              ? 'The line with Undo stays until you close it or go on to something else.'
+              : 'It is there for about 10 seconds.'}
+          </p>
+        ),
+      },
+      {
+        heading: 'What the words mean',
+        needs: 'look',
+        content: (
+          <Table name="The words beside waiting videos" head={['Word', 'Meaning']} rows={STATES} />
+        ),
+      },
     ],
-    related: ['links-from-a-text-file', 'start-later', 'playlists-and-channels'],
-    written,
+    related: ['save-several-videos', 'start-later', 'data-and-speed'],
+    written: '2026-12-31',
   },
   {
     id: 'links-from-a-text-file',
@@ -178,14 +274,18 @@ export const DOWNLOADING: Guide[] = [
         content: (
           <>
             <On system="Windows">
-              Grabmux has to be running and the PC has to be on. A tick keeps the PC awake until
-              then.
+              Grabmux has to be running and the PC has to be on.
+              <If has="background"> The window can be closed, if Grabmux keeps running.</If> A tick
+              keeps the PC awake until then.
             </On>
             <On system="Android">
               You can close Grabmux until then. Android may ask once whether Grabmux may start by
-              itself.
+              itself. It can also stop a long queue after about 6 hours.
             </On>
             <p>It counts for one time. For the next night, set it again.</p>
+            <p>
+              If the time was missed, Grabmux says so and offers <Press>Start now</Press>.
+            </p>
           </>
         ),
       },
@@ -233,13 +333,29 @@ export const DOWNLOADING: Guide[] = [
       },
       {
         heading: 'When the internet is gone',
-        content: <p>Grabmux waits for the connection and goes on by itself when it is back.</p>,
+        content: (
+          <If
+            has="look"
+            otherwise={
+              <p>
+                Grabmux tries three more times. After that it keeps the unfinished files, and you
+                can continue later.
+              </p>
+            }
+          >
+            <p>
+              Grabmux tries three more times. Then it waits, and goes on by itself when the
+              connection is back.
+            </p>
+          </If>
+        ),
       },
       {
         heading: 'When you cancel',
         content: (
           <p>
-            Grabmux asks whether to keep the unfinished files. Keep them if you may go on later.
+            Grabmux asks whether to keep the unfinished files. Keep them if you may go on later.{' '}
+            <Press>Undo</Press> goes on at once, if you stopped it by mistake.
           </p>
         ),
       },
@@ -254,35 +370,110 @@ export const DOWNLOADING: Guide[] = [
         ),
       },
     ],
-    related: ['save-several-videos', 'keep-running', '/help/network'],
+    related: ['save-several-videos', 'free-space', '/help/network'],
     written,
+  },
+  {
+    id: 'free-space',
+    group: 'downloading',
+    name: 'How much free space does a video need?',
+    short: 'Free space',
+    title: 'How much free space Grabmux needs to save a video',
+    description:
+      'Why a video needs about twice its size for a while, what happens when the drive or the phone is full, and how to go on without starting again.',
+    lead: 'Grabmux looks at the free space before it starts, and tells you if a video does not fit.',
+    functions: ['continue', 'joinWhileSaving'],
+    words:
+      'disk drive storage memory full space size twice double free sd card usb stick fat32 4 gb limit',
+    sections: [
+      {
+        heading: 'Twice the size for a while',
+        content: (
+          <p>
+            Many sites send picture and sound apart. Grabmux saves both, joins them into one file
+            and checks it. Until then, a video needs about twice its size. After that, only the
+            finished file stays. Sound alone needs less.
+          </p>
+        ),
+      },
+      {
+        heading: 'Join while it downloads',
+        needs: 'joinWhileSaving',
+        content: (
+          <p>
+            Picture and sound are joined while they arrive. So most videos need little more than
+            their own size, and they are ready sooner after the last part. A cover or subtitles
+            inside the file can need more. Live streams still need twice the space.
+          </p>
+        ),
+      },
+      {
+        heading: 'When it is full',
+        content: (
+          <>
+            <p>
+              The download pauses and keeps what it has. Free some space, or press{' '}
+              <Press>Change folder</Press>. Then press <Press>Continue download</Press>.
+            </p>
+            <If has="look">
+              <p>
+                With no space at all, Grabmux itself cannot open. It then says that the device is
+                full.
+              </p>
+            </If>
+          </>
+        ),
+      },
+      {
+        heading: 'Sticks and memory cards',
+        needs: 'look',
+        content: (
+          <p>
+            Many take no file over 4 GB, however much space is free. Grabmux says so before it
+            starts. Choose another folder or a lower quality.
+          </p>
+        ),
+      },
+    ],
+    related: ['/help/disk-full', '/help/file-too-large', 'continue-a-download'],
+    written: '2026-12-31',
   },
   {
     id: 'keep-running',
     group: 'downloading',
     name: 'Let Grabmux work in the background',
     short: 'In the background',
-    title: 'Let Grabmux go on without its window or with the screen off',
-    description:
-      'Close the window on a PC or turn off the screen of your phone, and the downloads go on. How to choose this, and what the sounds and messages say.',
-    lead: 'Downloads go on while you do something else, on a PC beside the clock and on a phone with the screen off.',
-    functions: ['background', 'sounds'],
+    title: 'Let Grabmux save videos while you do something else',
+    description: canHide
+      ? 'Close the window on a PC or turn off the screen of your phone, and the downloads go on. How to choose this, and what to do if a phone stops them.'
+      : 'Turn off the screen of your phone or use other apps, and the downloads go on. What a PC needs for it, and how long Android lets an app work.',
+    lead: canHide
+      ? 'Downloads go on while you do something else, on a PC beside the clock and on a phone with the screen off.'
+      : 'Downloads go on while you do something else, on a phone also with the screen off.',
+    functions: ['goesOn', 'background', 'phoneSteps'],
     words:
-      'background tray hidden minimise close window notification sound screen off battery beside clock exit quit',
+      'background tray hidden minimise close window screen off battery beside clock exit quit sleep awake stopped',
     sections: [
       {
         heading: 'On a PC',
         content: (
           <>
+            <If has="background" otherwise={<p>Leave the window open, also behind others.</p>}>
+              <p>
+                Close the window, and Grabmux asks: <Press>Keep running</Press> or{' '}
+                <Press>Exit</Press>. When it keeps running, its icon is beside the clock, maybe
+                behind the small arrow there. Point at it to see how far the download is. A click
+                brings the window back. A minimised window goes there too.
+              </p>
+              <p>
+                Your answer can count for every next time. Change it in <Press>Settings</Press>,{' '}
+                <Press>App</Press> and then <Press>Close button</Press>. Grabmux never starts with
+                Windows by itself.
+              </p>
+            </If>
             <p>
-              Close the window, and Grabmux asks: <Press>Keep running</Press> or <Press>Exit</Press>
-              . When it keeps running, its icon is beside the clock, maybe behind the small arrow
-              there. A click brings the window back.
-            </p>
-            <p>
-              Your answer can count for every next time. Change it in <Press>Settings</Press>,{' '}
-              <Press>App</Press> and then <Press>Close button</Press>. Grabmux never starts with
-              Windows by itself.
+              While it saves, Grabmux keeps the PC awake, also with the screen off. A laptop on
+              battery can still go to sleep.
             </p>
           </>
         ),
@@ -290,25 +481,117 @@ export const DOWNLOADING: Guide[] = [
       {
         heading: 'On a phone',
         content: (
-          <p>
-            Use other apps or turn the screen off. A notification shows how far the download is, and
-            you can cancel it there. Android 15 and newer allow about 6 hours of this a day.
-          </p>
+          <>
+            <p>
+              Use other apps or turn the screen off. A notification shows how far the download is,
+              and you can cancel it there.
+            </p>
+            <If
+              has="look"
+              on="android"
+              otherwise={<p>Android 15 and newer allow about 6 hours of this a day.</p>}
+            >
+              <p>
+                Start long downloads with Grabmux open. Then Android 14 and newer set no limit of
+                hours. After a start at a set time, Android can stop them after about 6 hours.
+              </p>
+            </If>
+          </>
         ),
       },
       {
-        heading: 'Messages and sounds',
+        heading: 'If your phone stops it',
+        needs: 'phoneSteps',
         content: (
           <p>
-            <To name="notifications" /> decides whether you hear about a finished video.{' '}
-            <Press>Sounds</Press> is below it. Grabmux is quiet while Windows or your phone wants no
-            disturbance.
+            Some phones end apps to save battery. Grabmux says so when you open it again.{' '}
+            <Press>Continue all</Press> goes on, and <Press>How to prevent it</Press> shows the
+            steps for your phone.
           </p>
         ),
       },
     ],
-    related: ['pc-and-phone', 'follow-a-channel', 'live-streams'],
+    related: ['notifications-and-sounds', 'start-later', 'live-streams'],
     written,
+  },
+  {
+    id: 'notifications-and-sounds',
+    group: 'downloading',
+    name: 'Know when a video is saved',
+    short: hasOn('windows', 'sounds') ? 'Notifications and sounds' : 'Notifications',
+    title: 'Get a notification when Grabmux has saved a video',
+    description:
+      'Grabmux tells you when a video was saved or needs you, also while another app is open. What it shows, where the progress is, and how to turn it off.',
+    lead: 'Grabmux tells you when a video was saved or not, while another app or window is in front.',
+    functions: ['notifications', 'sounds', 'noticeSteps', 'statusBar'],
+    words:
+      'notification sound message alert finished done quiet mute silent taskbar status bar progress percentage live update lock screen',
+    sections: [
+      {
+        heading: 'What it tells you',
+        content: (
+          <>
+            <p>
+              Each single video has a notification. A queue has only one, at its end or when it
+              stops. A press on it opens the right page.
+            </p>
+            <p>
+              {' '}
+              Switch them on or off in <To name="notifications" />. Newer phones also ask once
+              whether Grabmux may show them.{' '}
+            </p>
+          </>
+        ),
+      },
+      {
+        heading: 'On a phone',
+        needs: 'noticeSteps',
+        content: (
+          <p>
+            During a download, the notification shows the picture, the percentage and the time left.{' '}
+            <Press>Cancel</Press> is there, for a queue also <Press>Pause</Press>, and for a
+            recording <Press>Stop and save</Press>. After it, <Press>Watch</Press> and{' '}
+            <Press>Share</Press> are there, or <Press>Try again</Press> if that can help.
+          </p>
+        ),
+      },
+      {
+        heading: 'In the status bar',
+        needs: 'statusBar',
+        content: (
+          <p>
+            Newer phones with Android 16 also show the percentage at the top of the screen and on
+            the lock screen. It is there for a download that you just started, not for a queue.
+            Switch it off with <Press>Progress in the status bar</Press>, in the same place.
+          </p>
+        ),
+      },
+      {
+        heading: 'In the taskbar of a PC',
+        content: (
+          <p>
+            The button of Grabmux there shows how far a download is.
+            <If has="look" on="windows">
+              {' '}
+              It is red after a failure until you open Grabmux, and yellow while a queue is paused.
+            </If>
+          </p>
+        ),
+      },
+      {
+        heading: 'Sounds',
+        needs: 'sounds',
+        content: (
+          <p>
+            One sound says that something was saved, another one that Grabmux needs you. Neither is
+            heard on Do not disturb, in a call, or while you watch a video in Grabmux.{' '}
+            <Press>Sounds</Press> is near Notifications, with a button to hear each one.
+          </p>
+        ),
+      },
+    ],
+    related: ['keep-running', 'save-several-videos', '/docs/messages'],
+    written: '2026-12-31',
   },
   {
     id: 'data-and-speed',
@@ -338,7 +621,10 @@ export const DOWNLOADING: Guide[] = [
               </Press>
               , for connections that Windows calls metered.
             </On>
-            <p>Downloads then wait. You can still allow a single video.</p>
+            <p>
+              Downloads then wait. <Press>Download this one now</Press> allows a single video. The
+              hotspot of another phone can count as mobile data too.
+            </p>
           </>
         ),
       },
@@ -354,12 +640,13 @@ export const DOWNLOADING: Guide[] = [
         ),
       },
       {
-        heading: 'Make it faster',
+        heading: 'Why it is slow',
         needs: 'speed',
         content: (
           <p>
-            <To name="pieces" /> is on already. It helps with sites like Twitch that send a video in
-            many small pieces. Most sites decide themselves how fast they send.
+            Most sites decide themselves how fast they send. Sites like Twitch send a video in many
+            small pieces, and Grabmux loads up to 4 of them at once. The switch for it is{' '}
+            <To name="pieces" />. With a speed limit, it loads one at a time.
           </p>
         ),
       },

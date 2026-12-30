@@ -1,0 +1,117 @@
+import { FOLDER_LENGTH } from '@shared/api'
+import { useFollowTimes } from '@shared/ui/lists/follow-texts'
+import {
+  COLLECTION_FOR_NEW,
+  FOLDER_NOTE,
+  useKeepList,
+  useKeptChange,
+} from '@shared/ui/lists/kept-lists'
+import { words } from '@shared/ui/common/words'
+import { GeneralQuality } from '@/features/video/general-quality'
+import { closePanel } from '@/features/video/panel-parts'
+import { Block, RowBox } from '@/ui/rows/block'
+import { Button } from '@/ui/button'
+import { NativeSelect } from '@/ui/native-select'
+import { Panel } from '@/ui/panel'
+import { Field, TextField } from '@/ui/text-field'
+import { Connected } from '@/ui/connected'
+import { Alert } from '@/ui/notice'
+
+/** Chooses how the open list is followed. It takes the place of the list until then. */
+export function FollowStep({
+  list,
+  leave,
+  follow,
+}: NonNullable<ReturnType<typeof useKeepList>['step']>) {
+  const kept = useKeptChange(list)
+  const { name } = useKeepList()
+  return (
+    <Panel
+      title={name}
+      depth={1}
+      onBack={leave}
+      onClose={closePanel}
+      footer={
+        <>
+          {kept.problem && <Alert>{kept.problem}</Alert>}
+          <Button
+            variant="default"
+            size="large"
+            disabled={!kept.canSave}
+            onClick={() => void follow()}
+          >
+            Follow
+          </Button>
+        </>
+      }
+    >
+      <p className="wrap-anywhere">{kept.title}</p>
+      <FollowTimes />
+      <NewVideos kept={kept} />
+    </Panel>
+  )
+}
+
+/** Whether and when the new videos of a list are saved by themselves. */
+export function FollowTimes() {
+  const { name, choices, chosen, choose, note, time } = useFollowTimes()
+  return (
+    <div className="space-y-3">
+      <h3 className="font-semibold">{name}</h3>
+      <Connected label={name} choices={choices} chosen={chosen} onChange={choose} />
+      {time && (
+        <label className="flex items-center justify-between gap-4">
+          {time.name}
+          <TextField
+            type="time"
+            className="w-36"
+            value={time.at}
+            onChange={({ target }) => target.value && time.choose(target.value)}
+          />
+        </label>
+      )}
+      <p className="text-sm text-muted-foreground">{note}</p>
+      {time && <p className="text-sm text-muted-foreground">{words.untilFollowed}</p>}
+    </div>
+  )
+}
+
+/** The quality of the new videos, and where they go. */
+export function NewVideos({ kept }: { kept: ReturnType<typeof useKeptChange> }) {
+  return (
+    <>
+      <GeneralQuality {...kept} />
+      {kept.hasFolder && (
+        <>
+          <Field
+            label="Folder in the save folder"
+            value={kept.folder}
+            maxLength={FOLDER_LENGTH}
+            onChange={({ target }) => kept.nameFolder(target.value)}
+          />
+          <p className="text-sm text-muted-foreground">{FOLDER_NOTE}</p>
+        </>
+      )}
+      {kept.collections.length > 0 && (
+        <Block className="shrink-0">
+          <RowBox className="py-1.5">
+            <label className="flex items-center justify-between gap-4">
+              {COLLECTION_FOR_NEW}
+              <NativeSelect
+                className="min-w-30"
+                value={kept.inCollection}
+                onChange={({ target }) => kept.putInCollection(Number(target.value))}
+              >
+                {kept.collections.map(({ value, label }) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </NativeSelect>
+            </label>
+          </RowBox>
+        </Block>
+      )}
+    </>
+  )
+}

@@ -1,5 +1,5 @@
 import { runProgram } from '@platform/run-program'
-import { errorText } from '../error-text'
+import { errorText } from '@shared/backend/common/error-text'
 import { SelfTestError } from './programs'
 
 export const asSelfTestError = (error: unknown): SelfTestError =>

@@ -1,5 +1,5 @@
 import type { z } from 'zod'
-import type { Health } from './health'
+import type { Health } from '@shared/facts/problems/health'
 import { videoRequests, type DetailsReply, type Video } from './messages/videos'
 import { keptListRequests, type KeptList, type LookReply } from './messages/kept-lists'
 import { listRequests, type ListPart, type ListReply, type ListVideoReply } from './messages/lists'
@@ -32,14 +32,21 @@ import { updateRequests, type AppUpdateStatus, type EngineStatus } from './messa
 import { sessionRequests, type SessionReply } from './messages/session'
 import { sponsorRequests, type SponsorReply } from './messages/sponsors'
 import { aboutRequests, type About } from './messages/about'
-import { aiRequests, type AiSetup } from './messages/ai-apps'
+import { aiRequests } from './messages/ai-apps'
+import { terminalRequests } from './messages/terminal'
+import { guideRequests } from './messages/guide'
 import { collectionRequests } from './messages/collections'
 import { sendRequests, type SendDevices, type SendState } from './messages/send'
-import { videoTextRequests, type TextOutcome, type VideoTextReply } from './messages/video-text'
-import type { ChannelTab } from './list-link'
-import type { OutageNews } from './outage'
+import { keptTextRequests } from './messages/kept-texts'
+import { videoTextRequests } from './messages/video-text'
+import type { FunctionId } from '@shared/facts/app/functions'
+import type { Hint } from '@shared/facts/guide/hints'
+import type { ChannelTab } from '@shared/facts/lists/list-link'
+import type { OutageNews } from '@shared/facts/problems/outage'
+import type { ProgramsApi } from './programs-api'
 import type { SavedApi } from './saved-api'
-import type { Sound } from './sounds'
+import type { TextApi } from './text-api'
+import type { Sound } from '@shared/facts/app/sounds'
 
 // What the window and the backend say to each other. Each subject has a file in messages/.
 
@@ -60,9 +67,11 @@ export * from './messages/session'
 export * from './messages/sponsors'
 export * from './messages/about'
 export * from './messages/ai-apps'
+export * from './messages/terminal'
 export * from './messages/send'
 export * from './messages/collections'
 export * from './messages/video-text'
+export * from './messages/kept-texts'
 
 /** Each request with its message and its answer. */
 export const requests = {
@@ -79,12 +88,15 @@ export const requests = {
   ...sendRequests,
   ...collectionRequests,
   ...videoTextRequests,
+  ...keptTextRequests,
   ...connectionRequests,
   ...updateRequests,
   ...sessionRequests,
   ...sponsorRequests,
   ...aboutRequests,
   ...aiRequests,
+  ...terminalRequests,
+  ...guideRequests,
 } as const
 
 export type RequestName = keyof typeof requests
@@ -94,8 +106,7 @@ export type RequestOutput<N extends RequestName> = z.infer<(typeof requests)[N][
 export type NoticePage = 'download' | 'queue'
 
 /** What is on window.grabmux. */
-export interface GrabmuxApi extends SavedApi {
-  checkLink(text: string): Promise<RequestOutput<'link:check'>>
+export interface GrabmuxApi extends SavedApi, TextApi, ProgramsApi {
   takeLink(): Promise<string | null>
   copyLink(input: RequestInput<'link:copy'>): Promise<string | null>
   openLinkFile(): Promise<LinkFileReply>
@@ -107,11 +118,6 @@ export interface GrabmuxApi extends SavedApi {
   ): Promise<DetailsReply>
   /** How the file of a video would be called. */
   fileNameOf(input: RequestInput<'video:file-name'>): Promise<string | null>
-  /** What is said in a video. */
-  getText(input: RequestInput<'text:get'>): Promise<VideoTextReply>
-  stopText(): Promise<null>
-  copyText(input: RequestInput<'text:copy'>): Promise<TextOutcome>
-  saveText(input: RequestInput<'text:save'>): Promise<TextOutcome>
   forgetBotCheck(input: RequestInput<'bot-check:forget'>): Promise<null>
   remindOfQueue(input: RequestInput<'queue:remind'>): Promise<QueueState>
   endCutOff(input: RequestInput<'queue:cut-off'>): Promise<QueueState>
@@ -168,8 +174,13 @@ export interface GrabmuxApi extends SavedApi {
   takeCopiedLink(): Promise<string | null>
   getSettings(): Promise<SettingsReply>
   setSettings(input: RequestInput<'settings:set'>): Promise<SettingsReply>
-  getAiSetup(): Promise<AiSetup | null>
-  copyAiSetup(input: RequestInput<'ai:copy-setup'>): Promise<null>
+  /** Says what the user did, as far as a hint depends on it. Answers with the hint that fits now. */
+  noteForHints(input: RequestInput<'guide:note'>): Promise<Hint | null>
+  getHint(): Promise<Hint | null>
+  hintShown(input: RequestInput<'guide:shown'>): Promise<null>
+  endHint(input: RequestInput<'guide:end'>): Promise<null>
+  getNews(): Promise<FunctionId[]>
+  newsSeen(): Promise<null>
   getAbout(): Promise<About>
   openLicence(input: RequestInput<'licence:open'>): Promise<string | null>
   getAppUpdate(): Promise<AppUpdateStatus>
@@ -198,8 +209,9 @@ export interface GrabmuxApi extends SavedApi {
   noteCrash(input: RequestInput<'crash:note'>): Promise<null>
   getHealth(): Promise<Health>
   copyCrashes(): Promise<null>
+  copyForFriend(): Promise<null>
   openExtension(input: RequestInput<'session:open-extension'>): Promise<string | null>
-  saveBackup(): Promise<BackupSaveReply>
+  saveBackup(input: RequestInput<'backup:save'>): Promise<BackupSaveReply>
   openBackup(): Promise<BackupOpenReply>
   addBackupVideos(): Promise<BackupAddReply>
   chooseSaveFolder(): Promise<SettingsReply>

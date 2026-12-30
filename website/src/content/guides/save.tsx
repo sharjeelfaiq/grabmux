@@ -1,5 +1,5 @@
-import { MOST_A_DAY, MOST_GB_A_DAY } from '@app/follow'
-import { MAX_PLANNED } from '@app/planned'
+import { MOST_A_DAY, MOST_AT_ONCE, MOST_GB_A_DAY } from '@app/facts/lists/follow'
+import { MAX_PLANNED } from '@app/facts/live/planned'
 import { FileTypes } from '@/components/file-types'
 import { If, Know, On, Only, Permission, Press, To } from '@/components/guide-parts'
 import { Bullets, Steps, TextLink } from '@/components/parts'
@@ -8,7 +8,6 @@ import type { Guide } from '@/content/guide'
 import { hasOn, onlyOn } from '@/lib/site'
 
 const written = '2026-12-27'
-const isNew = hasOn('windows', 'look') || hasOn('android', 'look')
 
 export const SAVE: Guide[] = [
   {
@@ -20,7 +19,7 @@ export const SAVE: Guide[] = [
     description:
       'Best quality, a smaller resolution or a file that plays anywhere: what each choice in Grabmux gives you, and whether MP4 or MKV makes a difference.',
     lead: 'The best quality is chosen on a PC, and “Plays anywhere” on a phone. Change it only if you want a smaller file or another kind.',
-    functions: ['quality', 'fileDetails', 'moreTypes'],
+    functions: ['quality', 'fileDetails', 'moreTypes', 'completeFile'],
     words:
       'mp4 mkv webm mov 4k 1080p 720p 8k resolution hdr codec h264 av1 vp9 best low size default',
     sections: [
@@ -65,7 +64,8 @@ export const SAVE: Guide[] = [
             </p>
             <p>
               For one video, open <To name="fileType" />. Your usual quality is in{' '}
-              <To name="usualQuality" />.
+              <To name="usualQuality" />, and <Press>Save now</Press> takes it while Grabmux still
+              reads the video.
             </p>
           </>
         ),
@@ -76,8 +76,28 @@ export const SAVE: Guide[] = [
         content: (
           <p>
             <Press>Type of the picture</Press> prefers H.264, H.265, VP9 or AV1, and{' '}
-            <Press>Show all versions</Press> lists every version with its frame rate and size.
+            <Press>Show all versions</Press> lists every version with its frame rate and size. HDR
+            and more than 30 pictures a second can be left out there too.
             <Only of="moreTypes" />
+          </p>
+        ),
+      },
+      {
+        heading: 'If a quality is missing',
+        content: (
+          <p>
+            Copy-protected versions are left out. YouTube sometimes offers only a low quality with a
+            sign-in. Grabmux says so, and <Press>Read without the sign-in</Press> looks once more.
+          </p>
+        ),
+      },
+      {
+        heading: 'If a site states a wrong length',
+        needs: 'completeFile',
+        content: (
+          <p>
+            Grabmux checks each finished file. If its length is not what the site says, Grabmux
+            looks into the file and keeps it when it is complete.
           </p>
         ),
       },
@@ -93,7 +113,7 @@ export const SAVE: Guide[] = [
     description:
       'Save music, a talk or a podcast without the picture in Grabmux. When the original format is best, when to take MP3, and how to correct the artist.',
     lead: 'Choose Audio only. The original format is the best one, and MP3 plays almost everywhere.',
-    functions: ['quality', 'mp3', 'song'],
+    functions: ['quality', 'mp3', 'song', 'fileDetails'],
     words:
       'mp3 m4a opus flac wav audio music song podcast convert extract artist album cover soundcloud bandcamp mixcloud',
     sections: [
@@ -106,7 +126,7 @@ export const SAVE: Guide[] = [
                 Paste the link and choose <Press>Audio only</Press> in place of Video.
               </li>
               <li>
-                Under <Press>Sound format</Press>, choose the original, M4A or MP3.
+                Choose a format: <Press>Original</Press>, <Press>M4A</Press> or <Press>MP3</Press>.
               </li>
               <li>
                 Press <Press>Download</Press>.
@@ -128,9 +148,27 @@ export const SAVE: Guide[] = [
             </li>
             <li>
               <b>MP3</b> is converted, so it loses a little. Take it for an old player or a car
-              radio.
+              radio. It comes in high, normal and small.
             </li>
+            <If has="moreTypes">
+              <li>
+                <b>Opus, FLAC and WAV</b> are for people who need them. FLAC and WAV are larger, but
+                do not sound better.
+                <Only of="moreTypes" />
+              </li>
+            </If>
           </Bullets>
+        ),
+      },
+      {
+        heading: 'The cover',
+        needs: 'fileDetails',
+        content: (
+          <p>
+            The picture of the video becomes the cover. A WebM file has no place for one, and
+            YouTube often sends the original as WebM. You can change the cover in{' '}
+            <To name="insideFile" />.
+          </p>
         ),
       },
       {
@@ -161,9 +199,9 @@ export const SAVE: Guide[] = [
         <Only of="lists" />
       </>
     ),
-    functions: ['lists'],
+    functions: ['lists', 'shortDramas'],
     words:
-      'playlist channel profile all videos bulk batch album list many whole course series folder filter date',
+      'playlist channel profile post all videos drama episodes bulk batch album list many whole course series folder filter date',
     sections: [
       {
         heading: 'Choose the videos',
@@ -182,6 +220,10 @@ export const SAVE: Guide[] = [
                 Press <Press>Download</Press>, or <To name="later" /> to put them behind the others.
               </li>
             </Steps>
+            <p>
+              At first, only the newest 10 videos of a channel are ticked.{' '}
+              <TextLink href="/sites">The list of sites</TextLink> says where this works.
+            </p>
             <Permission />
           </>
         ),
@@ -203,7 +245,29 @@ export const SAVE: Guide[] = [
           <p>
             A long list means many requests to YouTube, and that can lead to its{' '}
             <TextLink href="/help/bot-check">bot check</TextLink>. The queue then stops and keeps
-            the videos that are left.
+            the videos that are left. With more than 100 videos, Grabmux asks you once more.
+          </p>
+        ),
+      },
+      {
+        heading: 'A post with several videos',
+        content: (
+          <p>
+            Paste its link. All of its videos are ticked, and you take away what you do not want.
+            <If has="photos" otherwise=" Photos in it are left out.">
+              {' '}
+              It is the same <TextLink href="/docs/photos-of-posts">with photos</TextLink>.
+            </If>
+          </p>
+        ),
+      },
+      {
+        heading: 'Short dramas on TikTok',
+        needs: 'shortDramas',
+        content: (
+          <p>
+            Episodes that everyone can watch free of charge and without a sign-in are saved like
+            other videos, alone or from their list. Paid and locked episodes are left out.
           </p>
         ),
       },
@@ -232,15 +296,42 @@ export const SAVE: Guide[] = [
       {
         heading: 'Follow it',
         content: (
-          <Steps>
-            <li>Paste the link of the channel, playlist or profile.</li>
-            <li>
-              Press <To name="follow" />.
-            </li>
-            <li>
-              Later, open <To name="following" /> and press <Press>Look for new videos</Press>.
-            </li>
-          </Steps>
+          <If
+            has="followAlone"
+            otherwise={
+              <Steps>
+                <li>Paste the link of the channel, playlist or profile.</li>
+                <li>
+                  Press <To name="follow" />.
+                </li>
+              </Steps>
+            }
+          >
+            <Steps>
+              <li>Paste the link of the channel.</li>
+              <li>
+                Press <Press>Follow this channel</Press>. For a playlist or a profile, the button
+                has that name.
+              </li>
+              <li>
+                Choose <Press>Only when I ask</Press>, <Press>Once a day</Press> or{' '}
+                <Press>Once a week</Press>.
+              </li>
+              <li>
+                Press <Press>Follow</Press>.
+              </li>
+            </Steps>
+            <p>At first, “Only when I ask” is chosen, so nothing is saved without your word.</p>
+          </If>
+        ),
+      },
+      {
+        heading: 'Look for new videos yourself',
+        content: (
+          <p>
+            Open <To name="following" /> and press <Press>Look for new videos</Press>. What is new
+            comes with ticks, and you choose what to save.
+          </p>
         ),
       },
       {
@@ -248,24 +339,25 @@ export const SAVE: Guide[] = [
         needs: 'followAlone',
         content: (
           <>
-            <p>
-              Choose <Press>Once a day</Press> or <Press>Once a week</Press> and a time, and press{' '}
-              <Press>Follow</Press>. At first, <Press>Only when I ask</Press> is chosen, so nothing
-              is saved without your word.
-            </p>
             <Bullets>
               <li>What the channel has already does not count as new.</li>
+              <li>With more than {MOST_AT_ONCE} new videos at once, Grabmux asks you first.</li>
               <li>
-                It saves at most {MOST_A_DAY} videos or {MOST_GB_A_DAY} GB a day, so it does not
-                fill your drive.
+                All that you follow brings at most {MOST_A_DAY} videos or {MOST_GB_A_DAY} GB a day,
+                so it does not fill your drive.
               </li>
-              <li>After a bot check, or while the connection costs data, it waits and says so.</li>
+              <li>
+                Your sign-ins are not used. After a bot check, it stops for that site and says so.
+              </li>
             </Bullets>
             <On system="Windows">
-              Grabmux has to be running at that time.{' '}
-              <TextLink href="/docs/keep-running">Let it run beside the clock</TextLink>.
+              Grabmux has to be running, also{' '}
+              <TextLink href="/docs/keep-running">beside the clock</TextLink>. If it was closed, it
+              looks when you open it.
             </On>
-            <On system="Android">Android wakes Grabmux at about that time.</On>
+            <On system="Android">
+              Grabmux can be closed. Android decides when it may work, so a look can come late.
+            </On>
           </>
         ),
       },
@@ -274,8 +366,9 @@ export const SAVE: Guide[] = [
         needs: 'followAlone',
         content: (
           <p>
-            In the same place you can pause it, change its quality, folder and time, or remove it.
-            Your files stay.
+            Under Following, each channel has <Press>Pause</Press> and <Press>Change</Press>. On a
+            phone, they are behind its three dots. Change sets the quality, folder and time, and has{' '}
+            <Press>Remove list</Press>. Your files stay.
           </p>
         ),
       },
@@ -293,13 +386,13 @@ export const SAVE: Guide[] = [
       'Set a start and an end or tick single chapters, and Grabmux downloads only that part. When a cut begins early, and how to cut to the exact second.',
     lead: (
       <>
-        Set a start and an end, or take single chapters. Only this part is downloaded.
+        Set a start and an end, or take single chapters. Grabmux saves only this part.
         <Only of="part" />
       </>
     ),
-    functions: ['part'],
+    functions: ['part', 'quickExact'],
     words:
-      'clip cut trim section start end time range chapter scene exact second crop several parts',
+      'clip cut trim section start end time timestamp range chapter scene exact second crop several parts',
     sections: [
       {
         heading: 'Choose the part',
@@ -343,8 +436,42 @@ export const SAVE: Guide[] = [
         heading: 'Cut to the exact second',
         content: (
           <p>
-            <Press>Cut to the exact second</Press> converts the video. That takes longer, and the
-            picture is not exactly the original any more.
+            <Press>Cut to the exact second</Press> converts the picture.
+            <If
+              has="quickExact"
+              otherwise=" That takes longer, HDR is lost, and the picture is not exactly the original any more."
+            >
+              {null}
+            </If>
+          </p>
+        ),
+      },
+      {
+        heading: 'How much is converted',
+        needs: 'quickExact',
+        content: (
+          <p>
+            Only the short piece before the next full picture. All that follows is copied, so it is
+            quicker and stays the original. If a video does not allow that, all of the part is
+            converted, and Grabmux says so.
+          </p>
+        ),
+      },
+      {
+        heading: 'Links that name a time',
+        content: (
+          <p>
+            The link of a YouTube clip has its part chosen already. If a link has a time, like
+            ?t=90, Grabmux offers to begin there.
+          </p>
+        ),
+      },
+      {
+        heading: 'Sites without single parts',
+        content: (
+          <p>
+            Some sites send only the whole video. Grabmux then says so, cuts it on your device and
+            deletes the rest.
           </p>
         ),
       },
@@ -375,9 +502,12 @@ export const SAVE: Guide[] = [
           <Steps>
             <li>Paste the link of a video that has chapters.</li>
             <li>
-              Open <To name="split" />.
+              Open <To name="split" /> and switch it on.
             </li>
-            <li>Leave out the chapters that you do not want.</li>
+            <li>
+              Leave out the chapters that you do not want. With{' '}
+              <Press>Keep the whole video too</Press>, you get both.
+            </li>
             <li>
               Press <Press>Download</Press>.
             </li>
@@ -441,8 +571,10 @@ export const SAVE: Guide[] = [
               </li>
             </Steps>
             <p>
-              It works with YouTube, Twitch, Kick, TikTok and Facebook. You can also choose a time
-              or a size at which the recording ends.
+              It works with YouTube, Twitch, Kick, TikTok and Facebook. On Twitch and Kick, the link
+              of the channel is enough. You can also choose a time or a size at which the recording
+              ends. If the connection breaks off, Grabmux waits up to 3 minutes and then saves what
+              it has.
             </p>
             <Permission />
           </>
@@ -465,7 +597,7 @@ export const SAVE: Guide[] = [
             {onlyOn('streams') !== 'Windows' && (
               <On system="Android">
                 An alarm wakes it. Android 15 and newer allow about 6 hours of recording a day while
-                Grabmux is not on the screen.
+                Grabmux is not on the screen. What was recorded until then is kept.
               </On>
             )}
           </>
@@ -506,14 +638,20 @@ export const SAVE: Guide[] = [
               <li>
                 Open <To name="subtitles" /> and select the languages.
               </li>
-              <li>Choose whether they go beside the video or inside the file.</li>
+              <li>
+                Choose <Press>Files beside it</Press> or <Press>Inside the video</Press>.
+              </li>
               <li>
                 Press <Press>Download</Press>.
               </li>
             </Steps>
-            <p>
-              Languages that you always want are in <To name="usualSubtitles" />.
-            </p>
+            <If has="extras">
+              <p>
+                Languages that you always want are in <To name="usualSubtitles" />. If a video does
+                not have one, it is saved without it, and Grabmux says so.
+                <Only of="extras" />
+              </p>
+            </If>
           </>
         ),
       },
@@ -521,11 +659,21 @@ export const SAVE: Guide[] = [
         heading: 'Automatic ones',
         content: (
           <p>
-            Languages marked “automatic” were made by YouTube with speech recognition, so they can
-            have mistakes.{' '}
+            Languages marked “automatic” were made by speech recognition, so they can have mistakes.{' '}
             <If has="extras">
-              Machine translations are made from these, behind a button of their own.
+              <Press>Show machine translations</Press> offers other languages, made from these.
             </If>
+          </p>
+        ),
+      },
+      {
+        heading: 'Which type of file',
+        needs: 'extras',
+        content: (
+          <p>
+            Nearly every player shows SRT. VTT is for web pages, ASS for editing, and LRC for music
+            players. Text has only the words to read, without times.
+            <Only of="extras" />
           </p>
         ),
       },
@@ -534,8 +682,7 @@ export const SAVE: Guide[] = [
         needs: 'extras',
         content: (
           <p>
-            Open <To name="extras" />, choose Subtitles, and leave out the video. You then get only
-            the file with the words.
+            Open <To name="extras" />, choose Subtitles and then <Press>Only these files</Press>.
             <Only of="extras" />
           </p>
         ),
@@ -582,7 +729,7 @@ export const SAVE: Guide[] = [
             </p>
             <p>
               One video file can hold up to five of them. Players begin with the first one that you
-              chose.
+              chose. A file with only sound has one.
             </p>
           </>
         ),
@@ -619,17 +766,18 @@ export const SAVE: Guide[] = [
             <Steps>
               <li>Watch the status in WhatsApp.</li>
               <li>
-                Open Grabmux and tap <Press>Statuses</Press>
-                {isNew ? ' at the bottom' : ' at the top'}. It is there only if WhatsApp is on the
-                phone.
+                Open Grabmux and tap <Press>Statuses</Press> at the bottom. It is there only if
+                WhatsApp or WhatsApp Business is on the phone.
               </li>
               <li>
                 The first time, press <Press>Choose the folder</Press>. Android opens the right one.
-                Allow Grabmux to read it.
+                Press <Press>Use this folder</Press> and then <Press>Allow</Press>.
               </li>
               <li>
-                Tap a status to see it large, and press <Press>Save</Press> there.
+                Tap a status to see it large, and press <Press>Save</Press> there. A video plays at
+                once.
               </li>
+              <li>Swipe up or down to see the next one.</li>
             </Steps>
             <Shot
               app="phone"
@@ -645,8 +793,18 @@ export const SAVE: Guide[] = [
         heading: 'Save several',
         content: (
           <p>
-            Tap the circles of the statuses, or hold one of them, and press <Press>Save</Press>.
-            {isNew && ' All, Videos and Photos above them show only one kind.'}
+            Tap the circles of the statuses, or hold one and drag over others. Then press{' '}
+            <Press>Save</Press>.
+          </p>
+        ),
+      },
+      {
+        heading: 'Only videos or only photos',
+        content: (
+          <p>
+            <Press>All</Press>, <Press>Videos</Press> and <Press>Photos</Press> stand above the
+            statuses when there are both. Statuses with only text or a voice message are not there,
+            because WhatsApp does not keep them.
           </p>
         ),
       },
@@ -673,9 +831,20 @@ export const SAVE: Guide[] = [
     title: 'Save stories and highlights of public Instagram pages',
     description:
       'Grabmux can save stories and highlights of public Instagram accounts with your sign-in. How it works, and why a spare account is the better choice.',
-    lead: 'Stories and highlights of public accounts, with a sign-in for Instagram.',
+    lead: (
+      <>
+        Stories and highlights of public accounts, with a sign-in for Instagram.
+        <If
+          has="storyPhotos"
+          otherwise=" Instagram has changed how it shows them, so this may fail until the next version of Grabmux."
+        >
+          {null}
+        </If>
+      </>
+    ),
     functions: ['stories', 'storyPhotos'],
-    words: 'instagram story highlight insta reel sign-in cookies account ban photo',
+    words:
+      'instagram story highlight insta reel sign-in cookies account ban photo private locked close friends',
     sections: [
       {
         heading: 'Save a story',
@@ -685,12 +854,23 @@ export const SAVE: Guide[] = [
               <TextLink href="/docs/sign-in-to-a-site">Add a sign-in for Instagram</TextLink>.
               Instagram shows stories to nobody without one.
             </li>
-            <li>Copy the link of the story or the highlight and paste it.</li>
-            <li>Read the notice, and open the story.</li>
+            <li>Copy the link of the story or the highlight, and paste it on its own.</li>
+            <li>
+              Read the notice, and press <Press>Open the story</Press>.
+            </li>
             <li>
               Choose what you want and press <Press>Download</Press>.
             </li>
           </Steps>
+        ),
+      },
+      {
+        heading: 'Private accounts',
+        content: (
+          <p>
+            Grabmux never saves from private or locked accounts, on any site. Stories for close
+            friends or for subscribers are left out too, also when your account may see them.
+          </p>
         ),
       },
       {
@@ -702,7 +882,7 @@ export const SAVE: Guide[] = [
               It can warn or block an account that opens many stories in this way. Open only a few,
               and use a spare account.
             </li>
-            <li>Private accounts and stories for close friends are left out.</li>
+            <li>Most stories end after a day. A highlight stays longer.</li>
           </Bullets>
         ),
       },
@@ -711,8 +891,8 @@ export const SAVE: Guide[] = [
         needs: 'storyPhotos',
         content: (
           <p>
-            Many stories are photos. Grabmux saves them unchanged, in the best size that Instagram
-            gives.
+            Many stories are photos. They stand in the list beside the videos. Grabmux saves them
+            unchanged, in the best size that Instagram gives.
           </p>
         ),
       },
@@ -726,6 +906,54 @@ export const SAVE: Guide[] = [
     written,
   },
   {
+    id: 'tiktok-and-snapchat-stories',
+    group: 'save',
+    name: 'Save TikTok and Snapchat stories',
+    short: 'TikTok and Snapchat stories',
+    title: 'Save public stories from TikTok and Snapchat',
+    description:
+      'See the public stories of a TikTok or Snapchat account in Grabmux and save single ones, without a sign-in. What is left out, and what to respect.',
+    lead: 'See the public stories of an account, and save those that you may save. You need no sign-in for it.',
+    functions: ['otherStories'],
+    words: 'tiktok snapchat snap story username account photo video public private locked friends',
+    sections: [
+      {
+        heading: 'Save a story',
+        content: (
+          <Steps>
+            <li>Copy the link of the account or of one story, and paste it.</li>
+            <li>You can also type its user name together with the site.</li>
+            <li>Tick the videos and photos that you want, and save them unchanged.</li>
+          </Steps>
+        ),
+      },
+      {
+        heading: 'Private accounts',
+        content: (
+          <p>
+            Grabmux never saves from private or locked accounts, on any site. Stories for friends
+            are left out too. If a site refuses, Grabmux says so and stops.
+          </p>
+        ),
+      },
+      {
+        heading: 'Good to know',
+        content: (
+          <Bullets>
+            <li>Stories end after about a day.</li>
+            <li>
+              Grabmux watches no accounts. It does not tell you about new stories and saves none by
+              itself.
+            </li>
+            <li>Stories show other people. Ask them before you share one.</li>
+          </Bullets>
+        ),
+      },
+    ],
+    related: ['instagram-stories', 'whatsapp-statuses', 'videos-you-may-save'],
+    written: '2026-12-31',
+  },
+  {
     id: 'photos-of-posts',
     group: 'save',
     name: 'Save the photos of a post',
@@ -733,7 +961,7 @@ export const SAVE: Guide[] = [
     title: 'Save all photos and videos of a public post',
     description:
       'Many posts are photos, or mix photos and videos. Paste the link of a public post in Grabmux, tick what you want, and save it unchanged.',
-    lead: 'Paste the link of a public post. Its photos and videos stand there together, and you tick what you want.',
+    lead: 'Paste the link of a public post on Instagram, X or TikTok. Its photos and videos stand there together, and you tick what you want.',
     functions: ['photos'],
     words:
       'photo picture image jpg png webp slideshow carousel post instagram tiktok x twitter reddit',
@@ -755,7 +983,14 @@ export const SAVE: Guide[] = [
         content: (
           <Bullets>
             <li>Photos are saved unchanged, in the best size that the site gives.</li>
-            <li>Under Saved, the photos of one post stand together.</li>
+            <li>A TikTok post with photos can be saved with its sound.</li>
+            <li>
+              If one photo is gone, you get the others, and Grabmux says which one is missing.
+            </li>
+            <li>
+              Under Saved, the photos of one post stand together. You can share them together.
+            </li>
+            <li>Private and paid posts are never saved, also not with a sign-in.</li>
             <li>
               Photos often show other people. Save only what you may save, and ask before you share
               it.
@@ -764,7 +999,7 @@ export const SAVE: Guide[] = [
         ),
       },
     ],
-    related: ['/sites', 'instagram-stories', 'videos-you-may-save'],
+    related: ['/sites', 'instagram-stories', 'tiktok-and-snapchat-stories'],
     written,
   },
   {
@@ -789,9 +1024,11 @@ export const SAVE: Guide[] = [
         content: (
           <Steps>
             <li>
-              {isNew
-                ? 'Type a few words in the field at the top. On a phone, tap Search first.'
-                : 'Type a few words in the field for the link.'}
+              Type a few words in the field for the link.
+              <If has="search" on="android">
+                {' '}
+                On a phone, tap <Press>Search</Press> at the top first.
+              </If>
             </li>
             <li>
               Press <Press>Search YouTube</Press>. Your words go to YouTube only then.
@@ -799,6 +1036,9 @@ export const SAVE: Guide[] = [
             <li>Press a result to open it, or tick several for the queue.</li>
           </Steps>
         ),
+      },
+      {
+        content: <p>Grabmux does not keep the words that you searched for.</p>,
       },
       {
         heading: 'Your own videos',
@@ -837,7 +1077,8 @@ export const SAVE: Guide[] = [
         content: (
           <p>
             Open <To name="preset" /> and choose one. Grabmux begins with <Press>Best video</Press>,{' '}
-            <Press>Music</Press> for MP3, and <Press>Small file</Press> with 480p.
+            <Press>Music</Press> for MP3, and <Press>Small file</Press> with 480p. Lists and several
+            links can use them too. If a video lacks something, Grabmux says what it takes instead.
           </p>
         ),
       },
@@ -888,9 +1129,20 @@ export const SAVE: Guide[] = [
             <li>
               Open <To name="sponsors" />.
             </li>
-            <li>Choose whether the parts are marked or removed.</li>
+            <li>
+              Choose <Press>Mark as chapters</Press> or <Press>Remove</Press>.
+            </li>
             <li>Choose what counts as such a part, like a sponsor, a beginning or an end.</li>
           </Steps>
+        ),
+      },
+      {
+        heading: 'For one video',
+        content: (
+          <p>
+            Before you save, Grabmux says how many parts were found and how long they are. One
+            button keeps them in this video.
+          </p>
         ),
       },
       {
@@ -958,6 +1210,16 @@ export const SAVE: Guide[] = [
           </p>
         ),
       },
+      {
+        content: (
+          <Know>
+            <p>
+              Not every site tells how large its videos are. Then Grabmux cannot promise the limit,
+              and says so.
+            </p>
+          </Know>
+        ),
+      },
     ],
     related: ['quality-and-format', 'part-of-a-video', 'send-in-whatsapp'],
     written,
@@ -984,20 +1246,25 @@ export const SAVE: Guide[] = [
         content: (
           <>
             <p>
-              Open <To name="extras" />. They get the name of the video and lie beside it.
+              Open <To name="extras" />. They get the name of the video and lie beside it. Lists can
+              have them too.
             </p>
             <Bullets>
               <li>
-                <b>Picture:</b> the largest one that the site has.
+                <b>Preview picture:</b> the largest one that the site has.
               </li>
               <li>
                 <b>Description:</b> a text that begins with title, channel, day and link.
               </li>
               <li>
-                <b>Link:</b> on a PC, a file that opens the page with a double click.
+                <b>Link to the page:</b> on a PC, a file that opens it with a double click.
+                <If has="extras" on="android">
+                  {' '}
+                  On a phone, the link is in the description.
+                </If>
               </li>
               <li>
-                <b>Details:</b> a JSON file for other programs.
+                <b>Details file:</b> a JSON file for other programs.
               </li>
             </Bullets>
           </>
@@ -1005,7 +1272,11 @@ export const SAVE: Guide[] = [
       },
       {
         heading: 'Without the video',
-        content: <p>Choose only these files there, and the video itself is not downloaded.</p>,
+        content: (
+          <p>
+            Choose <Press>Only these files</Press> there, and the video itself is not downloaded.
+          </p>
+        ),
       },
       {
         heading: 'Inside the file',
@@ -1046,15 +1317,20 @@ export const SAVE: Guide[] = [
             </p>
             <Bullets>
               <li>
-                <Press>File names</Press>: the title alone, or with the channel or the date.
+                <Press>File names</Press>: the title alone, or with the channel or the date.{' '}
+                <Press>ID in the file name</Press> can be switched off.
               </li>
               <li>
                 <Press>Folder for each site</Press> and <Press>Folder for each channel</Press> sort
-                them by themselves.
+                them by themselves. A whole list has a folder of its own already.
               </li>
               <li>
                 <Press>Date of the file</Press>: the day of the download, or the day it was
                 published.
+                <If has="fileNames" on="android">
+                  {' '}
+                  Android allows the second one only in Downloads.
+                </If>
               </li>
             </Bullets>
             <p>Files that you have already keep their names.</p>
@@ -1066,10 +1342,19 @@ export const SAVE: Guide[] = [
         needs: 'rename',
         content: (
           <p>
-            Before saving, open <Press>Options</Press> and then <Press>Name</Press>. Afterwards,{' '}
+            Before saving, open <Press>Options</Press> and then <Press>Name</Press>. Below the field
+            you see how the file will be called. If you leave it empty, it is the title of the site
+            again. For only the sound, use <Press>Title and artist</Press>.
+          </p>
+        ),
+      },
+      {
+        heading: 'After saving',
+        needs: 'rename',
+        content: (
+          <p>
             <Press>Change name</Press> in the menu of a saved video changes the file, its entry and
-            the files beside it together. If you leave the name empty, it is the title of the site
-            again.
+            the files beside it together. No other file is ever replaced.
           </p>
         ),
       },
@@ -1110,6 +1395,19 @@ export const SAVE: Guide[] = [
         ),
       },
       {
+        heading: 'Good to know',
+        content: (
+          <Bullets>
+            <li>
+              Under <Press>Which sites work</Press> in the app, you can look for the name of a site.
+            </li>
+            <li>Paste or share such a link alone. In a list of links it is refused.</li>
+            <li>If a page has several videos, you see the first ten.</li>
+            <li>Streams that are running are not recorded there.</li>
+          </Bullets>
+        ),
+      },
+      {
         heading: 'Switch it off',
         content: (
           <p>
@@ -1118,7 +1416,7 @@ export const SAVE: Guide[] = [
         ),
       },
     ],
-    related: ['/sites', '/docs/messages', 'videos-you-may-save'],
+    related: ['/sites', 'when-a-site-changes', 'videos-you-may-save'],
     written,
   },
   {
@@ -1130,7 +1428,7 @@ export const SAVE: Guide[] = [
     description:
       'Some sites show certain public videos only to people who are signed in. When a sign-in helps in Grabmux, how to add it, and what can go wrong.',
     lead: 'You need one only when a message asks for it. It never opens private or paid videos.',
-    functions: ['signIn'],
+    functions: ['signIn', 'ageLimit'],
     words:
       'login sign in account cookies cookies.txt age restricted instagram facebook tiktok reddit x youtube password',
     sections: [
@@ -1145,8 +1443,8 @@ export const SAVE: Guide[] = [
             </p>
             <Know>
               <p>
-                Whoever has that file can use the account. Delete it from your Downloads folder
-                afterwards.
+                Whoever has that file can use the account. Grabmux offers to delete it afterwards.
+                Say yes.
               </p>
             </Know>
           </>
@@ -1160,6 +1458,17 @@ export const SAVE: Guide[] = [
             <li>So use a spare account, and not the one you need.</li>
             <li>The sign-in is kept encrypted on your device and sent only to that site.</li>
           </Bullets>
+        ),
+      },
+      {
+        heading: 'Videos with an age limit',
+        needs: 'ageLimit',
+        content: (
+          <p>
+            If the account of the sign-in may watch such a video, Grabmux saves it. It does not get
+            around the check.
+            <Only of="ageLimit" />
+          </p>
         ),
       },
       {
@@ -1210,7 +1519,9 @@ export const SAVE: Guide[] = [
         content: (
           <>
             <Bullets>
-              <li>Private, members-only and purchased videos</li>
+              <li>Private videos, and everything from private or locked accounts</li>
+              <li>Stories for friends, also when you may see them</li>
+              <li>Members-only, rented and purchased videos</li>
               <li>Copy-protected (DRM) videos</li>
             </Bullets>
             <p>
@@ -1223,5 +1534,79 @@ export const SAVE: Guide[] = [
     ],
     related: ['', '/terms', '/sites'],
     written,
+  },
+  {
+    id: 'when-a-site-changes',
+    group: 'start',
+    name: 'If a site stops working',
+    title: 'What to do when Grabmux cannot save from a site any more',
+    description:
+      'Video sites change without notice, and then saving from one of them can fail for everyone. Where to look, what to update, and how to tell us.',
+    lead: 'Sites change without notice. Saving from one can then fail for everyone, until it is repaired.',
+    functions: ['save', 'siteRepair'],
+    words: 'broken stopped working site changed fault outage repair fix failed yt-dlp not reading',
+    sections: [
+      {
+        heading: 'What you can do',
+        content: (
+          <Steps>
+            <li>
+              Look at <TextLink href="/sites">the list of sites</TextLink>. A known problem stands
+              there with its day.
+            </li>
+            <li>
+              Open <To name="versions" /> and press <Press>Install update</Press> if it is there.
+            </li>
+            <li>
+              If that does not help, choose <Press>Preview</Press> in the same place. It has repairs
+              earlier, but can have new faults.
+            </li>
+            <li>
+              If the site still fails,{' '}
+              <TextLink href="/docs/report-a-problem">tell us about it</TextLink>.
+            </li>
+          </Steps>
+        ),
+      },
+      {
+        heading: 'Quick repairs',
+        needs: 'siteRepair',
+        content: (
+          <>
+            <p>
+              A small repair for one site can come without a new version of Grabmux. Grabmux looks
+              for one together with the updates of its engine, and after a video has failed.
+            </p>
+            <Bullets>
+              <li>
+                Each repair is signed by the maker of Grabmux and tested on your device first.
+              </li>
+              <li>
+                It is installed when you say so, or by itself if you allowed{' '}
+                <Press>Keep downloads working by itself</Press>.
+              </li>
+              <li>
+                You see which repair is in use in <To name="versions" />, and can switch it off
+                there.
+              </li>
+              <li>
+                It never gets around a sign-in, a bot check, a country block or copy protection.
+              </li>
+            </Bullets>
+          </>
+        ),
+      },
+      {
+        heading: 'If only one video fails',
+        content: (
+          <p>
+            Then it is seldom the site.{' '}
+            <TextLink href="/docs/messages">What the messages mean</TextLink> tells you the reason.
+          </p>
+        ),
+      },
+    ],
+    related: ['keep-it-up-to-date', '/sites', '/docs/report-a-problem'],
+    written: '2026-12-31',
   },
 ]

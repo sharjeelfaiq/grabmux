@@ -1,5 +1,5 @@
-import { targetIn } from '@shared/send-address'
-import { cleanLink, linkFromAddress } from '@shared/video-link'
+import { targetIn } from '@shared/facts/send/send-address'
+import { cleanLink, linkFromAddress } from '@shared/facts/sites/video-link'
 
 /**
  * The video or the list that another app asked for. A grabmux:// address can only name one of them. Shared text

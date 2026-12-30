@@ -5,6 +5,8 @@ import * as fs from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, dirname, extname, join } from 'node:path'
 import { createInterface } from 'node:readline'
+import type { NoticeVideo, SignState, WorkFacts } from '../../modules/grabmux-engine/notices'
+import type { Tones } from '../../modules/grabmux-engine/tones'
 import { statusEngine } from './statuses'
 
 // The native part of the app for tests on this computer. Files and programs are real ones:
@@ -22,10 +24,22 @@ export const phone = {
   /** Chosen folders by address. */
   folders: new Map<string, { path: string; name: string; freeBytes: number | null }>(),
   freeBytes: 50e9,
-  notices: [] as { title: string; body: string; page: string; sound: string | null }[],
+  notices: [] as {
+    title: string
+    body: string
+    page: string
+    sound: string | null
+    video: NoticeVideo | null
+  }[],
   /** Those without a notification, because the app was in front. */
   sounds: [] as string[],
+  /** The light taps that a hand would feel. */
+  felt: [] as string[],
   isInNoticeSettings: false,
+  signState: 'missing' as SignState,
+  isInSignSettings: false,
+  /** What Android makes of it, or null as before Android 12. */
+  wallpaper: null as Tones | null,
   alarmSound: null as string | null,
   /** Whether the connection costs data. Told only while the app watches it. */
   connection: 'free' as 'free' | 'costs-data' | 'none',
@@ -35,7 +49,9 @@ export const phone = {
     phone.connection = connection
     if (phone.isWatchingConnection) events.emit('onConnection', { connection })
   },
-  work: [] as { title: string; text: string; percent: number | null }[],
+  work: [] as WorkFacts[],
+  /** What the notification of the work shows beside its words. */
+  workPicture: null as string | null,
   isWorking: false,
   alarmAt: null as number | null,
   reminder: null as { at: number; title: string } | null,
@@ -47,6 +63,7 @@ export const phone = {
   isWoken: false,
   lastEnd: null as { at: number; by: 'system' | 'crash' | 'unknown' } | null,
   canStartOnTime: true,
+  has24Hours: false,
   opened: [] as string[],
   shared: [] as string[],
   picks: [] as (string | null)[],
@@ -58,6 +75,12 @@ export const phone = {
   shortcuts: {} as Record<string, string>,
   pressed: null as string | null,
   hasFocus: true,
+  /** The text of the panel above another app, and what the whole app was opened with from there. */
+  share: null as string | null,
+  /** The number of the panel that was opened last. */
+  shareOrder: 1,
+  openedFromShare: null as string | null,
+  wantsSharePanel: true,
   downloadsFromWeb: new Map<string, Buffer>(),
   installed: [] as string[],
   /** Why no file can be saved. */
@@ -116,16 +139,17 @@ const engine = {
     args: readonly string[],
     folder: string | null,
     env: Record<string, string>,
+    input: string | null = null,
   ) {
     const child = spawn(program, args, {
       cwd: folder ?? undefined,
       detached: true,
-      stdio: ['ignore', 'pipe', 'pipe'],
+      stdio: [input ? fs.openSync(saved.get(input)!, 'r') : 'ignore', 'pipe', 'pipe'],
       env: { ...environment(), ...env },
     })
     running.set(id, child)
     for (const source of ['stdout', 'stderr'] as const) {
-      createInterface({ input: child[source], crlfDelay: Infinity }).on('line', (line) =>
+      createInterface({ input: child[source]!, crlfDelay: Infinity }).on('line', (line) =>
         events.emit('onOutput', { id, source, lines: [line] }),
       )
     }
@@ -257,6 +281,12 @@ const engine = {
       .map(([uri, path]) => ({ uri, name: basename(path) }))
       .filter(({ name }) => name.startsWith(start))
   },
+  async readSaved(uri: string, _savedAt: number, most: number) {
+    const file = saved.get(uri)
+    if (!file || !fs.existsSync(file)) return null
+    if (fs.statSync(file).size > most) throw new Error('The file is too large')
+    return fs.readFileSync(file, 'utf8')
+  },
   async describeFolder(folder: string) {
     const found = phone.folders.get(folder)
     return found
@@ -264,9 +294,12 @@ const engine = {
       : null
   },
   openVideo: async (uri: string, type: string) => void phone.opened.push(`${uri} ${type}`),
-  shareVideo: async (uri: string, type: string) => void phone.shared.push(`${uri} ${type}`),
+  shareFiles: async (uris: string[], type: string) =>
+    void phone.shared.push(`${uris.join(' ')} ${type}`),
   showFolder: async (folder: string | null) => void phone.opened.push(folder ?? 'Downloads'),
   pickFolder: async () => phone.picks.shift() ?? null,
+  pickTime: async () => phone.picks.shift() ?? null,
+  has24Hours: () => phone.has24Hours,
   pickFile: async () => {
     const file = phone.picks.shift()
     if (!file) return null
@@ -291,12 +324,12 @@ const engine = {
   ownDownloads: async () =>
     [...saved.entries()].map(([uri, path]) => ({ uri, name: basename(path) })),
 
-  async startWork(title: string, text: string, percent: number | null) {
+  async startWork(facts: WorkFacts) {
     phone.isWorking = true
-    phone.work.push({ title, text, percent })
+    phone.work.push(facts)
   },
-  updateWork: async (title: string, text: string, percent: number | null) =>
-    void phone.work.push({ title, text, percent }),
+  updateWork: async (facts: WorkFacts) => void phone.work.push(facts),
+  showWorkPicture: async (picture: string | null) => void (phone.workPicture = picture),
   endWork: async () => void (phone.isWorking = false),
   setAlarm: async (
     ...[at, , , , sound]: [number | null, string, string, string, string | null]
@@ -323,9 +356,19 @@ const engine = {
   lastEnd: async () => phone.lastEnd,
   canStartOnTime: async () => phone.canStartOnTime,
   askToStartOnTime: async () => void (phone.canStartOnTime = true),
-  notify: async (title: string, body: string, page: string, sound: string | null) =>
-    void phone.notices.push({ title, body, page, sound }),
+  notify: async (
+    ...[title, body, page, sound, video]: [
+      string,
+      string,
+      string,
+      string | null,
+      NoticeVideo | null,
+    ]
+  ) => void phone.notices.push({ title, body, page, sound, video }),
   openNoticeSettings: async () => void (phone.isInNoticeSettings = true),
+  signState: async () => phone.signState,
+  wallpaperTones: () => phone.wallpaper,
+  openSignSettings: async () => void (phone.isInSignSettings = true),
   playSound: async (sound: string) => void phone.sounds.push(sound),
   async watchHeadphones(isWanted: boolean) {
     phone.isWatchingHeadphones = isWanted
@@ -358,6 +401,14 @@ const engine = {
     return createHash('sha256').update(file).digest('hex')
   },
   setButtonsForDark: async () => undefined,
+  isSharing: () => phone.share !== null,
+  wantSharePanel: (isWanted: boolean) => void (phone.wantsSharePanel = isWanted),
+  shareReady: async (order: number) => order === phone.shareOrder,
+  shareShown: async () => undefined,
+  closeShare: async () => void (phone.share = null),
+  openFromShare: async (text: string | null) =>
+    void ((phone.share = null), (phone.openedFromShare = text ?? 'as it is')),
+  feel: (moment: string) => void phone.felt.push(moment),
   install: async (file: string) => void phone.installed.push(file),
 }
 

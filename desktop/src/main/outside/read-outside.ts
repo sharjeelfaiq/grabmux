@@ -1,16 +1,18 @@
-import { failureInWords, type Failure } from '@shared/failures'
-import { readListLink } from '@shared/list-link'
-import { isStory, isUntested } from '@shared/sites'
-import { checkAnyLink } from '@shared/untested-link'
-import { checkVideoLink } from '@shared/video-link'
+import { failureInWords, type Failure } from '@shared/facts/problems/failures'
+import { readListLink } from '@shared/facts/lists/list-link'
+import { isStory, isUntested } from '@shared/facts/sites/sites'
+import { checkAnyLink } from '@shared/facts/sites/untested-link'
+import { checkVideoLink } from '@shared/facts/sites/video-link'
 import type { Backend } from '@shared/backend/backend'
 import type { SettingsStore } from '@shared/backend/database/settings'
-import { stopReading, type KnownVideo } from '@shared/backend/reading/readings'
+import { stopReading, type KnownVideo } from '@shared/backend/video/readings'
 
 /** Why nothing was saved. The kind is a short word for programs, and the message is for people. */
 export interface Problem {
   kind: string
   message: string
+  /** The same without a sign-in or the name of a folder, if the message has one. An AI app must not learn of it. */
+  forAi?: string
 }
 
 type Read = { ok: true; videos: KnownVideo[]; note?: string } | { ok: false; problem: Problem }
@@ -26,7 +28,13 @@ const problem = (kind: string, message: string): { ok: false; problem: Problem }
 export const problemOf = (failure: Failure, message?: string): Problem => ({
   kind: failure.kind,
   message: failureInWords(failure, message),
+  ...((failure.signIn || message !== undefined) && {
+    forAi: failureInWords({ ...failure, signIn: undefined }),
+  }),
 })
+
+export const NOTICE =
+  'Open Grabmux once and paste a link there. It shows a short notice about what you may save, and this works after you have confirmed it.'
 
 /**
  * Reads a link for someone who does not use the window. The page there keeps what it shows. Whatever
@@ -38,12 +46,7 @@ export async function readOutside(
   { mayTryUntested = false, signal }: { mayTryUntested?: boolean; signal: AbortSignal },
 ): Promise<Read> {
   const { noticeRead, storyNoticeRead, untestedSites } = settings.get()
-  if (!noticeRead) {
-    return problem(
-      'notice',
-      'Open Grabmux once and paste a link there. It shows a short notice about what you may save, and this works after you have confirmed it.',
-    )
-  }
+  if (!noticeRead) return problem('notice', NOTICE)
   const checked = checkOutside(link, { mayTryUntested, untestedSites })
   if (!('id' in checked)) return checked
   if (isStory(checked.id) && !storyNoticeRead) {
@@ -89,7 +92,7 @@ export async function readOutside(
 
 const LIST = problem(
   'list',
-  'This link opens a list of videos. Here Grabmux saves single videos. Open the list in the window of Grabmux, or use the link of one video.',
+  'This link opens a list, and only single videos can be saved here. Open the list in the window, or use the link of one video.',
 )
 
 function checkOutside(

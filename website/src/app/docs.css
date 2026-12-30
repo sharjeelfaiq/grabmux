@@ -1,6 +1,7 @@
 @layer theme, base, components, utilities;
 
-/* The docs: a side bar with every guide, the text, and beside it what is on the page. */
+/* The docs: a side bar with every guide, the text, and beside it what is on the page. It changes at 600, 840
+   and 1200. */
 @layer components {
   .docs {
     display: grid;
@@ -27,6 +28,12 @@
     color: var(--color-muted-foreground);
   }
 
+  .side .state {
+    padding: 0 7px;
+    border-color: currentcolor;
+    color: inherit;
+  }
+
   /* ---- The side bar ---- */
   .side {
     position: sticky;
@@ -41,6 +48,8 @@
     max-height: 100vh;
     margin: 0;
     padding: 0 6px 48px 4px;
+    /* What the keyboard reaches is not under the search. */
+    scroll-padding-top: 100px;
     overflow: hidden auto;
     border: 0;
     background: none;
@@ -52,7 +61,7 @@
     display: none;
   }
   /* It stays when the list below it scrolls. */
-  .find {
+  .menu-top {
     position: sticky;
     z-index: 1;
     top: 0;
@@ -60,31 +69,74 @@
     padding-block: 28px 12px;
     background: var(--color-background);
   }
+  .find {
+    position: relative;
+  }
   .find[hidden] {
     display: none;
   }
   .find input {
     width: 100%;
-    padding: 11px 14px;
+    min-height: var(--press);
+    padding: 11px 14px 11px 42px;
     border: 1px solid var(--color-input);
     border-radius: 8px;
     background: var(--color-background);
-    font-size: 16px;
+    font-size: 1rem;
   }
   .find input::placeholder {
     color: var(--color-muted-foreground);
     opacity: 1;
   }
+  /* The cross that empties the field, in the colour of the text. The headers allow no picture in a style. */
+  .find input::-webkit-search-cancel-button {
+    width: 28px;
+    height: 24px;
+    margin-right: -6px;
+    appearance: none;
+    background:
+      linear-gradient(
+          45deg,
+          transparent calc(50% - 1px),
+          currentcolor 0 calc(50% + 1px),
+          transparent 0
+        )
+        center / 13px 13px no-repeat,
+      linear-gradient(
+          -45deg,
+          transparent calc(50% - 1px),
+          currentcolor 0 calc(50% + 1px),
+          transparent 0
+        )
+        center / 13px 13px no-repeat;
+    cursor: pointer;
+  }
+  .glass {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 2;
+  }
+  .find .glass {
+    position: absolute;
+    top: calc(50% - 10px);
+    left: 13px;
+    color: var(--color-muted-foreground);
+    pointer-events: none;
+  }
   .find kbd {
     position: absolute;
-    top: 38px;
+    top: 50%;
     right: 10px;
+    translate: 0 -50%;
     padding: 1px 9px;
     border-radius: 5px;
     background: var(--color-muted);
     color: var(--color-muted-foreground);
     font: inherit;
-    font-size: 14px;
+    font-size: 0.875rem;
   }
   .find input:focus + kbd,
   .find input:not(:placeholder-shown) + kbd {
@@ -92,19 +144,19 @@
   }
   .menu .group p {
     margin: 22px 0 6px 12px;
-    font-size: 15px;
+    font-size: 0.9375rem;
     font-weight: 700;
     line-height: 1.4;
   }
-  .menu .find + .group p {
+  .menu .menu-top + .group p {
     margin-top: 0;
   }
   .menu li a {
     display: block;
-    padding: 7px 12px;
+    padding: calc((var(--press) - 1.35em) / 2) 12px;
     border-radius: 8px;
     color: var(--color-muted-foreground);
-    font-size: 16px;
+    font-size: 1rem;
     line-height: 1.35;
   }
   .menu li a:hover {
@@ -129,7 +181,7 @@
     height: auto;
     padding: 8px 12px;
     clip-path: none;
-    font-size: 16px;
+    font-size: 1rem;
   }
   .menu .none a {
     text-decoration: underline;
@@ -141,7 +193,13 @@
     position: sticky;
     top: 44px;
     align-self: start;
-    font-size: 15px;
+    max-height: calc(100vh - 44px);
+    /* Room for the outline of a link, which would be cut off. */
+    margin-left: -6px;
+    padding: 0 6px 6px;
+    overflow: hidden auto;
+    font-size: 0.9375rem;
+    scrollbar-width: thin;
   }
   .toc p {
     margin-bottom: 8px;
@@ -157,30 +215,30 @@
   .toc a:hover {
     color: var(--color-foreground);
   }
+  /* Yellow would have too little contrast on a light page. */
   .toc a[aria-current] {
-    border-color: var(--color-primary);
+    border-color: var(--color-foreground);
     color: var(--color-foreground);
     font-weight: 600;
   }
 
   /* ---- The text of a guide ---- */
   .docs article h1 {
-    font-size: clamp(36px, 4.4vw, 52px);
+    font-size: clamp(2.25rem, 4.4vw, 3.25rem);
     font-weight: 700;
     line-height: 1.05;
     letter-spacing: -0.03em;
   }
   .docs article h2 {
     margin-top: 52px;
-    scroll-margin-top: 32px;
-    font-size: 27px;
+    font-size: 1.6875rem;
     font-weight: 700;
     line-height: 1.2;
     letter-spacing: -0.02em;
   }
   .docs article h3 {
     margin-top: 28px;
-    font-size: 19px;
+    font-size: 1.1875rem;
     font-weight: 700;
     line-height: 1.3;
     letter-spacing: -0.01em;
@@ -188,7 +246,7 @@
   .docs article .lead {
     margin-top: 16px;
     color: var(--color-muted-foreground);
-    font-size: 20px;
+    font-size: 1.25rem;
     line-height: 1.5;
   }
   .docs article :is(p, ul, ol, figure, .code, .tablebox, .know) {
@@ -215,8 +273,22 @@
   .docs article ul li::marker {
     color: var(--color-muted-foreground);
   }
+  .docs article li {
+    max-width: var(--line);
+  }
   .docs article li + li {
-    margin-top: 7px;
+    margin-top: 6px;
+  }
+  /* A list of links, where each one is large enough for a finger. */
+  .docs article .links li + li {
+    margin-top: 0;
+  }
+  .docs :is(.links, .all-guides) a {
+    display: inline-block;
+    padding-block: calc((var(--press) - 1.55em) / 2);
+  }
+  .docs .toc a {
+    padding-block: calc((var(--press) - 1.35em) / 2);
   }
   .docs article ol {
     padding: 0 !important;
@@ -242,7 +314,7 @@
     border-radius: 8px;
     background: var(--color-muted);
     content: counter(step);
-    font-size: 15px;
+    font-size: 0.9375rem;
     font-weight: 700;
     line-height: 28px;
     text-align: center;
@@ -257,9 +329,13 @@
     content: none;
   }
   .docs article nav[aria-label='Where you are'] {
-    margin-bottom: 14px;
+    margin-bottom: 8px;
+  }
+  .docs article nav[aria-label='Where you are'] a {
+    line-height: calc(var(--press) - 8px);
   }
   .docs article .know {
+    max-width: var(--line);
     padding: 18px 20px;
     border-radius: 12px;
     background: var(--color-muted);
@@ -300,7 +376,7 @@
   .docs figcaption {
     margin-top: 10px;
     color: var(--color-muted-foreground);
-    font-size: 15px;
+    font-size: 0.9375rem;
   }
   .docs .mark {
     position: absolute;
@@ -346,7 +422,7 @@
     padding: 16px 18px;
     border-radius: 12px;
     overflow-x: auto;
-    font-size: 15.5px;
+    font-size: 0.9688rem;
     line-height: 1.7;
   }
   .docs .code pre code {
@@ -356,11 +432,12 @@
     white-space: pre-wrap;
   }
   .docs .code button {
-    margin: 8px 8px 8px 0;
+    min-height: var(--press);
+    margin: calc((58px - var(--press)) / 2) 8px calc((58px - var(--press)) / 2) 0;
     padding: 7px 12px;
     border-radius: 7px;
     background: var(--color-background);
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: 600;
     line-height: 1.55;
   }
@@ -373,7 +450,7 @@
   .docs table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 16px;
+    font-size: 1rem;
   }
   .docs :is(th, td) {
     padding: 12px 20px 12px 0;
@@ -386,21 +463,36 @@
   }
   .docs thead th {
     color: var(--color-muted-foreground);
-    font-size: 15px;
+    font-size: 0.9375rem;
   }
   .docs th code {
     white-space: nowrap;
   }
 
   /* ---- Which sites work ---- */
-  .docs nav[aria-label='Sites'] {
+  .docs .glance {
     margin-top: 28px;
   }
-  .docs nav[aria-label='Sites'] a {
-    text-decoration: none;
+  .docs .glance :is(th, td) {
+    padding: 10px 12px 10px 0;
   }
-  .docs .site {
-    scroll-margin-top: 0;
+  .docs .glance :is(th, td):last-child {
+    padding-right: 0;
+    white-space: nowrap;
+  }
+  .docs .glance tbody th {
+    padding-block: 0;
+  }
+  .docs .glance a {
+    display: block;
+    padding-block: 10px;
+  }
+  .docs .glance small {
+    display: block;
+    margin-top: -6px;
+    padding-bottom: 10px;
+    font-size: 0.875rem;
+    font-weight: 400;
   }
   .docs .works {
     display: grid;
@@ -408,7 +500,7 @@
   }
   .docs .works h3 {
     margin-top: 16px;
-    font-size: 17px;
+    font-size: 1.0625rem;
   }
   .docs .works ul {
     margin-top: 6px;
@@ -435,10 +527,6 @@
   .docs .all-guides li + li {
     margin-top: 0;
   }
-  .docs .all-guides a {
-    display: inline-block;
-    padding-block: 4px;
-  }
   @media (min-width: 600px) {
     .docs .all-guides {
       grid-template-columns: 1fr 1fr;
@@ -449,17 +537,18 @@
     padding-top: 6px;
     border-top: 1px solid var(--color-border);
     color: var(--color-muted-foreground);
-    font-size: 15px;
+    font-size: 0.9375rem;
   }
+  /* The two are one block with a line between them. */
   .docs .turn {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 12px;
+    gap: 2px;
     margin-top: 44px;
   }
   .docs .turn a {
     padding: 14px 16px;
-    border-radius: 12px;
+    border-radius: 12px 0 0 12px;
     background: var(--color-muted);
     font-weight: 600;
     line-height: 1.35;
@@ -470,15 +559,22 @@
   .docs .turn small {
     display: block;
     color: var(--color-muted-foreground);
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: 400;
   }
   .docs .turn .next {
     grid-column: 2;
+    border-radius: 0 12px 12px 0;
     text-align: right;
+  }
+  .docs .turn a:only-child {
+    border-radius: 12px;
   }
 
   @media (max-width: 1199px) {
+    .docs {
+      column-gap: 40px;
+    }
     .docs .toc {
       display: none;
     }
@@ -487,14 +583,19 @@
     }
   }
 
-  /* ---- On a phone, the side bar opens over the page ---- */
-  @media (max-width: 899px) {
+  /* ---- On a phone and a small tablet, the side bar opens over the page ---- */
+  @media (max-width: 839px) {
+    /* The bar has this height, and everything that an address leads to stands below it. */
+    :root {
+      --stays: 68px;
+    }
     .docs {
       display: block;
       border: 0;
     }
     .side {
       z-index: 4;
+      height: var(--stays);
       margin-inline: calc(var(--side) * -1);
       padding: 8px var(--side);
       background: var(--color-background);
@@ -505,10 +606,11 @@
       justify-content: space-between;
       gap: 12px;
       width: 100%;
-      padding: 13px 16px;
+      height: 100%;
+      padding-inline: 16px;
       border-radius: 10px;
       background: var(--color-muted);
-      font-size: 16px;
+      font-size: 1rem;
       font-weight: 600;
       text-align: left;
     }
@@ -516,6 +618,12 @@
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
+    }
+    .unfold.to-find {
+      justify-content: flex-start;
+    }
+    .unfold.to-find::after {
+      content: none;
     }
     .unfold .soft {
       font-weight: 400;
@@ -540,24 +648,29 @@
       max-width: none;
       height: 100dvh;
       max-height: none;
-      padding: 0 20px 40px;
+      padding: 0 var(--side) 40px;
       background: var(--color-background);
       overscroll-behavior: contain;
     }
+    /* The search and Close stand beside each other. */
+    .menu-top {
+      display: flex;
+      gap: 8px;
+      padding-block: 8px;
+    }
     .find {
-      padding-top: 8px;
+      flex: 1;
+      min-width: 0;
     }
     .fold-up {
       display: block;
-      margin: 8px 0 0 auto;
+      min-height: var(--press);
+      margin-left: auto;
       padding: 11px 16px;
       border-radius: 10px;
       background: var(--color-muted);
-      font-size: 16px;
+      font-size: 1rem;
       font-weight: 600;
-    }
-    .menu li a {
-      padding-block: 11px;
     }
     .find kbd {
       display: none;
@@ -587,10 +700,60 @@
       }
     }
   }
+
+  /* On a small tablet it is a panel at the left, and the page behind it is dark. A press there closes it. */
+  @media (min-width: 600px) and (max-width: 839px) {
+    .side .menu:popover-open {
+      right: auto;
+      width: 360px;
+    }
+    .side .menu::backdrop {
+      background: rgb(0 0 0 / 50%);
+    }
+    /* A press beside it only closes it, also where a link is. */
+    body:has(.menu:popover-open) :is(.top, .unfold, main, footer) {
+      pointer-events: none;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .side .menu {
+        translate: -12px 0;
+      }
+      .side .menu:popover-open {
+        translate: 0;
+      }
+      .side .menu::backdrop {
+        opacity: 0;
+        transition:
+          opacity var(--motion-short) linear,
+          display var(--motion-long) allow-discrete,
+          overlay var(--motion-long) allow-discrete;
+      }
+      .side .menu:popover-open::backdrop {
+        opacity: 1;
+      }
+      @starting-style {
+        .side .menu:popover-open {
+          translate: -12px 0;
+        }
+        .side .menu:popover-open::backdrop {
+          opacity: 0;
+        }
+      }
+    }
+  }
 }
 
 /* A browser from before 2023 does not know what opens over the page. It shows all guides at once. */
 @supports not selector(:popover-open) {
+  @media (max-width: 839px) {
+    :root {
+      --stays: 0px;
+    }
+    .side {
+      position: static;
+      height: auto;
+    }
+  }
   .unfold,
   .fold-up {
     display: none !important;

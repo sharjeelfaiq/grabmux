@@ -33,7 +33,7 @@ async function saveOnlyWithoutLimit(app: ElectronApplication) {
   const page = await app.firstWindow()
   await saveTo(app, page, newProfile())
   await openSettings(page, 'Internet')
-  const only = page.getByRole('switch', { name: 'Only without a data limit' })
+  const only = page.getByRole('switch', { name: 'Download only without a data limit' })
   await only.click()
   await expect(only).toBeChecked()
   await goHome(page)

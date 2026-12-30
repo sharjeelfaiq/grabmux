@@ -3,7 +3,7 @@ import type { MakeScene, Scene } from './scene'
 /**
  * Moves the scene of components/story.tsx with the scrolling (GM-266). It comes after the words, rests
  * when nobody sees it or nothing happens, and leaves its place to still pictures where less motion is
- * wanted, the window is too low, or the device cannot draw it.
+ * wanted, the window is too low, or the device cannot draw it. "live" and "plain" are for home.css.
  */
 
 /** Without a word from the reader, the lines run for less than five seconds and then come to rest. */
@@ -49,14 +49,16 @@ export function startStory(): void {
   const story = document.querySelector<HTMLElement>('#story')
   const canvas = story?.querySelector('canvas')
   const calm = matchMedia('(prefers-reduced-motion: reduce)')
-  if (!story || !canvas || calm.matches || !matchMedia('(min-height: 560px)').matches) return
-  if (!canDraw()) return
-  run(story, canvas, calm)
+  if (!story || !canvas) return
+  if (calm.matches || !matchMedia('(min-height: 560px)').matches || !canDraw())
+    story.classList.add('plain')
+  else run(story, canvas, calm)
 }
 
 function run(story: HTMLElement, canvas: HTMLCanvasElement, calm: MediaQueryList) {
   const caps = [...story.querySelectorAll<HTMLElement>('.cap')]
   const first = caps[0]!
+  const words = first.querySelector<HTMLElement>('.copy')!
   const percentText = story.querySelector('.now b')!
   const stepText = story.querySelector('.now span')!
   const upright = matchMedia('(max-aspect-ratio: 21/20), (max-width: 899px)')
@@ -105,7 +107,9 @@ function run(story: HTMLElement, canvas: HTMLCanvasElement, calm: MediaQueryList
   }
 
   function say() {
-    const at = place < 0.42 ? 0 : Math.min(4, Math.round(place))
+    // While the camera rises to look at both devices, they pass where the words stand on a wide screen.
+    const isPassing = place > 3.5 && place < 3.72 && !upright.matches
+    const at = place < 0.42 ? 0 : isPassing ? -1 : Math.min(4, Math.round(place))
     if (at !== shownCap) {
       for (const [index, cap] of caps.entries()) cap.toggleAttribute('data-on', index === at)
       shownCap = at
@@ -120,8 +124,8 @@ function run(story: HTMLElement, canvas: HTMLCanvasElement, calm: MediaQueryList
 
   /** On an upright screen the link lies right below the words, however many lines they have. */
   const below = () => {
-    const words = (first.offsetTop + first.offsetHeight + 16) / canvas.clientHeight
-    return clamp(1 - 2 * words - 0.53, -1.1, -0.35)
+    const end = (words.offsetTop + words.offsetHeight + 16) / canvas.clientHeight
+    return clamp(1 - 2 * end - 0.53, -1.1, -0.35)
   }
 
   function tick(now: number) {
@@ -153,7 +157,8 @@ function run(story: HTMLElement, canvas: HTMLCanvasElement, calm: MediaQueryList
       isNight: dark.matches,
       isTall: upright.matches,
       low: upright.matches ? below() : null,
-      intro: Math.min(1, (now - begun) / 1900),
+      // It begins and ends with the view of the still picture before it.
+      intro: Math.min(1, (now - begun) / 2400),
     })
     say()
     canvas.dataset.ready = ''
@@ -186,7 +191,7 @@ function run(story: HTMLElement, canvas: HTMLCanvasElement, calm: MediaQueryList
     cancelAnimationFrame(frame)
     frame = 0
     scene = null
-    story.classList.remove('live')
+    story.classList.replace('live', 'plain')
     first.inert = false
   }
   async function begin() {
@@ -209,8 +214,6 @@ function run(story: HTMLElement, canvas: HTMLCanvasElement, calm: MediaQueryList
       count(0)
       place = goal()
       woken = performance.now()
-      // Who comes back to the middle of the page does not see the beginning again.
-      if (place > 0.2) begun = 1
       ask()
     } catch {
       rest()

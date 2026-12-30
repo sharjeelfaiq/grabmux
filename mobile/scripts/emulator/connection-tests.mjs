@@ -47,20 +47,24 @@ test('waits for the internet and goes on when it is back', async () => {
   await control('')
   // If it was away for long enough, the video goes on in the queue.
   await until(() => saved().length === before + 1, 'the saved video', 180)
+  // Ended before it has noted that file, the app would have complete files left. The next test needs a
+  // download that takes long.
+  await until(() => !isWorking(), 'the end of the work', 30)
 })
 
 test('goes on with one press after the phone has stopped Grabmux', async () => {
   await restart()
   const before = saved().length
   await showClip()
-  await control('slow=1')
+  // It never ends by itself, because a slow virtual phone may look only after some seconds.
+  await control('stalls=1')
   await pressDownload()
   await waitFor(/^\d+%$/, 60)
-  await control('')
   const id = shell(`pidof ${APP}`).trim()
   // As Android does it when it needs the memory.
   shell(`su 0 kill -9 ${id}`)
   await until(() => shell(`pidof ${APP} || true`).trim() !== id, 'the end of the app', 15)
+  await control('')
   await sleep(2000)
   await start()
   // Before version 11, Android does not say who it was.
@@ -122,7 +126,8 @@ test('waits for Wi-Fi with its files, and goes on by itself when Wi-Fi is back',
     // For a moment there is no connection at all, until Android has switched to mobile data.
     await waitFor(/^Waiting for Wi-Fi\. This connection can cost data\./, 60)
     picture('waits-for-wifi')
-    check(/Waiting for Wi-Fi/.test(notices()), 'The notification does not say why')
+    // Android takes the notification away for a second while it changes from one kind of work to the other.
+    await until(() => /Waiting for Wi-Fi/.test(notices()), 'the notification that says why', 15)
     check(saved().length === before, 'It was saved with mobile data')
     await control('')
   } finally {

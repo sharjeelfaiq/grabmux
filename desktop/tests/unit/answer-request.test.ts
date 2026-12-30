@@ -12,7 +12,6 @@ const fakeBackend = () => {
 
 describe('answerRequest', () => {
   it.each<[RequestName, unknown]>([
-    ['link:check', { text: 'https://youtu.be/x' }],
     ['link:take', undefined],
     ['video:details', { text: '' }],
     ['download:start', { videoId: 'x', quality: { kind: 'resolution', resolution: 1080 } }],
@@ -52,9 +51,9 @@ describe('answerRequest', () => {
   })
 
   it.each<[RequestName, unknown]>([
-    ['link:check', undefined],
-    ['link:check', { text: 5 }],
-    ['link:check', { text: 'x'.repeat(4001) }],
+    ['video:details', undefined],
+    ['video:details', { text: 5 }],
+    ['video:details', { text: 'x'.repeat(4001) }],
     ['video:details', { text: 'x', extra: '--exec' }],
     ['download:start', { videoId: 'x' }],
     ['download:start', { videoId: 'x', quality: { kind: '-f worst' } }],
@@ -68,6 +67,9 @@ describe('answerRequest', () => {
     ['log:show', { log: 'x.log', action: 'delete' }],
     ['failed:retry', { id: 1, log: '../x' }],
     ['failed:remove', {}],
+    ['history:remove', { ids: [] }],
+    ['history:delete-files', { ids: [1], file: 'C:\\Windows\\notepad.exe' }],
+    ['history:open-several', { ids: [1], action: 'open' }],
     ['download:delete-files', { jobId: 'x', folder: 'C:\\Windows' }],
     ['session:add', { site: 'youtube', file: 'C:\\cookies.txt' }],
     ['session:delete-file', { file: 'C:\\cookies.txt' }],

@@ -1,10 +1,16 @@
-import { wayFrom, type Way } from '@shared/ui/way'
-import { createContext, use, useEffect, useState, type ReactNode } from 'react'
+import { wayFrom, type Way } from '@shared/ui/common/way'
+import { createContext, use, useLayoutEffect, useState, type ReactNode } from 'react'
 import { Animated } from 'react-native'
-import { hasMotion, sideOf, timing } from './motion'
+import { hasMotion, sideOf, springing } from './motion'
 
 /** From where the page came that is shown now. */
 export const WayContext = createContext<Way | undefined>(undefined)
+
+/** Its name in the stack of pages. */
+export const PageName = createContext('')
+
+/** For what is on a page that lies below another one. */
+export const IsCovered = createContext(false)
 
 /** Compares the page with the one before. The first page is just there. */
 export function useWay(name: string, depth: number): Way | undefined {
@@ -15,15 +21,21 @@ export function useWay(name: string, depth: number): Way | undefined {
   return way
 }
 
-/** What of a page comes in, from one side and only a short way. The rest is at its place at once. */
+/**
+ * What of a page comes in, from one side and only a short way. The rest is at its place at once. A page that was
+ * below another one comes in again when that one is gone.
+ */
 export function MovingPage({ children }: { children: ReactNode }) {
   const way = use(WayContext)
   const [progress] = useState(() => new Animated.Value(way && hasMotion() ? 0 : 1))
-  const [from] = useState(() => sideOf(way))
-  useEffect(() => {
-    Animated.timing(progress, { toValue: 1, ...timing('long', 'comes') }).start()
-  }, [progress])
-  const translateX = progress.interpolate({ inputRange: [0, 1], outputRange: [from, 0] })
+  useLayoutEffect(() => {
+    if (!way || !hasMotion()) return progress.setValue(1)
+    progress.setValue(0)
+    const comes = Animated.spring(progress, { toValue: 1, ...springing('page') })
+    comes.start()
+    return () => comes.stop()
+  }, [progress, way])
+  const translateX = progress.interpolate({ inputRange: [0, 1], outputRange: [sideOf(way), 0] })
   return (
     <Animated.View style={{ flex: 1, opacity: progress, transform: [{ translateX }] }}>
       {children}

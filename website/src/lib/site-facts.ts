@@ -1,5 +1,5 @@
-import { SITE_FACTS } from '@app/site-list'
-import type { KnownSite } from '@app/sites'
+import { SITE_FACTS } from '@app/facts/sites/site-list'
+import type { KnownSite } from '@app/facts/sites/sites'
 import { has, isPcAhead } from '@/lib/site'
 
 /** Sites whose lists or live streams the first Android version cannot open. */

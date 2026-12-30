@@ -1,18 +1,21 @@
 import type { DownloadEvent, Settings } from '@shared/api'
-import type { QualityChoice } from '@shared/quality'
-import type { SubtitleChoice } from '@shared/subtitles'
+import type { QualityChoice } from '@shared/facts/video/quality'
+import type { SubtitleChoice } from '@shared/facts/text/subtitles'
 import { startBackend } from '../../src/backend/start-backend'
 import { check, until } from './harness'
 import { control, useLocalVideo } from './local-video'
 
-/** Reads and saves the clip of the video server with the real backend, and waits until it is saved. */
+/**
+ * Reads and saves the clip of the video server with the real backend, and waits until it is saved.
+ * `fault` is what goes wrong on the way, in the words of scripts/emulator/video-server.mjs.
+ */
 export async function saveClip(
   quality: QualityChoice,
-  how?: Parameters<typeof useLocalVideo>[0],
+  { fault = '', ...how }: Parameters<typeof useLocalVideo>[0] & { fault?: string } = {},
   settings: Partial<Omit<Settings, 'saveFolder'>> = {},
   subtitles?: SubtitleChoice,
 ) {
-  await control('')
+  await control(fault)
   const { client } = startBackend({
     version: '1.0.0',
     isRelease: false,

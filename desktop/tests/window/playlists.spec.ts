@@ -6,6 +6,7 @@ import { fakeEngine } from './fake-engine'
 import { launchApp, newProfile } from './launch'
 import { linkField, pasteLink } from './paste'
 import {
+  menuLine,
   addToQueue,
   button,
   now,
@@ -155,11 +156,11 @@ test('pauses, moves, changes and removes a playlist as a whole', async () => {
 
   await expect(queueRows(page).first()).toContainText('Kites 1')
   await useMenu(page, 'Slow kites', 'Move up')
-  await expect(button(page, 'Move up: Slow kites')).toBeDisabled()
+  await expect(menuLine(page, 'Move up: Slow kites')).toBeDisabled()
   await expect(queueRows(page).first()).toContainText('Slow kites')
 
   // The menu is still open after the move.
-  await button(page, 'Change quality: Slow kites').click()
+  await menuLine(page, 'Change quality: Slow kites').click()
   await panel(page).getByRole('combobox', { name: 'Quality' }).selectOption('mp3-high')
   await button(page, 'Save choice').click()
   await expect(group()).toContainText('Audio only (MP3, high)')
@@ -168,7 +169,7 @@ test('pauses, moves, changes and removes a playlist as a whole', async () => {
   await button(page, 'Start: Slow kites').click()
   await expect(group()).toContainText('1 being saved, 2 waiting')
   await button(page, 'More: Slow kites').click()
-  await button(page, 'Remove all: Slow kites').click()
+  await menuLine(page, 'Remove all: Slow kites').click()
   await expect(group('Slow kites')).toHaveCount(0)
   await expect(page.getByText('Removed from the queue: Slow kites')).toBeVisible()
   await button(page, 'Undo').click()

@@ -8,42 +8,47 @@ import {
   type RequestName,
 } from '@shared/api'
 import { answerRequest } from '@shared/backend/answer-request'
-import { AppUpdates } from '@shared/backend/app-updates'
+import { AppUpdates } from '@shared/backend/app/app-updates'
 import { Backend } from '@shared/backend/backend'
 import { FailedStore } from '@shared/backend/database/failed'
-import { Crashes } from '@shared/backend/crashes'
+import { Crashes } from '@shared/backend/problems/crashes'
 import { GoodCopies } from '@shared/backend/database/good-copies'
 import { HistoryStore } from '@shared/backend/database/history'
 import { KeptListStore } from '@shared/backend/database/kept-lists'
 import { PictureStore } from '@shared/backend/database/pictures'
 import { SettingsStore } from '@shared/backend/database/settings'
+import { TextStore } from '@shared/backend/database/texts'
 import { UnfinishedStore } from '@shared/backend/database/unfinished'
 import { keepPrograms, type Programs } from '@shared/backend/engines/programs'
 import { latestRelease, previewOf, type Fetch } from '@shared/backend/engines/releases'
+import { Renewal } from '@shared/backend/engines/renewal'
 import { EngineUpdates } from '@shared/backend/engines/updates'
-import { OutageNotice } from '@shared/backend/outage-notice'
-import { OwnConnection } from '@shared/backend/proxy/own-connection'
+import { OutageNotice } from '@shared/backend/problems/outage-notice'
+import { OwnConnection } from '@shared/backend/internet/own-connection'
 import type { ChosenFile } from '@shared/backend/options'
 import { QueueStore } from '@shared/backend/queue/queue-store'
-import type { SecretFiles } from '@shared/backend/session/session-store'
-import { Sessions } from '@shared/backend/session/sessions'
-import { SponsorBlock } from '@shared/backend/sponsor-block'
-import { fetchCover, fetchPicture } from '@shared/backend/video/fetch-picture'
+import type { SecretFiles } from '@shared/backend/sign-in/session-store'
+import { Sessions } from '@shared/backend/sign-in/sessions'
+import { SponsorBlock } from '@shared/backend/parts/sponsor-block'
+import { fetchCover, fetchPicture } from '@shared/backend/files/fetch-picture'
 import { createClient } from '@shared/client'
-import { isStatus } from '@shared/status'
+import { isStatus } from '@shared/facts/statuses/status'
 import * as Clipboard from 'expo-clipboard'
 import { join } from 'node:path'
-import { Appearance, AppState, Linking } from 'react-native'
-import engine, { type Opened } from '../../modules/grabmux-engine'
-import { databaseFiles, openDatabase } from '../database/open-database'
-import { EngineStore, YT_DLP } from '../engines/engine-store'
-import { selfTest } from '../engines/self-test'
-import { DOWNLOADS, filesBeside, renameFile, savedFile } from '../platform/saving'
-import { showText } from '../store/text-store'
+import { AppState, Linking } from 'react-native'
+import engine from '../../modules/grabmux-engine'
+import type { Opened } from '../../modules/grabmux-engine/events'
+import { databaseFiles, openDatabase, textsIn } from './open-database'
+import { EngineStore, YT_DLP } from './engine-store'
+import { selfTest } from './self-test'
+import { applyTheme, followWallpaper } from './apply-theme'
+import { DOWNLOADS, filesBeside, readBeside, renameFile, savedFile } from '../platform/saving'
 import { createUpdater, type Web } from './app-updater'
 import { pickSessionFile } from './chosen-file'
 import { connectionPort } from './connection'
+import { showEnd } from './end-notice'
 import { Events } from './events'
+import { openFile, showInFolder } from './open-file'
 import { linkIn } from './opened-link'
 import { engineInfo, LICENCES } from './own-programs'
 import { createPhoneSending } from './phone-sending'
@@ -111,6 +116,7 @@ export function startBackend(options: StartOptions) {
     usePrevious: () => programs.lookAgainAfter(store.usePrevious()),
     useStable: () => programs.lookAgainAfter(store.useStable()),
   })
+  const renewal = new Renewal({ updates, settings })
   const sessions = new Sessions(files, secrets)
   void sessions.cleanUp().catch(() => undefined)
 
@@ -118,9 +124,10 @@ export function startBackend(options: StartOptions) {
   let waitingFile: string | undefined
   /** A copy of the cookie file that the user chose. It must not stay. */
   let pickedFile: ChosenFile | null = null
-  const work = new WorkNotice(
-    () => backend.currentTitle,
-    () => void backend.cancelCurrent(),
+  const work: WorkNotice = new WorkNotice(
+    () => backend.running,
+    () => pictures,
+    () => settings.get().statusBar,
     () => {
       if (AppState.currentState !== 'active') return backend.setTimeOver(true)
       work.goOn()
@@ -142,11 +149,10 @@ export function startBackend(options: StartOptions) {
   )
   const planned = new PlannedNotice()
   const isWoken = engine.isWoken()
-  const applyTheme = (theme: 'system' | 'light' | 'dark') =>
-    Appearance.setColorScheme(theme === 'system' ? 'unspecified' : theme)
-  applyTheme(settings.get().theme)
+  followWallpaper(() => settings.get())
 
   const history = new HistoryStore(database)
+  const failed = new FailedStore(database)
   const pictures = new PictureStore(database, (id, address) =>
     isStatus(id) ? statusPicture(address) : fetchPicture(id, address, request),
   )
@@ -159,6 +165,7 @@ export function startBackend(options: StartOptions) {
     engines: engineInfo,
     licenceFiles: LICENCES,
     updates,
+    renewal,
     sessions,
     outage: new OutageNotice({
       system: 'android',
@@ -182,32 +189,20 @@ export function startBackend(options: StartOptions) {
     queue: new QueueStore(database),
     unfinished: new UnfinishedStore(database),
     history,
-    failed: new FailedStore(database),
+    texts: new TextStore(textsIn(`${files}/texts-of-${name}`)),
+    failed,
     kept: new KeptListStore(database),
     pictures,
     sending: createPhoneSending({ history, pictures, settings }, database, events),
     sponsorBlock: new SponsorBlock({ fetch: request }),
     fetchCover: (id, addresses) => fetchCover(id, addresses, request),
-    openFile: async (file) => {
-      if (file.startsWith('licence:')) {
-        showText({ title: 'Licence', text: await engine.readAsset(`licences/${file.slice(8)}`) })
-      } else if (file.endsWith('.log')) {
-        showText({ title: 'Log', text: await engine.readText(file) })
-      } else {
-        const { address, type } = savedFile(file)
-        await engine.openVideo(address, type)
-      }
-      return ''
-    },
+    openFile,
     deleteFile: (file, savedAt) => engine.deleteSaved(savedFile(file).address, savedAt),
     renameFile,
     filesBeside,
+    readBeside,
     openPage: async (address) => void (await Linking.openURL(address)),
-    showInFolder: (file) => {
-      const [folder] = savedFile(file).address.split('/document/')
-      const isChosen = folder?.includes('/tree/')
-      void engine.showFolder(isChosen && folder ? folder : null).catch(() => undefined)
-    },
+    showInFolder,
     takeLink: () => {
       const link = waitingLink ?? null
       waitingLink = undefined
@@ -243,18 +238,14 @@ export function startBackend(options: StartOptions) {
       alarm.update(queue)
       planned.update(queue, work.isShown)
       if (queue.hold) work.wait('Downloads wait', queue.hold.message)
-      else if (!backend.isDownloading) {
-        const isInLists = typeof queue.follow?.checking === 'number'
-        const what = isInLists ? 'for new videos in your lists' : 'whether a stream has started'
-        work.wait(isInLists ? 'Grabmux looks' : 'Grabmux waits', `It looks ${what}.`)
-      }
+      else if (!backend.isDownloading) work.waitToLook(typeof queue.follow?.checking === 'number')
       events.send(QUEUE_EVENT, queue)
     },
     keepAwake: work.keepAwake,
-    notify: ({ title, body, page }, { sound, mayShow }) => {
+    notify: (notice, { sound, mayShow }) => {
       // The page itself tells the user when Grabmux is in front.
       if (AppState.currentState === 'active') return sound && events.send(SOUND_EVENT, sound)
-      if (mayShow) void engine.notify(title, body, page, sound).catch(() => undefined)
+      if (mayShow) showEnd({ history, failed, pictures }, notice, sound)
     },
   })
 
@@ -273,25 +264,30 @@ export function startBackend(options: StartOptions) {
     } else if (page && isNoticePage(page)) events.send(PAGE_EVENT, page)
   }
   engine.addListener('onOpened', readOpened)
-  void engine.takeOpened().then((opened) => opened && readOpened(opened))
+  const takeOpened = () => void engine.takeOpened().then((opened) => opened && readOpened(opened))
+  takeOpened()
 
   const ask = async (name: RequestName, input: unknown): Promise<unknown> => {
     try {
       return await answerRequest(backend, name, input)
     } finally {
       if (name === 'session:add' && pickedFile) await engine.remove(pickedFile.path)
-      if (name === 'settings:set') alarm.setAgain()
+      if (name === 'settings:set') {
+        alarm.setAgain()
+        engine.wantSharePanel(settings.get().sharePanel)
+      }
     }
   }
   const client = createClient(ask, events.listen)
   return {
     backend,
     client,
+    takeOpened,
     saveStatus: createSaveStatus({
       history,
       pictures,
       saveFolder: () => settings.get().saveFolder,
     }),
-    lookForUpdates: () => void updates.check().catch(() => undefined),
+    lookForUpdates: () => renewal.start(),
   }
 }

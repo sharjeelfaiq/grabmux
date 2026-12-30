@@ -29,6 +29,24 @@ Measured on 2026-12-25 with the test app for phones that GitHub builds.
 - OpenSSL and SQLite were in the app twice, under two names. Leaving out the second copies, which
   are 6.7 MB before they are packed, made room for most of the new parts.
 
+## The panel for a shared link
+
+Measured on 2026-12-29 for GM-332 on the virtual phones of GitHub, from the press in the other app. Android itself notes
+both times.
+
+| What is there                        | Android 16, virtual | Android 10, virtual |
+| ------------------------------------ | ------------------- | ------------------- |
+| The empty panel, Grabmux was open    | 0.2 to 0.9 s        | 0.1 to 0.6 s        |
+| The empty panel, Grabmux was closed  | 1.3 s               | 1.5 s               |
+| Everything in it, Grabmux was open   | 2.2 s               | 0.9 s               |
+| Everything in it, Grabmux was closed | 3.9 s               | 2.7 s               |
+
+- The goal of the ticket is 1 second on a usual phone and 2 on a slow one. When Grabmux was closed, the empty panel is there
+  in that time on these virtual phones, which have no graphics chip, but what is in it is not. No real phone has been
+  measured yet.
+- Android draws the empty panel itself, before anything of Grabmux is loaded. So something is there soon after the press.
+- `mobile/scripts/emulator/share-tests.mjs` measures it in each run.
+
 ## Reading the details of a video
 
 The owner found this very slow on their own phone with version 1.0.0 of the test app (2026-12-25).
@@ -44,7 +62,7 @@ phones with the real script of YouTube's player, and not with a real video:
 | The same now, for the first video                   | 4.5 s               | 3.8 to 5.7 s        |
 | The same now, for each later video with this player | 0.6 s               | 0.5 to 0.7 s        |
 
-- `mobile/src/engines/start-script.ts` unpacks yt-dlp once and keeps Python's translation of it.
+- `mobile/src/backend/start-script.ts` unpacks yt-dlp once and keeps Python's translation of it.
 - yt-dlp keeps the prepared player in Grabmux's cache, at most five. YouTube changes its player every
   few days, and then the next video takes the longer way once.
 - If streams are missing because the player was not understood, the video is read again without what
@@ -67,7 +85,22 @@ seconds of a short download, for the app itself:
 
 - A virtual phone has no graphics chip, so the processor draws every picture itself. A real phone needs much less,
   which has not been measured yet.
-- This was a download of 17 seconds, where the line never rests. A step of less than 0.4 % is not animated, so the
-  line of a long download stays still between two reports.
+- This was a download of 17 seconds, where the line never rests. A step of less than 0.4 % is not animated. The soft wave
+  that the line has since GM-465 moves all the time while Downloading is open and nothing lies above it.
+- The wave is drawn once, and Android only moves the drawing.
 - Nothing is animated while the app is not visible.
 - `mobile/scripts/emulator/motion-tests.mjs` measures it in each run.
+
+Since GM-306 `touch-tests.mjs` also measures what follows a finger. On 2026-12-29, on the same virtual phones, half of the
+pictures came within this time, and 90 % within the second one:
+
+| Movement             | Android 16, virtual | Android 16, during a download | Android 10, virtual | Android 10, during a download |
+| -------------------- | ------------------- | ----------------------------- | ------------------- | ----------------------------- |
+| Between the parts    | 61 and 101 ms       | 69 and 101 ms                 | 36 and 69 ms        | 42 and 77 ms                  |
+| Back from a page     | 73 and 200 ms       | 77 and 101 ms                 | 53 and 73 ms        | 53 and 69 ms                  |
+| A panel              | 101 and 150 ms      | 109 and 150 ms                | 69 and 89 ms        | 57 and 85 ms                  |
+| Scrolling Saved fast | 81 and 125 ms       | 77 and 117 ms                 | 53 and 81 ms        | 48 and 69 ms                  |
+
+- A phone with 60 pictures in a second has 17 ms for each. Without a graphics chip nearly all of them are late, so these
+  numbers only show whether a change makes it slower. The same run can differ by a third from one time to the next.
+- A download makes nothing slower than that.

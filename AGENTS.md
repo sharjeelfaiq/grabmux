@@ -19,7 +19,9 @@ they do, and `scripts/` has them. Code in `shared/` never imports Electron, Reac
 Expo, and a lint rule checks this. What Windows and Android do differently, like starting a program
 or saving a file, is behind `@platform/...`: `shared/platform/` describes these functions, and each
 app has its own in `desktop/src/main/platform/` and `mobile/src/platform/`.
-[docs/code.md](docs/code.md) says which file does what, and where something new belongs.
+Every function that people can use has an entry in `shared/src/facts/app/functions.ts` with its name, one sentence and its place.
+New code belongs in the folder of its feature, like `queue`, which has the same name in all three. The table in
+[docs/code.md](docs/code.md) says which folder that is, and what a feature may use of another one.
 
 ## How to work
 
@@ -118,13 +120,13 @@ signed-out download on the owner's connection (GM-014). TikTok, Facebook and Ins
   for a sign-in.
 - Sign-in must not open private, members-only or purchased videos. Someone signed in to TikTok,
   Facebook or Instagram may be shown videos that are not for everyone. So a video that was read with
-  a session is refused unless the site says that it is public (`engines/say-public.ts`).
+  a session is refused unless the site says that it is public (`additions/say-public.ts`).
 - Do not promise that sign-in gets past the bot check.
 - Do not read or break the protection of another browser's cookies.
 
 Grabmux never asks for a password, and Google blocks signing in inside apps. So the user chooses a cookie file that they
 exported themselves. Do not disguise Grabmux as another browser to get around
-this. `shared/src/backend/session/` is the only place that handles the
+this. `shared/src/backend/sign-in/` is the only place that handles the
 sessions. The development command `npm run try` uses its own, from
 `desktop/.dev/youtube-cookies.txt`.
 
@@ -153,10 +155,11 @@ The owner wanted this on 2026-12-26 (GM-268). [docs/terminal.md](docs/terminal.m
 The owner wanted this on 2026-12-26 (GM-269). [docs/ai-apps.md](docs/ai-apps.md) explains it.
 
 - It is off at first, runs on the PC only and opens no port.
-- It has four tools: read, save, progress and stop. Never add one that deletes files, changes settings, reads sign-ins
-  or chooses a folder.
+- It has nine tools: read a video, read its text, save, progress, stop, search, list, search the saved ones and look at
+  one of them (GM-333). Never add one that deletes files, changes settings, reads sign-ins or chooses a folder.
+- The last two need a second switch of their own, because they show an AI app what the user has saved.
 - What strangers wrote, like a title, is returned as data and marked as such.
-- The limits in `ai-saves.ts` hold for all AI apps together.
+- The limits in `ai-rules.ts` and `ai-saves.ts` hold for all AI apps together.
 
 ## The Android app
 
@@ -250,11 +253,13 @@ The repository is public, so anybody can write into it (GM-297).
 `npm run check-code` in `shared/` checks all code of `desktop/`, `mobile/` and `shared/`. It reads
 the limits from this table, names each place that breaks one, and GitHub runs it too.
 
-| What                | Limit             | Where                                                                                                                                                                 |
-| ------------------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Length of a file    | 12,000 characters | Everywhere except `desktop/scripts/`. A longer file does more than one job, so split it                                                                               |
-| The same code twice | 75 words          | Everywhere, whatever the layout. What a screen draws is compared only inside one app, because React for Windows and for Android cannot share it. Imports do not count |
-| Code without a use  | none              | An export that no other file uses, tests included, and a method that nothing calls                                                                                    |
+| What                | Limit             | Where                                                                                                                                                                           |
+| ------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Length of a file    | 12,000 characters | Everywhere except `desktop/scripts/`. A longer file does more than one job, so split it                                                                                         |
+| The same code twice | 75 words          | Everywhere, whatever the layout. What a screen draws is compared only inside one app, because React for Windows and for Android cannot share it. Imports do not count           |
+| Code without a use  | none              | An export that no other file uses, tests included, a method that nothing calls, and a request to the backend that no screen sends. Also in `scripts/` and `.github/`            |
+| Files side by side  | 25                | In a folder of `src/` in `shared/`, `desktop/` and `mobile/`, and of the unit tests                                                                                             |
+| Ways past a feature | none              | A feature uses another one only through the files that `shared/scripts/features.ts` opens. No circles but those listed there with a reason. `ui/` and `common/` know no feature |
 
 Logic that both apps need goes into `shared/`, also when it is shorter than that. Raise a limit only
 with the owner's yes, never to get a change through.

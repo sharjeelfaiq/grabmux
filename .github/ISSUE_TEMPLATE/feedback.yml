@@ -8,6 +8,8 @@ body:
         Thank you for trying Grabmux. Only two answers are required.
 
         **Everything you write here is public.** Leave out email addresses, passwords and private links. Never add a YouTube sign-in file (cookies).
+
+        If you have found a way in which Grabmux could harm people, [tell us privately](https://github.com/sharjeelfaiq/grabmux/security/policy) instead.
   - type: dropdown
     id: kind
     attributes:

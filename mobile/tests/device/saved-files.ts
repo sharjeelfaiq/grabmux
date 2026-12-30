@@ -3,7 +3,7 @@ import { DOWNLOADS, filesBeside, savedFile, takesLargeFiles } from '../../src/pl
 import { check, same, test } from './harness'
 import { saveClip } from './save-clip'
 
-// The questions and answers around it are tested in desktop/tests/unit/saved-file.test.ts and names.test.ts.
+// The questions and answers around it are tested in desktop/tests/unit/saved/saved-file.test.ts and names.test.ts.
 test('knows the sizes of many files at once, and deletes a saved one for good', async () => {
   const { event, client } = await saveClip({ kind: 'best', container: 'mp4' })
   const { address } = savedFile(event.file)
@@ -20,7 +20,7 @@ test('knows the sizes of many files at once, and deletes a saved one for good', 
   check(ms < 5000, `It took ${ms} ms`)
 
   const [saved] = await client.getHistory()
-  same(await client.deleteSavedFiles({ id: saved!.id }), null, 'The problem')
+  same(await client.deleteSavedFiles({ ids: [saved!.id] }), [], 'The problem')
   same(await engine.savedBytes(address), null, 'The size of the deleted file')
   same(await client.getHistory(), [], 'The history')
   same(await engine.deleteSaved(address, Date.now()), 'missing', 'Deleting it again')
@@ -61,7 +61,7 @@ test('gives a saved video and its subtitles another name', async () => {
     'The problem with nearly the same name',
   )
   same(nameOf((await client.getHistory())[0]!.file).startsWith('Kites'), true, 'The name')
-  same(await client.deleteSavedFiles({ id: saved.id }), null, 'The deletion after that')
+  same(await client.deleteSavedFiles({ ids: [saved.id] }), [], 'The deletion after that')
   await engine.takeBack(taken.uri)
   for (const { file } of beside) await engine.takeBack(savedFile(file).address)
 })

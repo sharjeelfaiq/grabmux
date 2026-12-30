@@ -1,6 +1,6 @@
 import { z } from 'zod'
-import { siteSchema } from '../site-schema'
-import { SIGN_IN_SITES } from '../sites'
+import { siteSchema } from '@shared/facts/sites/site-schema'
+import { SIGN_IN_SITES } from '@shared/facts/sites/sites'
 
 const sessionReply = z.object({
   /** The sites with a saved sign-in. */

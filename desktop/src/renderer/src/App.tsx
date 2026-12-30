@@ -1,34 +1,44 @@
 import { useEffect, useState } from 'react'
-import { CollectionPanel } from '@/components/collections'
-import { KeptPanel } from '@/components/kept-panel'
-import { BackupDialog } from '@/components/settings/backup'
-import { PresetPanel } from '@/components/settings/preset-settings'
-import { ChangePanel } from '@/components/change-panel'
-import { ListenLine, ListenPanel } from '@/components/listening'
-import { DropFile } from '@/components/drop-file'
-import { openList } from '@/components/other-lists'
-import { SendPanel } from '@/components/send-panel'
-import { TopBar } from '@/components/top-bar'
-import { UndoBar } from '@/components/undo-bar'
-import { VideoPanel } from '@/components/video-panel'
-import { SavedText } from '@/components/video-text'
+import { CollectionPanel } from '@/features/saved/collections'
+import { Tips } from '@/ui/tips'
+import { followRightClicks } from '@/ui/menus/right-click'
+import { KeptPanel } from '@/features/lists/kept-panel'
+import { BackupDialog } from '@/features/settings/backup'
+import { PresetPanel } from '@/features/settings/preset-settings'
+import { ChangePanel } from '@/features/queue/change-panel'
+import { ListenLine, ListenPanel } from '@/features/listen/listening'
+import { GrowingPicture } from '@/features/watch/growing-picture'
+import { TravellingPicture } from '@/features/downloads/travelling-picture'
+import { DropFile } from '@/features/sites/drop-file'
+import { openList } from '@/features/lists/other-lists'
+import { SendPanel } from '@/features/send/send-panel'
+import { TopBar } from '@/pages/top-bar'
+import { BottomLine } from '@/features/app/bottom-line'
+import { ChoiceBar } from '@/features/saved/choosing'
+import { useGoBack } from '@/features/app/go-back'
+import { VideoPanel } from '@/pages/video-panel'
+import { SavedText } from '@/features/text/video-text'
 import { AboutPage } from '@/pages/about-page'
+import { FunctionsPage } from '@/pages/functions-page'
 import { HomePage } from '@/pages/home-page'
 import { SettingsPage } from '@/pages/settings-page'
 import { SitesPage } from '@/pages/sites-page'
 import { WatchPage } from '@/pages/watch-page'
-import { tellBySound } from '@/lib/play-sound'
-import { createSoundOutput } from '@/lib/sound-output'
-import { useAppStore } from '@shared/ui/app-store'
-import { offerCopiedLink } from '@shared/ui/copied-link'
+import { tellBySound } from '@/features/listen/play-sound'
+import { createSoundOutput } from '@/features/listen/sound-output'
+import { depthOf, useAppStore } from '@shared/ui/app/app-store'
+import { offerCopiedLink } from '@shared/ui/sites/copied-link'
 import { onStarted, partWithNews } from '@shared/ui/home'
-import { plugSound } from '@shared/ui/listen-store'
+import { plugSound } from '@shared/ui/listen/listen-store'
+import { followUndo } from '@shared/ui/follow-undo'
+import { followUse } from '@shared/ui/follow-use'
 import { loadAtStart } from '@shared/ui/load-at-start'
-import { useVideoStore } from '@shared/ui/video-store'
-import { depthOf, wayFrom, type Way } from '@shared/ui/way'
+import { useVideoStore } from '@shared/ui/video/video-store'
+import { wayFrom, type Way } from '@shared/ui/common/way'
 
 export function App() {
   const page = useAppStore((state) => state.page)
+  const part = useAppStore((state) => state.part)
   const loadSettings = useAppStore((state) => state.loadSettings)
   const openPart = useAppStore((state) => state.openPart)
   useEffect(() => {
@@ -46,6 +56,10 @@ export function App() {
   }, [loadSettings])
 
   useEffect(loadAtStart, [])
+  useEffect(followUse, [])
+  useEffect(followUndo, [])
+  useEffect(followRightClicks, [])
+  useGoBack()
   useEffect(() => plugSound(createSoundOutput()), [])
 
   // The user clicked a notification.
@@ -82,7 +96,9 @@ export function App() {
   const [way, setWay] = useState<Way>()
   if (page !== last) {
     setLast(page)
-    setWay(wayFrom(depthOf(last), depthOf(page)))
+    // Into a video and out of it, only its picture moves.
+    const isWatch = page === 'watch' || last === 'watch'
+    setWay(isWatch ? undefined : wayFrom(depthOf(last), depthOf(page)))
   }
 
   return (
@@ -96,9 +112,11 @@ export function App() {
       {page === 'home' && <HomePage />}
       {page === 'watch' && <WatchPage />}
       {page === 'settings' && <SettingsPage />}
+      {page === 'functions' && <FunctionsPage />}
       {page === 'sites' && <SitesPage />}
       {page === 'about' && <AboutPage />}
-      <UndoBar />
+      <BottomLine />
+      {page === 'home' && part === 'saved' && <ChoiceBar />}
       <ListenLine />
       <DropFile />
       <VideoPanel />
@@ -110,6 +128,9 @@ export function App() {
       <ListenPanel />
       <PresetPanel />
       <BackupDialog />
+      <Tips />
+      <GrowingPicture page={page} />
+      <TravellingPicture />
     </div>
   )
 }

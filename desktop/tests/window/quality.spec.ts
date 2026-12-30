@@ -1,6 +1,6 @@
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import type { GrabmuxApi } from '../../../shared/src/api'
-import type { QualityChoice } from '../../../shared/src/quality'
+import type { QualityChoice } from '../../../shared/src/facts/video/quality'
 import { fakeDetails, fakeStart, linkOf, sampleVideo, startedDownloads } from './fake-details'
 import { launchApp } from './launch'
 import { pasteLink } from './paste'
@@ -107,8 +107,8 @@ test('sends Plays anywhere', async () => {
   await tile(/^Plays anywhere/).check()
   await expect(page.getByText('Plays anywhere is always saved as MP4.')).toBeVisible()
   // It has only one file type, so only the size is left to choose.
-  await openOption(page, 'Largest size')
-  await expect(panel(page).getByRole('combobox', { name: 'Largest size' })).toBeVisible()
+  await openOption(page, 'Largest file size')
+  await expect(panel(page).getByRole('combobox', { name: 'Largest file size' })).toBeVisible()
   await expect(await option(page, 'File type')).not.toContainText('MKV')
   await leaveOptions(page)
   await expectSent({ kind: 'compatible' })

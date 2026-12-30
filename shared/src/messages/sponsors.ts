@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { sponsorPartSchema } from '../sponsors'
+import { sponsorPartSchema } from '@shared/facts/parts/sponsors'
 
 const sponsorReply = z.discriminatedUnion('status', [
   /** The user does not want this, or the video is of another site. */

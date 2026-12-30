@@ -16,7 +16,7 @@ import {
   SEND_EVENT,
   SOUND_EVENT,
 } from '@shared/events'
-import type { Sound } from '@shared/sounds'
+import type { Sound } from '@shared/facts/app/sounds'
 
 type Ask = (name: RequestName, input: unknown) => Promise<unknown>
 /** Answers with a function that stops listening. */
@@ -27,7 +27,6 @@ export function createClient(askBackend: Ask, listen: Listen): GrabmuxApi {
   const ask = <N extends RequestName>(name: N, input: RequestInput<N>) =>
     askBackend(name, input) as Promise<RequestOutput<N>>
   return {
-    checkLink: (text) => ask('link:check', { text }),
     takeLink: () => ask('link:take', undefined),
     copyLink: (input) => ask('link:copy', input),
     openLinkFile: () => ask('links:open', undefined),
@@ -38,6 +37,11 @@ export function createClient(askBackend: Ask, listen: Listen): GrabmuxApi {
     stopText: () => ask('text:stop', undefined),
     copyText: (input) => ask('text:copy', input),
     saveText: (input) => ask('text:save', input),
+    findInTexts: (input) => ask('texts:find', input),
+    getKeptTexts: () => ask('texts:state', undefined),
+    addTexts: () => ask('texts:add', undefined),
+    stopTexts: () => ask('texts:stop', undefined),
+    deleteTexts: () => ask('texts:delete', undefined),
     forgetBotCheck: (input) => ask('bot-check:forget', input),
     endCutOff: (input) => ask('queue:cut-off', input),
     remindOfQueue: (input) => ask('queue:remind', input),
@@ -90,9 +94,12 @@ export function createClient(askBackend: Ask, listen: Listen): GrabmuxApi {
     openFromHistory: (input) => ask('history:open', input),
     removeFromHistory: (input) => ask('history:remove', input),
     deleteSavedFiles: (input) => ask('history:delete-files', input),
+    openSeveral: (input) => ask('history:open-several', input),
     renameSaved: (input) => ask('history:rename', input),
     clearHistory: () => ask('history:clear', undefined),
     keepPlace: (input) => ask('history:place', input),
+    getSavedSubtitles: (input) => ask('subtitles:saved', input),
+    getSubtitleLines: (input) => ask('subtitles:lines', input),
     getCollections: () => ask('collections:get', undefined),
     changeCollections: (input) => ask('collections:change', input),
     getRemembered: () => ask('remembered:get', undefined),
@@ -113,6 +120,17 @@ export function createClient(askBackend: Ask, listen: Listen): GrabmuxApi {
     getSettings: () => ask('settings:get', undefined),
     getAiSetup: () => ask('ai:setup', undefined),
     copyAiSetup: (input) => ask('ai:copy-setup', input),
+    showAiFile: () => ask('ai:show-file', undefined),
+    getAiActivity: () => ask('ai:activity', undefined),
+    stopAiSaves: () => ask('ai:stop-saves', undefined),
+    getTerminalSetup: () => ask('terminal:setup', undefined),
+    copyTerminalLine: (input) => ask('terminal:copy', input),
+    noteForHints: (input) => ask('guide:note', input),
+    getHint: () => ask('guide:hint', undefined),
+    hintShown: (input) => ask('guide:shown', input),
+    endHint: (input) => ask('guide:end', input),
+    getNews: () => ask('guide:news', undefined),
+    newsSeen: () => ask('guide:news-seen', undefined),
     getAbout: () => ask('about:get', undefined),
     openLicence: (input) => ask('licence:open', input),
     getAppUpdate: () => ask('app-update:get', undefined),
@@ -140,8 +158,9 @@ export function createClient(askBackend: Ask, listen: Listen): GrabmuxApi {
     noteCrash: (input) => ask('crash:note', input),
     getHealth: () => ask('health:get', undefined),
     copyCrashes: () => ask('crash:copy', undefined),
+    copyForFriend: () => ask('friend:copy', undefined),
     openExtension: (input) => ask('session:open-extension', input),
-    saveBackup: () => ask('backup:save', undefined),
+    saveBackup: (input) => ask('backup:save', input),
     openBackup: () => ask('backup:open', undefined),
     addBackupVideos: () => ask('backup:add-videos', undefined),
     chooseSaveFolder: () => ask('folder:choose', undefined),

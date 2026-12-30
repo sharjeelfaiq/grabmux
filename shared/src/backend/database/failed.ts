@@ -1,10 +1,10 @@
 import { z } from 'zod'
-import { failureSchema, type FailureKind } from '@shared/failures'
-import type { DownloadChoice } from '../downloads/job'
+import { failureSchema, type FailureKind } from '@shared/facts/problems/failures'
+import type { DownloadChoice } from '@shared/backend/downloads/job'
 import type { Database } from './database'
 import { clearGoodCopies } from './good-copies'
 import { letGoOfCopy } from './migrate'
-import { putBack, takeOut, type RemovedRow } from './removed-rows'
+import { putBack, takeOut, type RemovedRow, type Which } from './removed-rows'
 import { savedSubtitles, toColumn } from './saved-subtitles'
 import { videoColumns, videoRowReader } from './video-rows'
 
@@ -65,10 +65,13 @@ export class FailedStore {
   }
 
   /** Without a number, all of them. */
-  remove(id?: number): RemovedRow[] {
-    const rows = takeOut(this.database, 'failed_downloads', id)
+  remove(which?: Which): RemovedRow[] {
+    let rows: RemovedRow[] = []
+    this.database.transaction(() => {
+      rows = takeOut(this.database, 'failed_downloads', which)
+    })()
     letGoOfCopy(this.database)
-    if (id === undefined) clearGoodCopies(this.database)
+    if (which === undefined) clearGoodCopies(this.database)
     return rows
   }
 

@@ -41,6 +41,7 @@ class GrabmuxEngineModule : Module() {
   }
   private val connections by lazy { Connections(context) { sendEvent("onConnection", mapOf("connection" to it)) } }
   private val headphones by lazy { Headphones(context) { sendEvent("onHeadphonesOut") } }
+  private val wallpaper by lazy { WallpaperWatch(context) { sendEvent("onWallpaper") } }
   private val picking by lazy { Picking(context) }
 
   private suspend fun <T> inBackground(work: () -> T): T = withContext(Dispatchers.IO) { work() }
@@ -48,17 +49,40 @@ class GrabmuxEngineModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("GrabmuxEngine")
     Events(
-      "onOutput", "onExit", "onCancelWork", "onWorkTimeOver", "onOpened", "onDownloadBytes", "onInstallProblem",
-      "onConnection", "onAlarm", "onReminder", "onHeadphonesOut", "onShortcut",
+      "onOutput", "onExit", "onCancelWork", "onPauseWork", "onWorkTimeOver", "onOpened", "onDownloadBytes", "onInstallProblem",
+      "onConnection", "onAlarm", "onReminder", "onHeadphonesOut", "onShortcut", "onWallpaper",
     )
+
+    View(SteadySwipe::class) {}
+
+    View(ChangingShape::class) {
+      Prop("shapes") { view: ChangingShape, shapes: List<List<Float>> -> view.shapes = shapes }
+      Prop("colour") { view: ChangingShape, colour: String -> view.setColour(colour) }
+      Prop("isStill") { view: ChangingShape, isStill: Boolean -> view.isStill = isStill }
+    }
+
+    View(SwipeAway::class) {
+      Events("onAway", "onPull")
+      Prop("tellsPull") { view: SwipeAway, tells: Boolean -> view.tellsPull = tells }
+      Prop("isOn") { view: SwipeAway, isOn: Boolean -> view.isOn = isOn }
+      Prop("isClear") { view: SwipeAway, isClear: Boolean -> view.isClear = isClear }
+      Prop("isDown") { view: SwipeAway, isDown: Boolean -> view.isDown = isDown }
+      Prop("round") { view: SwipeAway, round: Int -> view.setRound(round) }
+      Prop("damping") { view: SwipeAway, damping: Float -> view.spring.damping = damping }
+      Prop("stiffness") { view: SwipeAway, stiffness: Float -> view.spring.stiffness = stiffness }
+      Prop("far") { view: SwipeAway, far: Float -> view.far = far }
+      Prop("fast") { view: SwipeAway, fast: Float -> view.fast = fast }
+    }
 
     OnCreate {
       Crashes.watch(context)
       WorkService.onCancel = { sendEvent("onCancelWork") }
+      WorkService.onPause = { sendEvent("onPauseWork") }
       WorkService.onTimeOver = { sendEvent("onWorkTimeOver") }
       QueueAlarm.onAlarm = { mayStart -> sendEvent("onAlarm", mapOf("mayStart" to mayStart)) }
       QueueAlarm.onReminder = { sendEvent("onReminder") }
       Shortcuts.onPress = { sendEvent("onShortcut") }
+      wallpaper.start()
     }
 
     // Work that began behind another app could not be handed over then.
@@ -66,8 +90,8 @@ class GrabmuxEngineModule : Module() {
 
     // Programs
     AsyncFunction("prepare") Coroutine { repair: Boolean -> inBackground { engine.prepare(repair) } }
-    AsyncFunction("start") Coroutine { id: Int, program: String, args: List<String>, folder: String?, extra: Map<String, String> ->
-      inBackground { programs.start(id, program, args, folder, extra) }
+    AsyncFunction("start") Coroutine { id: Int, program: String, args: List<String>, folder: String?, extra: Map<String, String>, input: String? ->
+      inBackground { programs.start(id, program, args, folder, extra, input?.let(savedFiles::open)) }
     }
     AsyncFunction("stop") Coroutine { id: Int -> inBackground { programs.stop(id) } }
     AsyncFunction("listPrograms") Coroutine { -> inBackground { programs.list() } }
@@ -143,9 +167,12 @@ class GrabmuxEngineModule : Module() {
     AsyncFunction("savedBeside") Coroutine { uri: String, start: String ->
       inBackground { savedFiles.beside(uri, start) }
     }
+    AsyncFunction("readSaved") Coroutine { uri: String, savedAt: Double, most: Int ->
+      inBackground { if (savedFiles.isOurs(uri, savedAt)) picking.text(Uri.parse(uri), most)["text"] else null }
+    }
     AsyncFunction("describeFolder") Coroutine { tree: String -> inBackground { saving.folder(tree) } }
     AsyncFunction("openVideo") { uri: String, type: String -> saving.open(uri, type) }.runOnQueue(Queues.MAIN)
-    AsyncFunction("shareVideo") { uri: String, type: String -> saving.share(uri, type) }.runOnQueue(Queues.MAIN)
+    AsyncFunction("shareFiles") { uris: List<String>, type: String -> saving.share(uris.map(Uri::parse), type) }.runOnQueue(Queues.MAIN)
     AsyncFunction("showFolder") { tree: String? -> saving.showFolder(tree) }.runOnQueue(Queues.MAIN)
 
     // The statuses that WhatsApp keeps on the phone
@@ -178,24 +205,28 @@ class GrabmuxEngineModule : Module() {
     AsyncFunction("pickStatusFolder") { app: String, promise: Promise ->
       picking.ask(appContext.throwingActivity, statuses.picker(app), promise) { statuses.keep(app, it) }
     }.runOnQueue(Queues.MAIN)
+    AsyncFunction("pickTime") { name: String, time: String, promise: Promise ->
+      Clock.ask(appContext.throwingActivity, name, time, promise)
+    }.runOnQueue(Queues.MAIN)
+    Function("wallpaperTones") { Wallpaper.tones(context) }
+    Function("has24Hours") { Clock.has24Hours(context) }
     OnActivityResult { _, answer -> picking.answer(answer.requestCode, answer.resultCode, answer.data) }
 
-    // Work that goes on behind other apps
-    AsyncFunction("startWork") { title: String, text: String, percent: Double?, cancel: String? ->
+    // Work that goes on behind other apps. All on one thread, or the first words could arrive after the next ones.
+    AsyncFunction("startWork") { facts: WorkFacts ->
       QueueAlarm.isOpening = false
-      WorkService.start(context, title, text, percent, cancel)
+      WorkService.start(context, facts)
       // Otherwise the timers of React Native stand still while the app is not in front.
       HeadlessJsTaskContext.getInstance(context as ReactContext)
         .startTask(HeadlessJsTaskConfig("GrabmuxWork", Arguments.createMap(), 0, true))
       Unit
     }.runOnQueue(Queues.MAIN)
-    AsyncFunction("updateWork") { title: String, text: String, percent: Double?, cancel: String? ->
-      WorkService.update(context, title, text, percent, cancel)
-    }
+    AsyncFunction("updateWork") { facts: WorkFacts -> WorkService.update(context, facts) }.runOnQueue(Queues.MAIN)
+    AsyncFunction("showWorkPicture") { picture: String? -> WorkService.showPicture(picture) }
     AsyncFunction("endWork") {
       QueueAlarm.isOpening = false
       WorkService.stop(context)
-    }
+    }.runOnQueue(Queues.MAIN)
     AsyncFunction("setAlarm") { at: Double?, title: String, reminder: String, body: String, sound: String? ->
       QueueAlarm.set(context, at, title, reminder, body, sound)
     }
@@ -207,10 +238,12 @@ class GrabmuxEngineModule : Module() {
     AsyncFunction("lastEnd") Coroutine { -> inBackground { LastEnd.read(context) } }
     AsyncFunction("canStartOnTime") { QueueAlarm.canBeExact(context) }
     AsyncFunction("askToStartOnTime") { QueueAlarm.askForExact(context) }.runOnQueue(Queues.MAIN)
-    AsyncFunction("notify") { title: String, body: String, page: String, sound: String? ->
-      Notices.show(context, title, body, page, sound)
+    AsyncFunction("notify") { title: String, body: String, page: String, sound: String?, video: NoticeVideo? ->
+      Notices.show(context, title, body, page, sound, video)
     }
     AsyncFunction("playSound") { sound: String -> Sounds.play(context, sound) }
+    AsyncFunction("signState") { StatusBar.state(context) }
+    AsyncFunction("openSignSettings") { StatusBar.openSettings(context) }.runOnQueue(Queues.MAIN)
     AsyncFunction("openNoticeSettings") { Notices.openSettings(context) }.runOnQueue(Queues.MAIN)
 
     // Whether the connection costs data, only while the user wants downloads to wait
@@ -229,13 +262,31 @@ class GrabmuxEngineModule : Module() {
 
     // What opened the app: a tap on a notification, or a link from another app
     AsyncFunction("readNewCopy") { copied.readNew() }.runOnQueue(Queues.MAIN)
-    AsyncFunction("takeOpened") { appContext.currentActivity?.intent?.let(::readOpened) }
+    // Android calls a new screen the current one on this thread.
+    AsyncFunction("takeOpened") { appContext.currentActivity?.intent?.let(::readOpened) }.runOnQueue(Queues.MAIN)
     OnNewIntent { intent -> readOpened(intent)?.let { sendEvent("onOpened", it) } }
+
+    // The panel above an app that shares a link
+    Function("isSharing") { ShareActivity.isOpen }
+    Function("wantSharePanel") { isWanted: Boolean -> ShareEntry.wantPanel(context, isWanted) }
+    AsyncFunction("shareReady") { order: Int, promise: Promise ->
+      ShareActivity.ready(order) { promise.resolve(it) }
+    }.runOnQueue(Queues.MAIN)
+    AsyncFunction("shareShown") { ShareActivity.shown() }.runOnQueue(Queues.MAIN)
+    AsyncFunction("closeShare") { order: Int -> ShareActivity.close(order) }.runOnQueue(Queues.MAIN)
+    AsyncFunction("openFromShare") { text: String? -> ShareActivity.goOn(context, text) }.runOnQueue(Queues.MAIN)
 
     AsyncFunction("showShortcuts") { words: Map<String, String> -> Shortcuts.show(context, words) }
     AsyncFunction("takeShortcut") { Shortcuts.take() }.runOnQueue(Queues.MAIN)
     // Only then does Android let the app read what was copied.
     AsyncFunction("hasFocus") { appContext.currentActivity?.hasWindowFocus() == true }.runOnQueue(Queues.MAIN)
+
+    Function("feel") { moment: String ->
+      appContext.currentActivity?.run {
+        runOnUiThread { Feeling.of(moment, window.decorView) }
+      }
+      Unit
+    }
 
     // Android's own Back, Home and Recent buttons. It does not colour them for the page behind them.
     AsyncFunction("setButtonsForDark") { isDark: Boolean ->
@@ -268,6 +319,7 @@ class GrabmuxEngineModule : Module() {
       QueueAlarm.onAlarm = null
       QueueAlarm.onReminder = null
       Shortcuts.onPress = null
+      wallpaper.stop()
     }
   }
 

@@ -56,7 +56,11 @@ const ask = async (path, read) => JSON.parse(await read(`${API}/${path}`))
 const licenceAt = async (url, read) => ({ url, sha256: sum(await read(url)) })
 
 async function ytDlp({ desktop, mobile }, read) {
-  const { tag_name: version, assets } = await ask('yt-dlp/yt-dlp/releases/latest', read)
+  const {
+    tag_name: version,
+    assets,
+    published_at: published,
+  } = await ask('yt-dlp/yt-dlp/releases/latest', read)
   if (!newer(version, desktop['yt-dlp'].version) && !newer(version, mobile['yt-dlp'].version))
     return
   const source = `https://github.com/yt-dlp/yt-dlp/releases/download/${version}/yt-dlp.tar.gz`
@@ -68,16 +72,19 @@ async function ytDlp({ desktop, mobile }, read) {
     source,
     licenceFile,
   })
-  return { version, desktop: await change('yt-dlp.exe'), mobile: await change('yt-dlp') }
+  const [exe, zip] = [await change('yt-dlp.exe'), await change('yt-dlp')]
+  return { version, published, desktop: exe, mobile: zip }
 }
 
 async function deno({ desktop }, read) {
-  const { tag_name: tag, assets } = await ask('denoland/deno/releases/latest', read)
+  const release = await ask('denoland/deno/releases/latest', read)
+  const { tag_name: tag, assets, published_at: published } = release
   const version = tag.replace(/^v/, '')
   if (!newer(version, desktop.deno.version)) return
   const name = 'deno-x86_64-pc-windows-msvc.zip'
   return {
     version,
+    published,
     desktop: {
       version,
       ...(await publishedSum(assets, name, `${name}.sha256sum`, read)),
@@ -92,12 +99,13 @@ async function deno({ desktop }, read) {
 
 /** QuickJS publishes no checksums, but the address names the exact commit. */
 async function quickjs({ mobile }, read) {
-  const [{ sha }] = await ask('bellard/quickjs/commits?path=VERSION&per_page=1', read)
+  const [{ sha, commit }] = await ask('bellard/quickjs/commits?path=VERSION&per_page=1', read)
   const raw = `https://raw.githubusercontent.com/bellard/quickjs/${sha}/VERSION`
   const version = (await read(raw)).toString().trim()
   if (!newer(version, mobile.quickjs.version)) return
   const url = `https://github.com/bellard/quickjs/archive/${sha}.tar.gz`
-  return { version, mobile: { version, url, sha256: sum(await read(url)), source: url } }
+  const published = commit?.committer.date
+  return { version, published, mobile: { version, url, sha256: sum(await read(url)), source: url } }
 }
 
 const buildDate = (text) => /autobuild-(\d{4}-\d{2}-\d{2}-\d{2}-\d{2})/.exec(text)?.[1] ?? ''
@@ -152,10 +160,20 @@ async function ffmpeg({ desktop, mobile }, read, list = filesInZip) {
   }
 }
 
+/**
+ * A new version is tried at once, but goes into Grabmux only after three days. Most programs that
+ * somebody has tampered with are found by then.
+ */
+export function waitFor(published, now = Date.now()) {
+  const from = Date.parse(published ?? '') + 3 * 24 * 60 * 60 * 1000
+  return from > now ? new Date(from).toISOString().slice(0, 10) : null
+}
+
 /** Every new version with what it changes in the engines.json of each app. */
 export async function findNew(engines, read = get, list = undefined) {
   const found = []
   const problems = []
+  const young = []
   for (const [engine, look] of Object.entries({ 'yt-dlp': ytDlp, deno, quickjs, ffmpeg })) {
     let result
     try {
@@ -164,14 +182,16 @@ export async function findNew(engines, read = get, list = undefined) {
       // The other programs can still be tried.
       problems.push(`${TITLES[engine]}: ${error.message}`)
     }
-    const { version, ...apps } = result ?? {}
+    const { version, published, ...apps } = result ?? {}
+    const from = waitFor(published)
+    if (from) young.push(`${TITLES[engine]} ${version} is new. Take it from ${from} on.`)
     for (const [app, change] of Object.entries(apps)) {
       if (engines[app][engine].version === version) continue
       const changed = { ...engines[app], [engine]: { ...engines[app][engine], ...change } }
       found.push({ app, engine, version, engines: changed })
     }
   }
-  return { found, problems }
+  return { found, problems, young }
 }
 
 /** The names of the failed tests, from the report of Vitest or Jest. */
@@ -248,7 +268,7 @@ const commands = {
     const engines = Object.fromEntries(
       ['desktop', 'mobile'].map((app) => [app, readJson(join(root, app, 'engines.json'))]),
     )
-    const { found, problems } = await findNew(engines)
+    const { found, problems, young } = await findNew(engines)
     mkdirSync(folder, { recursive: true })
     for (const { app, engine, engines } of found) {
       writeFileSync(join(folder, `${app}-${engine}.json`), JSON.stringify(engines, null, 2) + '\n')
@@ -259,6 +279,7 @@ const commands = {
     })
     console.log(outputs.join(''))
     if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, outputs.join(''))
+    for (const text of young) console.log(`::notice::${text}`)
     for (const problem of problems) console.log(`::error::${problem}`)
     process.exitCode = problems.length > 0 ? 1 : 0
   },

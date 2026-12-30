@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto'
 import { sha256 } from '@platform/system'
-import { qualityChoiceSchema } from '@shared/quality'
-import { savedIdSchema } from '@shared/saved-id'
+import { qualityChoiceSchema } from '@shared/facts/video/quality'
+import { savedIdSchema } from '@shared/facts/saved/saved-id'
 import { z } from 'zod'
-import { isSafeName } from '../safe-name'
+import { isSafeName } from './safe-name'
 
 // What the phone and the PC say to each other. The phone asks and the PC answers, over a connection that
 // is encrypted with TLS. Each knows the other by the fingerprint of its certificate.

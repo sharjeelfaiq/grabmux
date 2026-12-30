@@ -1,0 +1,8 @@
+<resources>
+  <style name="GrabmuxClock" parent="@android:style/Theme.DeviceDefault.Dialog.Alert">
+    <item name="android:colorAccent">#f4f6f2</item>
+  </style>
+  <!-- The panel for a shared link while the app starts, with the ground and the words of src/ui/colours.ts. -->
+  <color name="grabmux_ground">#181b19</color>
+  <color name="grabmux_words">#f4f6f2</color>
+</resources>

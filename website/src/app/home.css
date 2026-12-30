@@ -1,5 +1,18 @@
 @layer theme, base, components, utilities;
 
+/* The first screen where the scene is drawn, or soon will be: its still picture fills the place at once, so
+   nothing jumps when the script comes. The script takes this back with "plain" where it cannot draw. */
+@custom-variant scene {
+  .story.live & {
+    @slot;
+  }
+  @media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-height: 560px) {
+    .story:not(.plain) & {
+      @slot;
+    }
+  }
+}
+
 @property --p {
   syntax: '<number>';
   inherits: true;
@@ -24,13 +37,13 @@
   }
   .turn-page-home h1,
   .turn-page-home h2 {
-    font-size: clamp(32px, 4vw, 52px);
+    font-size: clamp(2rem, 4vw, 3.25rem);
     font-weight: 700;
     line-height: 1.06;
     letter-spacing: -0.025em;
   }
   .turn-page-home h1 {
-    font-size: clamp(42px, 5.7vw, 76px);
+    font-size: clamp(2.625rem, 5.7vw, 4.75rem);
     line-height: 1.01;
     letter-spacing: -0.034em;
   }
@@ -49,7 +62,9 @@
   }
   /* The story: a scene in 3D that follows the scrolling. Without it, still pictures stand beside the words. */
   .story {
+    position: relative;
     margin-top: -72px;
+    container-type: inline-size;
   }
   .story .cap {
     display: grid;
@@ -58,21 +73,34 @@
     align-items: center;
     padding: 56px var(--side);
   }
-  .story .first {
-    padding-top: 112px;
+  /* For the keyboard: past six windows of story to the three steps. */
+  .skip-story {
+    position: absolute;
+    z-index: 2;
+    top: 80px;
+    left: var(--side);
+    padding: 10px 16px;
+    border-radius: 8px;
+    background: var(--color-foreground);
+    color: var(--color-background);
+    font-size: 1rem;
+    font-weight: 600;
+  }
+  .skip-story:not(:focus) {
+    clip-path: inset(50%);
   }
   .story canvas {
     display: none;
   }
   .story h2 {
-    font-size: clamp(30px, 3.3vw, 46px);
+    font-size: clamp(1.875rem, 3.3vw, 2.875rem);
   }
   .copy > p {
     margin-top: 16px;
   }
   .copy .lead {
     margin-top: 22px;
-    font-size: 20px;
+    font-size: 1.25rem;
     line-height: 1.5;
     color: var(--color-muted-foreground);
   }
@@ -81,8 +109,8 @@
   }
   .fine {
     margin-top: 16px;
-    max-width: 60ch;
-    font-size: 15px;
+    max-width: var(--line);
+    font-size: 0.9375rem;
     color: var(--color-muted-foreground);
   }
   .now {
@@ -90,9 +118,133 @@
   }
   @media (max-width: 899px) {
     .story .cap {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
   }
+  /* The first screen has the same columns and sizes with the scene and without it. */
+  .story .first {
+    position: relative;
+    grid-template-columns: min(600px, 46vw) minmax(0, 1fr);
+    padding-top: 112px;
+  }
+  .first h1 {
+    font-size: clamp(2.625rem, 5.1vw, 4.5rem);
+  }
+  /* The picture ends in the middle of both devices, so its lower edge is soft. */
+  .first .still {
+    margin-right: calc(var(--side) * -1);
+    mask-image: linear-gradient(#000 82%, transparent);
+  }
+  @media (max-aspect-ratio: 21/20), (max-width: 899px) {
+    .story .first {
+      grid-template-columns: minmax(0, 1fr);
+      padding-top: 88px;
+    }
+    .first h1 {
+      font-size: clamp(2.125rem, 9.6vw, 3.625rem);
+    }
+    .first .lead {
+      margin-top: 14px;
+      font-size: 1.0625rem;
+    }
+    .first .copy > div {
+      margin-top: 18px;
+    }
+    .first .fine {
+      margin-top: 14px;
+      font-size: 0.875rem;
+    }
+    .first .still {
+      margin-left: calc(var(--side) * -1);
+    }
+  }
+  /* On the smallest phones, both buttons stand above the question about visits. */
+  @media (max-width: 389px) {
+    .first .lead {
+      font-size: 1rem;
+    }
+    .first .both-apps {
+      gap: 8px;
+    }
+    .first .main-button {
+      padding: 14px 16px;
+      font-size: 1rem;
+    }
+  }
+
+  /* still-0-* is the first view of the wide scene in 1000 by 700. These numbers put it where scene.js draws
+     the same things: they come from its camera (SHOTS and FRAMES) and belong to it. */
+  .first {
+    @variant scene {
+      inset: 0;
+      display: flex;
+      width: auto;
+      height: 100lvh;
+      min-height: 0;
+      padding: 40px var(--side) 0;
+      background: none;
+      box-shadow: none;
+    }
+  }
+  .first .copy {
+    @variant scene {
+      position: relative;
+      z-index: 1;
+      width: min(600px, 46vw);
+    }
+  }
+  .first .still {
+    @variant scene {
+      position: absolute;
+      inset: 0;
+      margin: 0;
+      overflow: clip;
+      mask-image: none;
+    }
+  }
+  .first .still img {
+    @variant scene {
+      --wide: min(160lvh, 100cqw);
+      position: absolute;
+      top: calc(54lvh - 0.3745 * var(--wide));
+      left: calc(73cqw - 0.51 * var(--wide));
+      width: var(--wide);
+      max-width: none;
+    }
+  }
+  /* The upright scene has a camera of its own. The same picture, larger and turned a little, comes close. */
+  @media (max-aspect-ratio: 21/20), (max-width: 899px) {
+    .first {
+      @variant scene {
+        display: grid;
+        grid-template-rows: auto minmax(0, 1fr);
+        gap: 0;
+        align-items: stretch;
+        padding-top: 88px;
+      }
+    }
+    .first .copy {
+      @variant scene {
+        width: auto;
+      }
+    }
+    .first .still {
+      @variant scene {
+        position: relative;
+        margin-inline: calc(var(--side) * -1);
+      }
+    }
+    .first .still img {
+      @variant scene {
+        --wide: min(197.3lvh, 394.6cqw);
+        top: calc(max(16px + 26.5lvh, 100% - 32.5lvh) - 0.1763 * var(--wide));
+        left: calc(50% - 0.4071 * var(--wide));
+        rotate: 5.9deg;
+        transform-origin: 39.7% 22.4%;
+      }
+    }
+  }
+
   .story.live {
     height: 620svh;
   }
@@ -109,13 +261,23 @@
     width: 100%;
     height: 100%;
     opacity: 0;
-    transition: opacity 300ms linear;
+    transition: opacity 200ms linear;
   }
   .live canvas[data-ready] {
     opacity: 1;
   }
-  .live .still {
+  .live .cap:not(.first) .still {
     display: none;
+  }
+  /* The scene comes below the picture, and then the picture goes. */
+  .live .first .still {
+    transition:
+      opacity 200ms linear 200ms,
+      visibility 0s 400ms;
+  }
+  .live canvas[data-ready] ~ .first .still {
+    opacity: 0;
+    visibility: hidden;
   }
   .live .cap {
     position: absolute;
@@ -132,12 +294,9 @@
       opacity var(--motion-short) linear,
       visibility 0s var(--motion-short);
   }
-  .live .first {
-    width: min(600px, 46vw);
-    padding-top: 40px;
-  }
-  .live .first h1 {
-    font-size: clamp(42px, 5.1vw, 72px);
+  /* The phone in the scene comes close to these words. */
+  .live .cap:last-child {
+    width: min(320px, 25vw);
   }
   .live .cap[data-on] {
     opacity: 1;
@@ -149,14 +308,14 @@
     margin-top: 22px;
     padding-top: 16px;
     border-top: 4px solid var(--color-primary);
-    font-size: 16px;
+    font-size: 1rem;
     color: var(--color-muted-foreground);
   }
   .live .now b {
     display: inline-block;
     min-width: 3.2em;
     color: var(--color-foreground);
-    font-size: 22px;
+    font-size: 1.375rem;
     font-variant-numeric: tabular-nums;
   }
   @media (max-aspect-ratio: 21/20), (max-width: 899px) {
@@ -176,38 +335,13 @@
       background: var(--color-background);
     }
     .live .cap h2 {
-      font-size: 29px;
+      font-size: 1.8125rem;
     }
     .live .copy > p {
       margin-top: 10px;
     }
-    .live .first {
-      top: 0;
-      bottom: auto;
-      min-height: 0;
-      padding-top: 88px;
-      padding-bottom: 0;
-      background: none;
-      box-shadow: none;
-    }
-    .live .first h1 {
-      font-size: clamp(34px, 9.6vw, 58px);
-    }
-    .live .first .lead {
-      margin-top: 14px;
-      font-size: 17px;
-    }
-    .live .first .copy > div {
-      margin-top: 18px;
-      gap: 8px;
-    }
-    .live .first .copy > div a {
-      padding: 13px 14px;
-      font-size: 16px;
-    }
-    .live .first .fine {
-      margin-top: 12px;
-      font-size: 14px;
+    .live .cap:last-child {
+      width: auto;
     }
     .live .now {
       margin-top: 14px;
@@ -428,8 +562,8 @@
     display: block;
     padding: 18px 0;
     color: var(--color-muted-foreground);
-    font-size: 25px;
-    font-weight: 700;
+    font-size: 1.5625rem;
+    font-weight: 500;
     letter-spacing: -0.02em;
     line-height: 1.2;
     cursor: pointer;
@@ -445,8 +579,11 @@
   .step:has(:checked) label {
     color: var(--color-foreground);
   }
+  .step:has(:checked) label {
+    font-weight: 700;
+  }
   .step label:has(:focus-visible) {
-    outline: 2px solid var(--color-ring);
+    outline: 3px solid var(--color-ring);
     outline-offset: 2px;
     border-radius: 4px;
   }
@@ -459,6 +596,10 @@
   }
   .step p + p {
     margin-top: 8px;
+  }
+  .how:has(#app-pc:checked) .on-phone,
+  .how:has(#app-phone:checked) .on-pc {
+    display: none;
   }
   .switch {
     display: inline-grid;
@@ -473,7 +614,7 @@
     position: relative;
     padding: 9px 20px;
     border-radius: 7px;
-    font-size: 16px;
+    font-size: 1rem;
     font-weight: 600;
     text-align: center;
     cursor: pointer;
@@ -485,12 +626,19 @@
     opacity: 0;
     cursor: pointer;
   }
+  @media (pointer: coarse) {
+    .switch label {
+      display: grid;
+      place-items: center;
+      min-height: 48px;
+    }
+  }
   .switch label:has(:checked) {
     background: var(--color-foreground);
     color: var(--color-background);
   }
   .switch label:has(:focus-visible) {
-    outline: 2px solid var(--color-ring);
+    outline: 3px solid var(--color-ring);
     outline-offset: 2px;
   }
   .stage .win {
@@ -598,7 +746,7 @@
   .saves .key {
     margin-top: 18px;
     max-width: 52ch;
-    font-size: 20px;
+    font-size: 1.25rem;
     line-height: 1.5;
     color: var(--color-muted-foreground);
   }
@@ -619,12 +767,13 @@
     text-decoration: none;
   }
   .saves a:hover strong {
-    text-decoration: underline;
     text-decoration-thickness: 2px;
-    text-underline-offset: 6px;
   }
   .saves strong {
-    font-size: clamp(23px, 2.3vw, 30px);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 6px;
+    font-size: clamp(1.4375rem, 2.3vw, 1.875rem);
     line-height: 1.15;
     letter-spacing: -0.02em;
   }
@@ -643,14 +792,14 @@
   }
   .sites p.names {
     margin-top: 24px;
-    font-size: clamp(23px, 2.9vw, 38px);
+    font-size: clamp(1.4375rem, 2.9vw, 2.375rem);
     line-height: 1.32;
     font-weight: 600;
     letter-spacing: -0.02em;
     text-wrap: balance;
   }
   .sites .fine {
-    font-size: 17px;
+    font-size: 1.0625rem;
   }
   @media (max-width: 899px) {
     .saves a {
@@ -665,6 +814,7 @@
 
   /* Without the window */
   .without {
+    --focus: #8bbcff;
     background: var(--night);
     color: #f4f6f2;
     padding-block: clamp(72px, 9vw, 120px);
@@ -679,7 +829,7 @@
     margin-top: 48px;
   }
   .without h3 {
-    font-size: 24px;
+    font-size: 1.5rem;
     font-weight: 700;
     line-height: 1.25;
     letter-spacing: -0.01em;
@@ -694,7 +844,7 @@
     margin-top: 24px;
     border-top: 1px solid #4a514c;
     padding-top: 22px;
-    font-size: 15px;
+    font-size: 0.9375rem;
     line-height: 1.75;
   }
   .shell {
@@ -711,7 +861,7 @@
   }
   .talk p {
     max-width: 38ch;
-    font-size: 17px;
+    font-size: 1.0625rem;
     line-height: 1.55;
   }
   .talk p + p {
@@ -753,10 +903,13 @@
   }
   .fold summary {
     display: flex;
+    align-items: center;
     justify-content: space-between;
-    gap: 20px;
-    padding: 20px 0;
-    font-size: 19px;
+    gap: 16px;
+    margin-inline: -16px;
+    padding: 18px 16px;
+    border-radius: 12px;
+    font-size: 1.1875rem;
     font-weight: 600;
     line-height: 1.35;
     cursor: pointer;
@@ -765,23 +918,31 @@
   .fold summary::-webkit-details-marker {
     display: none;
   }
+  .fold summary:hover {
+    background: var(--color-muted);
+  }
+  /* An arrow in a square of 24. It points down, and up while the answer is open. */
   .fold summary::after {
     content: '';
     flex: none;
-    width: 10px;
-    height: 10px;
-    margin: 5px 6px 0 0;
-    border: solid var(--color-muted-foreground);
-    border-width: 0 2px 2px 0;
+    width: 13px;
+    height: 13px;
+    margin: 5.5px;
+    border: solid var(--color-foreground);
+    border-width: 0 3px 3px 0;
+    translate: 0 -3px;
     rotate: 45deg;
   }
   .fold[open] summary::after {
+    translate: 0 3px;
     rotate: 225deg;
-    margin-top: 10px;
+  }
+  .fold[open] {
+    border-top-color: var(--color-foreground);
   }
   .fold > div {
-    padding: 0 40px 24px 0;
-    max-width: 66ch;
+    padding: 4px 40px 24px 0;
+    max-width: var(--line);
   }
   .fold > div > * + * {
     margin-top: 12px;
@@ -794,6 +955,7 @@
 
   /* The end */
   .end {
+    --focus: #121512;
     padding-block: clamp(72px, 9vw, 120px);
     background: var(--color-primary);
     color: var(--color-primary-foreground);
@@ -811,17 +973,14 @@
     margin-top: 32px;
   }
   .end p {
-    max-width: 56ch;
+    max-width: var(--line);
   }
   .end .fine {
     color: inherit;
   }
-  .end :focus-visible {
-    outline-color: #121512;
-  }
   .open label {
     display: block;
-    font-size: 19px;
+    font-size: 1.1875rem;
     font-weight: 600;
   }
   .open .row {
@@ -830,8 +989,13 @@
     gap: 8px;
     margin-top: 12px;
     padding: 6px;
+    border: 2px solid #565e58;
     border-radius: 10px;
     background: #fff;
+  }
+  .open:has([aria-invalid='true']) .row {
+    border-color: #a3261b;
+    box-shadow: 0 0 0 2px #a3261b;
   }
   .open input {
     flex: 999 1 12rem;
@@ -841,21 +1005,35 @@
     border-radius: 6px;
     background: none;
     color: #121512;
-    font-size: 17px;
+    font-size: 1.0625rem;
   }
   .open input:focus-visible {
-    outline: 2px solid #121512;
     outline-offset: 0;
   }
   .open .on-yellow {
     flex: 1 0 auto;
     padding: 12px 16px;
-    font-size: 16px;
+    font-size: 1rem;
     cursor: pointer;
   }
   .open p {
     margin-top: 10px;
-    font-size: 15px;
+    font-size: 0.9375rem;
+  }
+  .open .answer {
+    display: flex;
+    gap: 8px;
+  }
+  .open .sign {
+    display: none;
+    margin-top: 10px;
+    color: #a3261b;
+  }
+  .open:has([aria-invalid='true']) .sign {
+    display: block;
+  }
+  .open:has([aria-invalid='true']) #open-answer {
+    font-weight: 600;
   }
   @media (max-width: 899px) {
     .end .two {
@@ -870,6 +1048,12 @@
     }
     .stage .panel {
       transition: translate calc(var(--motion-long) * 1.4) var(--comes);
+    }
+    .step p {
+      transition: opacity var(--motion-long) linear;
+      @starting-style {
+        opacity: 0;
+      }
     }
     .how:has(#step-3:checked) .s3 {
       animation: fill 1400ms 250ms var(--moves) backwards;
@@ -888,7 +1072,55 @@
       height: auto;
     }
     .fold summary::after {
-      transition: rotate var(--motion-short) var(--comes);
+      transition: var(--motion-short) var(--comes);
+      transition-property: rotate, translate;
     }
+  }
+}
+
+/* The contrast themes of Windows, and the wish for more contrast. The rest is at the end of app.css. */
+@media (forced-colors: active) {
+  .switch,
+  .talk .me {
+    border: 1px solid CanvasText;
+  }
+  .switch label:has(:checked),
+  .step:has(:checked) label {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+  .step label {
+    padding-inline: 12px;
+  }
+  .open:has([aria-invalid='true']) .row {
+    border-width: 4px;
+  }
+  .saves rect {
+    fill: Canvas;
+    stroke: CanvasText;
+  }
+  .saves rect.kept {
+    fill: Highlight;
+  }
+  /* A picture of the app, with its own colours. */
+  .win {
+    forced-color-adjust: none;
+  }
+}
+@media (prefers-contrast: more) {
+  .without .soft,
+  .shell .out {
+    color: #f4f6f2;
+  }
+  .shell,
+  .talk {
+    border-color: #a9b1ab;
+  }
+  .open .row {
+    border-color: #121512;
+  }
+  .saves rect:not(.kept) {
+    stroke: var(--color-input);
   }
 }

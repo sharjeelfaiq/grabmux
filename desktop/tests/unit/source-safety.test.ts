@@ -20,9 +20,9 @@ const filesWith = (pattern: RegExp) =>
 
 it('starts programs in three reviewed places, and never through a shell', () => {
   expect(filesWith(/child_process/).sort()).toEqual([
+    'main/app/powershell.ts',
     'main/engines/install.ts',
     'main/platform/run-program.ts',
-    'main/powershell.ts',
   ])
   expect(filesWith(/shell: true|(?<!\.)\bexec\(|execSync|\beval\(|new Function/)).toEqual([])
 })
@@ -70,7 +70,7 @@ it('opens web pages in one reviewed place', () => {
   expect(filesWith(/openExternal/)).toEqual(['main/index.ts'])
   // In the screens, openPage shows one of the app's own pages.
   const outsideScreens = filesWith(/\.openPage\(/).filter((file) => !file.startsWith('shared/ui/'))
-  expect(outsideScreens).toEqual(['shared/backend/open-page.ts'])
+  expect(outsideScreens).toEqual(['shared/backend/app/open-page.ts'])
 })
 
 it('gives the page no way to insert raw HTML', () => {

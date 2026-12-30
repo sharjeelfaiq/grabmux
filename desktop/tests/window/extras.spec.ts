@@ -35,7 +35,7 @@ test.beforeEach(async () => {
 test.afterEach(() => app.close())
 
 const NAME = 'Kites [works_00001]'
-const extras = () => option(page, 'Also save')
+const extras = () => option(page, 'Extra files')
 const tick = (name: string) => panel(page).getByRole('checkbox', { name })
 
 /** Answers for YouTube, which no test may reach. */
@@ -51,7 +51,7 @@ const answerWithPicture = () =>
   })
 
 async function choose(...names: string[]) {
-  await openOption(page, 'Also save')
+  await openOption(page, 'Extra files')
   for (const name of names) await tick(name).check()
   await leaveOptions(page)
 }

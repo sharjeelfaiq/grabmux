@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { expect, test } from 'vitest'
-import { FAILURES } from '@app/failures'
+import { FAILURES } from '@app/facts/problems/failures'
 import { KnownProblem } from '@/components/known-problem'
 import { Notes } from '@/components/notes'
 import { TestResultFacts } from '@/components/test-result'
@@ -19,7 +19,7 @@ import {
 } from '@/lib/site'
 import { HELP_PAGE } from '@app/app-info'
 import { factsOf } from '@/lib/site-facts'
-import { SITE_IDS, SITES } from '@app/sites'
+import { SITE_IDS, SITES } from '@app/facts/sites/sites'
 import { ALL_GUIDES, guidesOfVersion } from '@/content/guides'
 import { FUNCTIONS, hasSince, type FunctionName, type System } from '@/lib/functions'
 import { allNames, NAMES_BEFORE, NAMES_TO_COME } from '@/lib/names'
@@ -150,7 +150,7 @@ test('names buttons and headings in quotes as the app does', () => {
 test('has a guide for every function, and keeps each guide short', () => {
   const explained = new Set(ALL_GUIDES.flatMap(({ functions }) => functions))
   // They are on pages of their own: the sites, the answer about a bot check, and the look itself.
-  const elsewhere = ['sites', 'reminder', 'look']
+  const elsewhere = ['sites', 'reminder', 'look', 'newTexts']
   expect(Object.keys(FUNCTIONS).filter((name) => !explained.has(name as FunctionName))).toEqual(
     elsewhere,
   )
@@ -230,6 +230,9 @@ test('shows a known problem as text, with what fixes it on each system', () => {
   expect(text()).toContain('Known problem with YouTube')
   expect(text()).toContain('There is no fix yet. This notice ends on 8 January 2027 at the latest.')
   expect(text()).not.toContain('<a ')
+  // It looks different from a tip.
+  expect(text()).toContain('class="problem"')
+  expect(text()).toContain('class="sign"')
   outage.fixedIn = { windows: '1.5.1', android: '1.0.1', engine: '2026.12.30' } as never
   expect(text()).toContain(
     'Fixed with the download engine yt-dlp 2026.12.30 or Grabmux 1.5.1 for Windows or Grabmux 1.0.1 for Android.',

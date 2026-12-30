@@ -1,11 +1,17 @@
 import { z } from 'zod'
-import { failureSchema } from '../failures'
-import { qualityChoiceSchema } from '../quality'
-import { MAX_VIDEO_NAME } from '../video-name'
+import { failureSchema } from '@shared/facts/problems/failures'
+import { qualityChoiceSchema } from '@shared/facts/video/quality'
+import { MAX_VIDEO_NAME } from '@shared/facts/files/video-name'
+import { saidLineSchema, savedTrackSchema } from '@shared/facts/text/said-lines'
+import { fileCutsSchema } from '@shared/facts/parts/place-in-file'
 import { videoIdSchema } from './video-id'
 
 const historyId = z.number().int().positive()
-/** Where the user stopped listening to a long recording. */
+/** One or several, as many as a history can have. */
+const historyIds = z.array(historyId).min(1).max(100_000)
+/** One of the files of a saved video, by its number. */
+const savedFile = { id: historyId, index: z.number().int().min(0).max(100_000) }
+/** Where the user stopped watching a long video or listening to it. */
 export const placeSchema = z.strictObject({
   /** Which of its files, if it was split. */
   index: z.number().int().min(0).max(100_000),
@@ -34,6 +40,8 @@ const historyList = z.array(
     /** The numbers of its collections. */
     collections: z.array(z.number()).optional(),
     place: placeSchema.optional(),
+    /** Which pieces of the video each file has. Older ones do not say it. */
+    cuts: fileCutsSchema.optional(),
   }),
 )
 export type HistoryList = z.infer<typeof historyList>
@@ -88,6 +96,13 @@ export const savedVideoRequests = {
     input: z.strictObject({ id: historyId, place: placeSchema.nullable() }),
     output: z.null(),
   },
+  /** The subtitles that Grabmux saved with a video, in its file or beside it. */
+  'subtitles:saved': { input: z.strictObject(savedFile), output: z.array(savedTrackSchema) },
+  /** What they say, and when. Null if they cannot be read. */
+  'subtitles:lines': {
+    input: z.strictObject({ ...savedFile, track: savedTrackSchema.shape.id }),
+    output: z.array(saidLineSchema).nullable(),
+  },
   /** Saved videos that the user took out of the history. */
   'remembered:get': { input: z.undefined(), output: rememberedList },
   /** Answers with a problem or null. */
@@ -99,12 +114,17 @@ export const savedVideoRequests = {
   'remembered:clear': { input: z.undefined(), output: rememberedList },
   /** Downloads that failed for good, newest first. A video that is saved later is not in it. */
   'failed:get': { input: z.undefined(), output: failedList },
-  'failed:remove': { input: z.strictObject({ id: historyId }), output: failedList },
+  'failed:remove': { input: z.strictObject({ ids: historyIds }), output: failedList },
   /** Saves it with the same choices through the queue. False if it is not in the list any more. */
   'failed:retry': { input: z.strictObject({ id: historyId }), output: z.boolean() },
-  /** Deletes the files of a video, and takes it out of the list. Answers with a problem or null. */
+  /** Deletes the files of videos, and takes these out of the list. Answers with those that stay, and why. */
   'history:delete-files': {
-    input: z.strictObject({ id: historyId }),
+    input: z.strictObject({ ids: historyIds }),
+    output: z.array(z.object({ id: historyId, problem: z.string() })),
+  },
+  /** Shows the files of several in their folders, or drags them all. Answers with a problem or null. */
+  'history:open-several': {
+    input: z.strictObject({ ids: historyIds, action: z.enum(['show', 'drag']) }),
     output: z.string().nullable(),
   },
   /**
@@ -116,7 +136,7 @@ export const savedVideoRequests = {
     output: z.string().nullable(),
   },
   /** These two change only the list. No video is deleted. Clearing also takes out the failed ones. */
-  'history:remove': { input: z.strictObject({ id: historyId }), output: historyList },
+  'history:remove': { input: z.strictObject({ ids: historyIds }), output: historyList },
   'history:clear': { input: z.undefined(), output: historyList },
   /** Brings back what these two took out, until 'removed:forget'. */
   'history:restore': { input: z.undefined(), output: historyList },

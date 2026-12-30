@@ -1,5 +1,5 @@
-import { SEND_LOST } from '@shared/send-texts'
-import { addressFor, targetIn, type Target } from '@shared/send-address'
+import { SEND_LOST } from '@shared/facts/send/send-texts'
+import { addressFor, targetIn, type Target } from '@shared/facts/send/send-address'
 import { LineError, type Line, type Place } from './line'
 import { ON_PHONE } from './problems'
 import { itemsOf, Sending, type SendOptions } from './sending'

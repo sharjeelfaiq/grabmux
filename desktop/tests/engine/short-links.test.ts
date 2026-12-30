@@ -2,11 +2,11 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest'
-import { keepPlayers } from '@shared/backend/engines/keep-player'
-import { classifyFailure } from '@shared/backend/video/classify-failure'
+import { keepPlayers } from '@shared/backend/engines/additions/keep-player'
+import { classifyFailure } from '@shared/backend/engines/classify-failure'
 import { readersFor } from '@shared/backend/video/readers'
-import { commonArgs, isMessage } from '@shared/backend/video/yt-dlp'
-import { checkVideoLink } from '@shared/video-link'
+import { commonArgs, isMessage } from '@shared/backend/engines/yt-dlp'
+import { checkVideoLink } from '@shared/facts/sites/video-link'
 import {
   badLink,
   BAD_LINKS,

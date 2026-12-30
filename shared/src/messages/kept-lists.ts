@@ -1,7 +1,7 @@
 import { z } from 'zod'
-import { failureSchema } from '../failures'
-import { followSchema, followTimesSchema } from '../follow'
-import { qualityChoiceSchema } from '../quality'
+import { failureSchema } from '@shared/facts/problems/failures'
+import { followSchema, followTimesSchema } from '@shared/facts/lists/follow'
+import { qualityChoiceSchema } from '@shared/facts/video/quality'
 import { listReply } from './lists'
 import { videoIdSchema } from './video-id'
 

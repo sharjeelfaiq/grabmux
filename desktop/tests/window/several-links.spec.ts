@@ -45,7 +45,7 @@ test('adds the usable links and names the others', async () => {
   await expect(linkField(page)).toHaveValue('')
 
   await button(page, 'Add 2 videos to queue').click()
-  await expect(page.getByRole('status')).toHaveText('Added to the queue: 2 videos')
+  await expect(page.getByText('Added to the queue: 2 videos', { exact: true })).toBeVisible()
   await expect(rows()).toContainText([linkOf('works_00001'), linkOf('works_00002')])
   await button(page, 'Start all').click()
   // Newest first.
@@ -69,7 +69,7 @@ test('reads a list with the Paste button, and does not add a waiting video again
 
   await pasteLines(page, linkOf('works_00002'), linkOf('hangs_00001'))
   await button(page, 'Add 2 videos to queue').click()
-  await expect(page.getByRole('status')).toHaveText('Added to the queue: 1 video. Already there: 1')
+  await expect(page.getByText('Added to the queue: 1 video. Already there: 1')).toBeVisible()
 })
 
 test('treats one link as before, and offers nothing when no link is usable', async () => {

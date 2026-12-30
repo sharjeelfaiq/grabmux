@@ -24,7 +24,7 @@ import { SelfTestError } from '@shared/backend/engines/programs'
 import { selfTest } from '../src/main/engines/self-test'
 import { EngineStore } from '../src/main/engines/store'
 import type { GrabmuxApi } from '../../shared/src/api'
-import { FAILURES } from '../../shared/src/failures'
+import { FAILURES } from '../../shared/src/facts/problems/failures'
 import {
   answerPicker,
   bestTile,
@@ -461,7 +461,8 @@ async function useHistory({ page }: App): Promise<string> {
   const listed = await rows.count()
   if (listed !== videos.length) throw new Error(`${listed} listed, ${videos.length} saved`)
   if (await rows.filter({ hasText: 'Missing' }).count()) throw new Error('A file is missing')
-  await page.getByRole('button', { name: 'Clear history' }).click()
+  await page.getByRole('button', { name: 'More: All saved videos' }).click()
+  await page.getByRole('menuitem', { name: 'Clear history' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Clear history' }).click()
   await page.getByRole('heading', { name: 'Save a video to this PC' }).waitFor()
   if (readdirSync(saved).length !== files.length) throw new Error('Clearing it deleted files')

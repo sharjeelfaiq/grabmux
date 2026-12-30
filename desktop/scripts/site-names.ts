@@ -3,7 +3,7 @@
 import { execFileSync } from 'node:child_process'
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { SITE_IDS } from '@shared/sites'
+import { SITE_IDS } from '@shared/facts/sites/sites'
 
 /** What yt-dlp calls the tested sites, where that is not their name here. */
 const TESTED = [...SITE_IDS, 'twitter', 'vm.tiktok']
@@ -62,7 +62,7 @@ export function main(root: string): void {
       .filter(Boolean)
   const names = siteNames(list(), list('--age-limit', '17'))
   writeFileSync(
-    join(root, '../shared/src/untested-sites.json'),
+    join(root, '../shared/src/facts/sites/untested-sites.json'),
     `${JSON.stringify(names, null, 2)}\n`,
   )
   console.log(`${names.length} sites that nobody tested`)

@@ -11,10 +11,11 @@ if (phone && matchMedia('(max-width: 899px)').matches) phone.checked = true
 const form = document.querySelector<HTMLFormElement>('form[data-open-in-app]')
 const field = form?.querySelector('input')
 const answer = form?.querySelector('[role=status]')
+const hint = form?.querySelector<HTMLElement>('#open-hint')
 
 form?.addEventListener('submit', (event) => {
   event.preventDefault()
-  if (!field || !answer) return
+  if (!field || !answer || !hint) return
   const { opens, message, isProblem } = openInApp({
     text: field.value,
     device: deviceOf(navigator.userAgent),
@@ -22,6 +23,9 @@ form?.addEventListener('submit', (event) => {
   })
   answer.textContent = message
   field.setAttribute('aria-invalid', String(isProblem))
+  // What is wrong stands in place of the help.
+  hint.hidden = isProblem
+  field.setAttribute('aria-describedby', isProblem ? 'open-answer' : 'open-answer open-hint')
   if (isProblem) field.focus()
   if (opens) location.href = opens
 })

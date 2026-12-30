@@ -1,10 +1,10 @@
-import { useDownloadStore } from '@shared/ui/download-store'
-import { useHistoryStore } from '@shared/ui/history-store'
-import { useKeptStore } from '@shared/ui/kept-store'
+import { useDownloadStore } from '@shared/ui/downloads/download-store'
+import { useHistoryStore } from '@shared/ui/saved/history-store'
+import { useKeptStore } from '@shared/ui/lists/kept-store'
 import { newsNow, onNews } from '@shared/ui/news'
-import { useQueueStore } from '@shared/ui/queue-store'
-import { useUndoStore } from '@shared/ui/undo-store'
-import { useUnfinishedStore } from '@shared/ui/unfinished-store'
+import { useQueueStore } from '@shared/ui/queue/queue-store'
+import { useUndoStore } from '@shared/ui/common/undo-store'
+import { useUnfinishedStore } from '@shared/ui/downloads/unfinished-store'
 import { moveNext } from '../ui/motion'
 
 const STORES = [

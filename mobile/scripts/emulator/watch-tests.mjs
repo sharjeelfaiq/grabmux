@@ -1,11 +1,15 @@
 // The page Watch on a real Android: its player, its touches, and what stops it.
+import { pinch, tapTwiceAt } from './fingers.mjs'
 import {
   adb,
   api,
   check,
+  closeOptions,
   find,
   goHome,
+  look,
   open,
+  openOption,
   picture,
   pressDownload,
   restart,
@@ -16,11 +20,13 @@ import {
   sleep,
   test,
   touch,
-  touchField,
+  touchBelow,
+  until,
   waitFor,
   waitStill,
 } from './phone.mjs'
-import { isPlaying, isSilent, plays, swipe } from './playing.mjs'
+import { filmed, isPlaying, isSilent, plays, staysSilent, swipe } from './playing.mjs'
+import { pressEnter, typeInto } from './typing.mjs'
 
 /** Touches the picture at a part of its width, or holds it there. */
 function touchPicture(share = 0.5, ms = 60) {
@@ -35,10 +41,17 @@ async function flick(way) {
     await sleep(2000)
   }
 }
-/** Pauses, because the words of the screen can only be read while nothing moves on it. */
+/**
+ * Pauses, because the words of the screen can only be read while nothing moves on it. A touch while the page is still on
+ * its way only stops the page, so it is made again like a person would.
+ */
 async function pausedOn(title) {
   await plays()
-  touchPicture()
+  let isPaused = false
+  for (let i = 0; i < 3 && !isPaused; i++) {
+    touchPicture()
+    for (let k = 0; k < 12 && !isPaused; k++) isPaused = await staysSilent()
+  }
   await isSilent()
   await waitFor(title)
 }
@@ -73,10 +86,8 @@ test('sorts a saved video into a collection, and shows only that one', async () 
   await touch('More: Local: second clip')
   await touch('Collections: Local: second clip')
   await waitStill('Name of a new collection')
-  await touchField('Name of a new collection')
-  shell('input text Study')
-  shell('input keyevent KEYCODE_ENTER')
-  await waitFor('1 video')
+  await typeInto('Name of a new collection', 'Study')
+  await pressEnter(() => find('1 video'))
   await touch('Done')
   await touch('Study')
   await waitFor('More: Local: second clip')
@@ -87,6 +98,47 @@ test('sorts a saved video into a collection, and shows only that one', async () 
   await touch('Yes, remove collection')
   await goHome()
   await waitFor('More: Local: second clip')
+})
+
+test('marks a favourite while it plays, and shares it', async () => {
+  await goHome()
+  await touch('Watch: Local: second clip')
+  await pausedOn('Local: second clip')
+  const { box, isOn } = await waitFor('Favourite')
+  check(!isOn, 'It is a favourite already')
+  // Beside the heart, holding plays as everywhere at the edge.
+  const beside = `${box.left - 30} ${(box.top + box.bottom) >> 1}`
+  shell(`input swipe ${beside} ${beside} 1500`)
+  await plays()
+  shell(`input tap ${(box.left + box.right) >> 1} ${(box.top + box.bottom) >> 1}`)
+  await sleep(1000)
+  check(isPlaying(), 'The heart has paused the video')
+  await pausedOn('Local: second clip')
+  check(find('Favourite').isOn, 'The heart is not filled')
+  picture('watch-favourite')
+  await touch('Share')
+  await until(
+    () => /ChooserActivity|ResolverActivity/.test(shell('dumpsys activity activities')),
+    "Android's page for sharing",
+    20,
+  )
+  await sleep(2000)
+  picture('watch-shared')
+  shell('input keyevent KEYCODE_BACK')
+  await waitFor('Favourite')
+  shell('input keyevent KEYCODE_BACK')
+
+  await touch('Favourites')
+  await waitFor('Watch: Local: second clip, favourite')
+  check(!find('More: Local: clip'), 'It shows more than the favourites')
+  picture('favourites')
+  await touch('More: Local: second clip')
+  await touch('Remove from favourites: Local: second clip')
+  // An empty list stays while it is chosen. The line goes away with the next choice.
+  await waitFor('Nothing is in this collection yet. Choose what belongs in it.')
+  await touch('Everything')
+  await waitFor('Watch: Local: second clip')
+  check(!find('Favourites'), 'The line is still there')
 })
 
 test('plays a saved video, and goes on with a swipe', async () => {
@@ -124,6 +176,89 @@ test('opens the options with a hold, and plays fast at an edge', async () => {
   touchPicture(0.12, 1500)
   await plays()
   await pausedOn('Local: second clip')
+})
+
+test('lets the title and the buttons leave, and brings them back with a touch at the top', async () => {
+  const wait = (ms) => shell(`settings put secure accessibility_interactive_ui_timeout_ms ${ms}`)
+  try {
+    wait(0)
+    touchPicture()
+    await plays()
+    await sleep(6000)
+    picture('watch-alone')
+    // The film moves all the time, so what is in view is read only after a pause. A touch at the top does not pause.
+    wait(600_000)
+    const { width, height } = size()
+    shell(`input tap ${width >> 1} ${Math.round(height * 0.06)}`)
+    await sleep(1500)
+    check(isPlaying(), 'The touch has paused the video')
+    picture('watch-back')
+  } finally {
+    wait(600_000)
+  }
+  await pausedOn('Local: second clip')
+})
+
+/** Where the video is and how long it is, in seconds. Both are shorter than ten here. */
+async function position() {
+  const { words } = await waitFor(/^0:0\d \/ 0:0\d$/)
+  const [, now, all] = /0:0(\d) \/ 0:0(\d)/.exec(words.join(' '))
+  return { now: Number(now), all: Number(all) }
+}
+/** Two quick taps. When the virtual phone is too slow for that, they pause and play, and are made again. */
+async function tapTwice(share, isThere) {
+  const { width, height } = size()
+  for (let i = 0; i < 6; i++) {
+    tapTwiceAt({ x: width * share, y: height * 0.4 })
+    await sleep(1500)
+    if (isPlaying()) await pausedOn('Local: second clip')
+    if (isThere(await position())) return
+  }
+  check(false, 'The double tap did not count')
+}
+
+test('goes to the end and to the beginning with a double tap, and to no other video', async () => {
+  // The video is shorter than ten seconds.
+  await tapTwice(0.88, ({ now, all }) => now >= all - 1)
+  picture('watch-skipped')
+  await waitFor('Local: second clip')
+  await tapTwice(0.12, ({ now }) => now === 0)
+  await waitFor('Local: second clip')
+})
+
+test('shows the picture while the line is dragged', async () => {
+  const { left, right, top, bottom } = (await waitFor(/^Position(,|$)/)).box
+  const y = (top + bottom) >> 1
+  const at = (part) => Math.round(left + (right - left) * part)
+  filmed('watch-drag', `input swipe ${at(0.1)} ${y} ${at(0.6)} ${y} 6000`)
+  await sleep(1500)
+  check(!isPlaying(), 'It plays, although it was paused')
+  const { now, all } = await position()
+  check(Math.abs(now - all * 0.6) <= 2, `It is at ${now} of ${all}`)
+})
+
+test('fills the screen with two fingers, and shows the picture whole again', async () => {
+  const isFilled = async () => {
+    await touch('Options')
+    await waitStill('Only the video')
+    const { isOn } = look().find(
+      ({ words, type }) => words.includes('Fill the screen') && !type.endsWith('TextView'),
+    )
+    await touch('Close')
+    return isOn
+  }
+  const before = await isFilled()
+  picture('watch-pinch-before')
+  pinch(before ? 0.7 : 0.2, before ? 0.2 : 0.7)
+  await sleep(1500)
+  picture('watch-pinch-one')
+  check((await isFilled()) !== before, 'The fingers changed nothing')
+  pinch(before ? 0.2 : 0.7, before ? 0.7 : 0.2)
+  await sleep(1500)
+  picture('watch-pinch-other')
+  check((await isFilled()) === before, 'The fingers did not bring it back')
+  await waitFor('Local: second clip')
+  check(!isPlaying(), 'The fingers have pressed something')
 })
 
 test('goes on with the keys of a keyboard and the button on headphones', async () => {
@@ -169,6 +304,10 @@ test('stops behind other apps, for a call and without headphones', async () => {
   } finally {
     adb('emu', 'gsm', 'cancel', '5551234')
   }
+  // After a call the video goes on by itself, and Android reads no words while something moves.
+  await sleep(3000)
+  if (isPlaying()) touchPicture()
+  await isSilent()
   await waitFor('Local: second clip')
 })
 
@@ -201,6 +340,43 @@ test('fits a phone held sideways and large letters', async () => {
   await sleep(2000)
   shell('input keyevent KEYCODE_BACK')
   await waitFor('Watch: Local: clip')
+})
+
+/** Reads the screen in a pause, at another second each time. */
+async function says(words) {
+  for (let i = 0; i < 10; i++) {
+    await pausedOn('Local: clip')
+    if (find(words)) return
+    touchPicture()
+  }
+  check(false, `It does not say: ${words}`)
+}
+
+test('shows subtitles beside a video and inside it', async () => {
+  for (const place of ['Files beside it', 'Inside the video']) {
+    await restart()
+    await showClip()
+    await openOption(/^Subtitles: /)
+    await touchBelow('English')
+    await touchBelow(place)
+    await closeOptions()
+    await pressDownload()
+    await waitFor('Saved and checked', 90)
+    await goHome()
+    await touch('Watch: Local: clip')
+    if (place === 'Files beside it') {
+      await pausedOn('Local: clip')
+      touchPicture(0.5, 900)
+      await touchBelow('English')
+      shell('input keyevent KEYCODE_BACK')
+      await waitFor('Options')
+      touchPicture()
+    }
+    // The choice counts for the next video too.
+    await says('Hello')
+    picture(`watch-subtitles-${place === 'Inside the video' ? 'inside' : 'beside'}`)
+    shell('input keyevent KEYCODE_BACK')
+  }
 })
 
 await runTests('watch')

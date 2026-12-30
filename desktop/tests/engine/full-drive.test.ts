@@ -10,7 +10,7 @@ import { SettingsStore } from '@shared/backend/database/settings'
 import { UnfinishedStore } from '@shared/backend/database/unfinished'
 import type { Programs } from '@shared/backend/engines/programs'
 import { QueueStore } from '@shared/backend/queue/queue-store'
-import { linkTo } from '@shared/video-link'
+import { linkTo } from '@shared/facts/sites/video-link'
 import { openDatabase } from '../../src/main/database/open-database'
 import { fakeEngine } from '../window/fake-engine'
 import { testOptions } from './backend-options'
@@ -92,7 +92,10 @@ it('says that a video is saved but not listed, and lists it once there is room',
 
 it('goes on working when nothing at all can be written', async () => {
   await backend['queue:start']()
-  await expect.poll(() => events.some(({ type }) => type === 'progress')).toBe(true)
+  // Starting the programs takes a slow PC longer than the usual wait.
+  await expect
+    .poll(() => events.some(({ type }) => type === 'progress'), { timeout: 90_000 })
+    .toBe(true)
   setFull(true)
   await expect.poll(() => backend.isDownloading, { timeout: 90_000 }).toBe(false)
   expect(videos()).toHaveLength(1)

@@ -1,6 +1,6 @@
 import type { QueueState } from '@shared/api'
-import { failureMessage, isAboutSite, type Failure } from '@shared/failures'
-import { siteOf, type Site } from '@shared/sites'
+import { failureMessage, isAboutSite, type Failure } from '@shared/facts/problems/failures'
+import { siteOf, type Site } from '@shared/facts/sites/sites'
 import type { QueueOutcome } from './queue-parts'
 import type { SavedQueueItem } from './queue-store'
 

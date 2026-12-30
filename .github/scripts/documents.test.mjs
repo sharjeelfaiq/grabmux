@@ -17,9 +17,7 @@ const files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclud
 const parentsOf = (file) =>
   file.split('/').flatMap((_, count, parts) => (count ? [parts.slice(0, count).join('/')] : []))
 const places = new Set(files.flatMap((file) => [file, ...parentsOf(file)]))
-/** What will be moved or deleted. GM-318 and GM-323 take these two away. */
-const PLANS = ['docs/folder-plan.md', 'docs/unused.md']
-const documents = files.filter((file) => file.endsWith('.md') && !PLANS.includes(file))
+const documents = files.filter((file) => file.endsWith('.md'))
 
 /** The address that GitHub gives a heading. */
 const addressOf = (heading) =>
@@ -50,8 +48,8 @@ const ELSEWHERE = [
   /^desktop\/(\.dev|dist|vendor)\b/,
   /^(engines|licences|extractor|yt_dlp)\//,
   /^(\/?\.well-known|\.dev)\//,
-  /^(connect|docs|home|open-in-app|visits)\.js$/,
-  /^grabmux(-[\w-]+)?\.db$/,
+  /^(connect|docs|home|visits)\.js$/,
+  /^(grabmux|texts)(-[\w-]+)?\.db$/,
   /^(SHA256SUMS|SOURCES|ANDROID_KEY|robots)\.txt$/,
   /^(latest\.yml|(out\/)?(sitemap\.xml|llms\.txt)|sponsorblock\.py|scripts\/build\.py|\.\w+)$/,
   /^((active|installed)\.json|start\.py|p[01]\.ts|(Next|Node)\.js)$/,

@@ -1,6 +1,6 @@
 import { Fragment, type ReactNode } from 'react'
 import { TextLink } from '@/components/parts'
-import type { FunctionName } from '@/lib/functions'
+import { FUNCTIONS, type FunctionName, type Since } from '@/lib/functions'
 import { wayIn, type NameKey } from '@/lib/names'
 import { forNow, hasOn } from '@/lib/site'
 
@@ -38,6 +38,21 @@ export const On = ({
     <b className="system">{system === 'Windows' ? 'On a PC' : 'On a phone'}</b> {children}
   </p>
 )
+
+/** The word for what is not finished yet. */
+export function marksOf(name: FunctionName | undefined): string[] {
+  const { ticket }: Since = name ? FUNCTIONS[name] : {}
+  return [...(ticket ? ['Planned'] : [])]
+}
+
+/** Beside a name. "Planned" is seen only while somebody looks at everything, see functions.ts. */
+export const Mark = ({ of }: { of: FunctionName | undefined }) =>
+  marksOf(of).map((word) => (
+    <Fragment key={word}>
+      {' '}
+      <small className="state">{word}</small>
+    </Fragment>
+  ))
 
 /** Says it if only one published app has this function so far. */
 export const Only = ({ of }: { of: FunctionName }) => forNow(of)

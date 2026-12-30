@@ -14,22 +14,42 @@
 @layer base {
   :root {
     color-scheme: light dark;
-    /* The edge of the text, on a wide screen and on a narrow one. */
-    --side: max(20px, calc((100vw - 1180px) / 2));
+    /* The edge of the text, on a phone, and below on everything wider. */
+    --side: 16px;
+    /* About 73 letters. */
+    --line: 52ch;
+    /* The least height of what stands alone and can be pressed, with a mouse, and below with a finger. */
+    --press: 40px;
+    /* The height of what stays at the top. Only the docs have such a bar, see docs.css. */
+    --stays: 0px;
     /* A dark part of a light page, and one that is a little lighter on a dark page. */
     --night: light-dark(#121512, #181b19);
     --on-night: #f4f6f2;
     --on-night-soft: #a9b1ab;
   }
+  @media (min-width: 600px) {
+    :root {
+      --side: max(24px, calc((100vw - 1180px) / 2));
+    }
+  }
+  @media (pointer: coarse) {
+    :root {
+      --press: 48px;
+    }
+  }
   html {
-    scroll-padding-top: 24px;
+    /* What an address leads to stands below the bar. No heading adds a distance of its own. */
+    scroll-padding-top: calc(var(--stays) + 24px);
     /* What the keyboard reaches is moved out from under the question about visits. */
     scroll-padding-bottom: calc(var(--asked, 0px) + 8px);
     -webkit-text-size-adjust: 100%;
   }
   body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100svh;
     padding-bottom: var(--asked, 0px);
-    @apply bg-background font-sans text-[17px] leading-[1.55] text-foreground;
+    @apply bg-background font-sans text-[1.0625rem] leading-[1.55] text-foreground;
   }
   h1,
   h2,
@@ -40,21 +60,26 @@
   li {
     text-wrap: pretty;
   }
+  p,
+  :is(.list-disc, .list-decimal) > li {
+    max-width: var(--line);
+  }
   :focus-visible {
-    outline: 2px solid var(--color-ring);
+    /* On yellow and on the dark band, --focus is another one, so it has at least 4.5 to 1 everywhere. */
+    outline: 3px solid var(--focus, var(--color-ring));
     outline-offset: 2px;
   }
 }
 
 @utility title-page {
-  font-size: clamp(42px, 5.6vw, 72px);
+  font-size: clamp(2.625rem, 5.6vw, 4.5rem);
   font-weight: 700;
   line-height: 1.02;
   letter-spacing: -0.03em;
 }
 
 @utility title-part {
-  font-size: clamp(32px, 4vw, 50px);
+  font-size: clamp(2rem, 4vw, 3.125rem);
   font-weight: 700;
   line-height: 1.06;
   letter-spacing: -0.025em;
@@ -117,9 +142,10 @@
     display: flex;
     align-items: center;
     gap: 11px;
+    min-height: var(--press);
     margin-right: 18px;
     border-radius: 8px;
-    font-size: 22px;
+    font-size: 1.375rem;
     font-weight: 700;
     letter-spacing: -0.02em;
   }
@@ -129,9 +155,12 @@
     gap: 2px;
   }
   .top nav a {
+    display: flex;
+    align-items: center;
+    min-height: var(--press);
     padding: 10px 13px;
     border-radius: 8px;
-    font-size: 16px;
+    font-size: 1rem;
     font-weight: 600;
   }
   .top nav a:hover {
@@ -149,7 +178,7 @@
   .top nav .todownload:hover {
     background: var(--color-primary-hover);
   }
-  @media (max-width: 640px) {
+  @media (max-width: 599px) {
     /* The footer has it too. */
     .top .toreleases {
       display: none;
@@ -157,7 +186,7 @@
     .top .brand {
       gap: 9px;
       margin-right: 4px;
-      font-size: 20px;
+      font-size: 1.25rem;
     }
     .top .brand svg {
       width: 32px;
@@ -180,7 +209,7 @@
     border-radius: 8px;
     background: #121512;
     color: #ffffff;
-    font-size: 18px;
+    font-size: 1.125rem;
     font-weight: 600;
     line-height: 1.2;
     text-decoration: none;
@@ -188,12 +217,10 @@
   .on-yellow:hover {
     background: #333833;
   }
-  .on-yellow:focus-visible {
-    outline-color: #121512;
-  }
 
   /* ---- Both apps on the page Download ---- */
   .offers {
+    --focus: #121512;
     display: grid;
     overflow: hidden;
     border-radius: 20px;
@@ -210,7 +237,7 @@
     border-top: 1px solid rgb(18 21 18 / 20%);
   }
   .offers h2 {
-    font-size: clamp(28px, 3.2vw, 40px);
+    font-size: clamp(1.75rem, 3.2vw, 2.5rem);
     font-weight: 700;
     line-height: 1.1;
     letter-spacing: -0.025em;
@@ -223,14 +250,18 @@
     margin-top: 28px;
   }
   .offers .small {
-    font-size: 16px;
+    font-size: 1rem;
   }
   .offers a:not(.on-yellow) {
     text-decoration: underline;
     text-underline-offset: 4px;
   }
-  .offers :focus-visible {
-    outline-color: #121512;
+  /* "Download for Windows 11" stays on one line. */
+  @media (max-width: 359px) {
+    .offers .on-yellow {
+      padding-inline: 16px;
+      font-size: 1rem;
+    }
   }
   @media (min-width: 768px) {
     .offers {
@@ -244,22 +275,22 @@
 
   /* ---- The story on the page About (GM-395): it begins as an error and ends as a saved file ---- */
   .story-text {
-    max-width: 68ch;
+    max-width: var(--line);
     margin-bottom: 88px;
-    font-size: 20px;
+    font-size: 1.25rem;
     line-height: 1.6;
   }
   .story-text h1 {
     margin-bottom: 20px;
     color: var(--color-destructive);
     font-family: 'Cascadia Mono', Consolas, ui-monospace, 'Roboto Mono', monospace;
-    font-size: clamp(25px, 5.6vw, 52px);
+    font-size: clamp(1.5625rem, 5.6vw, 3.25rem);
     font-weight: 700;
     line-height: 1.15;
     letter-spacing: -0.03em;
   }
   .story-text .hook {
-    font-size: clamp(26px, 3.6vw, 40px);
+    font-size: clamp(1.625rem, 3.6vw, 2.5rem);
     font-weight: 700;
     line-height: 1.15;
     letter-spacing: -0.025em;
@@ -271,7 +302,7 @@
     margin-top: 32px;
     margin-bottom: 24px;
     color: var(--color-success);
-    font-size: clamp(26px, 3.6vw, 40px);
+    font-size: clamp(1.625rem, 3.6vw, 2.5rem);
     font-weight: 700;
     line-height: 1.15;
     letter-spacing: -0.025em;
@@ -279,7 +310,7 @@
   .story-text .rule {
     margin-top: 16px;
     color: var(--color-muted-foreground);
-    font-size: 16px;
+    font-size: 1rem;
   }
 }
 
@@ -405,5 +436,181 @@
   }
   to {
     translate: -10px;
+  }
+}
+
+@layer components {
+  /* ---- The main button, and a second one beside it ---- */
+  .main-button {
+    display: inline-block;
+    padding: 16px 24px;
+    border-radius: 8px;
+    background: var(--color-primary);
+    color: var(--color-primary-foreground);
+    font-size: 1.125rem;
+    font-weight: 600;
+    line-height: 1.25;
+  }
+  .main-button:hover {
+    background: var(--color-primary-hover);
+  }
+  .main-button.is-second {
+    background: var(--color-muted);
+    color: var(--color-foreground);
+  }
+  .main-button.is-second:hover {
+    background: var(--color-muted-hover);
+  }
+
+  .both-apps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  /* ---- A problem has a thick edge and a sign, and a tip a quiet ground ---- */
+  .problem {
+    display: flex;
+    gap: 12px;
+    margin-block: 12px;
+    padding: 12px 16px;
+    border: 1px solid var(--color-destructive);
+    border-left-width: 8px;
+    border-radius: 8px;
+  }
+  .problem .sign {
+    margin-top: 2px;
+    color: var(--color-destructive);
+  }
+  .sign {
+    flex: none;
+    width: 22px;
+    height: 22px;
+  }
+  .tip {
+    max-width: var(--line);
+    padding: 16px 20px;
+    border-radius: 12px;
+    background: var(--color-muted);
+    font-size: 1rem;
+  }
+  .tip strong {
+    display: block;
+    font-weight: 600;
+  }
+  .tip span {
+    color: var(--color-muted-foreground);
+  }
+
+  /* Not finished yet, or for money. */
+  .state {
+    display: inline-block;
+    padding: 2px 9px;
+    border: 1px solid var(--color-input);
+    border-radius: 6px;
+    color: var(--color-muted-foreground);
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.4;
+    letter-spacing: 0;
+    vertical-align: middle;
+  }
+
+  /* ---- The end of every page, which is never above the end of the window ---- */
+  .turn-page {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+  }
+  .foot {
+    margin-top: auto;
+    background: var(--color-muted);
+    font-size: 0.9375rem;
+  }
+  .foot .lists {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+    gap: 24px 40px;
+  }
+  .foot .lists p {
+    font-weight: 700;
+  }
+  .foot :is(a, button) {
+    display: inline-block;
+    padding-block: 9px;
+    cursor: pointer;
+  }
+  @media (pointer: coarse) {
+    .foot :is(a, button) {
+      padding-block: 13px;
+    }
+  }
+
+  /* Only where a mouse is used. /connect says there that it belongs on the phone. */
+  .on-a-pc {
+    display: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .on-a-pc {
+      display: block;
+    }
+  }
+}
+
+/* ---- The contrast themes of Windows ----
+   They take away every ground, so what a ground showed needs an edge, and what is chosen the colour of the
+   system. The start page has the rest in home.css. */
+@media (forced-colors: active) {
+  .main-button,
+  .on-yellow,
+  .top .todownload,
+  .offers,
+  .tip,
+  .skip-story,
+  .foot,
+  main .bg-muted,
+  .know,
+  .code,
+  .code button,
+  .unfold,
+  .fold-up,
+  .docs .turn a,
+  .side .menu:popover-open {
+    border: 1px solid CanvasText;
+  }
+  .foot {
+    border-width: 1px 0 0;
+  }
+  .docs article ol > li::before {
+    border: 1px solid CanvasText;
+    line-height: 26px;
+  }
+  :is(.top nav, .menu li) a[aria-current] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+  .toc a[aria-current] {
+    border-color: Highlight;
+  }
+  .docs .mark {
+    forced-color-adjust: none;
+  }
+}
+
+/* ---- The wish for more contrast ---- Grey words are as dark as the others, and lines have 3 to 1. */
+@media (prefers-contrast: more) {
+  :root {
+    --color-muted-foreground: var(--color-foreground);
+    --color-border: var(--color-input);
+    --on-night-soft: var(--on-night);
+  }
+  .offers section + section {
+    border-color: #121512;
+  }
+  .tip,
+  .know,
+  .code {
+    border: 1px solid var(--color-input);
   }
 }

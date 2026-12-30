@@ -1,4 +1,4 @@
-import { REPORT_FACTS } from '@app/reports'
+import { REPORT_FACTS } from '@app/facts/problems/reports'
 import { TextLink } from '@/components/parts'
 import { FEEDBACK_PAGE, REPORT_PAGE } from '@/lib/site'
 

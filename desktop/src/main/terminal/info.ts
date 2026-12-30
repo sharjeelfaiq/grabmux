@@ -1,10 +1,10 @@
-import { formatBytes } from '@shared/format-bytes'
-import { formatDuration } from '@shared/format-duration'
+import { formatBytes } from '@shared/common/format-bytes'
+import { formatDuration } from '@shared/common/format-duration'
 import type { Outside } from '../outside/outside'
 import { readOutside } from '../outside/read-outside'
 import { videoFacts, type VideoFacts } from '../outside/video-facts'
 import type { Terminal } from './connection'
-import { plain, toJson } from './plain'
+import { plain, toJson } from '../outside/plain'
 import { refuse, SAVED } from './refuse'
 
 /** Says what a link leads to, and saves nothing. */

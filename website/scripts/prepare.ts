@@ -45,7 +45,9 @@ await writeFile(path.join(website, 'public/releases.json'), versions)
 // ---- Colours
 
 const appStyles = await readFile(path.join(project, 'desktop/src/renderer/src/styles.css'), 'utf8')
-const colours = appStyles.match(/^ {2}--color-.+;$/gm) ?? []
+// Only the table of all colours. Parts of the app, like a panel, give some of them another value.
+const table = appStyles.match(/^@theme \{\n(.*?)^\}/ms)?.[1] ?? ''
+const colours = table.match(/^ {2}--color-.+;$/gm) ?? []
 if (colours.length < 15) throw new Error("The colours were not found in the app's styles.css")
 await writeFile(path.join(generated, 'colours.css'), `@theme static {\n${colours.join('\n')}\n}\n`)
 

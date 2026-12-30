@@ -1,10 +1,10 @@
 import type { QueueState } from '@shared/api'
-import { isSamePart } from '@shared/part'
-import { canTryAgain, failureMessage, isAboutDevice } from '@shared/failures'
+import { isSamePart } from '@shared/facts/parts/part'
+import { canTryAgain, failureMessage, isAboutDevice } from '@shared/facts/problems/failures'
 import { BlockedSites } from './blocked-sites'
-import type { DownloadChoice } from '../downloads/job'
+import type { DownloadChoice } from '@shared/backend/downloads/job'
 import { ItemFacts } from './item-facts'
-import { newOrder, type Direction } from './new-order'
+import { newOrder, type Move } from './new-order'
 import { Pause } from './pause'
 import { whoseTurn } from './next-item'
 import type { QueueOutcome, QueueParts } from './queue-parts'
@@ -104,8 +104,8 @@ export class DownloadQueue {
   }
 
   /** Only waiting downloads have a place that can change. */
-  move(moving: { id: number } | { groupId: number }, to: Direction): void {
-    const order = newOrder(this.store.list(), moving, to)
+  move(move: Move): void {
+    const order = newOrder(this.store.list(), move)
     if (!order) return
     this.store.arrange(order)
     this.report()

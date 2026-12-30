@@ -29,10 +29,10 @@ const api = {
   forgetRemoved: vi.fn(() => Promise.resolve(null)),
 }
 const stores = async () => ({
-  ...(await import('@shared/ui/download-store')),
-  ...(await import('@shared/ui/queue-store')),
-  ...(await import('@shared/ui/history-store')),
-  ...(await import('@shared/ui/video-store')),
+  ...(await import('@shared/ui/downloads/download-store')),
+  ...(await import('@shared/ui/queue/queue-store')),
+  ...(await import('@shared/ui/saved/history-store')),
+  ...(await import('@shared/ui/video/video-store')),
 })
 
 beforeEach(() => {
@@ -78,7 +78,7 @@ it('does not show a removed video again when an older list arrives late', async 
   api.getFailed.mockResolvedValueOnce(failed).mockResolvedValueOnce(failed).mockResolvedValue([])
   const loaded = useHistoryStore.getState().load()
   await useHistoryStore.getState().forgetFailed('one')
-  expect(api.removeFailed).toHaveBeenCalledExactlyOnceWith({ id: 1 })
+  expect(api.removeFailed).toHaveBeenCalledExactlyOnceWith({ ids: [1] })
   slow.answer([])
   await loaded
   expect(useHistoryStore.getState().failed).toEqual([])

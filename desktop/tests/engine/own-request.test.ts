@@ -1,9 +1,9 @@
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import type { Proxy } from '@shared/proxy'
-import { createOwnFetch } from '../../src/main/connection/own-request'
-import { ProxyError } from '../../src/main/connection/tunnel'
+import type { Proxy } from '@shared/facts/internet/proxy'
+import { createOwnFetch } from '../../src/main/internet/own-request'
+import { ProxyError } from '../../src/main/internet/tunnel'
 import { httpProxy, socksProxy, type LocalProxy } from './local-proxy'
 
 // How the app itself goes through a proxy, for updates and pictures.

@@ -26,7 +26,10 @@ const PARTS = [
   },
 ]
 
-/** The first picture is in view at once, and the others when the reader comes to them. */
+/**
+ * The first picture is in view at once, so it comes before all others. It also stands where the scene
+ * will be until that has drawn the same view. The others come when the reader is near them.
+ */
 const Still = ({ place, alt }: { place: number; alt: string }) => (
   <picture className="still">
     <source
@@ -34,7 +37,12 @@ const Still = ({ place, alt }: { place: number; alt: string }) => (
       srcSet={`/pictures/start/still-${place}-d.webp`}
       {...STILL}
     />
-    <img src={`/pictures/start/still-${place}-l.webp`} {...STILL} alt={alt} loading="lazy" />
+    <img
+      src={`/pictures/start/still-${place}-l.webp`}
+      {...STILL}
+      alt={alt}
+      {...(place === 0 ? { fetchPriority: 'high' } : { loading: 'lazy' })}
+    />
   </picture>
 )
 
@@ -46,6 +54,9 @@ const Still = ({ place, alt }: { place: number; alt: string }) => (
 export function Story() {
   return (
     <section className="story" id="story" aria-label="What Grabmux does">
+      <a href="#three-steps" className="skip-story">
+        Skip the story
+      </a>
       <div className="view">
         <canvas aria-hidden="true" />
         <div className="cap first" data-on="">

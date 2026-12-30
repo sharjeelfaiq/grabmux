@@ -1,24 +1,28 @@
-import type { AppUpdateStatus, DownloadEvent, QueueState, StartReply } from '@shared/api'
+import type { DownloadEvent, QueueState, StartReply } from '@shared/api'
 import type { Handlers } from './answer-request'
-import { ConnectionGuard } from './connection'
+import { DETAILS_GONE } from '@shared/facts/problems/same-words'
+import { ConnectionGuard } from '@shared/backend/internet/connection'
 import { Downloads } from './downloads/downloads'
 import type { Job } from './downloads/job'
 import { deleteUnfinished, listUnfinished } from './downloads/unfinished-files'
-import { Logs } from './logs'
-import { FailedVideos } from './failed-videos'
-import { downloadNotice, holdNotice, queueNotice } from './notices'
+import { Logs } from '@shared/backend/problems/logs'
+import { FailedVideos } from '@shared/backend/saved/failed-videos'
+import { installWhenIdle } from '@shared/backend/app/app-updates'
+import { downloadNotice, holdNotice, queueNotice } from '@shared/backend/app/notices'
 import type { BackendOptions } from './options'
 import type { QueueRun } from './queue/queue-parts'
 import { QueueRequests } from './queue/queue-requests'
 import { VideoQueue } from './queue/video-queue'
-import { FollowedLists } from './reading/followed-lists'
-import { Readings } from './reading/readings'
-import { VideoLists } from './reading/video-lists'
-import { VideoTexts } from './reading/video-texts'
-import { SavedVideos } from './saved-videos'
-import { StayAwake } from './stay-awake'
-import { Teller } from './teller'
-import { changeSettings, takeCopiedLink } from './user-settings'
+import { FollowedLists } from '@shared/backend/lists/followed-lists'
+import { Readings } from '@shared/backend/video/readings'
+import { VideoLists } from '@shared/backend/lists/video-lists'
+import { KeepTexts } from '@shared/backend/text/keep-texts'
+import { VideoTexts } from '@shared/backend/text/video-texts'
+import { SavedVideos } from '@shared/backend/saved/saved-videos'
+import { StayAwake } from '@shared/backend/app/stay-awake'
+import { RunningWork } from './app/running-work'
+import { Teller } from '@shared/backend/app/teller'
+import { changeSettings, takeCopiedLink } from '@shared/backend/settings/user-settings'
 
 export type { BackendOptions } from './options'
 
@@ -34,12 +38,14 @@ export class Backend extends QueueRequests implements Handlers {
   private readonly logs: Logs
   readonly readings: Readings
   readonly texts: VideoTexts
+  readonly keeping: KeepTexts
   protected readonly lists: VideoLists
   protected readonly followed: FollowedLists
   protected readonly downloads: Downloads
   private readonly guard: ConnectionGuard
   private readonly awake: StayAwake
   readonly queue: VideoQueue
+  readonly running: RunningWork
   private readonly saved: SavedVideos
   private readonly failed: FailedVideos
   private readonly teller: Teller
@@ -52,8 +58,15 @@ export class Backend extends QueueRequests implements Handlers {
     this.logs = new Logs(options, (log) => this.failed.logFile(log))
     this.awake = new StayAwake(options.keepAwake)
     this.guard = new ConnectionGuard(options, () => void this.connectionChanged())
+    options.renewal.watch({
+      running: () => this.logs.running,
+      mayDownload: () => this.guard.mayDownload(),
+    })
     this.readings = new Readings(options, this.logs, signal)
-    this.texts = new VideoTexts(options, this.logs, this.readings)
+    this.keeping = new KeepTexts(options, () => this.texts, signal)
+    this.texts = new VideoTexts(options, this.logs, this.readings, (videoId, text) =>
+      this.keeping.loaded(videoId, text),
+    )
     this.lists = new VideoLists(options, this.logs, this.readings, signal)
     this.followed = new FollowedLists(
       options,
@@ -64,13 +77,13 @@ export class Backend extends QueueRequests implements Handlers {
       () => this.queueChanged(this.queue.state()),
     )
     this.downloads = new Downloads(
-      options,
+      { ...options, keeping: this.keeping },
       this.logs,
       this.failed,
       signal,
       (videoId) => this.readings.again(videoId),
       () => this.updateAwake(),
-      (title, event) => this.downloadEnded(title, event),
+      (video, event) => this.downloadEnded(video, event),
       (job, isQueued) => this.internetLost(job, isQueued),
     )
     this.queue = new VideoQueue(
@@ -85,24 +98,17 @@ export class Backend extends QueueRequests implements Handlers {
       () => this.teller.tell(holdNotice(this.guard)),
       this.teller.tell,
     )
-    this.saved = new SavedVideos(options, this.failed)
+    this.running = new RunningWork(this.downloads, this.queue)
+    this.saved = new SavedVideos(options, this.failed, this.keeping, signal)
     options.pictures.prune()
   }
 
   'video:details': Answer<'video:details'> = (input) => this.readings.readForPage(input)
 
-  'text:get': Answer<'text:get'> = (input) => this.texts.getForPage(input)
-  'text:stop': Answer<'text:stop'> = async () => {
-    this.texts.stop()
-    return null
-  }
-  'text:copy': Answer<'text:copy'> = (input) => this.texts.copy(input)
-  'text:save': Answer<'text:save'> = (input) => this.texts.save(input)
-
   'download:start': Answer<'download:start'> = async (input): Promise<StartReply> => {
     const known = this.readings.find(input.videoId)
     if (!known) {
-      return { ok: false, problem: 'details-missing', message: 'Paste the link again.' }
+      return { ok: false, problem: 'details-missing', message: DETAILS_GONE }
     }
     if (!(await this.guard.mayDownload())) {
       return this.queue.additions.waitFor(this.guard.reason, known, input)
@@ -141,20 +147,22 @@ export class Backend extends QueueRequests implements Handlers {
 
   'history:get': Answer<'history:get'> = () => this.saved.list()
   'history:open': Answer<'history:open'> = (input) => this.saved.openFromList(input)
-  'history:remove': Answer<'history:remove'> = ({ id }) => this.saved.remove(id)
-  'history:delete-files': Answer<'history:delete-files'> = ({ id }) => this.saved.deleteFiles(id)
+  'history:remove': Answer<'history:remove'> = ({ ids }) => this.saved.remove(ids)
+  'history:delete-files': Answer<'history:delete-files'> = ({ ids }) => this.saved.deleteFiles(ids)
+  'history:open-several': Answer<'history:open-several'> = (input) => this.saved.openSeveral(input)
   'history:clear': Answer<'history:clear'> = () => this.saved.remove()
   'remembered:get': Answer<'remembered:get'> = () => this.saved.remembered()
   'remembered:open': Answer<'remembered:open'> = (input) => this.saved.openRemembered(input)
   'remembered:clear': Answer<'remembered:clear'> = () => this.saved.forgetRemembered()
   'history:restore': Answer<'history:restore'> = () => this.saved.restore()
   'failed:get': Answer<'failed:get'> = () => this.failed.list()
-  'failed:remove': Answer<'failed:remove'> = ({ id }) => this.failed.remove(id)
+  'failed:remove': Answer<'failed:remove'> = ({ ids }) => this.failed.remove(ids)
   'failed:retry': Answer<'failed:retry'> = async ({ id }) =>
     this.queue.saveAgain(this.failed.find(id))
   'removed:forget': Answer<'removed:forget'> = async ({ from }) => {
-    if (from === 'history') this.saved.forgetRemoved()
-    else this.queue.forgetRemoved()
+    if (from === 'history') {
+      this.saved.forgetRemoved()
+    } else this.queue.forgetRemoved()
     this.options.pictures.prune()
     return null
   }
@@ -163,28 +171,16 @@ export class Backend extends QueueRequests implements Handlers {
   'settings:set': Answer<'settings:set'> = async (input) => {
     const settings = await changeSettings(this.options, input)
     this.guard.applySetting()
+    void this.options.renewal.look()
     return settings
   }
   'clipboard:take-link': Answer<'clipboard:take-link'> = () =>
     takeCopiedLink(this.options, this.readings.latestVideo)
 
-  'app-update:install': Answer<'app-update:install'> = async (): Promise<AppUpdateStatus> => {
-    const { appUpdates } = this.options
-    if (this.isDownloading || this.downloads.isBusy) {
-      const problem = 'A video is downloading. Install the new version when it has finished.'
-      return { ...appUpdates.status(), problem }
-    }
-    if (this.options.sending.isMoving) {
-      const problem = 'A video is being sent. Install the new version when it has arrived.'
-      return { ...appUpdates.status(), problem }
-    }
-    if (appUpdates.status().isReady) {
-      // Nothing can start any more, so the restart cannot stop a download.
-      if (!this.options.systemEndsApp) await this.stopEverything()
-      await appUpdates.install()
-    }
-    return appUpdates.status()
-  }
+  'app-update:install': Answer<'app-update:install'> = () =>
+    installWhenIdle(this.options, this.isDownloading || this.downloads.isBusy, () =>
+      this.stopEverything(),
+    )
 
   'log:show': Answer<'log:show'> = (input) => this.logs.show(input)
 
@@ -194,20 +190,6 @@ export class Backend extends QueueRequests implements Handlers {
 
   get isRecording(): boolean {
     return this.downloads.isRecording
-  }
-
-  /** Of what is being saved. */
-  get currentTitle(): string | undefined {
-    return this.downloads.current?.title ?? this.queue.runningTitle
-  }
-
-  /** Stops the running download, and the queue goes on. Partial files stay. */
-  async cancelCurrent(): Promise<void> {
-    const { current } = this.downloads
-    // A download that was started without the queue goes first.
-    const isQueued = this.queue.isRunning && (!current || current.jobId === this.queue.jobId)
-    if (isQueued) await this.queue.cancelRunning()
-    else await this.downloads.stopForLater()
   }
 
   /**
@@ -244,12 +226,14 @@ export class Backend extends QueueRequests implements Handlers {
   async stopEverything(): Promise<void> {
     this.closing.abort()
     this.guard.close()
+    this.options.renewal.close()
     this.queue.close()
     this.followed.close()
     this.texts.stop()
     await Promise.all([
       this.readings.close(),
       this.lists.close(),
+      this.keeping.close(),
       this.lists.kept.stop(),
       this.queue.stopReading(),
       this.downloads.stopForLater(),
@@ -287,9 +271,9 @@ export class Backend extends QueueRequests implements Handlers {
     this.teller.tell(this.followed.notice(run) ?? queueNotice(run), run.isQuiet)
   }
 
-  private downloadEnded(title: string, event: DownloadEvent): void {
+  private downloadEnded(video: { id: string; title: string }, event: DownloadEvent): void {
     // The queue has one notification for all its videos.
-    if (event.jobId !== this.queue.jobId) this.teller.tell(downloadNotice(title, event))
+    if (event.jobId !== this.queue.jobId) this.teller.tell(downloadNotice(video, event))
   }
 
   /** After each start and end. */
