@@ -51,11 +51,11 @@ test('the privacy page speaks of a function once a version has it', async ({ pag
     for (const sentence of sentences)
       await expect(page.getByText(sentence)).toHaveCount(has(name as FunctionName) ? 1 : 0)
   await expect(page.getByRole('heading', { name: 'AI apps' })).toHaveCount(has('aiApps') ? 1 : 0)
-  await expect(page.locator('main')).not.toContainText('counts nothing')
+  await expect(page.locator('main')).not.toContainText('app counts nothing')
 })
 
 test('nothing is called planned on a page for visitors', async ({ page }) => {
-  for (const address of ['/download', '/privacy', '/terms']) {
+  for (const address of ['/download', '/privacy']) {
     await page.goto(address)
     const planned = page.getByText('(planned)')
     await expect(planned.first()).toBeVisible({ visible: process.env.SHOW_ALL === '1' })

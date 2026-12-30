@@ -5,7 +5,7 @@ import type { Guide } from '@/content/guide'
 import { PROBLEMS, textOf } from '@/content/problems'
 
 const written = '2026-12-27'
-const added = '2026-12-31'
+const added = '2026-12-30'
 /** A film with a free licence, so everyone may try it. */
 const FILM = 'https://www.youtube.com/watch?v=aqz-KE-bpKQ'
 const PROGRAM = '$env:LOCALAPPDATA\\Programs\\grabmux\\resources\\command\\grabmux.exe'

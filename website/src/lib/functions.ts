@@ -77,6 +77,8 @@ export const FUNCTIONS = {
   readText: NEXT,
   send: NEXT,
   sendToPhone: planned('GM-523', onlyAndroid(NEXT)),
+  sendAnywhere: planned('GM-567'),
+  sendToPc: planned('GM-568'),
   sendAnyFile: planned('GM-524', onlyAndroid(NEXT)),
   several: NEXT,
   followAlone: NEXT,
@@ -96,12 +98,15 @@ export const FUNCTIONS = {
   completeFile: NEXT,
   otherStories: planned('GM-325'),
   shortDramas: planned('GM-240'),
+  threads: planned('GM-563'),
   quickExact: planned('GM-537'),
   siteRepair: planned('GM-540'),
   sendInWhatsApp: planned('GM-329'),
   photos: planned('GM-330'),
   searchText: NEXT,
   shareSheet: onlyAndroid(NEXT),
+  /** It stays open after Download until the user closes it. */
+  panelStays: planned('GM-561', onlyAndroid(NEXT)),
   /** What AI apps can do since GM-333, and links from a text file in the terminal. */
   aiSearch: onlyWindows(NEXT),
   rename: NEXT,
@@ -131,6 +136,10 @@ export const FUNCTIONS = {
   rightToLeft: planned('GM-550'),
   websiteLanguages: planned('GM-551'),
   favourites: NEXT,
+  /** Two quick taps anywhere on the picture. Windows keeps the key H. */
+  doubleTapFavourite: planned('GM-565', onlyAndroid(NEXT)),
+  /** Heart, Share and Delete at the side of a video that is watched, and Options at the top. */
+  threeButtons: planned('GM-566'),
 } satisfies Record<string, Since>
 
 export type FunctionName = keyof typeof FUNCTIONS

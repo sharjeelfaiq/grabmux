@@ -1,28 +1,65 @@
-import { If, Know, Only, Press, Table, To } from '@/components/guide-parts'
+import { If, Know, Mark, Only, Press, Table, To } from '@/components/guide-parts'
+import type { ReactNode } from 'react'
 import { Bullets, Steps, TextLink } from '@/components/parts'
 import { Shot } from '@/components/shot'
 import type { Guide } from '@/content/guide'
-import { hasOn } from '@/lib/site'
+import { has, hasOn } from '@/lib/site'
 
 const written = '2026-12-27'
 /** The guides that came with the functions of the next version. */
-const writtenLater = '2026-12-31'
+const writtenLater = '2026-12-30'
 const isNew = hasOn('windows', 'look') || hasOn('android', 'look')
 
 /** The same as the lists in the apps, see shared/src/ui/watch/watch-ways.ts. */
-const TOUCHES = [
+const TOUCHES: ReactNode[][] = [
   ['Pause and play', 'Tap the picture', 'Click, or Space'],
   ['Next or the one before', 'Swipe up or down', 'Mouse wheel, ↓ and ↑'],
-  ['Back or forward', 'Tap twice on the left or right, 10 seconds', '← and →, 5 seconds'],
-  ['Go to another place', 'Drag the line at the bottom', 'Drag the line at the bottom'],
+  ['Go to another place', 'Drag the line at the bottom', 'Drag the line, or ← and → for 5 seconds'],
   ['Twice as fast', 'Hold the left or right side', 'Hold the left or right side'],
+  has('doubleTapFavourite')
+    ? [
+        <>
+          Mark a favourite
+          <Mark of="doubleTapFavourite" />
+        </>,
+        'Tap twice, anywhere on the picture',
+        'H',
+      ]
+    : ['Mark a favourite', 'The heart', 'H'],
   ['Fill the screen', 'Two fingers apart', 'In Options'],
   ['Whole screen', 'It always is', 'Double click, or F'],
   ['Options', 'Hold the middle', 'Right click'],
+  ...(has('threeButtons')
+    ? [
+        [
+          <>
+            Delete the file
+            <Mark of="threeButtons" />
+          </>,
+          'The button at the side',
+          'Del',
+        ],
+      ]
+    : []),
   ['Sound off', 'The loudspeaker', 'M'],
   ['Subtitles', 'In Options', 'C'],
-  ['Mark a favourite', 'The heart', 'H'],
   ['Close', 'Back', 'Esc'],
+]
+
+/** At the side of a video or a photo that is watched, from top to bottom (GM-566). */
+const AT_THE_SIDE = [
+  ['The heart', 'Adds it to your favourites, or takes it out. It is filled for a favourite'],
+  [
+    'Share',
+    <>
+      Opens the sharing window of Android. The video pauses. A PC has <Press>Show in folder</Press>{' '}
+      here
+    </>,
+  ],
+  [
+    'Delete',
+    'Asks once, with the name of the video. After a yes, the file is deleted and the next video comes',
+  ],
 ]
 
 /** Three dots below a saved video. */
@@ -152,18 +189,42 @@ export const SAVED: Guide[] = [
         <Only of="watch" />
       </>
     ),
-    functions: ['watch', 'subtitlesWhileWatching', 'goOnWatching'],
+    functions: [
+      'watch',
+      'subtitlesWhileWatching',
+      'goOnWatching',
+      'doubleTapFavourite',
+      'threeButtons',
+    ],
     words:
-      'play player watch full screen swipe keys shortcuts speed repeat next subtitles favourite favorite resume double tap pinch zoom fill gestures photo',
+      'play player watch full screen swipe keys shortcuts speed repeat next subtitles favourite favorite resume double tap pinch zoom fill gestures photo heart share delete buttons',
     sections: [
       {
         heading: 'Touches and keys',
         content: (
           <>
             <Table name="Touches and keys" head={['', 'On a phone', 'On a PC']} rows={TOUCHES} />
+            <p>Title and buttons fade out while the video plays. A pause brings them back.</p>
+            <If has="doubleTapFavourite">
+              <p>
+                After two quick taps, a heart appears for a moment under your finger, and the video
+                goes on. Tapping twice again does not take the favourite away. The heart button
+                does.
+              </p>
+            </If>
+          </>
+        ),
+      },
+      {
+        heading: 'The three buttons at the side',
+        needs: 'threeButtons',
+        content: (
+          <>
+            <Table name="The buttons at the side" head={['', 'What it does']} rows={AT_THE_SIDE} />
             <p>
-              On a phone, each further tap goes 10 seconds more. Title and buttons fade out while
-              the video plays. A pause brings them back.
+              All the rest, also <Press>Collections</Press>, is behind the three dots at the top. A
+              photo has the same buttons. A WhatsApp status shows <Press>Save</Press> first, and
+              these three once it is saved. <Press>Delete</Press> then removes only your copy.
             </p>
           </>
         ),
@@ -295,8 +356,9 @@ export const SAVED: Guide[] = [
         <Only of="collections" />
       </>
     ),
-    functions: ['collections', 'favourites'],
-    words: 'sort organize folder playlist album tag category group favourites favorites like heart',
+    functions: ['collections', 'favourites', 'doubleTapFavourite'],
+    words:
+      'sort organize folder playlist album tag category group favourites favorites like heart double tap',
     sections: [
       {
         heading: 'Make one',
@@ -304,6 +366,10 @@ export const SAVED: Guide[] = [
           <Steps>
             <li>
               Open the menu of a saved video and choose <Press>Collections</Press>.
+              <If has="threeButtons" otherwise=" While you watch, it is a button at the side.">
+                {' '}
+                While you watch, it is behind the three dots at the top.
+              </If>
             </li>
             <li>Type a name for a new collection, or tick one that you have.</li>
           </Steps>
@@ -327,12 +393,22 @@ export const SAVED: Guide[] = [
         heading: 'Favourites',
         needs: 'favourites',
         content: (
-          <p>
-            Press the heart on a video, a photo or a sound that you play, or choose{' '}
-            <Press>Add to favourites</Press> in its menu. The collection <Press>Favourites</Press>{' '}
-            then stands first above your saved videos. Another press takes the heart away and
-            deletes nothing.
-          </p>
+          <Bullets>
+            <li>
+              Press the heart on a video, a photo or a sound that you play. Or choose{' '}
+              <Press>Add to favourites</Press> in the menu of a saved video.
+            </li>
+            <If has="doubleTapFavourite">
+              <li>
+                On a phone, tap twice on the video while you watch it. On a PC, press H.
+                <Mark of="doubleTapFavourite" />
+              </li>
+            </If>
+            <li>
+              The collection <Press>Favourites</Press> then stands first above your saved videos.
+            </li>
+            <li>Another press on the heart takes it out again, and deletes nothing.</li>
+          </Bullets>
         ),
       },
     ],
@@ -490,9 +566,9 @@ export const SAVED: Guide[] = [
         <Only of="searchText" />
       </>
     ),
-    functions: ['searchText', 'searchByPicture', 'searchByMeaning'],
+    functions: ['searchText'],
     words:
-      'find sentence quote spoken words transcript captions subtitles inside videos lecture recipe moment place full text offline scene picture meaning',
+      'find sentence quote spoken words transcript captions subtitles inside videos lecture recipe moment place full text offline',
     sections: [
       {
         heading: 'Search',
@@ -514,7 +590,20 @@ export const SAVED: Guide[] = [
           <Bullets>
             <li>Words in quotation marks have to stand exactly like that.</li>
             <li>It shows up to 20 videos, with the first 3 places of each.</li>
-            <li>A video without subtitles is found only by its title.</li>
+            <li>
+              A video without subtitles is found by its title
+              <If has="searchByPicture">
+                , or by <TextLink href="/docs/search-by-picture">what you saw</TextLink>
+              </If>
+              .
+            </li>
+            <If has="searchByMeaning">
+              <li>
+                You do not know the words? Then{' '}
+                <TextLink href="/docs/search-by-meaning">type what was meant</TextLink>.
+                <Mark of="searchByMeaning" />
+              </li>
+            </If>
             <li>The search works without the internet, and nothing leaves your device.</li>
           </Bullets>
         ),
@@ -534,29 +623,147 @@ export const SAVED: Guide[] = [
           </>
         ),
       },
+    ],
+    related: ['search-by-meaning', 'search-by-picture', 'read-the-text', 'subtitles'],
+    written: writtenLater,
+  },
+  {
+    id: 'search-by-meaning',
+    group: 'saved',
+    name: 'Find what was meant, in other words',
+    short: 'Search by meaning',
+    title: 'Find what was meant in your saved videos',
+    description:
+      'You know what somebody explained in a video, but not the words? Grabmux also finds places in your saved videos that mean the same.',
+    lead: 'You remember what was explained, but not the words. Grabmux also finds places that say the same in another way.',
+    functions: ['searchByMeaning'],
+    words:
+      'semantic search similar synonym meaning topic question other words explain idea ai model offline transcript',
+    sections: [
       {
-        heading: 'Search by what can be seen',
-        needs: 'searchByPicture',
+        heading: 'Search',
+        content: (
+          <Steps>
+            <li>
+              Type what you mean in the field at the top, like compound interest. On a phone, press{' '}
+              <Press>Search</Press> first.
+            </li>
+            <li>
+              Places with exactly these words come first, below <Press>In the text</Press>.
+            </li>
+            <li>
+              Below them are places with the same meaning, for example that money earns money again.
+              They are marked, because your words are not in them.
+            </li>
+            <li>Press a place. The video plays from a few seconds before it.</li>
+          </Steps>
+        ),
+      },
+      {
+        heading: 'Before the first time',
         content: (
           <p>
-            Describe what you saw, like a red car in the snow. <Press>In the picture</Press> shows
-            the moments that fit. It needs an extra download, which you choose yourself. All of it
-            happens on your device.
+            It needs an extra download, which you choose yourself. The size stands beside the
+            button. If your download for the{' '}
+            <TextLink href="/docs/search-by-picture">search by picture</TextLink> can do both, you
+            need no second one. Without it, the search for words works as before.
           </p>
         ),
       },
       {
-        heading: 'Search by what was meant',
-        needs: 'searchByMeaning',
+        heading: 'Good to know',
         content: (
-          <p>
-            Below the exact words, you also see places that say the same in other words. They are
-            marked. This needs an extra download too.
-          </p>
+          <Bullets>
+            <li>Words in quotation marks are searched only as they stand.</li>
+            <li>
+              It uses the <TextLink href="/docs/search-what-is-said">texts</TextLink> that Grabmux
+              already keeps. A video without subtitles is not found this way.
+            </li>
+            <li>If nothing fits, Grabmux says so.</li>
+            <li>
+              The terminal uses the same search. AI apps do too, if you let them look into your
+              saved videos.
+            </li>
+            <li>
+              All of it happens on your device, also without the internet. No question is sent or
+              kept.
+            </li>
+            <li>
+              Removing a video or its text also removes what was kept for this search. Its room is
+              counted with the texts in <Press>Settings</Press>.
+            </li>
+          </Bullets>
         ),
       },
     ],
-    related: ['read-the-text', 'subtitles', 'find-your-files'],
+    related: ['search-what-is-said', 'search-by-picture', 'read-the-text'],
+    written: writtenLater,
+  },
+  {
+    id: 'search-by-picture',
+    group: 'saved',
+    name: 'Find a moment by what you saw',
+    short: 'Search by picture',
+    title: 'Find a moment in your saved videos by what you saw',
+    description:
+      'Describe what a video showed, like a red car in the snow, and Grabmux finds the moment in your saved videos. All of it happens on your device.',
+    lead: 'Describe what you saw, like a red car in the snow. Grabmux finds the moment, also in videos without subtitles.',
+    functions: ['searchByPicture'],
+    words:
+      'visual search scene picture image object describe moment look see ai model offline without subtitles',
+    sections: [
+      {
+        heading: 'Search',
+        content: (
+          <Steps>
+            <li>
+              Type what you saw in the field at the top. On a phone, press <Press>Search</Press>{' '}
+              first.
+            </li>
+            <li>
+              Look below <Press>In the picture</Press>. Each moment shows its picture, the title and
+              the time.
+            </li>
+            <li>Press one. The video plays from a few seconds before it.</li>
+          </Steps>
+        ),
+      },
+      {
+        heading: 'Before the first time',
+        content: (
+          <>
+            <p>
+              It needs an extra download, which you choose yourself. Its size and its languages
+              stand beside the button. In other languages, the results may be worse. You can remove
+              it at any time.
+            </p>
+            <p>
+              Then Grabmux looks through your saved videos, one after the other, while nothing
+              downloads. On a phone it does so only while it charges, or when you press the button
+              for it. You see how much is left, and you can pause it.
+            </p>
+          </>
+        ),
+      },
+      {
+        heading: 'Good to know',
+        content: (
+          <Bullets>
+            <li>If nothing fits, Grabmux says so.</li>
+            <li>It does not know who a person is.</li>
+            <li>
+              It works without the internet. No picture, question or result leaves your device.
+            </li>
+            <li>
+              Removing a video from the list also removes what was kept about it.{' '}
+              <Press>Settings</Press> shows how much room all of it takes, and one press deletes it.
+            </li>
+            <li>A device that is too weak does not offer it, and says why.</li>
+          </Bullets>
+        ),
+      },
+    ],
+    related: ['search-by-meaning', 'search-what-is-said', 'find-your-files'],
     written: writtenLater,
   },
   {
@@ -612,6 +819,15 @@ export const SAVED: Guide[] = [
             <li>
               With nothing chosen, <Press>Only receive</Press> waits for the other device.
             </li>
+            <If has="sendAnyFile">
+              <li>
+                A phone can also send{' '}
+                <TextLink href="/docs/send-your-own-files">
+                  photos, videos and music of your own
+                </TextLink>
+                .<Mark of="sendAnyFile" />
+              </li>
+            </If>
             <li>
               Known devices are in <Press>Settings</Press>, <Press>Paired devices</Press>, where you
               can also remove them.
@@ -625,13 +841,19 @@ export const SAVED: Guide[] = [
           <Bullets>
             <li>
               Both have to be in the same home network. Guest networks often keep devices apart.
+              <If has="sendAnywhere">
+                {' '}
+                Without one, they can{' '}
+                <TextLink href="/docs/send-without-wifi">link directly</TextLink>.
+                <Mark of="sendAnywhere" />
+              </If>
             </li>
             <li>If Windows asks about its firewall, allow Grabmux in private networks.</li>
           </Bullets>
         ),
       },
     ],
-    related: ['send-to-another-phone', 'move-to-a-new-device', 'choose-several-videos'],
+    related: ['send-to-another-phone', 'send-from-pc-to-pc', 'move-to-a-new-device'],
     written,
   },
   {
@@ -642,41 +864,122 @@ export const SAVED: Guide[] = [
     title: 'Send saved videos from one phone to another',
     description:
       'Send videos, photos and sounds from one Android phone to another, straight from phone to phone, without the internet, a cable or an account.',
-    lead: 'They go straight from phone to phone, also without the internet. Both phones need Grabmux.',
-    functions: ['sendToPhone', 'sendAnyFile'],
+    lead: 'They go straight from phone to phone, also without the internet. Both Android phones need Grabmux.',
+    functions: ['sendToPhone'],
     words:
-      'transfer share nearby quick share wifi direct offline android friend receive gallery camera photos music files',
+      'transfer share nearby quick share wifi direct offline android friend receive hotspot bluetooth permission location',
     sections: [
       {
         heading: 'Send them',
         content: (
           <Steps>
             <li>
-              Under <Press>Saved</Press>, choose what you want to send, and then{' '}
+              Under <Press>Saved</Press>, choose one or several videos, photos or sounds, and then{' '}
               <Press>Send to phone</Press>.
             </li>
             <li>
               On the other phone, choose <Press>Receive</Press>.
             </li>
             <li>One phone shows a code. Point the camera of the other one at it.</li>
-            <li>The other phone shows names and sizes. Say yes, and all is saved there.</li>
+            <li>
+              The other phone shows the names, the sizes and its free space. Say yes, and all is
+              saved there.
+            </li>
           </Steps>
         ),
       },
       {
-        heading: 'Photos and music of your own',
-        needs: 'sendAnyFile',
+        heading: 'Good to know',
         content: (
-          <>
-            <p>
-              <Press>From this phone</Press> sends photos, videos and sounds that Grabmux did not
-              save. It sees only what you pick. This way also works to a PC.
-            </p>
-            <p>
-              A photo can hold the place where it was taken. Grabmux says so before it sends, and
-              you can leave the place out.
-            </p>
-          </>
+          <Bullets>
+            <li>You need no router, mobile data or account.</li>
+            <li>
+              Title and picture come along. The video stands under <Press>Saved</Press> on the other
+              phone and plays there at once.
+            </li>
+            <li>Both phones can send at the same time.</li>
+            <li>After a break it goes on where it was. No file is ever replaced.</li>
+            <li>A phone can be found only while this page is open.</li>
+            <li>Send only what you may share.</li>
+          </Bullets>
+        ),
+      },
+      {
+        heading: 'Why Android asks for a permission',
+        content: (
+          <p>
+            The phones make a Wi-Fi link of their own. For that, Android asks about nearby devices,
+            or before Android 13 about your location. Grabmux never reads where you are. If you say
+            no, both phones can use the same Wi-Fi.
+          </p>
+        ),
+      },
+      {
+        heading: 'If it does not work',
+        content: (
+          <Bullets>
+            <li>Switch Wi-Fi on, and hold the phones close together.</li>
+            <li>Use the newest Grabmux on both.</li>
+            <li>Another Wi-Fi can make it slow. Grabmux says so if that happens.</li>
+          </Bullets>
+        ),
+      },
+    ],
+    related: ['send-your-own-files', 'send-between-phone-and-pc', 'choose-several-videos'],
+    written: writtenLater,
+  },
+  {
+    id: 'send-your-own-files',
+    group: 'saved',
+    name: 'Send photos and music of your own',
+    short: 'Send your own files',
+    title: 'Send your own photos, videos and music from your phone',
+    description:
+      'Grabmux on Android also sends photos, videos and sounds that it did not save, to another phone or to your PC. It sees only what you pick.',
+    lead: 'A phone can also send photos, videos and sounds that Grabmux did not save. They go to another phone or to your PC.',
+    functions: ['sendAnyFile'],
+    words:
+      'transfer share gallery camera photos pictures music mp3 files own location place exif gps pick any file',
+    sections: [
+      {
+        heading: 'Send them',
+        content: (
+          <Steps>
+            <li>
+              On your phone, open <Press>Send to phone</Press> or <Press>Send to PC</Press>.
+            </li>
+            <li>
+              Choose <Press>From this phone</Press>. What Grabmux saved is under{' '}
+              <Press>From Saved</Press>.
+            </li>
+            <li>Android opens its own window. Pick up to 100 photos, videos or sounds.</li>
+            <li>
+              Go on as with saved videos, to{' '}
+              <TextLink href="/docs/send-to-another-phone">another phone</TextLink> or to{' '}
+              <TextLink href="/docs/send-between-phone-and-pc">your PC</TextLink>.
+            </li>
+          </Steps>
+        ),
+      },
+      {
+        heading: 'The place in a photo',
+        content: (
+          <p>
+            A photo can hold the place where it was taken. Grabmux says so before it sends, and you
+            can leave the place out.
+          </p>
+        ),
+      },
+      {
+        heading: 'What arrives',
+        content: (
+          <Bullets>
+            <li>The files stay as they are, with their name and date.</li>
+            <li>
+              They stand under <Press>Saved</Press> as received. On a phone, they are in the gallery
+              too.
+            </li>
+          </Bullets>
         ),
       },
       {
@@ -684,17 +987,179 @@ export const SAVED: Guide[] = [
         content: (
           <Bullets>
             <li>
-              Android asks for a permission the first time, because the phones make a Wi-Fi link of
-              their own. Without it, use the same Wi-Fi.
+              Grabmux sees only what you pick. It asks for no permission for your gallery or your
+              files.
             </li>
-            <li>After a break it goes on. No file on the other phone is replaced.</li>
-            <li>A phone can be found only while this page is open.</li>
+            <li>
+              Only photos, videos and sounds can be sent. Apps and documents are refused, and so is
+              a file that only pretends to be a picture.
+            </li>
             <li>Send only what you may share.</li>
           </Bullets>
         ),
       },
     ],
-    related: ['send-between-phone-and-pc', 'choose-several-videos', 'find-your-files'],
+    related: ['send-to-another-phone', 'send-between-phone-and-pc', 'find-your-files'],
+    written: writtenLater,
+  },
+  {
+    id: 'send-without-wifi',
+    group: 'saved',
+    name: 'Send without a common Wi-Fi',
+    short: 'Send without Wi-Fi',
+    title: 'Send videos between phone and PC without a common Wi-Fi',
+    description:
+      'In a hotel, on a guest network or on a trip, your phone and your PC link directly. You read one code, and Grabmux finds the way by itself.',
+    lead: 'In a hotel, on a guest network or on a trip, your devices link directly. You need no router and no internet.',
+    functions: ['sendAnywhere'],
+    words:
+      'transfer share offline hotel travel hotspot wifi direct bluetooth usb cable tethering no internet guest network firewall vpn',
+    sections: [
+      {
+        heading: 'Send them',
+        content: (
+          <Steps>
+            <li>
+              Begin as always: <Press>Send to phone</Press>, <Press>Send to PC</Press> or{' '}
+              <Press>Only receive</Press>.
+            </li>
+            <li>Point the camera of the phone at the code.</li>
+            <li>Wait a moment. Grabmux tries one way after the other and says what it does.</li>
+          </Steps>
+        ),
+      },
+      {
+        heading: 'The ways it tries',
+        content: (
+          <Bullets>
+            <li>
+              <b>The same network:</b> also with the PC on a cable.
+            </li>
+            <li>
+              <b>A direct Wi-Fi:</b> one device makes a network only for this. It has a new password
+              each time.
+            </li>
+            <li>
+              <b>A USB cable:</b> for a PC without Wi-Fi. Grabmux shows the two steps.
+            </li>
+            <li>
+              <b>Bluetooth:</b> for photos and small files. It is slow, and you see before how long
+              it takes.
+            </li>
+          </Bullets>
+        ),
+      },
+      {
+        heading: 'Good to know',
+        content: (
+          <Bullets>
+            <li>
+              With a direct Wi-Fi, your PC is without internet for that time. Running downloads
+              pause, and your old Wi-Fi comes back at the end.
+            </li>
+            <li>After a break it goes on where it was, also when the way changes.</li>
+            <li>
+              With Bluetooth, your phone and Windows send the file themselves, without the
+              encryption of Grabmux.
+            </li>
+          </Bullets>
+        ),
+      },
+      {
+        heading: 'If it does not work',
+        content: (
+          <Bullets>
+            <li>Switch Wi-Fi on, and a VPN off.</li>
+            <li>
+              If Windows blocks Grabmux, press <Press>Allow in Windows</Press>. Windows then asks
+              for an administrator.
+            </li>
+          </Bullets>
+        ),
+      },
+    ],
+    related: ['send-between-phone-and-pc', 'send-to-another-phone', 'send-from-pc-to-pc'],
+    written: writtenLater,
+  },
+  {
+    id: 'send-from-pc-to-pc',
+    group: 'saved',
+    name: 'Send videos to another PC',
+    short: 'Send PC to PC',
+    title: 'Send saved videos from one PC to another PC nearby',
+    description:
+      'Grabmux lists the PCs and phones nearby that are ready to receive. Pick one and send saved videos, without a cloud, a cable or an account.',
+    lead: 'Grabmux lists the devices in your network that are ready to receive. You pick one.',
+    functions: ['sendToPc'],
+    words:
+      'transfer share computer laptop nearby devices list lan network localsend office code receive name',
+    sections: [
+      {
+        heading: 'Send them',
+        content: (
+          <Steps>
+            <li>
+              On the other PC, open Grabmux and choose <Press>Receive</Press>.
+            </li>
+            <li>
+              On your PC, choose one or several videos under <Press>Saved</Press>, and then{' '}
+              <Press>Send to a device</Press>.
+            </li>
+            <li>
+              Press the other PC under <Press>Nearby</Press>.
+            </li>
+            <li>The first time, both show six digits. If they are the same, say yes on both.</li>
+            <li>The other PC shows the names and sizes. Say yes there, and all is saved.</li>
+          </Steps>
+        ),
+      },
+      {
+        heading: 'Who sees your PC',
+        content: (
+          <Bullets>
+            <li>Others see it only while you send or receive. Close the window, and it is gone.</li>
+            <li>
+              Strangers see a neutral name, such as PC Blue Lake, and never your Windows name. You
+              can change it in <Press>Settings</Press>.
+            </li>
+          </Bullets>
+        ),
+      },
+      {
+        heading: 'If the list is empty',
+        content: (
+          <Bullets>
+            <li>
+              Is <Press>Receive</Press> open on the other PC?
+            </li>
+            <li>
+              Type the short code that the other PC shows. It works once, also between two networks
+              of an office.
+            </li>
+            <li>
+              Guest networks often keep devices apart.
+              <If has="sendAnywhere">
+                {' '}
+                Then <TextLink href="/docs/send-without-wifi">link the PCs directly</TextLink>.
+              </If>
+            </li>
+          </Bullets>
+        ),
+      },
+      {
+        heading: 'Good to know',
+        content: (
+          <Bullets>
+            <li>Up to 100 videos, photos and sounds go together, and after a break it goes on.</li>
+            <li>
+              <If has="sendToPhone">Phones with Grabmux stand in the same list. </If>
+              No file is ever replaced.
+            </li>
+          </Bullets>
+        ),
+      },
+    ],
+    related: ['send-between-phone-and-pc', 'send-without-wifi', 'choose-several-videos'],
     written: writtenLater,
   },
   {
@@ -711,40 +1176,58 @@ export const SAVED: Guide[] = [
       'whatsapp share send chat status too large 90 seconds split business cut format not supported desktop',
     sections: [
       {
-        heading: 'Send it',
+        heading: 'Send it from your phone',
         content: (
           <>
+            <Steps>
+              <li>
+                Open the menu of a saved video, or <Press>Options</Press> while you watch it.
+              </li>
+              <li>
+                Choose <Press>Send in WhatsApp</Press>. It is there if your phone has WhatsApp or
+                WhatsApp Business. With both, you choose one.
+              </li>
+              <li>If the file fits, WhatsApp opens, and you choose the person.</li>
+            </Steps>
             <p>
-              Open the menu of a saved video and choose <Press>Send in WhatsApp</Press>. If the file
-              fits, WhatsApp opens, and you choose the person.
-            </p>
-            <p>
-              If it does not fit, Grabmux says why and offers to save a version that does. Your
-              first file stays as it is. Not every site has such a version.
-            </p>
-            <p>
-              On a PC, <Press>Copy for WhatsApp</Press> copies the file, and you paste it into a
-              chat.
+              If it does not fit, Grabmux says why. It offers a version from the site that does,
+              with its resolution and size. Your first file stays as it is. If the site has no such
+              version, Grabmux says so.
             </p>
           </>
         ),
       },
       {
-        heading: 'For your status',
+        heading: 'Send it from your PC',
         content: (
           <p>
-            <Press>For status</Press> cuts a longer video into numbered pieces of at most 90
-            seconds, or takes one part that you choose. Afterwards, you can delete all pieces with
-            one press.
+            <Press>Copy for WhatsApp</Press> copies the file that fits. Paste it into a chat.
           </p>
+        ),
+      },
+      {
+        heading: 'For your status',
+        content: (
+          <Bullets>
+            <li>
+              <Press>For status</Press> cuts a longer video into numbered pieces of at most 90
+              seconds, or takes one part that you choose.
+            </li>
+            <li>
+              For more than ten pieces, it first says how many, and suggests that you choose a part.
+            </li>
+            <li>A cut can be a little earlier or later, because the picture is not changed.</li>
+            <li>You share the pieces together, or one after the other in the right order.</li>
+            <li>Afterwards, one press deletes them all.</li>
+          </Bullets>
         ),
       },
       {
         heading: 'Before you save',
         content: (
           <p>
-            The preset <Press>For WhatsApp</Press> saves a video in a size and type that WhatsApp
-            takes. It also works for whole lists.
+            Choose <Press>For WhatsApp</Press> under <To name="preset" />. It saves a video that
+            WhatsApp takes, also for whole lists and in the terminal.
           </p>
         ),
       },

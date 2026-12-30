@@ -269,6 +269,21 @@ export default function PrivacyPage() {
               <Planned of="sendToPhone" />
             </p>
           )}
+          {has('sendAnywhere') && (
+            <p>
+              Without a common network, one device makes a Wi-Fi of its own for the time of sending.
+              With Bluetooth, your phone and Windows send the file themselves, without the
+              encryption of Grabmux.
+              <Planned of="sendAnywhere" />
+            </p>
+          )}
+          {has('sendToPc') && (
+            <p>
+              While you send or receive, other devices in your network can see that a PC with
+              Grabmux is there. They see a neutral name, not the name of your PC or yours.
+              <Planned of="sendToPc" />
+            </p>
+          )}
           {has('sendAnyFile') && (
             <p>
               You can also send photos, videos and sounds that Grabmux did not save. It sees only

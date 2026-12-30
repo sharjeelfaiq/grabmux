@@ -25,7 +25,7 @@ if (!releases.android) throw new Error('GitHub has no Android version')
 export const android = releases.android
 
 /** The day the privacy, terms and licence pages were last changed. */
-const TEXT_CHANGED = '2026-12-31'
+const TEXT_CHANGED = '2026-12-30'
 /** They say more from the day on which the versions with the new functions are published. */
 const FUNCTIONS_CAME = versions
   .filter(

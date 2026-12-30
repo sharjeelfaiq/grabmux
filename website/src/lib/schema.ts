@@ -5,6 +5,7 @@ import {
   android,
   APP_NAME,
   DESCRIPTION,
+  has,
   MAKER,
   newest,
   PROJECT,
@@ -65,7 +66,7 @@ const appFacts = (id: string, type: string, operatingSystem: string, app: AppFil
 /** Each published app has its own version and file. */
 const apps = [
   appFacts('windows', 'SoftwareApplication', 'Windows 11', newest),
-  appFacts('android', 'MobileApplication', 'Android 10 or newer', android),
+  appFacts('android', 'MobileApplication', `Android ${has('android8') ? 8 : 10} or newer`, android),
 ]
 
 /** The way that components/way.tsx shows above the heading. */

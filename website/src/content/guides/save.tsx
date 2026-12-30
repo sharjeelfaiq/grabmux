@@ -199,7 +199,7 @@ export const SAVE: Guide[] = [
         <Only of="lists" />
       </>
     ),
-    functions: ['lists', 'shortDramas'],
+    functions: ['lists'],
     words:
       'playlist channel profile post all videos drama episodes bulk batch album list many whole course series folder filter date',
     sections: [
@@ -261,18 +261,13 @@ export const SAVE: Guide[] = [
           </p>
         ),
       },
-      {
-        heading: 'Short dramas on TikTok',
-        needs: 'shortDramas',
-        content: (
-          <p>
-            Episodes that everyone can watch free of charge and without a sign-in are saved like
-            other videos, alone or from their list. Paid and locked episodes are left out.
-          </p>
-        ),
-      },
     ],
-    related: ['follow-a-channel', 'save-several-videos', 'names-and-folders'],
+    related: [
+      'follow-a-channel',
+      'save-several-videos',
+      'names-and-folders',
+      'tiktok-short-dramas',
+    ],
     written,
   },
   {
@@ -450,11 +445,17 @@ export const SAVE: Guide[] = [
         heading: 'How much is converted',
         needs: 'quickExact',
         content: (
-          <p>
-            Only the short piece before the next full picture. All that follows is copied, so it is
-            quicker and stays the original. If a video does not allow that, all of the part is
-            converted, and Grabmux says so.
-          </p>
+          <>
+            <p>
+              Only the short piece from your start to the next full picture. All that follows is
+              copied, so it is quicker and stays the original. You do not see or hear where the two
+              meet.
+            </p>
+            <p>
+              Some videos do not allow that. Then all of the part is converted, and Grabmux says so.
+              That takes longer, and HDR is lost.
+            </p>
+          </>
         ),
       },
       {
@@ -915,16 +916,37 @@ export const SAVE: Guide[] = [
       'See the public stories of a TikTok or Snapchat account in Grabmux and save single ones, without a sign-in. What is left out, and what to respect.',
     lead: 'See the public stories of an account, and save those that you may save. You need no sign-in for it.',
     functions: ['otherStories'],
-    words: 'tiktok snapchat snap story username account photo video public private locked friends',
+    words:
+      'tiktok snapchat snap spotlight story username account photo video public private locked friends',
     sections: [
       {
         heading: 'Save a story',
         content: (
-          <Steps>
-            <li>Copy the link of the account or of one story, and paste it.</li>
-            <li>You can also type its user name together with the site.</li>
-            <li>Tick the videos and photos that you want, and save them unchanged.</li>
-          </Steps>
+          <>
+            <Steps>
+              <li>
+                Paste the link of the account. You can also type its user name together with the
+                site.
+              </li>
+              <li>
+                Its stories stand there as pictures. Tick the videos and photos that you want.
+              </li>
+              <li>Save them. They stay as they are on the site.</li>
+            </Steps>
+            <p>
+              The link of a single story works too, where the site gives one. Under Saved, you see
+              the site and the account.
+            </p>
+          </>
+        ),
+      },
+      {
+        heading: 'What of Snapchat can be saved',
+        content: (
+          <p>
+            Public stories, and videos from Spotlight. A snap or a chat that a friend sent you can
+            never be saved.
+          </p>
         ),
       },
       {
@@ -940,7 +962,10 @@ export const SAVE: Guide[] = [
         heading: 'Good to know',
         content: (
           <Bullets>
-            <li>Stories end after about a day.</li>
+            <li>
+              Stories end after about a day. Grabmux says so if one has ended, or if the account has
+              none just now.
+            </li>
             <li>
               Grabmux watches no accounts. It does not tell you about new stories and saves none by
               itself.
@@ -951,7 +976,7 @@ export const SAVE: Guide[] = [
       },
     ],
     related: ['instagram-stories', 'whatsapp-statuses', 'videos-you-may-save'],
-    written: '2026-12-31',
+    written: '2026-12-30',
   },
   {
     id: 'photos-of-posts',
@@ -964,33 +989,51 @@ export const SAVE: Guide[] = [
     lead: 'Paste the link of a public post on Instagram, X or TikTok. Its photos and videos stand there together, and you tick what you want.',
     functions: ['photos'],
     words:
-      'photo picture image jpg png webp slideshow carousel post instagram tiktok x twitter reddit',
+      'photo picture image jpg png webp slideshow carousel post instagram tiktok x twitter terminal',
     sections: [
       {
         heading: 'Save them',
         content: (
-          <Steps>
-            <li>Copy the link of the post and paste it.</li>
-            <li>All of it is ticked. Take away what you do not want.</li>
+          <>
+            <Steps>
+              <li>Copy the link of the post and paste it.</li>
+              <li>All of it is ticked. Take away what you do not want.</li>
+              <li>
+                Press <Press>Download</Press>.
+              </li>
+            </Steps>
+            <p>
+              A post with one photo needs no ticks. Several links and{' '}
+              <TextLink href="/docs/save-several-videos">the queue</TextLink> work as for videos.
+            </p>
+          </>
+        ),
+      },
+      {
+        heading: 'What you get',
+        content: (
+          <Bullets>
             <li>
-              Press <Press>Download</Press>.
+              Each photo unchanged, as JPG, PNG or WebP, in the best size that the site gives. Text
+              or filters that the site adds are not in it.
             </li>
-          </Steps>
+            <li>The sound of a TikTok post with photos too, if you want it.</li>
+            <li>
+              One entry under Saved for all photos of a post. You can look at them there and share
+              them together.
+            </li>
+          </Bullets>
         ),
       },
       {
         heading: 'Good to know',
         content: (
           <Bullets>
-            <li>Photos are saved unchanged, in the best size that the site gives.</li>
-            <li>A TikTok post with photos can be saved with its sound.</li>
             <li>
               If one photo is gone, you get the others, and Grabmux says which one is missing.
             </li>
-            <li>
-              Under Saved, the photos of one post stand together. You can share them together.
-            </li>
             <li>Private and paid posts are never saved, also not with a sign-in.</li>
+            <li>The terminal can save photos too. AI apps only hear that a post has some.</li>
             <li>
               Photos often show other people. Save only what you may save, and ask before you share
               it.
@@ -1001,6 +1044,109 @@ export const SAVE: Guide[] = [
     ],
     related: ['/sites', 'instagram-stories', 'tiktok-and-snapchat-stories'],
     written,
+  },
+  {
+    id: 'threads-videos',
+    group: 'save',
+    name: 'Save videos from Threads',
+    short: 'Videos from Threads',
+    title: 'Save a video from a public post on Threads',
+    description:
+      'Paste the link of a public Threads post in Grabmux, or share it from the app on your phone, and save its videos. What works there and what does not.',
+    lead: 'Paste the link of a public post with a video. On a phone, you can also share the post to Grabmux.',
+    functions: ['threads'],
+    words: 'threads threads.net threads.com meta instagram post video several private account',
+    sections: [
+      {
+        heading: 'Save a video',
+        content: (
+          <>
+            <Steps>
+              <li>Copy the link of the post on Threads.</li>
+              <li>
+                Press <Press>Paste</Press> in Grabmux. You see the picture and the qualities that
+                Threads has.
+              </li>
+              <li>If the post has several videos, take away those that you do not want.</li>
+              <li>
+                Press <Press>Download</Press>.
+              </li>
+            </Steps>
+            <p>
+              Links of threads.com and threads.net both work, also in the{' '}
+              <TextLink href="/docs/save-from-a-terminal">terminal</TextLink> and in AI apps.
+            </p>
+            <Permission />
+          </>
+        ),
+      },
+      {
+        heading: 'What is not saved',
+        content: (
+          <>
+            <Bullets>
+              <li>Posts with photos only</li>
+              <li>Posts of private accounts</li>
+              <li>Posts that Threads shows only after a sign-in</li>
+              <li>Whole profiles and feeds</li>
+            </Bullets>
+            <p>For a post like that, Grabmux tells you the reason.</p>
+          </>
+        ),
+      },
+    ],
+    related: ['/sites', 'share-to-grabmux', 'instagram-stories'],
+    written: '2026-12-30',
+  },
+  {
+    id: 'tiktok-short-dramas',
+    group: 'save',
+    name: 'Save episodes of short dramas on TikTok',
+    short: 'Short dramas on TikTok',
+    title: 'Save free episodes of short dramas on TikTok',
+    description:
+      'Short dramas on TikTok come in many episodes. Grabmux saves those that everyone can watch free of charge, one at a time or several from their list.',
+    lead: 'Grabmux saves the episodes that everyone can watch free of charge and without a sign-in.',
+    functions: ['shortDramas'],
+    words: 'tiktok short drama series episode mini film paid locked free list all episodes',
+    sections: [
+      {
+        heading: 'Save one episode',
+        content: (
+          <>
+            <p>
+              Copy its link in TikTok, paste it, and press <Press>Download</Press>. The quality and
+              all other choices are the same as for any video.
+            </p>
+            <Permission />
+          </>
+        ),
+      },
+      {
+        heading: 'Save several',
+        content: (
+          <Steps>
+            <li>Copy the link of the list of episodes, and paste it.</li>
+            <li>Tick the episodes that you want.</li>
+            <li>
+              Choose one quality for all of them, and press <Press>Download</Press>.
+            </li>
+          </Steps>
+        ),
+      },
+      {
+        heading: 'What stays out',
+        content: (
+          <p>
+            Paid and locked episodes are not saved, also not if you have paid for them. TikTok
+            sometimes holds an episode back and gives no reason. Grabmux then says that, and goes on
+            with the next one.
+          </p>
+        ),
+      },
+    ],
+    related: ['playlists-and-channels', '/sites', 'videos-you-may-save'],
+    written: '2026-12-30',
   },
   {
     id: 'search-youtube',
@@ -1521,6 +1667,7 @@ export const SAVE: Guide[] = [
             <Bullets>
               <li>Private videos, and everything from private or locked accounts</li>
               <li>Stories for friends, also when you may see them</li>
+              <li>Snaps and chats that a friend sent you</li>
               <li>Members-only, rented and purchased videos</li>
               <li>Copy-protected (DRM) videos</li>
             </Bullets>
@@ -1575,7 +1722,8 @@ export const SAVE: Guide[] = [
           <>
             <p>
               A small repair for one site can come without a new version of Grabmux. Grabmux looks
-              for one together with the updates of its engine, and after a video has failed.
+              for one together with the updates of its engine, and after a video has failed. It says
+              nothing about you or the video then.
             </p>
             <Bullets>
               <li>
@@ -1589,6 +1737,7 @@ export const SAVE: Guide[] = [
                 You see which repair is in use in <To name="versions" />, and can switch it off
                 there.
               </li>
+              <li>It steps aside by itself once a new yt-dlp can read the site again.</li>
               <li>
                 It never gets around a sign-in, a bot check, a country block or copy protection.
               </li>
@@ -1607,6 +1756,6 @@ export const SAVE: Guide[] = [
       },
     ],
     related: ['keep-it-up-to-date', '/sites', '/docs/report-a-problem'],
-    written: '2026-12-31',
+    written: '2026-12-30',
   },
 ]

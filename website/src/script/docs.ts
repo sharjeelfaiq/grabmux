@@ -139,8 +139,9 @@ if (list) {
       if (place === now) link.setAttribute('aria-current', 'location')
       else link.removeAttribute('aria-current')
     }
-    // In a low window, a long list moves along.
-    if (now !== before) list.scrollTop = places[now]!.offsetTop - list.clientHeight / 2
+    // In a low window, a long list moves along, but never away from who is in it with the keyboard.
+    if (now !== before && !list.contains(document.activeElement))
+      list.scrollTop = places[now]!.offsetTop - list.clientHeight / 2
     before = now
   }
   addEventListener(

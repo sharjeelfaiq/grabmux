@@ -252,6 +252,17 @@ The words are those of the website: a guide in the docs (`website/src/content/gu
 | Docs       | other-ai-apps               | AI apps                                           |
 | Docs       | what-an-ai-app-can-do       | AI apps                                           |
 | Docs       | what-ai-apps-did            | AI apps                                           |
+| Docs       | install-on-windows-10       | planned: GM-339                                   |
+| Docs       | panel-for-a-shared-link     | Open a link from another program                  |
+| Docs       | use-your-language           | planned: GM-549                                   |
+| Docs       | threads-videos              | planned: GM-563                                   |
+| Docs       | tiktok-short-dramas         | planned: GM-240                                   |
+| Docs       | two-videos-at-once          | planned: GM-335                                   |
+| Docs       | search-by-meaning           | planned: GM-546                                   |
+| Docs       | search-by-picture           | planned: GM-545                                   |
+| Docs       | send-your-own-files         | planned: GM-524                                   |
+| Docs       | send-without-wifi           | planned: GM-567                                   |
+| Docs       | send-from-pc-to-pc          | planned: GM-568                                   |
 | First page | The whole video             | Quality, plays anywhere, only the sound           |
 | First page | Only the sound              | Quality, plays anywhere, only the sound           |
 | First page | A part of it                | A part of a video, clips and chapters             |
@@ -260,3 +271,38 @@ The words are those of the website: a guide in the docs (`website/src/content/gu
 | First page | Subtitles                   | Subtitles, also without the video                 |
 | First page | WhatsApp statuses           | WhatsApp statuses                                 |
 | First page | The photos of a post        | planned: GM-330                                   |
+
+## To check again
+
+What stands on the website before the apps have it. When a ticket is finished, take `planned` away in
+`website/src/lib/functions.ts`, read its guide beside the app, look at the last column, and take the line out here.
+
+| Function           | Ticket | Where                                      | What to look at                                                                                      |
+| ------------------ | ------ | ------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| doubleTapFavourite | GM-565 | watch, collections                         | The jump of 10 seconds is gone everywhere, also under Options                                        |
+| threeButtons       | GM-566 | watch, collections                         | Where Options and Collections are on Windows. The pictures of the player                             |
+| panelStays         | GM-561 | panel-for-a-shared-link                    | What the panel offers at the end                                                                     |
+| threads            | GM-563 | threads-videos                             | The trial. The number and the list of sites, also on the first page                                  |
+| otherStories       | GM-325 | tiktok-and-snapchat-stories                | Where a user name is typed, and which of both sites work                                             |
+| photos             | GM-330 | photos-of-posts                            | Which sites work, and the option of the terminal                                                     |
+| shortDramas        | GM-240 | tiktok-short-dramas                        | The link of a list of episodes                                                                       |
+| quickExact         | GM-537 | part-of-a-video                            | Whether phones do it only for H.264                                                                  |
+| siteRepair         | GM-540 | when-a-site-changes, privacy page          | The name of its switch, and the address that is asked                                                |
+| twoAtOnce          | GM-335 | two-videos-at-once, save-several-videos    | Its place in Settings, and whether it is on at first                                                 |
+| joinWhileSaving    | GM-539 | free-space, download page                  | How much space it needs then                                                                         |
+| windows10          | GM-339 | install-on-windows-10, download page       | The result of the test, "Windows 11" on all buttons, and the day on which Microsoft ends its support |
+| store              | GM-340 | microsoft-store, download and privacy page | Smart App Control, and how the engine is renewed there                                               |
+| winget             | GM-219 | install-with-winget, download page         | Whether Microsoft has accepted it                                                                    |
+| android8           | GM-552 | install-on-android, download page          | What is left out on Android 8 and 9                                                                  |
+| languages          | GM-549 | use-your-language                          | The list of languages, and the place in Settings                                                     |
+| rightToLeft        | GM-550 | use-your-language                          | The languages from right to left                                                                     |
+| websiteLanguages   | GM-551 | use-your-language                          | Which pages stay in English                                                                          |
+| sendToPhone        | GM-523 | send-to-another-phone, privacy page        | Where Receive is, and whether six digits are compared                                                |
+| sendAnyFile        | GM-524 | send-your-own-files, privacy page          | The names of both choices, and the limit of 100                                                      |
+| sendAnywhere       | GM-567 | send-without-wifi, privacy page            | Which of the ways passed the trial                                                                   |
+| sendToPc           | GM-568 | send-from-pc-to-pc, privacy page           | The names of the buttons, and where the neutral name is changed                                      |
+| sendInWhatsApp     | GM-329 | send-in-whatsapp                           | 90 seconds, ten pieces, and where the buttons are                                                    |
+| searchByPicture    | GM-545 | search-by-picture, privacy page            | The names of the buttons, and the size of the model                                                  |
+| searchByMeaning    | GM-546 | search-by-meaning, privacy page            | The languages that were tried                                                                        |
+
+After the bar of the phone joins the edge (GM-569), all pictures of the phone app are made again, also those in the scene of the first page.

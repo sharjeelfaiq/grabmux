@@ -117,6 +117,11 @@ export const NAMES_TO_COME: readonly string[] = [
   // GM-523, 524 and 545
   'Receive',
   'From this phone',
+  // GM-567 and 568
+  'Allow in Windows',
+  'Send to a device',
+  'Nearby',
+  'From Saved',
   'In the picture',
   // GM-335
   'Save two at once from different sites',

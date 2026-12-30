@@ -108,8 +108,9 @@ export const START: Guide[] = [
     group: 'start',
     name: 'Quick start',
     title: 'Grabmux docs: save your first video in five steps',
-    description:
-      'Install Grabmux on a PC with Windows 11 or on an Android phone, save your first public video in five steps, and find the file afterwards.',
+    description: has('windows10')
+      ? 'Install Grabmux on a PC with Windows 10 or 11 or on an Android phone, save your first video in five steps, and find the file afterwards.'
+      : 'Install Grabmux on a PC with Windows 11 or on an Android phone, save your first public video in five steps, and find the file afterwards.',
     lead: 'From installing Grabmux to your first saved video.',
     functions: ['save'],
     words: 'start begin first video paste link download beginner how to',
@@ -191,9 +192,12 @@ export const START: Guide[] = [
     id: 'install-on-windows',
     group: 'start',
     name: 'Install on Windows',
-    title: 'Install Grabmux on Windows 11, and what to do at the warning',
-    description:
-      'How to install Grabmux on a PC with 64-bit Windows 11: check the file, get past the blue warning, and update or remove the app later.',
+    title: has('windows10')
+      ? 'Install Grabmux on Windows 10 or 11, and what the warning means'
+      : 'Install Grabmux on Windows 11, and what to do at the warning',
+    description: has('windows10')
+      ? 'How to install Grabmux on a PC with 64-bit Windows 10 or 11: check the file, get past the blue warning, and update or remove the app later.'
+      : 'How to install Grabmux on a PC with 64-bit Windows 11: check the file, get past the blue warning, and update or remove the app later.',
     lead: (
       <If
         has="windows10"
@@ -202,7 +206,7 @@ export const START: Guide[] = [
         For PCs with 64-bit Windows 11, or with Windows 10 in its last version, 22H2.
       </If>
     ),
-    functions: ['save', 'windows10'],
+    functions: ['save'],
     words:
       'windows 10 setup exe installer smartscreen protected your pc unknown publisher hash checksum sha256 uninstall remove update smart app control',
     sections: [
@@ -293,8 +297,59 @@ export const START: Guide[] = [
         ),
       },
     ],
-    related: ['', 'keep-it-up-to-date', 'microsoft-store'],
+    related: ['install-on-windows-10', 'keep-it-up-to-date', 'microsoft-store'],
     written,
+  },
+  {
+    id: 'install-on-windows-10',
+    group: 'start',
+    name: 'Use Grabmux on Windows 10',
+    short: 'Windows 10',
+    title: 'Use Grabmux on Windows 10: what it needs',
+    description:
+      'Grabmux works on PCs with Windows 10 in its last version, 22H2. How to see which version you have, how to install Grabmux, and what is different.',
+    lead: 'Grabmux works on 64-bit PCs with the last version of Windows 10, which is called 22H2.',
+    functions: ['windows10'],
+    words: 'windows 10 22h2 old pc version requirements support end security updates 64-bit',
+    sections: [
+      {
+        heading: 'See which version you have',
+        content: (
+          <p>
+            Open the Windows settings, then System and About. The version stands there, and also
+            whether your Windows has 64 bits. If it is older than 22H2, let Windows update first.
+          </p>
+        ),
+      },
+      {
+        heading: 'Install it',
+        content: (
+          <p>
+            The installer and the steps are the same as{' '}
+            <TextLink href="/docs/install-on-windows">on Windows 11</TextLink>, also the warning. To
+            remove Grabmux, open Apps in the Windows settings. The list there is called Apps &amp;
+            features.
+          </p>
+        ),
+      },
+      {
+        heading: 'What is different',
+        content: (
+          <Bullets>
+            <li>
+              When a video is saved, you hear the sound of Windows and not the one of Grabmux.
+              Windows 10 does not tell programs when you want quiet.
+            </li>
+            <li>
+              Microsoft repairs the security of Windows 10 at home until October 2027, for people
+              who signed up for it.
+            </li>
+          </Bullets>
+        ),
+      },
+    ],
+    related: ['install-on-windows', 'install-with-winget', 'keep-it-up-to-date'],
+    written: '2026-12-30',
   },
   {
     id: 'microsoft-store',
@@ -306,17 +361,34 @@ export const START: Guide[] = [
       'Get Grabmux from the Microsoft Store, where Windows shows no warning. What is different from the installer, and how to take your history along.',
     lead: 'It is the same app. Microsoft signs this version, so Windows does not warn you.',
     functions: ['store'],
-    words: 'store smart app control smartscreen signed msix warning update history',
+    words: 'store smart app control smartscreen signed msix warning update history both versions',
     sections: [
+      {
+        heading: 'Install it',
+        content: (
+          <Steps>
+            <li>Open the Microsoft Store on your PC and search for Grabmux.</li>
+            <li>
+              Press <Press>Install</Press>.
+            </li>
+            <li>Open Grabmux from the Start menu.</li>
+          </Steps>
+        ),
+      },
       {
         heading: 'What is different',
         content: (
           <Bullets>
-            <li>The Store brings new versions of Grabmux.</li>
             <li>
-              yt-dlp and Deno are <TextLink href="/docs/keep-it-up-to-date">renewed</TextLink> in
-              Grabmux, as in the other version.
+              The Store brings new versions of Grabmux. So there is no button for it in{' '}
+              <To name="versions" />.
             </li>
+            <li>
+              Grabmux still{' '}
+              <TextLink href="/docs/keep-it-up-to-date">renews yt-dlp and Deno</TextLink> itself, as
+              in the other version.
+            </li>
+            <li>It can also be installed while Smart App Control is on.</li>
             <li>
               If you remove it, Windows deletes its settings and its history without asking.{' '}
               <TextLink href="/docs/move-to-a-new-device">Make a copy first</TextLink>. The videos
@@ -328,15 +400,21 @@ export const START: Guide[] = [
       {
         heading: 'If you have the other version already',
         content: (
-          <p>
-            Grabmux offers once to take your history, your settings and your collections along. The
-            videos stay where they are.
-          </p>
+          <>
+            <p>
+              Grabmux offers once to take your history, your settings and your collections along.
+              The videos stay where they are.
+            </p>
+            <p>
+              Both versions can be on one PC. One tells you that the other is there, and only one of
+              them works at a time. You can then remove the old one.
+            </p>
+          </>
         ),
       },
     ],
     related: ['install-on-windows', 'install-with-winget', 'keep-it-up-to-date'],
-    written: '2026-12-31',
+    written: '2026-12-30',
   },
   {
     id: 'install-with-winget',
@@ -344,7 +422,7 @@ export const START: Guide[] = [
     name: 'Install with winget',
     title: 'Install Grabmux on a PC with one winget command',
     description:
-      'winget is a part of Windows that installs programs with a command. One line in PowerShell installs Grabmux, and another one brings a new version.',
+      'winget is a part of Windows that installs programs with a command. One line in PowerShell installs Grabmux, others update or remove it.',
     lead: 'winget is a part of Windows that installs programs with a command.',
     functions: ['winget'],
     words: 'package manager command line powershell terminal install upgrade uninstall',
@@ -355,6 +433,11 @@ export const START: Guide[] = [
           <>
             <p>Open PowerShell and run:</p>
             <Code>winget install SharjeelFaiq.Grabmux</Code>
+            <p>
+              winget gets the same installer as{' '}
+              <TextLink href="/download">the download page</TextLink> and checks that nobody has
+              changed it. No administrator is needed.
+            </p>
           </>
         ),
       },
@@ -362,22 +445,34 @@ export const START: Guide[] = [
         heading: 'Update it',
         content: (
           <>
-            <p>Grabmux tells you about new versions by itself. You can also run:</p>
+            <p>
+              Grabmux tells you about new versions and installs them when you say so. This command
+              does the same, and you can use both:
+            </p>
             <Code>winget upgrade SharjeelFaiq.Grabmux</Code>
+            <p>A new version can reach winget some days later.</p>
+          </>
+        ),
+      },
+      {
+        heading: 'Remove it',
+        content: (
+          <>
+            <Code>winget uninstall SharjeelFaiq.Grabmux</Code>
+            <p>The videos you saved are kept.</p>
           </>
         ),
       },
     ],
     related: ['install-on-windows', 'keep-it-up-to-date'],
-    written: '2026-12-31',
+    written: '2026-12-30',
   },
   {
     id: 'install-on-android',
     group: 'start',
     name: 'Install on Android',
     title: 'Install Grabmux on an Android phone or tablet',
-    description:
-      'How to install Grabmux on a phone or tablet with Android 10 or newer, why Android asks first, and how to check the file or remove the app.',
+    description: `How to install Grabmux on a phone or tablet with Android ${has('android8') ? 8 : 10} or newer, why Android asks first, and how to check the file or remove the app.`,
     lead: (
       <>
         For 64-bit phones and tablets with Android{' '}
@@ -418,10 +513,16 @@ export const START: Guide[] = [
         heading: 'On Android 8 and 9',
         needs: 'android8',
         content: (
-          <p>
-            When you save the first file, Android asks whether Grabmux may write to your storage. If
-            you say no, choose a folder for your videos instead. Newer versions do not ask this.
-          </p>
+          <>
+            <p>
+              When you save the first file, Android asks whether Grabmux may write to your storage.
+              If you say no, choose a folder instead. Newer versions do not ask this.
+            </p>
+            <p>
+              What they cannot do is left out, and Grabmux says so. Google no longer repairs their
+              security.
+            </p>
+          </>
         ),
       },
       {
@@ -467,7 +568,7 @@ export const START: Guide[] = [
     description:
       'Two short ways into Grabmux: tap Share in the app where you watch a video on your phone, or copy its link and let Grabmux fill it in for you.',
     lead: 'On a phone, Share is the shortest way. A copied link is filled in by itself, also on a PC.',
-    functions: ['share', 'copiedLink', 'shareSheet', 'iconMenu', 'mouse'],
+    functions: ['share', 'copiedLink', 'iconMenu', 'mouse'],
     words:
       'share menu youtube app tiktok clipboard copied link shortcut icon hold panel open in grabmux drag drop',
     sections: [
@@ -486,14 +587,9 @@ export const START: Guide[] = [
             </Steps>
             <If has="shareSheet">
               <p>
-                Grabmux opens as a small panel above the app where you watch. Drag along the line to
-                change the quality. <Press>More</Press> has the other choices. After Download, the
-                panel closes by itself. To close it without saving, pull it down.
-              </p>
-              <p>
-                For a list or a live stream, press <Press>Open Grabmux</Press> there. If you always
-                want the whole app, switch off <Press>Show a small panel when sharing</Press> in
-                Settings, under <Press>App</Press>.
+                Grabmux opens as{' '}
+                <TextLink href="/docs/panel-for-a-shared-link">a small panel</TextLink> above the
+                app where you watch. You stay in that app.
               </p>
             </If>
           </>
@@ -549,8 +645,89 @@ export const START: Guide[] = [
         ),
       },
     ],
-    related: ['', 'save-several-videos', '/sites'],
+    related: ['panel-for-a-shared-link', 'save-several-videos', '/sites'],
     written,
+  },
+  {
+    id: 'panel-for-a-shared-link',
+    group: 'start',
+    name: 'Save from the small panel on your phone',
+    short: 'The panel after Share',
+    title: 'Share a video to Grabmux and save it from the small panel',
+    description:
+      'Share a video to Grabmux on your phone, and a small panel opens above the app where you watch. How to save from it, close it, or open the whole app.',
+    lead: 'After Share, Grabmux opens as a small panel. The app where you watch stays behind it.',
+    functions: ['shareSheet', 'panelStays'],
+    words: 'share sheet panel popup window small close stay open progress whole app android',
+    sections: [
+      {
+        heading: 'Save from it',
+        content: (
+          <>
+            <Steps>
+              <li>
+                Tap <Press>Share</Press> in the app where you watch, and choose Grabmux.
+              </li>
+              <li>
+                Drag along the line to change the quality. <Press>More</Press> has the other
+                choices.
+              </li>
+              <li>
+                Press <Press>Download</Press>, or <Press>Later</Press> for the queue.
+              </li>
+            </Steps>
+            <p>
+              The button then shows how far it is. <Press>Undo</Press> takes the download back.
+            </p>
+          </>
+        ),
+      },
+      {
+        heading: 'It stays open',
+        needs: 'panelStays',
+        content: (
+          <>
+            <p>
+              The panel never closes by itself. When the video is saved, it says so, and you can
+              watch or share the video from there.
+            </p>
+            <p>
+              You can close it at any time, and the download goes on. The notification then shows
+              how far it is. It also goes on when you turn off the screen or use another app.
+            </p>
+            <p>
+              Share the next video, and its panel takes the place of the first one. Both are saved.
+              If a download fails, the panel says so and leads you to the reason.
+            </p>
+            <p>
+              If you pasted the link in Grabmux itself, Download leads you to{' '}
+              <Press>Downloading</Press>.
+            </p>
+          </>
+        ),
+      },
+      {
+        heading: 'Close it',
+        content: (
+          <p>
+            Press <Press>Close</Press>, pull it down, go back, or press beside it. Before you press
+            Download, nothing is saved.
+          </p>
+        ),
+      },
+      {
+        heading: 'Use the whole app',
+        content: (
+          <p>
+            For a list or a live stream, press <Press>Open Grabmux</Press> there. If you always want
+            the whole app, switch off <Press>Show a small panel when sharing</Press> in Settings,
+            under <Press>App</Press>.
+          </p>
+        ),
+      },
+    ],
+    related: ['share-to-grabmux', 'notifications-and-sounds', 'keep-running'],
+    written: '2026-12-30',
   },
   {
     id: 'pc-and-phone',
@@ -834,7 +1011,7 @@ export const START: Guide[] = [
       },
     ],
     related: ['watch', 'change-the-look', 'what-grabmux-can-do'],
-    written: '2026-12-31',
+    written: '2026-12-30',
   },
   {
     id: 'change-the-look',
@@ -845,17 +1022,9 @@ export const START: Guide[] = [
     description:
       'Choose a light or a dark look for Grabmux on your PC or phone, or let it follow your device. It also says how to make words and buttons larger.',
     lead: 'Grabmux is light or dark like your device. You can also choose one of them yourself.',
-    functions: [
-      'theme',
-      'wallpaper',
-      'larger',
-      'tablet',
-      'languages',
-      'rightToLeft',
-      'websiteLanguages',
-    ],
+    functions: ['theme', 'wallpaper', 'larger', 'tablet'],
     words:
-      'theme dark mode light night colour color wallpaper zoom font size bigger text contrast accessibility language urdu arabic translate tablet',
+      'theme dark mode light night colour color wallpaper zoom font size bigger text contrast accessibility tablet',
     sections: [
       {
         heading: 'Light or dark',
@@ -917,26 +1086,83 @@ export const START: Guide[] = [
           </p>
         ),
       },
+    ],
+    related: ['use-your-language', 'touches-and-keys', 'pc-and-phone'],
+    written: '2026-12-31',
+  },
+  {
+    id: 'use-your-language',
+    group: 'start',
+    name: 'Use Grabmux in your language',
+    short: 'Your language',
+    title: 'Use Grabmux in your language, also from right to left',
+    description:
+      'Grabmux takes the language of your PC or phone if it has it. How to choose another one, what stays in English, and how Arabic and Urdu are shown.',
+    lead: 'Grabmux takes the language of your device. If it does not have that language, it is in English.',
+    functions: ['languages', 'rightToLeft', 'websiteLanguages'],
+    words:
+      'language translate translation english urdu arabic right to left rtl foreign change locale',
+    sections: [
       {
-        heading: 'Your language',
-        needs: 'languages',
+        heading: 'Choose another language',
+        content: (
+          <p>
+            The choice is in Settings, with every language that Grabmux has. It changes all pages,
+            messages and notifications. Numbers and dates change too. If Grabmux has to start again
+            for it, it says so.
+          </p>
+        ),
+      },
+      {
+        heading: 'What stays as it is',
+        content: (
+          <Bullets>
+            <li>The titles and texts of your videos, and the names of your files</li>
+            <li>
+              The <TextLink href="/docs/save-from-a-terminal">terminal</TextLink>, the logs and the
+              answers for other programs, which are in English
+            </li>
+          </Bullets>
+        ),
+      },
+      {
+        heading: 'Arabic and Urdu',
+        needs: 'rightToLeft',
         content: (
           <>
             <p>
-              Grabmux speaks the language of your device if it knows it, and otherwise English. You
-              can choose another one in Settings. Titles of videos stay as they are.
+              The whole app is laid out from right to left, with its menus, lists and arrows. Swipes
+              turn around too. Where a guide says to the right, swipe to the left.
             </p>
-            <If has="rightToLeft">
-              <p>In Arabic and Urdu, the whole app is laid out from right to left.</p>
-            </If>
-            <If has="websiteLanguages">
-              <p>You can change the language of this website on each page.</p>
-            </If>
+            <p>
+              The picture of a video, its line for the place, and the buttons to play and pause stay
+              as they are. A title in another language stands on its own side.
+            </p>
           </>
         ),
       },
+      {
+        heading: 'This website',
+        needs: 'websiteLanguages',
+        content: (
+          <p>
+            You can change the language on every page. Each language has its own addresses, and the
+            website never changes the language by itself. A page that is not translated is there
+            only in English.
+          </p>
+        ),
+      },
+      {
+        heading: 'If something is translated wrongly',
+        content: (
+          <p>
+            Someone who grew up with the language has read each one, but mistakes can remain.{' '}
+            <TellUs verb="Tell us" />
+          </p>
+        ),
+      },
     ],
-    related: ['touches-and-keys', 'pc-and-phone', 'what-grabmux-can-do'],
-    written: '2026-12-31',
+    related: ['change-the-look', 'pc-and-phone', '/docs/report-a-problem'],
+    written: '2026-12-30',
   },
 ]

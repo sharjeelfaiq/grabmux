@@ -21,7 +21,7 @@ import { HELP_PAGE } from '@app/app-info'
 import { factsOf } from '@/lib/site-facts'
 import { SITE_IDS, SITES } from '@app/facts/sites/sites'
 import { ALL_GUIDES, guidesOfVersion } from '@/content/guides'
-import { FUNCTIONS, hasSince, type FunctionName, type System } from '@/lib/functions'
+import { FUNCTIONS, hasSince, type FunctionName, type Since, type System } from '@/lib/functions'
 import { allNames, NAMES_BEFORE, NAMES_TO_COME } from '@/lib/names'
 import HomePage from '@/app/page'
 import SitesPage from '@/app/sites/page'
@@ -281,4 +281,17 @@ test('changes as calmly as docs/design says', () => {
   const design = read('../../docs/design/README.md')
   expect(design).toContain(`Colours take ${fade} or ${touchFade} ms.`)
   expect(design).toContain(`What appears takes ${short} or ${touchShort} ms`)
+})
+
+test('lists what the apps do not have yet, to check it again later', () => {
+  const list = readFileSync(path.join(import.meta.dirname, '../../docs/in-step.md'), 'utf8').split(
+    '## To check again',
+  )[1]!
+  const listed = [...list.matchAll(/^\| (\w+) +\| (GM-\d+) /gm)].map(
+    ([, name, ticket]) => `${name} ${ticket}`,
+  )
+  const planned = Object.entries(FUNCTIONS as Record<string, Since>).flatMap(
+    ([name, { ticket }]) => (ticket ? [`${name} ${ticket}`] : []),
+  )
+  expect(listed.toSorted()).toEqual(planned.toSorted())
 })

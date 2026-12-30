@@ -3,7 +3,7 @@ import { If, Know, On, Only, Press, Table, To } from '@/components/guide-parts'
 import { Bullets, Steps, TextLink } from '@/components/parts'
 import { Shot } from '@/components/shot'
 import type { Guide } from '@/content/guide'
-import { hasOn } from '@/lib/site'
+import { has, hasOn } from '@/lib/site'
 
 const written = '2026-12-27'
 const isNew = hasOn('windows', 'look') || hasOn('android', 'look')
@@ -32,10 +32,13 @@ export const DOWNLOADING: Guide[] = [
     name: 'Save several videos in a row',
     short: 'Several videos',
     title: 'Save several videos in a row with the queue of Grabmux',
-    description:
-      'Paste up to 100 links at once, and Grabmux saves the videos one after another. How to fill the queue, start it, and what happens when a video fails.',
-    lead: `Paste up to ${MAX_LINKS} links at once, and the queue saves them one after another.`,
-    functions: ['queue', 'twoAtOnce'],
+    description: has('twoAtOnce')
+      ? 'Paste up to 100 links at once, and Grabmux saves the videos by itself. How to fill the queue, start it, and what happens when a video fails.'
+      : 'Paste up to 100 links at once, and Grabmux saves the videos one after another. How to fill the queue, start it, and what happens when a video fails.',
+    lead: has('twoAtOnce')
+      ? `Paste up to ${MAX_LINKS} links at once, and the queue saves them by itself.`
+      : `Paste up to ${MAX_LINKS} links at once, and the queue saves them one after another.`,
+    functions: ['queue'],
     words:
       'queue list links batch many bulk 100 multiple order later start all pause retry parallel',
     sections: [
@@ -70,16 +73,10 @@ export const DOWNLOADING: Guide[] = [
         heading: 'Two at once',
         needs: 'twoAtOnce',
         content: (
-          <>
-            <p>
-              Two videos are saved at the same time if they come from different sites. So a short
-              clip does not wait for a long film. Videos of one site always wait for each other.
-            </p>
-            <p>
-              <Press>Save two at once from different sites</Press> in Settings switches it off. On a
-              hot phone, or with little battery, only one is saved.
-            </p>
-          </>
+          <p>
+            Videos of one site come one after another. From different sites,{' '}
+            <TextLink href="/docs/two-videos-at-once">two are saved at the same time</TextLink>.
+          </p>
         ),
       },
       {
@@ -106,6 +103,70 @@ export const DOWNLOADING: Guide[] = [
     ],
     related: ['change-the-queue', 'links-from-a-text-file', 'start-later'],
     written,
+  },
+  {
+    id: 'two-videos-at-once',
+    group: 'downloading',
+    name: 'Save two videos at the same time',
+    short: 'Two at the same time',
+    title: 'Save two videos at the same time from different sites',
+    description:
+      'Grabmux saves two videos at once if they come from different sites, so a short clip does not wait for a long film. How it works, and how to stop it.',
+    lead: 'Two videos are saved at the same time if they come from different sites. So a short clip does not wait for a long film.',
+    functions: ['twoAtOnce'],
+    words: 'parallel two at once simultaneous same time faster queue different sites several',
+    sections: [
+      {
+        heading: 'How it works',
+        content: (
+          <Bullets>
+            <li>
+              It begins by itself when videos of two sites are in{' '}
+              <TextLink href="/docs/save-several-videos">the queue</TextLink>.
+            </li>
+            <li>
+              Videos of one site always wait for each other, because many requests at once can make
+              a site block you.
+            </li>
+            <li>There are never more than two. A recording of a live stream counts as one.</li>
+            <li>A speed limit counts for both together.</li>
+          </Bullets>
+        ),
+      },
+      {
+        heading: 'See and stop them',
+        content: (
+          <>
+            <p>
+              <Press>Downloading</Press> shows how far each one is, and each has its own{' '}
+              <Press>Cancel</Press>. If one fails, the other goes on. After a lost connection, both
+              go on.
+            </p>
+            <On system="Windows">The taskbar shows one percentage for both.</On>
+            <On system="Android">The notification names both, and you can stop each one there.</On>
+          </>
+        ),
+      },
+      {
+        heading: 'When only one is saved',
+        content: (
+          <p>
+            On a hot phone, or with little battery or memory, Grabmux saves one at a time. Joining
+            and converting also happen one after the other.
+          </p>
+        ),
+      },
+      {
+        heading: 'Switch it off',
+        content: (
+          <p>
+            Switch off <Press>Save two at once from different sites</Press> in Settings.
+          </p>
+        ),
+      },
+    ],
+    related: ['save-several-videos', 'change-the-queue', 'data-and-speed'],
+    written: '2026-12-30',
   },
   {
     id: 'change-the-queue',
@@ -179,7 +240,7 @@ export const DOWNLOADING: Guide[] = [
       },
     ],
     related: ['save-several-videos', 'start-later', 'data-and-speed'],
-    written: '2026-12-31',
+    written: '2026-12-30',
   },
   {
     id: 'links-from-a-text-file',
@@ -379,32 +440,44 @@ export const DOWNLOADING: Guide[] = [
     name: 'How much free space does a video need?',
     short: 'Free space',
     title: 'How much free space Grabmux needs to save a video',
-    description:
-      'Why a video needs about twice its size for a while, what happens when the drive or the phone is full, and how to go on without starting again.',
+    description: has('joinWhileSaving')
+      ? 'How much space a video needs while Grabmux saves it, what happens when the drive or the phone is full, and how to go on without starting again.'
+      : 'Why a video needs about twice its size for a while, what happens when the drive or the phone is full, and how to go on without starting again.',
     lead: 'Grabmux looks at the free space before it starts, and tells you if a video does not fit.',
     functions: ['continue', 'joinWhileSaving'],
     words:
       'disk drive storage memory full space size twice double free sd card usb stick fat32 4 gb limit',
     sections: [
+      ...(has('joinWhileSaving')
+        ? []
+        : [
+            {
+              heading: 'Twice the size for a while',
+              content: (
+                <p>
+                  Many sites send picture and sound apart. Grabmux saves both, joins them into one
+                  file and checks it. Until then, a video needs about twice its size. After that,
+                  only the finished file stays. Sound alone needs less.
+                </p>
+              ),
+            },
+          ]),
       {
-        heading: 'Twice the size for a while',
-        content: (
-          <p>
-            Many sites send picture and sound apart. Grabmux saves both, joins them into one file
-            and checks it. Until then, a video needs about twice its size. After that, only the
-            finished file stays. Sound alone needs less.
-          </p>
-        ),
-      },
-      {
-        heading: 'Join while it downloads',
+        heading: 'A little more than the video',
         needs: 'joinWhileSaving',
         content: (
-          <p>
-            Picture and sound are joined while they arrive. So most videos need little more than
-            their own size, and they are ready sooner after the last part. A cover or subtitles
-            inside the file can need more. Live streams still need twice the space.
-          </p>
+          <>
+            <p>
+              Many sites send picture and sound apart. Grabmux joins them while they arrive, so most
+              videos need little more than their own size. They are ready a few seconds after the
+              last part.
+            </p>
+            <p>
+              A cover, a title or subtitles inside the file need more for a while. Live streams and
+              some other kinds still need about twice their size. Grabmux counts with that before it
+              starts.
+            </p>
+          </>
         ),
       },
       {
@@ -436,7 +509,7 @@ export const DOWNLOADING: Guide[] = [
       },
     ],
     related: ['/help/disk-full', '/help/file-too-large', 'continue-a-download'],
-    written: '2026-12-31',
+    written: '2026-12-30',
   },
   {
     id: 'keep-running',
@@ -591,7 +664,7 @@ export const DOWNLOADING: Guide[] = [
       },
     ],
     related: ['keep-running', 'save-several-videos', '/docs/messages'],
-    written: '2026-12-31',
+    written: '2026-12-30',
   },
   {
     id: 'data-and-speed',
