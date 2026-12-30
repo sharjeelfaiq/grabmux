@@ -212,7 +212,7 @@ class GrabmuxEngineModule : Module() {
     Function("has24Hours") { Clock.has24Hours(context) }
     OnActivityResult { _, answer -> picking.answer(answer.requestCode, answer.resultCode, answer.data) }
 
-    // Work that goes on behind other apps
+    // Work that goes on behind other apps. All on one thread, or the first words could arrive after the next ones.
     AsyncFunction("startWork") { facts: WorkFacts ->
       QueueAlarm.isOpening = false
       WorkService.start(context, facts)
@@ -221,12 +221,12 @@ class GrabmuxEngineModule : Module() {
         .startTask(HeadlessJsTaskConfig("GrabmuxWork", Arguments.createMap(), 0, true))
       Unit
     }.runOnQueue(Queues.MAIN)
-    AsyncFunction("updateWork") { facts: WorkFacts -> WorkService.update(context, facts) }
+    AsyncFunction("updateWork") { facts: WorkFacts -> WorkService.update(context, facts) }.runOnQueue(Queues.MAIN)
     AsyncFunction("showWorkPicture") { picture: String? -> WorkService.showPicture(picture) }
     AsyncFunction("endWork") {
       QueueAlarm.isOpening = false
       WorkService.stop(context)
-    }
+    }.runOnQueue(Queues.MAIN)
     AsyncFunction("setAlarm") { at: Double?, title: String, reminder: String, body: String, sound: String? ->
       QueueAlarm.set(context, at, title, reminder, body, sound)
     }

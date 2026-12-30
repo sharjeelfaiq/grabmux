@@ -22,9 +22,20 @@ describe('the colours', () => {
 })
 
 const design = readFileSync(join(root, '../docs/design/README.md'), 'utf8')
+const engine = join(root, 'modules/grabmux-engine/android/src/main/java/app/grabmux/engine')
+
+it('tells Android about its work on one thread, so that nothing older can come last', () => {
+  const code = readFileSync(join(engine, 'GrabmuxEngineModule.kt'), 'utf8')
+  for (const name of ['startWork', 'updateWork', 'endWork']) {
+    const [, own] = code.split(`AsyncFunction("${name}")`)
+    expect([name, own?.split('AsyncFunction(')[0]]).toEqual([
+      name,
+      expect.stringContaining('.runOnQueue(Queues.MAIN)'),
+    ])
+  }
+})
 
 it('has the yellow of docs/design in notifications, which Android draws on its own grounds', () => {
-  const engine = join(root, 'modules/grabmux-engine/android/src/main/java/app/grabmux/engine')
   const code = readFileSync(join(engine, 'Notices.kt'), 'utf8')
   const colour = `#${/COLOUR = 0xFF(\w{6})/.exec(code)?.[1]?.toLowerCase()}`
   expect(design).toContain(`The yellow of a notification is \`${colour}\``)
