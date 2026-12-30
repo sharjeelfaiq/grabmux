@@ -33,9 +33,10 @@ export class AiRules {
     if (!aiApps) {
       throw new Refusal(
         'The user has not allowed AI apps to use Grabmux. They can switch this on in the settings of Grabmux.',
+        'not-allowed',
       )
     }
-    if (!noticeRead) throw new Refusal(NOTICE)
+    if (!noticeRead) throw new Refusal(NOTICE, 'notice')
   }
 
   checkSavedAllowed(): void {
@@ -43,6 +44,7 @@ export class AiRules {
     if (this.settings.get().aiSavedVideos) return
     throw new Refusal(
       'AI apps may not look into saved videos. The user can switch on "Let AI apps look into saved videos" in Settings.',
+      'saved-not-allowed',
     )
   }
 
@@ -69,7 +71,7 @@ export class AiRules {
     const lately = times.filter((at) => at <= now && now - at < HOUR)
     if (lately.length < most) return [...lately, now]
     const minutes = Math.ceil((lately[0]! + HOUR - now) / 60_000)
-    throw new Refusal(`${why} Try again in ${minutes} min.`)
+    throw new Refusal(`${why} Try again in ${minutes} min.`, 'too-often')
   }
 
   /** The user sees it in Settings. */

@@ -34,6 +34,7 @@ export class AiLists {
     if (!words) {
       throw new Refusal(
         'Search with up to 200 characters. For a link, use read_video or list_videos.',
+        'wrong-use',
       )
     }
     return this.ask('search', words, (lists, signal) => lists.search(words, MOST_FOUND, signal))
@@ -51,8 +52,11 @@ export class AiLists {
     return this.reads.ask(`${did} ${wanted}`, async () => {
       this.rules.count()
       const found = await read(this.outside.around.backend.outsideLists, this.rules.patience())
-      if ('failure' in found) throw new Refusal(problemOf(found.failure).message)
-      if ('message' in found) throw new Refusal(found.message)
+      if ('failure' in found) {
+        const { kind, message } = problemOf(found.failure)
+        throw new Refusal(message, kind)
+      }
+      if ('message' in found) throw new Refusal(found.message, 'no-list')
       this.rules.note(did, did === 'search' ? wanted : found.name || wanted)
       return {
         name: strange(found.name),

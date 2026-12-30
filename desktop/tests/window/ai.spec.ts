@@ -218,6 +218,9 @@ test('stops a video, and refuses what is not allowed', async () => {
   )
   expect(await app.refusal('saving_progress', { id: '../../settings' })).toContain('id')
   expect(await app.refusal('saving_progress', { id: '01234567' })).toContain('does not know')
+  // Beside the sentence stands a word for programs, see docs/ai-apps.md.
+  const { _meta } = await app.call('saving_progress', { id: '01234567' })
+  expect(_meta).toMatchObject({ 'grabmux.app/problem': 'unknown-id' })
   expect(await app.refusal('read_video', { link: 'https://192.168.1.1/admin' })).toBeTruthy()
   expect(await app.refusal('read_video', { link: 'https://films.example/watch/1' })).toContain(
     'another site',
