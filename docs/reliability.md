@@ -143,9 +143,9 @@ phone runs the same shared code, but nobody has tried it on a phone. That counts
 Before a version is published, its line is written here, and `shared/tests/problems/faults.test.ts` counts again. A version
 comes out only when no number got worse. The versions before this table were not counted.
 
-| Version | Windows  | Android  | Terminal and AI apps |
-| ------- | -------- | -------- | -------------------- |
-| next    | 39 of 39 | 39 of 39 | 13 of 13             |
+| Version                      | Windows  | Android  | Terminal and AI apps |
+| ---------------------------- | -------- | -------- | -------------------- |
+| Windows 1.7.0, Android 1.2.0 | 39 of 39 | 39 of 39 | 13 of 13             |
 
 ## Videos
 
