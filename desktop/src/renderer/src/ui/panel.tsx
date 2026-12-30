@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, type MouseEvent, type ReactNode } from 'react'
 import { IconButton } from './icon'
-import { goOn } from '@/lib/go-on'
+import { goOn, openerNow } from '@/lib/go-on'
 import { leave, takeOver } from '@/lib/leaving'
 import { Title } from './title'
 
@@ -48,7 +48,7 @@ export function Panel(props: PanelProps) {
     const panel = dialog.current!
     const appears = takeOver(depth)
     if (appears === 'opens') {
-      opener = document.activeElement
+      opener = openerNow()
       wasTyped = false
     }
     panel.dataset['appears'] = appears

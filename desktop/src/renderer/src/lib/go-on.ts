@@ -1,3 +1,18 @@
+/** The button that lost the keyboard because it was switched off, until the keyboard is somewhere else. */
+let off: Element | null = null
+
+/** Once, before anything is drawn. */
+export function followKeyboard(): void {
+  document.addEventListener('focusin', () => (off = null))
+  document.addEventListener('focusout', ({ target }) => {
+    off = target instanceof Element && target.matches(':disabled') ? target : null
+  })
+}
+
+/** What opens something above the page. A button that was pressed is often off until an answer is there. */
+export const openerNow = (): Element | null =>
+  document.activeElement === document.body ? off : document.activeElement
+
 /**
  * Where the keyboard goes on after something above the page was closed. What opened it may be gone by then,
  * for example with a video that was deleted.
