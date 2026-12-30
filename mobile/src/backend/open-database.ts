@@ -50,6 +50,7 @@ export const databaseFiles: DatabaseFiles<PhoneDatabase> = {
     return { ...adapt(database), close: () => database.closeSync() }
   },
   close: (database) => database.close(),
+  freeBytes: (file) => engine.freeNow(placeOf(file).folder),
   sizeOf: (file) => engine.sizeNow(file),
   move: (from, to) => engine.moveNow(from, to),
   copy: (from, to) => engine.copyNow(from, to),

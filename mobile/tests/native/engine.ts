@@ -201,6 +201,7 @@ const engine = {
   copy: async (from: string, to: string) => fs.copyFileSync(from, to),
   remove: async (path: string) => fs.rmSync(path, { recursive: true, force: true }),
   sizeNow: (path: string) => fs.statSync(path, { throwIfNoEntry: false })?.size ?? null,
+  freeNow: () => phone.freeBytes,
   moveNow: (from: string, to: string) => fs.renameSync(from, to),
   copyNow: (from: string, to: string) => fs.copyFileSync(from, to),
   removeNow: (path: string) => fs.rmSync(path, { force: true }),

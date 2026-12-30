@@ -22,10 +22,10 @@ interface Copies {
 }
 
 /** For everything else that can go wrong while the database is opened. */
-export function openingProblem(error: unknown): DatabaseProblem {
+export function openingProblem(error: unknown, freeBytes: () => number): DatabaseProblem {
   if (error instanceof DatabaseProblem) return error
   // Even the first look at a database needs a little space.
-  if (isFull(error)) return noSpace(error)
+  if (isFull(error) || (cannotOpen(error) && hasNoSpace(freeBytes))) return noSpace(error)
   return new DatabaseProblem(
     'failed',
     `The settings and history of ${APP_NAME} could not be opened. Nothing was deleted. Check that there is free space, then open ${APP_NAME} again. The reason was: ${whatFailed(error)}`,
@@ -38,6 +38,17 @@ const KEEP_COPY_MS = 30 * 24 * 60 * 60 * 1000
 const whatFailed = (error: unknown) => (error instanceof Error ? error.message : String(error))
 const isFull = (error: unknown) =>
   /disk is full|SQLITE_FULL|ENOSPC|No space left/i.test(whatFailed(error))
+/** SQLite makes a small file beside the database first. Without room for it, it does not say why it failed. */
+const cannotOpen = (error: unknown) =>
+  /unable to open database file|SQLITE_CANTOPEN/i.test(whatFailed(error))
+const SMALL_FILES = 1024 * 1024
+function hasNoSpace(freeBytes: () => number): boolean {
+  try {
+    return freeBytes() < SMALL_FILES
+  } catch {
+    return false
+  }
+}
 const noSpace = (cause: unknown) =>
   new DatabaseProblem(
     'full',

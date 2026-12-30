@@ -15,7 +15,7 @@ import {
   fillOldDatabase,
   publishedVersions,
 } from '../../../../shared/tests/old-databases'
-import { openDatabase } from '../../../src/main/database/open-database'
+import { databaseFiles, openDatabase } from '../../../src/main/database/open-database'
 
 let dir: string
 let file: string
@@ -133,6 +133,23 @@ it('says the same when the disk is too full to open the database at all', () => 
   const { kind, message } = problem(() => openSafely(files, ':memory:'))
   expect(kind).toBe('full')
   expect(message).toContain('Free some space')
+})
+
+it('looks at the free space when SQLite only says that it cannot open the file', () => {
+  const kindWith = (freeBytes: () => number) => {
+    const open = () => {
+      throw new Error('unable to open database file')
+    }
+    const files = { open, freeBytes } as unknown as Parameters<typeof openSafely>[0]
+    return problem(() => openSafely(files, ':memory:')).kind
+  }
+  expect(kindWith(() => 0)).toBe('full')
+  expect(kindWith(() => 5_000_000)).toBe('failed')
+  const unknown = () => {
+    throw new Error('The drive does not answer')
+  }
+  expect(kindWith(unknown)).toBe('failed')
+  expect(databaseFiles.freeBytes(file)).toBeGreaterThan(0)
 })
 
 // This device of Linux is always full.
