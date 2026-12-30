@@ -128,9 +128,10 @@ export function tapTwiceAt(place) {
 /**
  * Rests for 12 ms. The shell looks at its own clock, because a busy phone needs longer than that to start "sleep". Its
  * "cat" starts nothing either, so without a rest the whole way would take no time, and Android would see no speed.
+ * The name must not be "r", with which this shell repeats the last command.
  */
 const REST =
-  'r() { a=1${EPOCHREALTIME#*.}; b=$a; while [ $(( (b - a + 1000000) % 1000000 )) -lt 12000 ]; do b=1${EPOCHREALTIME#*.}; done; }'
+  'rest() { a=1${EPOCHREALTIME#*.}; b=$a; while [ $(( (b - a + 1000000) % 1000000 )) -lt 12000 ]; do b=1${EPOCHREALTIME#*.}; done; }'
 
 /** A quick finger that is lifted while it still moves. After 40 ms without a step, Android would say that it stood still. */
 export function flick(from, to) {
@@ -140,7 +141,7 @@ export function flick(from, to) {
     y: from.y + ((to.y - from.y) * step) / steps,
   }))
   const { ready, write } = pieces(places)
-  shell(`su 0 sh -c '${ready}; ${REST}; ${write.join('; r; ')}'`)
+  shell(`su 0 sh -c '${ready}; ${REST}; ${write.join('; rest; ')}'`)
 }
 
 /** The light taps that Android gave for Grabmux and did not leave out. It keeps a list only since Android 12. */
