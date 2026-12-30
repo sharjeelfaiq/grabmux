@@ -86,30 +86,57 @@ function bytesOf(events) {
 }
 
 /**
- * Two quick taps at one place. Between them the app waits a quarter of a second only. Android's own command, and one
- * command for each event, take longer than that on a slow virtual phone, so each touch is written in one piece.
+ * What writes a finger to the glass that is down, at each of these places and up again, each in one piece. Android's own
+ * command waits until the app has drawn each step, and one command for each event takes long too. A finger does neither.
  */
-export function tapTwiceAt(place) {
+function pieces(places) {
   const { path, x, y, press } = glass()
   const { width, height } = size()
-  const down = bytesOf([
-    [PLACE, SLOT, 0],
-    [PLACE, FINGER, 70],
+  const at = (place) => [
     [PLACE, X, Math.round((place.x / width) * x)],
     [PLACE, Y, Math.round((place.y / height) * y)],
+  ]
+  const [first, ...others] = places
+  const down = [
+    [PLACE, SLOT, 0],
+    [PLACE, FINGER, 70],
+    ...at(first),
     ...(press > 0 ? [[PLACE, PRESSURE, press >> 1]] : []),
     [KEY, TOUCH, 1],
-    [SYNC, 0, 0],
-  ])
-  const up = bytesOf([
+  ]
+  const up = [
     [PLACE, SLOT, 0],
     [PLACE, FINGER, GONE],
     [KEY, TOUCH, 0],
-    [SYNC, 0, 0],
-  ])
-  const tap = `cat tap-down > ${path}; sleep 0.02; cat tap-up > ${path}`
-  const ready = `cd /data/local/tmp; echo ${down} | base64 -d > tap-down; echo ${up} | base64 -d > tap-up`
+  ]
+  const all = [down, ...others.map(at), up].map((events) => bytesOf([...events, [SYNC, 0, 0]]))
+  const files = all.map((_, index) => `finger-${index}`)
+  const ready = all.map((bytes, index) => `echo ${bytes} | base64 -d > ${files[index]}`)
+  return {
+    ready: ['cd /data/local/tmp', ...ready].join('; '),
+    write: files.map((file) => `cat ${file} > ${path}`),
+  }
+}
+
+/** Two quick taps at one place. Between them the app waits a quarter of a second only. */
+export function tapTwiceAt(place) {
+  const { ready, write } = pieces([place])
+  const tap = write.join('; sleep 0.02; ')
   shell(`su 0 sh -c '${ready}; ${tap}; sleep 0.04; ${tap}'`)
+}
+
+/**
+ * A quick finger that is lifted while it still moves. After 40 ms without a step, Android would say that it stood still.
+ * Nothing rests between the steps, because starting each command takes some milliseconds already.
+ */
+export function flick(from, to) {
+  const steps = 6
+  const places = Array.from({ length: steps + 1 }, (_, step) => ({
+    x: from.x + ((to.x - from.x) * step) / steps,
+    y: from.y + ((to.y - from.y) * step) / steps,
+  }))
+  const { ready, write } = pieces(places)
+  shell(`su 0 sh -c '${[ready, ...write].join('; ')}'`)
 }
 
 /** The light taps that Android gave for Grabmux and did not leave out. It keeps a list only since Android 12. */

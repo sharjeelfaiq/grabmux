@@ -17,6 +17,7 @@ import {
   until,
   waitFor,
 } from './phone.mjs'
+import { flick } from './fingers.mjs'
 import { isMarked, isPart, swipeAside } from './swiping.mjs'
 
 const setFont = (scale) => shell(`settings put system font_scale ${scale}`)
@@ -50,12 +51,9 @@ test('goes to the part beside it and back, and no further', async () => {
 
 test('changes with a short flick, and stays when a slow finger lets go early', async () => {
   await goHome()
-  // A busy virtual phone may send nothing for more than 40 ms before the finger is lifted. For Android, such a finger
-  // has stopped, and the page goes back.
-  for (let i = 0; i < 8 && !find(/^Downloading(,|$)/)?.isOn; i++) {
-    swipeAside('left', { share: 0.3, ms: 90 })
-    await sleep(1500)
-  }
+  const { width, height } = size()
+  const at = (part) => ({ x: Math.round(width * part), y: Math.round(height * 0.45) })
+  flick(at(0.65), at(0.35))
   await isPart('Downloading')
   await goHome()
   swipeAside('left', { share: 0.25, ms: 2500 })

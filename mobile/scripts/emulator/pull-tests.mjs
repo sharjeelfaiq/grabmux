@@ -1,5 +1,6 @@
 // Pulling the panels down that come from the lower edge, with touches of Android. What a pull closes is in
 // tests/unit/app/pull-down.test.tsx.
+import { flick } from './fingers.mjs'
 import {
   addToQueue,
   check,
@@ -23,13 +24,18 @@ import {
   waitStill,
 } from './phone.mjs'
 
-/** From the title of the panel, which has a button beside it, or from another place on it. Both are parts of the way to the lower edge. */
-async function pull(share, ms, { begin = 0, title: name = 'Close' } = {}) {
+/** A place on the panel: a part of the way from its title, which has this button beside it, to the lower edge. */
+async function placeOn(name = 'Close') {
   const { width, height } = size()
   const { top, bottom } = (await waitFor(name)).box
   const title = (top + bottom) >> 1
-  const at = (part) => Math.round(title + (height - title) * part)
-  shell(`input swipe ${width >> 1} ${at(begin)} ${width >> 1} ${at(begin + share)} ${ms}`)
+  return (part) => ({ x: width >> 1, y: Math.round(title + (height - title) * part) })
+}
+/** From the title, or from another place on the panel. */
+async function pull(share, ms, { begin = 0, title } = {}) {
+  const at = await placeOn(title)
+  const [from, to] = [at(begin), at(begin + share)]
+  shell(`input swipe ${from.x} ${from.y} ${to.x} ${to.y} ${ms}`)
   await sleep(1500)
 }
 /** The choice in the panel. Its words go on with what is chosen. */
@@ -51,9 +57,8 @@ test('closes with a pull and with a flick, and stays when the finger lets go ear
   await touchBelow(/^Quality/)
   await waitStill(QUALITY)
   check(find(QUALITY).box.top === box.top, 'The panel is not where it was')
-  // A busy virtual phone may send nothing for more than 40 ms before the finger is lifted. For Android, such a finger
-  // has stopped, and the panel stays.
-  for (let i = 0; i < 8 && find(QUALITY); i++) await pull(0.25, 120)
+  const at = await placeOn()
+  flick(at(0), at(0.25))
   await isGone(QUALITY)
 })
 
