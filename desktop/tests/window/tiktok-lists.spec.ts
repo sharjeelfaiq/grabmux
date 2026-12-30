@@ -60,8 +60,8 @@ test('saves the chosen videos of a profile, and marks them', async () => {
 test('explains lists that TikTok does not show, and those that Grabmux cannot read', async () => {
   for (const [link, words] of [
     ['https://www.tiktok.com/@shy', 'Grabmux saves only public videos.'],
-    ['https://www.tiktok.com/@hidden', 'It may want a sign-in for them'],
-    [`${PROFILE}/collection/Red-7300000000000000009`, 'It may want a sign-in for them'],
+    ['https://www.tiktok.com/@hidden', 'only after a sign-in, or it is empty'],
+    [`${PROFILE}/collection/Red-7300000000000000009`, 'only after a sign-in, or it is empty'],
   ] as const) {
     await pasteLink(page, link)
     await expect(panel(page)).toContainText(words)

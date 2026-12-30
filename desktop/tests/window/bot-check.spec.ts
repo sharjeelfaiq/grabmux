@@ -47,7 +47,12 @@ const asked = () => readFileSync(join(engine, 'calls.txt'), 'utf8').trim().split
 
 test('says what can be done after the bot check, and warns before the next request', async () => {
   await pasteLink(page, linkOf('blocked_001'))
-  for (const text of ['still works', 'Other sites', 'hotspot of your phone', 'uses mobile data']) {
+  for (const text of [
+    'not a bot',
+    'pass after a while',
+    'hotspot of your phone',
+    'uses mobile data',
+  ]) {
     await expect(problem()).toContainText(text)
   }
   await expect(problem()).toContainText('not sure to help')

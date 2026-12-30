@@ -4,6 +4,7 @@ import { readBytes } from '@platform/files'
 import { runProgram } from '@platform/run-program'
 import { openSaved, savedBytes } from '@platform/saving'
 import { placeInFile } from '@shared/facts/parts/place-in-file'
+import { FILE_GONE } from '@shared/facts/problems/same-words'
 import { timeOf } from '@shared/facts/text/video-text'
 import { createTempFolder } from '@shared/backend/files/folders'
 import type { BackendOptions } from '@shared/backend/options'
@@ -58,7 +59,7 @@ async function pictureOf(options: Options, item: Item, seconds: number): Promise
   const place = isExact ? at : { index: 0, seconds }
   const file = item.files?.[place.index]?.file ?? item.file
   if ((await savedBytes(file)) === null) {
-    return refuse('The file of this video was moved, renamed or deleted.')
+    return refuse(FILE_GONE)
   }
   const jpeg = await takePicture(options, file, place.seconds)
   if (jpeg) return { ok: true, title: item.title, jpeg, isExact }

@@ -45,7 +45,7 @@ export function refuseNewer(
   if (versionOf(database) <= (migrations.at(-1)?.version ?? 0)) return
   throw new DatabaseProblem(
     'newer',
-    `Your settings and history were saved by a newer version of ${APP_NAME}. This older version cannot read them, so it has changed nothing. Install the newest version of ${APP_NAME} to use them again.`,
+    `A newer version of ${APP_NAME} saved your settings and history, so nothing was changed. Install the newest version to use them.`,
   )
 }
 
@@ -121,7 +121,7 @@ function explain(error: unknown, isUpdate: boolean, copy?: string): unknown {
   if (/disk is full|SQLITE_FULL|ENOSPC|No space left/i.test(reason)) {
     return new DatabaseProblem(
       'full',
-      `There is not enough free space to update your settings and history for this version of ${APP_NAME}. Nothing was changed or deleted. Free some space, then open ${APP_NAME} again.`,
+      `Not enough space to update your settings and history, so nothing was changed. Free some space, then open ${APP_NAME} again.`,
       { cause: error },
     )
   }

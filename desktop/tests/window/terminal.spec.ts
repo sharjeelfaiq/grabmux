@@ -234,7 +234,7 @@ test('says why a video was not saved', async () => {
   const failures: [string[], number, RegExp][] = [
     [[linkOf('private_001')], 1, /private/i],
     [[linkOf('broken_0001')], 1, /not saved|could not|went wrong|unknown/i],
-    [['https://www.youtube.com/playlist?list=PLabcdefghijklmnop'], 1, /list of videos/],
+    [['https://www.youtube.com/playlist?list=PLabcdefghijklmnop'], 1, /opens a list/],
     [['https://films.example/watch/1'], 1, /another site/],
     [[linkOf('works_00001'), '--folder', join(folder, 'missing')], 1, /was not found/],
     [[linkOf('blocked_001')], 1, /not a bot/],

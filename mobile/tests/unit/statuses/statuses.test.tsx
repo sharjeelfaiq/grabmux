@@ -282,7 +282,7 @@ it('explains a status that has disappeared, and saves the others', async () => {
 })
 
 it.each([
-  ['ENOSPC: no space left on device', /The phone is full/],
+  ['ENOSPC: no space left on device', /Not enough space on the phone/],
   ['EACCES: the folder cannot be used', /save folder was not found/],
   ['EIO: the copy is not complete', /could not be copied/],
 ])('explains %s, and adds nothing to the history', async (reason, message) => {
@@ -487,7 +487,7 @@ describe('a tap on a status', () => {
     phone.savingFails = 'ENOSPC: no space left on device'
     await act(async () => void (await fireEvent.press(saveButton())))
     phone.savingFails = null
-    expect(await screen.findByText(/The phone is full/)).toBeOnTheScreen()
+    expect(await screen.findByText(/Not enough space on the phone/)).toBeOnTheScreen()
     expect(saveButton()).toBeEnabled()
   })
 

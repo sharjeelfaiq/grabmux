@@ -2,18 +2,18 @@ import { dirname } from 'node:path'
 import { savedName } from '@platform/saving'
 import { nameLength, nameRoom, SYSTEM } from '@platform/system'
 import { shownTitle } from '@shared/facts/files/video-name'
+import { FILE_GONE } from '@shared/facts/problems/same-words'
 import type { BackendOptions, RenameAnswer } from '@shared/backend/options'
-import { NOT_THERE } from './saved-videos'
 import { idForName, shortName } from '@shared/backend/files/file-name'
 
 type RenameOptions = Pick<BackendOptions, 'history' | 'filesBeside' | 'renameFile'>
 type Saved = ReturnType<BackendOptions['history']['list']>[number]
 
 const WHY_NOT: Record<Extract<RenameAnswer, string>, string> = {
-  missing: NOT_THERE,
+  missing: FILE_GONE,
   another:
     'Another file has this name now. Grabmux changes only the names of files that it saved itself.',
-  refused: `${SYSTEM} did not let Grabmux change the name, so everything stays as it was. The file may be open in another program, or Grabmux may not change anything in its folder.`,
+  refused: `${SYSTEM} did not allow the new name, so nothing was changed. Close other programs that use the file, then try again.`,
 }
 const NOT_KEPT =
   'Grabmux could not write down the new name, so everything stays as it was. The drive may be full.'
@@ -56,7 +56,7 @@ export async function renameSaved(
 ): Promise<string | null> {
   const { history } = options
   const item = history.list().find((item) => item.id === id)
-  if (!item) return NOT_THERE
+  if (!item) return FILE_GONE
   if (item.isCopied) return NOT_FROM_HERE
   // Without one, it is called as on the site again.
   const name = wanted.trim() === item.title ? undefined : wanted.trim() || undefined

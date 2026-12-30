@@ -340,7 +340,9 @@ describe('previews of yt-dlp', () => {
     })
     const read = jest.spyOn(grabmux, 'readDetails').mockResolvedValue(failed('preview'))
     await enter(`${LINK} `)
-    expect(await screen.findByText(/A preview version of it has newer repairs/)).toBeOnTheScreen()
+    expect(
+      await screen.findByText(/A preview of the download engine may fix this/),
+    ).toBeOnTheScreen()
     read.mockResolvedValue(failed('preview-known'))
     await press('Install preview and try again')
     expect(await screen.findByRole('button', { name: 'Read the video again' })).toBeOnTheScreen()

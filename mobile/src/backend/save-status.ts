@@ -46,7 +46,8 @@ export const createSaveStatus =
 
 function explain(reason: string): string {
   if (reason.includes('ENOENT')) return STATUS_GONE
-  if (reason.includes('ENOSPC')) return 'The phone is full. Free some space, then save again.'
+  if (reason.includes('ENOSPC'))
+    return 'Not enough space on the phone. Free some space, then save again.'
   if (reason.includes('EACCES')) {
     return 'The save folder was not found, or Grabmux may not use it any more. Choose another one in Settings.'
   }

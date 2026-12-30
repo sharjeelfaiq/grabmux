@@ -123,8 +123,8 @@ describe('checkSaveFolder', () => {
   it('says how much room is missing', async () => {
     const check = await checkSaveFolder(folder, 3 * GB, [], free(1.5 * GB))
     expect(check).toMatchObject({ ok: false, problem: 'not-enough-space' })
-    expect(!check.ok && check.message).toContain('needs about 3.0 GB')
-    expect(!check.ok && check.message).toContain('only 1.5 GB is free')
+    expect(!check.ok && check.message).toContain('Not enough space: this needs about 3.0 GB')
+    expect(!check.ok && check.message).toContain('and 1.5 GB is free')
   })
 
   it('only warns when the size or the free space is unknown', async () => {

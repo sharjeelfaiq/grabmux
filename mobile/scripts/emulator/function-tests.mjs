@@ -347,7 +347,7 @@ test('warns before an untested site, and refuses a video that does not fit', asy
   await restart('?huge')
   await showClip()
   await pressDownload()
-  await waitFor(/^This download needs about .* of free space, but only .* is free/, 30)
+  await waitFor(/^Not enough space: this needs about .*, and .* is free/, 30)
   picture('too-big')
 })
 

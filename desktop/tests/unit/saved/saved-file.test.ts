@@ -74,7 +74,7 @@ it('takes a deleted video out of the list, and still knows that it was saved', a
 it.each([
   ['missing', /^The file was moved/],
   ['another', /^Another file has this name now/],
-  ['refused', /^Windows did not let Grabmux delete the file/],
+  ['refused', /^Windows did not allow it.*open in another program/],
 ] as const)('explains a file that is %s, and keeps it in the list', async (answer, message) => {
   add('kites_00001', 'C:\\a.mp4')
   const { saved } = savedWith(() => answer)

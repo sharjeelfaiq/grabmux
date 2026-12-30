@@ -42,7 +42,7 @@ export class AiRules {
     this.checkAllowed()
     if (this.settings.get().aiSavedVideos) return
     throw new Refusal(
-      'The user has not allowed AI apps to look into saved videos. They can switch on "Let AI apps look into saved videos" in the settings of Grabmux.',
+      'AI apps may not look into saved videos. The user can switch on "Let AI apps look into saved videos" in Settings.',
     )
   }
 

@@ -227,7 +227,7 @@ test('explains a full phone, and leaves no broken file', async () => {
     shell(`fallocate -l ${(free() - 400_000) * 1024} ${filler}`)
     await choose(tiles().find((text) => text.startsWith('Video')))
     await touch('Save 1')
-    await waitFor('The phone is full. Free some space, then save again.', 90)
+    await waitFor('Not enough space on the phone. Free some space, then save again.', 90)
     picture('status-phone-is-full')
   } finally {
     shell(`rm -f ${filler}`)

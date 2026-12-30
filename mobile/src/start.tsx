@@ -33,7 +33,7 @@ function chooseWords(): void {
     },
     folder: {
       message:
-        'The download is paused. The folder may have been deleted, or its memory card removed. Choose another one, then continue.',
+        'It may have been deleted, or its memory card removed. Choose another folder, then continue.',
     },
     engine: { message: 'Install Grabmux again to repair it.' },
   })

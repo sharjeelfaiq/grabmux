@@ -66,9 +66,7 @@ it('never promises to get past the bot check', () => {
     const failure = { kind: 'bot-check', log: null, engineUpdate } as const
     const { now, others } = botCheckHelp(failure)
     const message = [failureMessage(failure), now, ...others].join('\n')
-    expect(message).toMatch(
-      /still works.*not a bot.*can pass after a while.*Other sites are not affected/s,
-    )
+    expect(message).toMatch(/not a bot.*internet connection.*can pass after a while/s)
     expect(message).toMatch(
       /hotspot.*mobile data.*not sure to help.*VPN.*None of this is sure to help/s,
     )
@@ -86,9 +84,7 @@ it('explains an age limit, offers a sign-in with its warning, and suggests no wa
     failureMessage({ ...failure, site: 'vimeo' }),
   ]
   expect(messages[0]).toMatch(/only to adults who are signed in.*YouTube may ban.*a spare one/)
-  expect(messages[1]).toMatch(
-    /^X also refuses it with your sign-in.*expired.*not try anything else/,
-  )
+  expect(messages[1]).toMatch(/^X also refuses it with your sign-in.*may not be allowed.*expired/)
   expect(messages[2]).toMatch(/Grabmux cannot save it/)
   expect(messages.join()).not.toMatch(/avoid|bypass|get past|get around|VPN|proxy/i)
 })

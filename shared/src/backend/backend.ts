@@ -1,5 +1,6 @@
 import type { DownloadEvent, QueueState, StartReply } from '@shared/api'
 import type { Handlers } from './answer-request'
+import { DETAILS_GONE } from '@shared/facts/problems/same-words'
 import { ConnectionGuard } from '@shared/backend/internet/connection'
 import { Downloads } from './downloads/downloads'
 import type { Job } from './downloads/job'
@@ -107,7 +108,7 @@ export class Backend extends QueueRequests implements Handlers {
   'download:start': Answer<'download:start'> = async (input): Promise<StartReply> => {
     const known = this.readings.find(input.videoId)
     if (!known) {
-      return { ok: false, problem: 'details-missing', message: 'Paste the link again.' }
+      return { ok: false, problem: 'details-missing', message: DETAILS_GONE }
     }
     if (!(await this.guard.mayDownload())) {
       return this.queue.additions.waitFor(this.guard.reason, known, input)

@@ -130,7 +130,7 @@ const RECORDING_LEFT = {
   ok: false,
   problem: 'cannot-record',
   message:
-    'An earlier recording of this stream is not saved yet. Save it or delete it under "Unfinished downloads" on the first page, then record again.',
+    'An earlier recording of this stream is not saved yet. Save or delete it under "Unfinished downloads", then record again.',
 } as const
 const NO_RECORDER = {
   ok: false,

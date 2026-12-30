@@ -3,6 +3,7 @@ import { toBase64 } from '@shared/backend/common/base64'
 import { isSafeName } from './safe-name'
 import type { SendOptions } from './sending'
 import { MOST_PICTURES, type Offered } from './wire'
+import { FILE_GONE } from '@shared/facts/problems/same-words'
 import { shownTitle } from '@shared/facts/files/video-name'
 
 interface Going {
@@ -12,7 +13,6 @@ interface Going {
 
 /** In letters of Base64. A larger one is left out, and the other device shows none. */
 const MOST_PICTURE = 400_000
-const NOT_THERE = 'The file was moved, renamed or deleted.'
 const NOT_FROM_HERE =
   'This entry came with a copy of another list. Grabmux sends only files that it saved itself.'
 
@@ -52,7 +52,7 @@ export class Outbox {
       })
     }
     if (ids.length === 0 || this.items.length > 0) return null
-    return wanted.some(({ isCopied }) => isCopied) ? NOT_FROM_HERE : NOT_THERE
+    return wanted.some(({ isCopied }) => isCopied) ? NOT_FROM_HERE : FILE_GONE
   }
 
   private async pictureOf(videoId: string, room: number, pictures: SendOptions['pictures']) {

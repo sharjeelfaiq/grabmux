@@ -233,8 +233,8 @@ test('says so when the drive is full, before and during it', async () => {
   vi.spyOn(there, 'incoming').mockRejectedValue(full)
   there.answer(true)
   await until(() => here.state.step === 'failed')
-  expect(here.state.problem).toContain('drive of the PC is full')
-  expect(there.state.problem).toContain('is full')
+  expect(here.state.problem).toContain('Not enough space on the PC')
+  expect(there.state.problem).toContain('Not enough space')
   expect(pc.options.history.list()).toEqual([])
 })
 

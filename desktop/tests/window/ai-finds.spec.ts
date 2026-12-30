@@ -93,7 +93,7 @@ test('searches YouTube and lists a channel, and saves nothing', async () => {
 test('looks into saved videos only with the second switch', async () => {
   test.slow()
   let app = await connect()
-  const off = 'has not allowed AI apps to look into saved videos'
+  const off = 'AI apps may not look into saved videos'
   expect(await app.refusal('search_saved', { words: 'kites' })).toContain(off)
   const look = { link: linkOf('says_000001'), seconds: 1 }
   expect(await app.refusal('look_at_saved', look)).toContain(off)

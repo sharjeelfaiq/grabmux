@@ -91,6 +91,6 @@ it('changes nothing in the database of a newer version, and says so', async () =
   expect(readdirSync(folder)).toEqual(['grabmux.db'])
 
   await render(<StartProblem reason={message} isExplained />)
-  expect(screen.getByText(/saved by a newer version of Grabmux/)).toBeOnTheScreen()
+  expect(screen.getByText(/newer version of Grabmux saved your settings/)).toBeOnTheScreen()
   expect(screen.queryByText(/could not be opened/)).toBeNull()
 })

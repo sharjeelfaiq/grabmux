@@ -94,11 +94,14 @@ it('deletes a file only after a question that says what happens', async () => {
   expect(deleteSavedFiles).not.toHaveBeenCalled()
 
   deleteSavedFiles.mockResolvedValueOnce([
-    { id: 1, problem: 'Android did not let Grabmux delete the file.' },
+    {
+      id: 1,
+      problem: 'Android did not allow it, perhaps because the file is open in another program.',
+    },
   ])
   await ask()
   await fireEvent.press(screen.getByRole('button', { name: 'Delete the file' }))
-  expect(await screen.findByText(/^Android did not let Grabmux/)).toBeOnTheScreen()
+  expect(await screen.findByText(/^Android did not allow it/)).toBeOnTheScreen()
   expect(titles()).toBe(2)
 
   await ask()
