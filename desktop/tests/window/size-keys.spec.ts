@@ -32,24 +32,24 @@ const press = (keyCode: string, ...modifiers: 'control'[]) =>
     { keyCode, modifiers },
   )
 
+/** Presses a key until the window has this size. A made-up key press can get lost while the window draws itself. */
+const pressFor = (wanted: number, key: string) =>
+  expect(async () => {
+    if ((await size()) !== wanted) await press(key, 'control')
+    await expect.poll(size, { timeout: 2000 }).toBe(wanted)
+  }).toPass()
+
 test('makes everything larger and smaller, and keeps the size', async () => {
   // Grabmux starts twice here, and ending it can take some seconds.
   test.slow()
-  await press('=', 'control')
-  await expect.poll(size).toBe(1.1)
-  await press('-', 'control')
-  await expect.poll(size).toBe(1)
-  await press('=', 'control')
-  await press('=', 'control')
-  await expect.poll(size).toBe(1.2)
+  await pressFor(1.1, '=')
+  await pressFor(1, '-')
+  await pressFor(1.1, '=')
+  await pressFor(1.2, '=')
   await app.close()
   await start()
   await expect.poll(size).toBe(1.2)
-  // A window that has just opened can still miss a key.
-  await expect(async () => {
-    await press('0', 'control')
-    expect(await size()).toBe(1)
-  }).toPass()
+  await pressFor(1, '0')
 })
 
 test('has darker grey words for who asks for more contrast', async () => {

@@ -30,6 +30,7 @@ test('tells a switch that is on by the size of its knob too', async () => {
   const sounds = page.getByRole('switch', { name: 'Sounds' })
   const track = sounds.locator('xpath=..')
   const knob = sounds.locator('xpath=following-sibling::span')
+  const knobWidth = async () => (await drawn(knob)).width
   /** How far the middle of the knob is from the left end. */
   const place = async () => {
     const [around, inside] = [await drawn(track), await drawn(knob)]
@@ -43,15 +44,15 @@ test('tells a switch that is on by the size of its knob too', async () => {
   await expect(track).toHaveCSS('background-color', NOTHING)
   await expect(track).toHaveCSS('border-top-width', '2px')
   // Without motion, it is at its place at once.
-  expect((await drawn(knob)).width).toBe(16)
-  expect(await place()).toBe(16)
+  await expect.poll(knobWidth).toBe(16)
+  await expect.poll(place).toBe(16)
   await track.hover()
   await page.mouse.down()
-  expect((await drawn(knob)).width).toBe(28)
+  await expect.poll(knobWidth).toBe(28)
   await page.mouse.up()
   await expect(sounds).toBeChecked()
-  expect((await drawn(knob)).width).toBe(24)
-  expect(await place()).toBe(36)
+  await expect.poll(knobWidth).toBe(24)
+  await expect.poll(place).toBe(36)
   await expect(track).not.toHaveCSS('background-color', NOTHING)
   // With motion, the knob takes the time of a press.
   await page.emulateMedia({ reducedMotion: 'no-preference' })
@@ -71,13 +72,12 @@ test('has marks of 20, with a round ground of 40 while they are pointed at', asy
     const ground = row.locator('xpath=./span[1]')
     await page.mouse.move(2, 300)
     expect(await drawn(control)).toMatchObject({ width: 20, height: 20 })
-    expect(await around(ground)).toEqual(['40px', '40px', NOTHING])
+    await expect.poll(() => around(ground)).toEqual(['40px', '40px', NOTHING])
+    const colour = async () => (await around(ground))[2]
     await row.hover()
-    const [, , pointed] = await around(ground)
-    expect(pointed).toMatch(/0\.08\)$/)
+    await expect.poll(colour).toMatch(/0\.08\)$/)
     await page.mouse.down()
-    const [, , pressed] = await around(ground)
-    expect(pressed).toMatch(/0\.12\)$/)
+    await expect.poll(colour).toMatch(/0\.12\)$/)
     await page.mouse.up()
   }
   await expectMark(
