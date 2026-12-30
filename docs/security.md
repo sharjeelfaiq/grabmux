@@ -485,6 +485,18 @@ Each week a workflow compares the programs with public lists of security faults 
 Grabmux stands with its reason in `.github/known-faults.json`. [maintenance.md](maintenance.md#when-a-program-has-a-known-fault)
 says how fast to act on the others, and [SECURITY.md](../SECURITY.md) how people can report a problem.
 
+The lists do not agree with each other. osv.dev has FFmpeg under three addresses with different faults under each, so the
+check asks for all three, and does the same for yt-dlp, Deno, libxml2, curl_cffi and pycryptodomex (GM-526). For FFmpeg it
+also reads the texts of the American list NVD, because many entries there name the version nowhere else. A fault that stands in
+several places is named once. An address that no longer knows the program makes the check fail.
+
+What the check cannot see:
+
+- Faults that nobody has published, or whose text names neither the version nor "through" or "before" one.
+- For Opus, libffi, cffi, mutagen, pycparser and curl-impersonate, everything but their makers' own notices on GitHub.
+- The libraries inside the FFmpeg for Windows, such as dav1d, libvpx and OpenH264.
+- Whether a file can reach the fault in Grabmux. Somebody has to read that, and the reason is written down.
+
 ## Dependency warnings
 
 `npm audit --omit=dev` reports nothing for the Windows app. These warnings are left on purpose:

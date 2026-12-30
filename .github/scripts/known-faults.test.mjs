@@ -10,7 +10,9 @@ import {
   isInRange,
   isListed,
   isRepaired,
+  namesVersion,
   PLACES,
+  placesOf,
   programs,
   usesPart,
 } from './known-faults.mjs'
@@ -22,15 +24,17 @@ const engines = Object.fromEntries(
 )
 const options = read('mobile/scripts/engine/ffmpeg-options.sh')
 const CURL_PLAN = 'set(CURL_VERSION "curl-8_1_0")'
-const old = Object.values(PLACES).map((place) => place.old)
+const places = Object.keys(PLACES).flatMap(placesOf)
+const old = places.flatMap((place) => place.old ?? [])
 
 /** Plays the lists on the internet. Each knows a fault of the old version, and of "faults". */
-function lists({ faults = {}, silent = [], notices = {}, used = [] } = {}) {
+function lists({ faults = {}, silent = [], notices = {}, used = [], texts = [] } = {}) {
   const fault = (id) => ({ id, details: `Something in ${id}` })
   return {
     post: async (_address, { package: { name }, version }) => {
       if (silent.includes(name)) return {}
-      return { vulns: old.includes(version) ? [fault('OLD-1')] : (faults[name] ?? []) }
+      const isOld = version === undefined || old.includes(version)
+      return { vulns: isOld ? [fault('OLD-1')] : (faults[name] ?? []) }
     },
     get: async (address) => {
       if (address.includes('cisa.gov')) {
@@ -40,7 +44,15 @@ function lists({ faults = {}, silent = [], notices = {}, used = [] } = {}) {
       const repository = /repos\/(.+)\/security-advisories/.exec(address)?.[1]
       if (repository) return JSON.stringify(notices[repository] ?? [])
       const word = /keywordSearch=(\w+)/.exec(address)[1]
-      const place = Object.values(PLACES).find(({ nvd }) => nvd?.word === word)
+      if (places.some((place) => place.texts?.word === word)) {
+        const all = silent.includes(word) ? [] : ['FFmpeg before 6.0 is bad', ...texts]
+        return JSON.stringify({
+          vulnerabilities: all.map((value, at) => ({
+            cve: { id: `CVE-TEXT-${at}`, descriptions: [{ lang: 'en', value }] },
+          })),
+        })
+      }
+      const place = places.find(({ nvd }) => nvd?.word === word)
       const criteria = `cpe:2.3:a:${place.nvd.names[0]}:${place.old}:*`
       const configurations = [{ nodes: [{ cpeMatch: [{ criteria }] }] }]
       return JSON.stringify({
@@ -95,6 +107,43 @@ test('does not pass in silence when a list is away or no longer knows a program'
   const some = { get, post: () => Promise.reject(new Error('is away')) }
   assert.equal((await look(some)).problems.length > 5, true)
   assert.equal((await look({ get, post })).problems.length, 0)
+})
+
+test('asks every address of FFmpeg, and names a fault once that stands under several', async () => {
+  const one = { id: 'CVE-2026-9', details: 'FFmpeg through 9.1 is bad' }
+  const addresses = placesOf('ffmpeg').flatMap(({ osv }) => osv?.name ?? [])
+  assert.equal(addresses.length, 3)
+  for (const address of addresses) {
+    assert.equal((await look(lists({ faults: { [address]: [one] } }))).open.length, 1, address)
+    // An address that does not know FFmpeg any more is a problem, and the others are still read.
+    const other = addresses.find((name) => name !== address)
+    const result = await look(lists({ faults: { [other]: [one] }, silent: [address] }))
+    assert.equal(result.open.length, 1)
+    assert.match(result.problems.join(), /^ffmpeg .*knows no fault of \S+, not even/)
+  }
+  const everywhere = Object.fromEntries(addresses.map((name) => [name, [one]]))
+  assert.equal((await look(lists({ faults: everywhere }))).open.length, 1)
+})
+
+test('finds a fault of FFmpeg that names the version only in its text', async () => {
+  const texts = ['FFmpeg 8.0 through 9.1 is bad', 'FFmpeg through 9.0.2 is bad', 'About FFmpeg']
+  const { open } = await look(lists({ texts }))
+  assert.deepEqual(
+    open.map(({ text }) => text),
+    [texts[0]],
+  )
+  assert.match((await look(lists({ silent: ['ffmpeg'] }))).problems.join(), /knows nothing about/)
+})
+
+test('reads from a text which versions of FFmpeg have the fault', () => {
+  const now = 'n9.1-7-gabc'
+  assert.equal(namesVersion('FFmpeg 9.1 allows', now), true)
+  assert.equal(namesVersion('FFmpeg versions 7.0 through 9.1 allow', now), true)
+  assert.equal(namesVersion('FFmpeg before 6.1.7, 7.1.6, and 9.2 allows', now), true)
+  assert.equal(namesVersion('FFmpeg before 6.1.7, 7.1.6, and 9.1 allows', now), false)
+  assert.equal(namesVersion('FFmpeg 9.1.2 allows', now), false)
+  assert.equal(namesVersion('FFmpeg before 2017-01-24 allows', now), false)
+  assert.equal(namesVersion('FFmpeg git 20130328 through 20130501 allows', now), false)
 })
 
 test('reads the notices of the makers, with their ranges', async () => {

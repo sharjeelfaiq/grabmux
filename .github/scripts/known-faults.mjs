@@ -12,23 +12,45 @@ const USED = 'https://www.cisa.gov/sites/default/files/feeds/known_exploited_vul
 
 const pypi = (name, old) => ({ osv: { name, ecosystem: 'PyPI' }, old })
 const git = (name, old, tag) => ({ osv: { name, ecosystem: 'GIT' }, old, tag })
+const v = (version) => `v${version}`
+const ffmpegTag = (version) => version.split('-')[0]
 /** For what osv.dev does not know: the makers' own notices on GitHub. */
 const makers = (repository) => ({ repository })
 
 /**
- * Where faults of each program are listed. "old" is a version that is known to have some: if the
- * list then finds nothing, it no longer knows the program under this name.
+ * Where faults of each program are listed. osv.dev can know the same program under several addresses, and has other faults
+ * under each. "old" is a version that is known to have some: if the list then finds nothing, it no longer knows the program
+ * under this name. With null, any version counts.
  */
 export const PLACES = {
-  'yt-dlp': pypi('yt-dlp', '2024.1.1'),
-  deno: { osv: { name: 'deno', ecosystem: 'crates.io' }, old: '1.30.0' },
-  ffmpeg: git('https://git.ffmpeg.org/ffmpeg.git', 'n6.0', (version) => version.split('-')[0]),
-  python: git('https://github.com/python/cpython', 'v3.12.0', (version) => `v${version}`),
+  'yt-dlp': [
+    pypi('yt-dlp', '2024.1.1'),
+    git('https://github.com/yt-dlp/yt-dlp', '2024.04.09', (version) => version),
+  ],
+  deno: [
+    { osv: { name: 'deno', ecosystem: 'crates.io' }, old: '1.30.0' },
+    git('https://github.com/denoland/deno', 'v1.30.0', v),
+  ],
+  ffmpeg: [
+    git('https://git.ffmpeg.org/ffmpeg.git', 'n6.0', ffmpegTag),
+    git('https://github.com/ffmpeg/ffmpeg', null, ffmpegTag),
+    git('https://code.ffmpeg.org/FFmpeg/FFmpeg', null, ffmpegTag),
+    // Many entries fit no version there, and name it only in their text.
+    { texts: { word: 'ffmpeg', says: namesVersion } },
+  ],
+  python: git('https://github.com/python/cpython', 'v3.12.0', v),
   openssl: git('https://github.com/openssl/openssl', 'openssl-3.0.1', (v) => `openssl-${v}`),
-  libxml2: git('https://gitlab.gnome.org/GNOME/libxml2', 'v2.11.0', (version) => `v${version}`),
+  libxml2: [
+    git('https://gitlab.gnome.org/GNOME/libxml2', 'v2.11.0', v),
+    git('https://github.com/gnome/libxml2', 'v2.11.0', v),
+  ],
   curl: git('https://github.com/curl/curl', 'curl-7_80_0', (version) => version),
-  curl_cffi: pypi('curl_cffi', '0.5.0'),
-  pycryptodomex: pypi('pycryptodomex', '3.10.0'),
+  curl_cffi: [
+    pypi('curl_cffi', '0.5.0'),
+    git('https://github.com/lexiforest/curl_cffi', 'v0.5.0', v),
+  ],
+  // The same program under the name that it has for others.
+  pycryptodomex: [pypi('pycryptodomex', '3.10.0'), pypi('pycryptodome', '3.10.0')],
   quickjs: {
     nvd: {
       word: 'quickjs',
@@ -81,21 +103,35 @@ async function askOsv(osv, version, { post }) {
   )
 }
 
+const askWord = async (word, get) =>
+  JSON.parse(await get(`${NVD}?keywordSearch=${word}&resultsPerPage=2000`)).vulnerabilities
+
+/** The first page is enough to see that the list knows the program. */
+const knowsAny = async (osv, { post }) => (await post(OSV, { package: osv })).vulns ?? []
+
 async function askNvd({ word, names, own }, version, { get }) {
-  const answer = JSON.parse(await get(`${NVD}?keywordSearch=${word}&resultsPerPage=2000`))
   // The answer also has faults of other versions and other programs.
-  const listed = answer.vulnerabilities.filter(({ cve }) =>
+  const listed = (await askWord(word, get)).filter(({ cve }) =>
     // For new faults nobody may have filled in the versions yet. Then only the text can say it.
     cve.configurations?.length > 0
       ? isListed(cve, names, version)
       : cve.descriptions.some(({ value }) => own.test(value.trim())),
   )
-  return listed.map(({ cve }) => {
-    const text = cve.descriptions.find(({ lang }) => lang === 'en')?.value ?? ''
-    const scores = Object.values(cve.metrics ?? {}).flat()
-    const harm = harmOf(scores.map(({ cvssData }) => cvssData?.vectorString ?? '')) ?? 'not said'
-    return { ids: [cve.id], text, details: text, harm }
-  })
+  return listed.map(fromNvd)
+}
+
+/** All that the American list knows about a word, as far as its text says that this version has the fault. */
+async function askTexts({ word, says }, version, { get }) {
+  const all = (await askWord(word, get)).map(fromNvd)
+  if (all.length === 0) throw new Error(`The list knows nothing about ${word}`)
+  return all.filter(({ details }) => says(details, version))
+}
+
+function fromNvd({ cve }) {
+  const text = cve.descriptions.find(({ lang }) => lang === 'en')?.value ?? ''
+  const scores = Object.values(cve.metrics ?? {}).flat()
+  const harm = harmOf(scores.map(({ cvssData }) => cvssData?.vectorString ?? '')) ?? 'not said'
+  return { ids: [cve.id], text, details: text, harm }
 }
 
 /** Whether the fault stands there for exactly this version. */
@@ -150,15 +186,34 @@ export function harmOf(vectors) {
   return has('VA|A') ? 'can only stop the program' : null
 }
 
+/** Such as "FFmpeg before 6.1.7, 7.1.6 and 9.1": the last of the versions counts, because each branch has its own. */
+function lastNamed(details) {
+  // Not a day, such as 2017-01-24 or 20130501.
+  const one = String.raw`n?\d{1,3}(?:\.\d+)*(?![\d/-])`
+  const start = String.raw`\bFFmpeg (?:versions? |git )?(?:[\d.]+ )?(before|through|prior to) (?:version )?`
+  const [, word, list] =
+    new RegExp(`${start}(${one}(?:(?:, and |, | and )${one})*)`, 'i').exec(details) ?? []
+  if (!word) return null
+  const last = list
+    .match(/\d+(?:\.\d+)*/g)
+    .sort(compare)
+    .at(-1)
+  return { hasLast: word.toLowerCase() === 'through', last }
+}
+
 /** osv.dev counts a fault of FFmpeg for all branches. The text names the last version that has it. */
 export function isRepaired(details, version) {
-  const [, word, last] =
-    /^FFmpeg (?:versions? )?(?:[\d.]+ )?(before|through|prior to) (?:version )?n?(\d+(?:\.\d+)*)/i.exec(
-      details,
-    ) ?? []
-  if (!word) return false
-  const order = compare(numberIn(version), last)
-  return word.toLowerCase() === 'through' ? order > 0 : order >= 0
+  const named = lastNamed(details)
+  if (!named) return false
+  const order = compare(numberIn(version), named.last)
+  return named.hasLast ? order > 0 : order >= 0
+}
+
+/** Whether a text says that FFmpeg has the fault in this version. */
+export function namesVersion(details, version) {
+  if (lastNamed(details)) return !isRepaired(details, version)
+  const numbers = details.match(/(?<![\d.])\d+(?:\.\d+)+(?![\d.]*\d)/g) ?? []
+  return numbers.includes(numberIn(version))
 }
 
 /** The filters that the phone app is built with. The desktop app calls no others. */
@@ -200,15 +255,33 @@ export async function programs(engines, { get } = web) {
   return [...list.values()]
 }
 
-async function ask({ name, version }, internet) {
-  const place = PLACES[name]
-  if (!place) throw new Error('known-faults.mjs has no place to look for it')
+async function askPlace(place, version, internet) {
   if (place.repository) return askMakers(place.repository, version, internet)
+  if (place.texts) return askTexts(place.texts, version, internet)
   const look = (version) =>
     place.osv ? askOsv(place.osv, version, internet) : askNvd(place.nvd, version, internet)
-  const old = await look(place.old)
-  if (old.length === 0) throw new Error(`The list knows no fault, not even of ${place.old}`)
-  return look(place.tag?.(version) ?? version)
+  const { old, tag } = place
+  const some = await (old === null ? knowsAny(place.osv, internet) : look(old))
+  if (some.length === 0) {
+    const where = place.osv?.name ?? place.nvd.word
+    throw new Error(`The list knows no fault of ${where}, not even of ${old ?? 'any version'}`)
+  }
+  return look(tag?.(version) ?? version)
+}
+
+export const placesOf = (name) => [PLACES[name] ?? []].flat()
+
+/** From all places. One that does not answer does not hide what the others know. */
+async function ask({ name, version }, internet) {
+  const places = placesOf(name)
+  if (places.length === 0) throw new Error('known-faults.mjs has no place to look for it')
+  const answers = await Promise.allSettled(
+    places.map((place) => askPlace(place, version, internet)),
+  )
+  return {
+    faults: answers.flatMap(({ value }) => value ?? []),
+    missing: answers.flatMap(({ reason }) => (reason ? [reason.message] : [])),
+  }
 }
 
 /** What has to be looked at, what does not touch Grabmux, and what could not be asked. */
@@ -227,12 +300,15 @@ export async function findFaults(engines, { known, options, internet = web }) {
     const { name, version } = program
     let faults
     try {
-      faults = await ask(program, internet)
+      const answer = await ask(program, internet)
+      faults = answer.faults
+      result.problems.push(...answer.missing.map((problem) => `${name} ${version}: ${problem}`))
     } catch (error) {
       result.problems.push(`${name} ${version}: ${error.message}`)
       continue
     }
-    if (PLACES[name].repository) result.quiet.push(`${name} ${version}`)
+    if (placesOf(name).every(({ repository }) => repository))
+      result.quiet.push(`${name} ${version}`)
     const reported = new Set()
     for (const fault of faults) {
       const ids = fault.ids.filter((id) => !reported.has(id))

@@ -12,6 +12,57 @@
     "seen": "2026-12-27"
   },
   {
+    "program": "ffmpeg",
+    "ids": [
+      "CVE-2026-58049",
+      "CVE-2026-75141",
+      "CVE-2026-75142",
+      "CVE-2026-75143",
+      "CVE-2026-75144",
+      "CVE-2026-75145",
+      "CVE-2026-75146",
+      "CVE-2026-75147"
+    ],
+    "why": "Repaired in FFmpeg 9.1, which Grabmux has. The texts name no version. The repairs were looked up in the history of FFmpeg.",
+    "seen": "2026-12-30"
+  },
+  {
+    "program": "ffmpeg",
+    "ids": ["CVE-2026-141533"],
+    "why": "Was only in the work between two releases, and was repaired before 9.1.",
+    "seen": "2026-12-30"
+  },
+  {
+    "program": "ffmpeg",
+    "ids": ["CVE-2026-137076", "CVE-2026-155675"],
+    "why": "Matters where one running program works for several people. Grabmux starts FFmpeg anew for each file, for one person.",
+    "seen": "2026-12-30"
+  },
+  {
+    "program": "ffmpeg",
+    "ids": ["CVE-2026-150003"],
+    "why": "Stops FFmpeg when it changes the colour space of a picture. Grabmux never asks for that. Tried with AV1 files that have such a value: the picture, the cover and the exact cut were made, and only a command with another colour space stopped.",
+    "seen": "2026-12-30"
+  },
+  {
+    "program": "ffmpeg",
+    "ids": ["CVE-2026-150646"],
+    "why": "Needs its own values for the bicubic scaler. Grabmux never sets them, and a file cannot.",
+    "seen": "2026-12-30"
+  },
+  {
+    "program": "ffmpeg",
+    "ids": ["CVE-2026-156392", "CVE-2026-156395"],
+    "why": "In filters for OpenCL and Vulkan (nlmeans_opencl, scale_vulkan). Grabmux never calls them, and the phone app is built without them.",
+    "seen": "2026-12-30"
+  },
+  {
+    "program": "ffmpeg",
+    "ids": ["CVE-2026-156409", "CVE-2026-161862"],
+    "why": "In the filters blackdetect and phase. Grabmux never calls them, and the phone app is built without them.",
+    "seen": "2026-12-30"
+  },
+  {
     "program": "python",
     "ids": ["PSF-2026-54"],
     "why": "Matters where one connection is shared by several people behind a proxy. Grabmux asks for one person only.",
@@ -22,6 +73,18 @@
     "ids": ["PSF-2026-56"],
     "why": "In ssl.get_server_certificate(), which neither yt-dlp nor curl_cffi calls.",
     "seen": "2026-12-27"
+  },
+  {
+    "program": "python",
+    "ids": ["CVE-2026-159501"],
+    "why": "In StreamWriter.start_tls() of asyncio, which neither yt-dlp nor curl_cffi calls.",
+    "seen": "2026-12-30"
+  },
+  {
+    "program": "openssl",
+    "ids": ["CVE-2026-72896"],
+    "why": "In CCM ciphers when a program sets the key before the lengths. Grabmux uses OpenSSL only for HTTPS, which does it the other way round.",
+    "seen": "2026-12-30"
   },
   {
     "program": "libxml2",
