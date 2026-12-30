@@ -121,6 +121,7 @@ class GrabmuxEngineModule : Module() {
     AsyncFunction("copy") Coroutine { from: String, to: String -> inBackground { Files.copy(from, to) } }
     // The database is opened before anything can wait.
     Function("sizeNow") { path: String -> File(path).takeIf { it.isFile }?.length()?.toDouble() }
+    Function("freeNow") { path: String -> Files.freeBytes(path) }
     Function("moveNow") { from: String, to: String -> Files.move(from, to) }
     Function("copyNow") { from: String, to: String -> Files.copy(from, to) }
     Function("removeNow") { path: String -> if (File(path).exists()) Files.remove(path) }

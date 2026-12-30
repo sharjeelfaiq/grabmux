@@ -51,7 +51,7 @@ export function openSafely<D extends Database>(
     return database
   } catch (error) {
     if (database) files.close(database)
-    throw openingProblem(error)
+    throw openingProblem(error, () => files.freeBytes(file))
   }
 }
 

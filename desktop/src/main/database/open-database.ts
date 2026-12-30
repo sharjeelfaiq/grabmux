@@ -1,4 +1,4 @@
-import { copyFileSync, mkdirSync, renameSync, rmSync, statSync } from 'node:fs'
+import { copyFileSync, mkdirSync, renameSync, rmSync, statfsSync, statSync } from 'node:fs'
 import { dirname } from 'node:path'
 import SqliteDatabase, { type Database } from 'better-sqlite3'
 import type { DatabaseFiles } from '@shared/backend/database/good-copies'
@@ -12,6 +12,10 @@ export const databaseFiles: DatabaseFiles<Database> = {
     return new SqliteDatabase(file)
   },
   close: (database) => void database.close(),
+  freeBytes: (file) => {
+    const { bavail, bsize } = statfsSync(dirname(file))
+    return bavail * bsize
+  },
   sizeOf: (file) => statSync(file, { throwIfNoEntry: false })?.size ?? null,
   move: renameSync,
   copy: copyFileSync,

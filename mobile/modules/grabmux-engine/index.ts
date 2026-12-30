@@ -72,6 +72,7 @@ declare class GrabmuxEngine extends NativeModule<Events> {
   remove(path: string): Promise<void>
   /** The same at once, for the database. It is opened before anything can wait. */
   sizeNow(path: string): number | null
+  freeNow(path: string): number
   moveNow(from: string, to: string): void
   copyNow(from: string, to: string): void
   removeNow(path: string): void

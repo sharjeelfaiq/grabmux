@@ -14,6 +14,8 @@ export interface DatabaseFiles<D extends Database = Database> extends CopyFiles 
   /** Opens or creates it, and nothing else. */
   open: (file: string) => D
   close: (database: D) => void
+  /** How much room there is where this file is. */
+  freeBytes: (file: string) => number
 }
 
 /** A copy that the user can go back to. */
