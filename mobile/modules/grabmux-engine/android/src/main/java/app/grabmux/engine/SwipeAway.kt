@@ -2,18 +2,15 @@ package app.grabmux.engine
 
 import android.annotation.SuppressLint
 import android.content.Context
-import android.graphics.Rect
 import android.view.MotionEvent
 import android.view.VelocityTracker
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.ViewGroup
-import android.widget.EditText
-import android.widget.TextView
+import android.view.ViewTreeObserver
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.children
-import com.facebook.react.R
 import com.facebook.react.uimanager.events.NativeGestureUtil
 import expo.modules.kotlin.AppContext
 import expo.modules.kotlin.viewevent.EventDispatcher
@@ -23,8 +20,6 @@ import kotlin.math.max
 
 /** So many dp at the top of a panel are there for pulling it. */
 private const val LINE_DP = 24
-/** The nativeID of a view that goes along with a finger to both sides, like the line of the player. */
-private const val OWN_SWIPES = "own-swipes"
 
 /**
  * Two or more views on top of each other. A finger pulls the upper one away and shows the one below it.
@@ -36,6 +31,8 @@ private const val OWN_SWIPES = "own-swipes"
 class SwipeAway(context: Context, appContext: AppContext) : ExpoView(context, appContext) {
   var isOn = false
   var isDown = false
+  /** A panel that comes up by itself, once. The spring does it, so a finger can stop it on its way. */
+  var rises = false
   /** The upper view still becomes dark, so the one below it is seen too. */
   var isClear = false
     set(value) {
@@ -64,6 +61,10 @@ class SwipeAway(context: Context, appContext: AppContext) : ExpoView(context, ap
   private var before = 0f
   private var isDecided = true
   private var isPulling = false
+  /** Whether the finger did more than touch it. */
+  private var hasMoved = false
+  /** Whether it glides away, and not to its place. */
+  private var isLeaving = false
   /** Whether letting go would count now. */
   private var isPast = false
   /** What is not at its place, also while it glides, and until the app has taken it away. */
@@ -71,6 +72,27 @@ class SwipeAway(context: Context, appContext: AppContext) : ExpoView(context, ap
 
   /** React Native shows a page again when its size changes, for example when the phone is turned. */
   private val coverAgain = OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> post { cover() } }
+
+  /** Before the first picture, so that it is never seen at its place first. */
+  private val beginRise = ViewTreeObserver.OnPreDrawListener {
+    if (rises && (panel()?.height ?: 0) > 0) {
+      rises = false
+      pulled = upper()
+      putAt(extent())
+      glide(false, 0f)
+    }
+    true
+  }
+
+  override fun onAttachedToWindow() {
+    super.onAttachedToWindow()
+    viewTreeObserver.addOnPreDrawListener(beginRise)
+  }
+
+  override fun onDetachedFromWindow() {
+    viewTreeObserver.removeOnPreDrawListener(beginRise)
+    super.onDetachedFromWindow()
+  }
 
   /** The app wants it back at its place, because it has not taken it away. */
   fun setRound(@Suppress("UNUSED_PARAMETER") round: Int) = putBack()
@@ -131,6 +153,7 @@ class SwipeAway(context: Context, appContext: AppContext) : ExpoView(context, ap
     finger = event.getPointerId(0)
     startX = event.x
     startY = event.y
+    hasMoved = false
     if (isOn && spring.isMoving && isOnPulled(event)) return grab(event)
     val canBegin = if (isDown) isOnPanel(event) else !isAtEdge(event)
     isDecided = !isOn || childCount < 2 || pulled != null || !canBegin
@@ -150,6 +173,7 @@ class SwipeAway(context: Context, appContext: AppContext) : ExpoView(context, ap
     val right = (event.getX(index) - startX) * side()
     val down = event.getY(index) - startY
     val ahead = if (isDown) down else right
+    if (max(abs(right), abs(down)) > slop) hasMoved = true
     if (!isDecided) decide(event, ahead, abs(if (isDown) right else down))
     if (isPulling) pullTo((ahead - before).coerceIn(0f, extent()))
   }
@@ -215,7 +239,12 @@ class SwipeAway(context: Context, appContext: AppContext) : ExpoView(context, ap
       if (isDown) getYVelocity(finger) else getXVelocity(finger) * side()
     } ?: 0f
     val isFar = way() > extent() * far && speed > -fast * density
-    val isAway = counts && (speed > fast * density || isFar)
+    // What was only touched goes on to where it went.
+    glide(if (hasMoved) counts && (speed > fast * density || isFar) else isLeaving, speed)
+  }
+
+  private fun glide(isAway: Boolean, speed: Float) {
+    isLeaving = isAway
     spring.start(way(), if (isAway) extent() else 0f, speed) { if (isAway) onAway(emptyMap()) else putBack() }
   }
 
@@ -268,23 +297,9 @@ class SwipeAway(context: Context, appContext: AppContext) : ExpoView(context, ap
   /** What is below it may be scrolled, and does not count there. */
   private fun isOnLine() = isDown && startY < (panel()?.top ?: 0) + LINE_DP * density
 
-  /** Whether something under the finger moves by itself in this direction, or has words that were marked. */
   private fun isHeld(): Boolean {
     val (left, top) = placeInWindow()
-    val area = Rect()
-    fun isHeldBy(view: View): Boolean {
-      val isThere = view.visibility == VISIBLE && view.getGlobalVisibleRect(area)
-      if (!isThere || !area.contains(left + startX.toInt(), top + startY.toInt())) return false
-      if (view is TextView && view.hasSelection()) return true
-      if (!isDown && view.getTag(R.id.view_tag_native_id) == OWN_SWIPES) return true
-      // A plain text can be a little wider than its place, and does not move for it.
-      val canMove = view !is TextView || view is EditText
-      val moves =
-        if (isDown) view.canScrollVertically(-1) else view.canScrollHorizontally(1) || view.canScrollHorizontally(-1)
-      if (canMove && moves) return true
-      return view is ViewGroup && view.children.any(::isHeldBy)
-    }
-    return upper()?.let(::isHeldBy) == true
+    return upper()?.holdsFinger(left + startX.toInt(), top + startY.toInt(), isDown) == true
   }
 
   private fun placeInWindow() = IntArray(2).also(::getLocationInWindow)

@@ -69,7 +69,7 @@ interface SheetMotion {
 }
 
 /**
- * The first sheet comes up from the edge. The next ones start as high as the one before, so that only
+ * SwipeAway brings the first sheet up from the edge. The next ones start as high as the one before, so that only
  * the height and the content seem to change.
  */
 function useSheetMotion(room: Room, leave: Leave, rise: SheetRise | undefined) {
@@ -91,11 +91,11 @@ function useSheetMotion(room: Room, leave: Leave, rise: SheetRise | undefined) {
     sheet.current?.measure((_x, _y, width, height, x, y) => {
       room.keepHeight(height)
       if (isRising && height) return onRest({ x, y, width, height })
-      if (!height || !hasMotion()) return
+      if (!last || !height || !hasMotion()) return
       setMotion({
-        translateY: new Animated.Value(last ? height - last.height : height),
-        progress: new Animated.Value(last && !last.isWaiting ? 0 : 1),
-        from: last ? sideOf(wayFrom(last.depth, depth)) : 0,
+        translateY: new Animated.Value(height - last.height),
+        progress: new Animated.Value(last.isWaiting ? 1 : 0),
+        from: sideOf(wayFrom(last.depth, depth)),
       })
     })
   }, [room, depth, isRising])

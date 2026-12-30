@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
-import { AccessibilityInfo } from 'react-native'
+import { AccessibilityInfo, Animated } from 'react-native'
 import { Dialog } from '@/ui/above/dialog'
 import { PULL, watchMotion } from '@/ui/motion'
 import { Sheet, SheetTitle } from '@/ui/above/sheet'
@@ -44,6 +44,18 @@ it('brings back a panel that is still open after a pull', async () => {
   const before = room().props['round'] as number
   await pullAway()
   expect(room().props['round']).not.toBe(before)
+})
+
+it('comes up by itself, so that a finger can stop it, but not when it follows a finger already', async () => {
+  const { unmount } = await render(<Sheet label="Quality" onClose={() => undefined} />)
+  expect(room().props['rises']).toBe(true)
+  await unmount()
+  const rise = {
+    ...{ way: new Animated.Value(0), isMoving: true, touches: {} },
+    ...{ onRest: () => undefined, onPull: () => undefined },
+  }
+  await render(<Sheet label="Player" onClose={() => undefined} rise={rise} />)
+  expect(room().props).toMatchObject({ rises: false, isOn: false })
 })
 
 it('shows a line for it, and keeps the button for a screen reader', async () => {

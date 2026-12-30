@@ -166,13 +166,18 @@ still. Since GM-451, place and shape move with Google's springs
 Only Press may go past its place, and by less than a tenth. Pages, panels, pictures, colours and words never do. On Windows
 Press is a curve of 21 points in `motion.css`, which a test calculates again. Everything else there keeps the times below.
 
-On Android a spring moves every place and size since GM-475, and times are only for colours and for what appears or goes:
+On Android these springs move what a finger lets go of, pages, panels, pictures and rows since GM-475. Times are for colours
+and for what appears or goes, and for the few places named below:
 
 - What a finger lets go of goes on as fast as the finger was: a page, a panel, a waiting video, the line of a sound. A finger
   that has stood still before it went counts as slow.
-- A page, a panel or the line that still moves stops as soon as a finger touches it, and goes along with it.
+- A page, a panel or the line that still moves stops as soon as a finger touches it, and goes along with it, also a panel
+  that is just coming up. A finger that only touches it lets it go on to where it went. A page that opens comes only 24 from
+  the side, and can be pulled at once. A row lies in its place before a finger has held it long enough to pick it up again.
 - `mobile/src/ui/motion.ts` has both springs. `Spring.kt` calculates the same one for `SwipeAway.kt`, because Android itself moves
-  what a finger pulls. Rows that give way to news still glide with Long, because Android's own layout motion has no such spring.
+  what a finger pulls. Rows that give way to news still glide with Long, because Android's own layout motion has no such spring. The line of a
+  download glides evenly to its next percentage, and Android itself moves the parts beside each other and the videos below
+  each other.
 
 The same action moves in the same way in both apps, and each app has the times and curves or springs of its system:
 Microsoft's Fluent on Windows and Google's Material on Android.
