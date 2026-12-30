@@ -47,6 +47,8 @@ export const hasOn = (system: System, name: FunctionName) =>
   hasSince(FUNCTIONS[name], system, published, isAllShown)
 /** Whether at least one published app has it. */
 export const has = (name: FunctionName) => hasOn('windows', name) || hasOn('android', name)
+/** The oldest Android that the app runs on. */
+export const OLDEST_ANDROID = has('android8') ? 8 : 10
 
 const SYSTEM_NAMES = { windows: 'Windows', android: 'Android' } as const
 /** The only system with a function that both shall have, while the other one still waits for it. */

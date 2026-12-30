@@ -1088,7 +1088,7 @@ export const START: Guide[] = [
       },
     ],
     related: ['use-your-language', 'touches-and-keys', 'pc-and-phone'],
-    written: '2026-12-31',
+    written: '2026-12-30',
   },
   {
     id: 'use-your-language',

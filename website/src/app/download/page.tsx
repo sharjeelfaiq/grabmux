@@ -13,7 +13,15 @@ import {
   TextPage,
   Tip,
 } from '@/components/parts'
-import { ALL_VERSIONS, android, has, newest, pageMetadata, PROJECT } from '@/lib/site'
+import {
+  ALL_VERSIONS,
+  android,
+  has,
+  newest,
+  OLDEST_ANDROID,
+  pageMetadata,
+  PROJECT,
+} from '@/lib/site'
 
 const PAGE = {
   path: '/download',
@@ -48,7 +56,7 @@ export default function DownloadPage() {
             id="android"
             app={android}
             name="For your phone"
-            needs={`For 64-bit phones and tablets with Android ${has('android8') ? 8 : 10} or newer.`}
+            needs={`For 64-bit phones and tablets with Android ${OLDEST_ANDROID} or newer.`}
             button="Download for Android"
           >
             Android asks before it installs. <a href="#android-install">See the steps</a>

@@ -16,6 +16,7 @@ import {
   has,
   isPcAhead,
   newest,
+  OLDEST_ANDROID,
   pageMetadata,
   PROJECT,
   shownSites,
@@ -244,7 +245,8 @@ const QUESTIONS: { question: string; answer: ReactNode }[] = [
     question: 'Is there a version for iPhones or Macs?',
     answer: (
       <p>
-        No. Grabmux runs on 64-bit Windows 11, and on phones and tablets with Android 10 or newer.{' '}
+        No. Grabmux runs on 64-bit Windows 11, and on phones and tablets with Android{' '}
+        {OLDEST_ANDROID} or newer.{' '}
         <TextLink href="/docs/pc-and-phone">What differs between the two</TextLink>
       </p>
     ),
@@ -292,8 +294,8 @@ function End() {
           </div>
           <p className="fine">
             Windows: version {newest.version}, {formatBytes(newest.bytes)}, for 64-bit Windows 11.
-            Android: version {android.version}, {formatBytes(android.bytes)}, for Android 10 or
-            newer.
+            Android: version {android.version}, {formatBytes(android.bytes)}, for Android{' '}
+            {OLDEST_ANDROID} or newer.
           </p>
           <p className="fine">
             <strong>Download only videos you own or have permission to save.</strong> YouTube’s
