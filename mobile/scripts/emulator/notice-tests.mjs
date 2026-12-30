@@ -10,6 +10,7 @@ import {
   control,
   find,
   freezePrograms,
+  goHome,
   hasSigns,
   isWorking,
   notices,
@@ -32,6 +33,7 @@ import {
 } from './phone.mjs'
 import { isPlaying } from './playing.mjs'
 import { buttonsOf, noticeOf, pressOrSend } from './shade.mjs'
+import { isPart } from './swiping.mjs'
 
 const CLIP = /Local: clip/
 const SAVED = /Saved and checked/
@@ -121,6 +123,13 @@ test('pauses the queue with the button of the notification, and goes on later', 
   await until(() => /android\.text=String \(\d+%/.test(noticeOf(CLIP) ?? ''), 'the percentage', 60)
   freezePrograms()
   check(!ASKED.test(noticeOf(CLIP)), 'A queue is in the status bar')
+  // The notification itself opens Downloading, wherever the app was left.
+  await goHome()
+  shell('input keyevent KEYCODE_HOME')
+  await sleep(1500)
+  await pressOrSend(CLIP, CLIP, `am start -n ${APP}/.MainActivity --es app.grabmux.PAGE download`)
+  await isPart('Downloading')
+  picture('notice-pressed')
   const service = `${APP}/app.grabmux.engine.WorkService`
   await pressOrSend(CLIP, /^pause$/i, `am startservice -n ${service} -a app.grabmux.PAUSE`)
   await until(() => !isWorking(), 'the pause', 30)
