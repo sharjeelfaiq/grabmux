@@ -4,13 +4,10 @@ import { Animated, AppState, View, type ViewStyle } from 'react-native'
 import { useColours } from '../colours'
 import { hasMotion, timing } from '../motion'
 import { FILL } from '../picture'
-import { Wave, WAVE } from './wave'
 
 const HEIGHTS = { small: 4, large: 8 } as const
 /** Between what is done and what is not. The point at the end is as large. */
 const GAP = 4
-/** Only between these two percentages there is enough of both parts for a wave. */
-const WAVY = { from: 10, to: 95 } as const
 
 /** Goes to so many percent by the next report. Android can move what follows it without the rest of the app. */
 function useGliding(percent: number): Animated.Value {
@@ -47,19 +44,15 @@ interface ProgressBarProps {
   percent: number | null
   /** On the page that is about it. */
   isLarge?: boolean
-  /** It goes on right now, so the large line gets a soft wave. */
-  isAlive?: boolean
 }
 
 /** How far something is, as a line. What is missing is dark enough to see where the yellow ends. */
-export function ProgressBar({ percent, isLarge = false, isAlive = false }: ProgressBarProps) {
+export function ProgressBar({ percent, isLarge = false }: ProgressBarProps) {
   const { primary, track } = useColours()
   const [width, setWidth] = useState(0)
   const { line, cover } = useGlide(percent ?? 100, width)
   const height = HEIGHTS[isLarge ? 'large' : 'small']
   const bar = { height, borderRadius: height / 2, overflow: 'hidden' } as const
-  const isWavy = isAlive && (percent === null || (percent > WAVY.from && percent < WAVY.to))
-  const wave = useFaded(isWavy)
   // At the beginning the space grows with the yellow part.
   const gap = width > 0 ? (GAP / width) * 100 : 1
   const rest = line.interpolate({
@@ -72,26 +65,12 @@ export function ProgressBar({ percent, isLarge = false, isAlive = false }: Progr
     extrapolate: 'clamp',
   })
   return (
-    <View
-      style={{ justifyContent: 'center', height: isLarge ? height + 2 * WAVE.height : height }}
-      onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}
-    >
-      <View style={bar}>
-        <Animated.View
-          style={[FILL, bar, { backgroundColor: track, transform: [{ translateX: rest }] }]}
-        />
-        <Animated.View style={[pointIn(height), { backgroundColor: primary, opacity: point }]} />
-        <Animated.View style={[FILL, { opacity: wave.without }]}>
-          <Animated.View testID="done" style={[FILL, bar, { backgroundColor: primary }, cover]} />
-        </Animated.View>
-      </View>
-      {isLarge && (
-        <Animated.View style={[FILL, { ...bar, height: undefined }, { opacity: wave.with }]}>
-          <Animated.View style={[FILL, cover]}>
-            <Wave thickness={height} width={width} colour={primary} isMoving={isWavy} />
-          </Animated.View>
-        </Animated.View>
-      )}
+    <View style={bar} onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}>
+      <Animated.View
+        style={[FILL, bar, { backgroundColor: track, transform: [{ translateX: rest }] }]}
+      />
+      <Animated.View style={[pointIn(height), { backgroundColor: primary, opacity: point }]} />
+      <Animated.View testID="done" style={[FILL, bar, { backgroundColor: primary }, cover]} />
     </View>
   )
 }
@@ -101,13 +80,3 @@ const pointIn = (height: number): ViewStyle => ({
   ...{ position: 'absolute', top: (height - GAP) / 2, right: (height - GAP) / 2 },
   ...{ width: GAP, height: GAP, borderRadius: GAP / 2 },
 })
-
-/** Two transparencies, for what is there with the wave and without it. They change softly. */
-function useFaded(isWavy: boolean) {
-  const [now] = useState(() => new Animated.Value(isWavy ? 1 : 0))
-  useEffect(() => {
-    if (hasMotion()) Animated.timing(now, { ...timing('long'), toValue: isWavy ? 1 : 0 }).start()
-    else now.setValue(isWavy ? 1 : 0)
-  }, [now, isWavy])
-  return { with: now, without: now.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }
-}

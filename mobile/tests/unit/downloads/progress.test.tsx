@@ -19,69 +19,32 @@ const { DownloadingNow } = jest.requireActual<typeof import('@/features/download
 
 const video = { id: 'kites_00001', title: 'Red kites', durationSeconds: 3, thumbnailUrl: null }
 const report = { step: 'video', percent: 40, bytesPerSecond: null, secondsLeft: null }
-const run = (change: object | null, isStopping = false) =>
+const run = (change: object | null) =>
   useDownloadStore.setState({
     download: {
       ...{ status: 'running', jobId: 'job', video, choice: { quality: { kind: 'best' } } },
-      ...{ warnings: [], isStopping, progress: change && { ...report, ...change } },
+      ...{ warnings: [], isStopping: false, progress: change && { ...report, ...change } },
     } as never,
   })
 
-/** Whether the wave moves now. */
-let isMoving = false
-beforeEach(() => {
-  isMoving = false
-  jest.spyOn(Animated, 'loop').mockImplementation(
-    () =>
-      ({
-        start: () => void (isMoving = true),
-        stop: () => void (isMoving = false),
-      }) as Animated.CompositeAnimation,
-  )
-  useMotionStore.setState({ hasMotion: true })
-})
+beforeEach(() => useMotionStore.setState({ hasMotion: true }))
 afterEach(() => jest.restoreAllMocks())
 
 const sign = () => screen.queryByTestId('waiting', { includeHiddenElements: true })
-const show = (change: object | null, isStopping?: boolean) => act(() => run(change, isStopping))
+const show = (change: object | null) => act(() => run(change))
 
-it('moves the wave only while the download really goes on', async () => {
+it('lets nothing move by itself once it knows how much is done', async () => {
+  // On a phone without a graphics chip, a wave in the line made downloads slower.
+  const goesOn = jest.spyOn(Animated, 'loop')
   run({})
   await render(<DownloadingNow />)
-  expect(isMoving).toBe(true)
-  const states: [string, object, boolean][] = [
-    ['has just begun', { percent: 10 }, false],
-    ['is under way', { percent: 11 }, true],
-    ['has lost the connection', { retry: { attempt: 1, of: 5 } }, false],
-    ['is there again', { percent: 94 }, true],
-    ['is nearly done', { percent: 95 }, false],
-    ['records a stream', { percent: null, recorded: { seconds: 5, bytes: 5, waits: false } }, true],
-    [
-      'waits for the stream',
-      { percent: null, recorded: { seconds: 5, bytes: 5, waits: true } },
-      false,
-    ],
-  ]
-  for (const [state, change, moves] of states) {
-    await show(change)
-    expect([state, isMoving]).toEqual([state, moves])
-  }
-  await show({}, true)
-  expect(isMoving).toBe(false)
+  await show({ percent: 41 })
+  await show({ percent: null, recorded: { seconds: 5, bytes: 5, waits: false } })
+  expect(sign()).toBeNull()
+  expect(goesOn).not.toHaveBeenCalled()
 })
 
-it('holds the wave while a question lies above it, and with less motion', async () => {
-  run({})
-  await render(<DownloadingNow />)
-  await fireEvent.press(screen.getByRole('button', { name: 'Cancel: Red kites' }))
-  expect(isMoving).toBe(false)
-  await fireEvent.press(screen.getByRole('button', { name: 'Keep downloading' }))
-  expect(isMoving).toBe(true)
-  await act(() => useMotionStore.setState({ hasMotion: false }))
-  expect(isMoving).toBe(false)
-})
-
-it('holds the sign for waiting too while a question lies above it', async () => {
+it('holds the sign for waiting while a question lies above it', async () => {
   const has = (name: string) => screen.queryByTestId(name, { includeHiddenElements: true }) !== null
   run(null)
   await render(<DownloadingNow />)

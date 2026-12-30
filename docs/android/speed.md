@@ -85,11 +85,22 @@ seconds of a short download, for the app itself:
 
 - A virtual phone has no graphics chip, so the processor draws every picture itself. A real phone needs much less,
   which has not been measured yet.
-- This was a download of 17 seconds, where the line never rests. A step of less than 0.4 % is not animated. The soft wave
-  that the line has since GM-465 moves all the time while Downloading is open and nothing lies above it.
-- The wave is drawn once, and Android only moves the drawing.
+- This was a download of 17 seconds, where the line never rests. A step of less than 0.4 % is not animated.
 - Nothing is animated while the app is not visible.
 - `mobile/scripts/emulator/motion-tests.mjs` measures it in each run.
+
+Google shows a running download as a soft wave. GM-465 tried it, and left it out because of these numbers. They are from
+2026-12-30, with Downloading open during a slowed download, four times on each of two virtual phones for each version of Android:
+
+| Line          | Android 16: download | App, of one core | Android 10: download | App, of one core |
+| ------------- | -------------------- | ---------------- | -------------------- | ---------------- |
+| Flat, as now  | 69 to 71 s           | 29 to 35 %       | 68 to 71 s           | 44 to 53 %       |
+| With the wave | 70 to 75 s           | 47 to 52 %       | 73 to 74 s           | 64 to 78 %       |
+
+- Drawn by Android itself, without the rest of the app, the wave still cost this much. An earlier one, which moved a view, also
+  kept screen readers from reading the page.
+- On Android 10, 11 % of the pictures took over 100 ms with the wave and 4 % without it. On Android 16 it was 28 and 29 %.
+- The springs of GM-475 did not make a difference that could be told from one run to the next.
 
 Since GM-306 `touch-tests.mjs` also measures what follows a finger. On 2026-12-29, on the same virtual phones, half of the
 pictures came within this time, and 90 % within the second one:

@@ -26,7 +26,7 @@ import { Button } from '../../ui/button'
 import { RADIUS, TAG, useColours } from '../../ui/colours'
 import { Wrap } from '../../ui/layout'
 import { useIsBelowWindow } from '../../ui/above/dialog'
-import { moveNext, useMotionStore } from '../../ui/motion'
+import { moveNext } from '../../ui/motion'
 import { IsCovered } from '../../ui/moving-page'
 import { ProgressBar, useGlide } from '../../ui/progress/line'
 import { Late, Sign } from '../../ui/progress/waiting'
@@ -221,21 +221,17 @@ function Amount({ progress, isAlone }: AmountProps) {
   )
 }
 
-/** The same as a line. A soft wave says that it goes on, and it is flat while the download waits. */
-function Line({ progress, isStopping }: RunningCard) {
-  const isBehind = useIsBehind()
-  const hasMotion = useMotionStore((state) => state.hasMotion === true)
-  const isWaiting = !progress || progress.retry !== undefined || progress.recorded?.waits === true
-  const isStill = isBehind || isStopping || isWaiting || !hasMotion
+/** The same as a line. */
+function Line({ progress }: Pick<RunningCard, 'progress'>) {
   // Of a stream nobody knows the end.
   const percent = progress?.recorded ? null : (percentOf(progress) ?? 0)
   return (
     <View
       aria-hidden
       importantForAccessibility="no-hide-descendants"
-      style={{ marginTop: 6, marginBottom: 10 }}
+      style={{ marginTop: 9, marginBottom: 13 }}
     >
-      <ProgressBar isLarge percent={percent} isAlive={!isStill} />
+      <ProgressBar isLarge percent={percent} />
     </View>
   )
 }
