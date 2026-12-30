@@ -16,8 +16,8 @@ import java.lang.ref.WeakReference
  * for the whole app draws it, with the same backend and the same database. Other apps cannot open it: see ShareEntry.
  */
 class ShareActivity : ReactActivity() {
-  /** The whole app came to the front beside it, and React Native follows that one now. */
-  private var isReplaced = false
+  /** React Native follows this one. It follows one at a time, and ends the app when another one pauses. */
+  private var isFollowed = false
   private var cover: ShareCover? = null
   /** Each start has a number of its own, so that a panel knows whether it is still the one that counts. */
   private val order = ++starts
@@ -27,7 +27,9 @@ class ShareActivity : ReactActivity() {
   private val others = object : ActivityLifecycleCallbacks {
     override fun onActivityResumed(activity: Activity) {
       if (activity !is ReactActivity || activity === this@ShareActivity) return
-      isReplaced = true
+      // Android can bring the next one to the front before it pauses this one. React Native would then go on hanging its
+      // panels on this one, which is closing, so nobody would see them.
+      reactActivityDelegate.onPause()
       finish()
     }
     override fun onActivityCreated(activity: Activity, state: Bundle?) = Unit
@@ -44,9 +46,14 @@ class ShareActivity : ReactActivity() {
         putString("text", intent.getStringExtra(TEXT).orEmpty())
         putInt("order", order)
       }
-      // React Native ends the app when something pauses that it does not follow.
+      override fun onResume() {
+        super.onResume()
+        isFollowed = true
+      }
       override fun onPause() {
-        if (!isReplaced) super.onPause()
+        if (!isFollowed) return
+        isFollowed = false
+        super.onPause()
       }
     }
 
