@@ -99,7 +99,7 @@ test('refuses a damaged file', async () => {
   await open()
   await openSettings(page, 'App', 'Updates and versions')
   await inSettings('Download new version').click()
-  await expect(page.getByRole('main')).toContainText('Version 9.9.9 could not be downloaded.')
+  await expect(page.getByRole('main')).toContainText('Version 9.9.9 could not be downloaded, and')
   await expect(inSettings('Restart and install')).toHaveCount(0)
 })
 

@@ -7,7 +7,6 @@ import { launchApp, newProfile } from './launch'
 import { pasteLink } from './paste'
 import {
   addToQueue,
-  answerPicker,
   button,
   download,
   menuLine,
@@ -176,7 +175,13 @@ test('asks before a sign-in, and before a copy is added', async () => {
   await openSettings(page, 'Lists', 'Move to another device')
   await button(page, 'Save a copy').click()
   await expect.poll(() => existsSync(copy)).toBe(true)
-  await answerPicker(app, copy)
+  // A person needs a while to choose, and meanwhile the button is off and has lost the keyboard.
+  await app.evaluate(({ dialog }, file) => {
+    dialog.showOpenDialog = async () => {
+      await new Promise((done) => setTimeout(done, 500))
+      return { canceled: false, filePaths: [file] }
+    }
+  }, copy)
   const open = button(page, 'Open a copy')
   await open.click()
   await check({ name: 'Add this copy?', answers: ['Add', 'Cancel'], opener: open })

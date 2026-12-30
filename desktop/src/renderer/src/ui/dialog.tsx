@@ -1,5 +1,5 @@
 import { useId, useLayoutEffect, useRef, type ReactNode } from 'react'
-import { goOn } from '@/lib/go-on'
+import { goOn, openerNow } from '@/lib/go-on'
 import { leave } from '@/lib/leaving'
 import { Button } from './button'
 
@@ -21,7 +21,7 @@ export function Dialog({ title, onClose, onSubmit, buttons, children }: DialogPr
   const titleId = useId()
   useLayoutEffect(() => {
     const question = dialog.current!
-    const opener = document.activeElement
+    const opener = openerNow()
     question.showModal()
     const first =
       question.querySelector<HTMLElement>(FIELD) ?? question.querySelector('footer button')

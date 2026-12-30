@@ -1,7 +1,7 @@
 import { join } from 'node:path'
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { fakeEngine } from './fake-engine'
-import { launchApp, newProfile } from './launch'
+import { ignoreOwnMouse, launchApp, newProfile } from './launch'
 import { addToQueue, button, menuLine, openPart, queueRows, saveTo } from './screen'
 
 // How the page Downloading says what waits, what failed and what can be moved.
@@ -50,11 +50,15 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' })
     await addToQueue(page, 'works_00001', 'works_00002')
     await openPart(page, 'Downloading')
-    await page.mouse.move(5, 300)
+    await ignoreOwnMouse(app)
     const sign = 'div + svg'
-    expect(await css('Boats', sign, 'opacity')).toBe('0')
-    await row('Boats').hover()
-    expect(await css('Boats', sign, 'opacity')).toBe('1')
+    // Windows can still say late that its own mouse has left the window. Then the test points again.
+    await expect(async () => {
+      await page.mouse.move(5, 300)
+      expect(await css('Boats', sign, 'opacity')).toBe('0')
+      await row('Boats').hover()
+      expect(await css('Boats', sign, 'opacity')).toBe('1')
+    }).toPass({ timeout: 15_000 })
     expect(await css('Kites', sign, 'opacity')).toBe('0')
 
     const { x, y } = (await row('Boats').boundingBox())!
