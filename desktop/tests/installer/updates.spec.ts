@@ -233,7 +233,7 @@ test('explains a full drive, and goes on when there is space again', async () =>
     const before = readFileSync(join(profile, 'grabmux.db'))
     const { bavail, bsize } = statfsSync('V:\\')
     writeFileSync('V:\\filler', Buffer.alloc(bavail * bsize - 1_500_000))
-    await expectMessage('free space', [`--user-data-dir=${profile}`])
+    await expectMessage('Not enough space to update', [`--user-data-dir=${profile}`])
     expect(readFileSync(join(profile, 'grabmux.db')).equals(before)).toBe(true)
 
     rmSync('V:\\filler')

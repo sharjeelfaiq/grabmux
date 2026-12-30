@@ -7,6 +7,7 @@ import SqliteDatabase, { type Database } from 'better-sqlite3'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { HistoryStore } from '@shared/backend/database/history'
 import { DatabaseProblem, migrate } from '@shared/backend/database/migrate'
+import { openSafely } from '@shared/backend/database/open-safely'
 import { migrations, type Migration } from '@shared/backend/database/migrations'
 import {
   contentOf,
@@ -122,6 +123,16 @@ it('explains a full disk during the update, and goes on when there is space', ()
   expect(message).toContain('Free some space')
   expect(rowsIn(file)).toEqual(before)
   expect(contentOf(start())).toEqual(expectedContent(1))
+})
+
+it('says the same when the disk is too full to open the database at all', () => {
+  const open = () => {
+    throw new Error('database or disk is full')
+  }
+  const files = { open, sizeOf: () => 1 } as unknown as Parameters<typeof openSafely>[0]
+  const { kind, message } = problem(() => openSafely(files, ':memory:'))
+  expect(kind).toBe('full')
+  expect(message).toContain('Free some space')
 })
 
 // This device of Linux is always full.
