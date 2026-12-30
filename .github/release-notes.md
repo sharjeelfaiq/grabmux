@@ -4,6 +4,48 @@ Grabmux saves public videos from YouTube, TikTok, Facebook, Instagram and other 
 
 The website https://grabmux.app shows how Grabmux works, and https://grabmux.app/help explains each message that it can show.
 
+## New in 1.7.0
+
+**Watch, listen and read inside Grabmux**
+
+- Play your saved videos one after the other, with their subtitles. A video of 10 minutes or more goes on where you stopped. Fill the whole screen with F or a double click.
+- "Listen only" plays the sound while you do something else.
+- Read what is said in a video, copy it, and search in the text of your saved videos.
+- Sort videos into collections, and press the heart on a video to find it again.
+
+**Do more with what you saved**
+
+- Give a video a name of its own, before or after it is saved.
+- Choose several saved videos, and share, sort, send or delete them in one step.
+- Send saved videos between this PC and the Android app over your own Wi-Fi. Both need the newest version.
+- Change the order of the waiting videos by dragging them.
+
+**Let Grabmux work beside you**
+
+- Close the window, and downloads go on beside the clock. You choose what the close button does.
+- Follow a channel, playlist or profile, and Grabmux can save its new videos by itself once a day or once a week.
+- Two short sounds say that a video was saved or that Grabmux needs you. You can turn them off.
+- The download program yt-dlp can renew itself between two versions of Grabmux, if you allow it once.
+
+**For the terminal and AI apps**
+
+- Save videos with the command `grabmux`, for example in PowerShell. The installer asks whether you want it.
+- An AI app like Claude can find, read and save videos for you. This is off until you switch it on, and it runs on your PC only.
+
+**Also new**
+
+- A new look with the typeface Google Sans, larger buttons, and menus that also open with a right click. Ctrl and + make everything larger.
+- Every message says in short sentences what happened and what you can do. If the drive is full, Grabmux says so, whichever step fails.
+- A part of a video has no hole any more when the connection goes silent for a while.
+- A complete video is kept when the site states a wrong length.
+- "What Grabmux can do" in Settings lists every function with the place where you find it.
+
+If you go back to an earlier version after this update, it cannot open your settings and history any more.
+
+## Not tested yet
+
+These have not been tried in real use: the optional sign-ins with a real account, videos with an age limit, and a planned live stream from its start to its end. Please say what works and what does not in [our form](https://tally.so/r/xVZbZd).
+
 ## New in 1.6.0
 
 **More sites and links**
@@ -38,21 +80,6 @@ The website https://grabmux.app shows how Grabmux works, and https://grabmux.app
 
 - A new design, the same as on Android, with a light and a dark theme.
 - Report a problem in a form that needs no account. Grabmux adds nothing to it by itself.
-
-If you go back to an earlier version after this update, it cannot open your settings and history any more.
-
-## Not tested yet
-
-We tried each site except Reddit with a few real public videos on one PC. These have not been tried in real use: the new optional sign-ins with a real account, videos with an age limit, and a planned live stream from its start to its end. Please say what works and what does not in [our form](https://tally.so/r/xVZbZd).
-
-## New in 1.5.0
-
-- Paste up to 100 links at once, one on each line, and add them to the queue together. Links that cannot be used are listed with the reason.
-- A failed video in the queue has a "Try again" button, which keeps your choices. The button is left out when the video itself is the reason, for example because it is private.
-- Audio only can be saved as M4A, which more players can open. It is YouTube's own sound and is not converted.
-- The taskbar shows the progress. Windows tells you when a download or the queue ends while another window is in front. You can turn these messages off in Settings.
-- Your PC no longer goes to sleep by itself during a download. On battery, some laptops may still do so.
-- Settings and error messages have a link to the feedback form. Grabmux sends nothing by itself.
 
 ## Install
 
