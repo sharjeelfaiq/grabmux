@@ -44,7 +44,11 @@ export function useHome() {
 export function partWithNews(): HomePart {
   const { queue } = useQueueStore.getState()
   const { status } = useDownloadStore.getState().download
-  const isListed = queue !== null && listedVideos(queue, false).rows.length > 0
+  // The one that the queue saves now is not a row, also when it is the last.
+  const isListed =
+    queue !== null &&
+    (queue.items.some(({ state }) => state === 'running') ||
+      listedVideos(queue, false).rows.length > 0)
   return isListed || status === 'running' || status === 'failed' ? 'downloading' : 'saved'
 }
 
