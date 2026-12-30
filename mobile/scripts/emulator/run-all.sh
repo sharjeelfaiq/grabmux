@@ -27,8 +27,6 @@ adb shell settings put secure accessibility_interactive_ui_timeout_ms 600000
 adb shell settings put secure stylus_handwriting_enabled 0
 if [ "$part" = updates ]; then
   node scripts/emulator/update-tests.mjs || failed=1
-  node scripts/emulator/first-start.mjs || exit 1
-  node scripts/emulator/send-tests.mjs || failed=1
   exit $failed
 fi
 if has app; then

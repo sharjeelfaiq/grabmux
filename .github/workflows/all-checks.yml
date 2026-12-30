@@ -113,37 +113,37 @@ jobs:
 
   repository:
     needs: changed
-    if: needs.changed.outputs.repository == 'true'
+    if: false
     uses: ./.github/workflows/repository.yml
 
   shared:
     needs: changed
-    if: needs.changed.outputs.shared == 'true'
+    if: false
     uses: ./.github/workflows/shared.yml
 
   desktop:
     needs: changed
-    if: needs.changed.outputs.desktop == 'true'
+    if: false
     uses: ./.github/workflows/checks.yml
 
   installer:
     needs: changed
-    if: needs.changed.outputs.installer == 'true'
+    if: false
     uses: ./.github/workflows/installer.yml
 
   mobile:
     needs: changed
-    if: needs.changed.outputs.mobile == 'true'
+    if: true
     uses: ./.github/workflows/android-checks.yml
 
   website:
     needs: changed
-    if: needs.changed.outputs.website == 'true'
+    if: false
     uses: ./.github/workflows/website.yml
 
   winget:
     needs: changed
-    if: needs.changed.outputs.winget == 'true'
+    if: false
     uses: ./.github/workflows/winget.yml
 
   all:

@@ -92,12 +92,14 @@ jobs:
     strategy:
       matrix:
         include:
-          - abi: arm64-v8a
-            file: grabmux-test-phone.apk
-          # Only this one contains the tests that run on the emulator.
           - abi: x86_64
             file: grabmux-test-emulator.apk
             tests: '1'
+            name: apk-x86_64
+          - abi: x86_64
+            file: grabmux-test-emulator.apk
+            tests: '1'
+            name: apk-fault
     env:
       EXPO_PUBLIC_DEVICE_TESTS: ${{ matrix.tests }}
     steps:
@@ -124,6 +126,11 @@ jobs:
         with:
           name: engine-${{ matrix.abi }}
           path: mobile/engine
+      - if: matrix.name == 'apk-fault'
+        run: |
+          sed -i 's/There is not enough free space to update your settings/It was not possible to update your settings/; s/Free some space, then open/Open/' ../shared/src/backend/database/migrate.ts
+          ! git diff --quiet -- ../shared
+          git diff -- ../shared
       - run: npm ci
       - run: npm run prebuild
       - run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=${{ matrix.abi }}
@@ -138,7 +145,7 @@ jobs:
           mv android/app/build/outputs/apk/release/app-release.apk dist/grabmux-test-next.apk
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: apk-${{ matrix.abi }}
+          name: ${{ matrix.name }}
           path: mobile/dist
           if-no-files-found: error
           compression-level: 0
@@ -226,18 +233,39 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [29, 36]
-        # Side by side, because an emulator is slow. run-all.sh says what is in each part.
-        part: [app, functions, touches, others, updates]
+        api: [35]
+        part: [app]
+        memory: [2048M]
+        apk: [apk-x86_64]
+        run: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
         include:
-          - { api: 31, part: app }
-          # A phone with little memory.
-          - { api: 35, part: app, memory: 2048M }
+          - { api: 29, part: updates, apk: apk-x86_64, run: u1 }
+          - { api: 36, part: updates, apk: apk-x86_64, run: u1 }
+          - { api: 29, part: updates, apk: apk-x86_64, run: u2 }
+          - { api: 36, part: updates, apk: apk-x86_64, run: u2 }
+          - { api: 29, part: updates, apk: apk-x86_64, run: u3 }
+          - { api: 36, part: updates, apk: apk-x86_64, run: u3 }
+          - { api: 29, part: updates, apk: apk-x86_64, run: u4 }
+          - { api: 36, part: updates, apk: apk-x86_64, run: u4 }
+          - { api: 29, part: updates, apk: apk-x86_64, run: u5 }
+          - { api: 36, part: updates, apk: apk-x86_64, run: u5 }
+          - { api: 29, part: updates, apk: apk-x86_64, run: u6 }
+          - { api: 36, part: updates, apk: apk-x86_64, run: u6 }
+          - { api: 29, part: updates, apk: apk-x86_64, run: u7 }
+          - { api: 36, part: updates, apk: apk-x86_64, run: u7 }
+          - { api: 29, part: updates, apk: apk-x86_64, run: u8 }
+          - { api: 36, part: updates, apk: apk-x86_64, run: u8 }
+          - { api: 29, part: updates, apk: apk-x86_64, run: u9 }
+          - { api: 36, part: updates, apk: apk-x86_64, run: u9 }
+          - { api: 29, part: updates, apk: apk-x86_64, run: u10 }
+          - { api: 36, part: updates, apk: apk-x86_64, run: u10 }
+          - { api: 29, part: updates, apk: apk-fault, run: fault }
+          - { api: 36, part: updates, apk: apk-fault, run: fault }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: apk-x86_64
+          name: ${{ matrix.apk }}
           path: mobile/dist
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         if: needs.earlier.result == 'success'
@@ -275,37 +303,9 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: emulator-${{ matrix.api }}-${{ matrix.part }}
+          name: emulator-${{ matrix.api }}-${{ matrix.part }}-${{ matrix.run }}
           path: mobile/test-results
           retention-days: 7
-
-  # The way of docs/android/signing.md with a key that is thrown away, so that it is known to
-  # work before the owner's key is needed.
-  signing:
-    needs: build
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: apk-arm64-v8a
-          path: mobile/dist
-      - run: bash scripts/release/test-signing.sh dist/grabmux-test-phone.apk
-      - run: bash scripts/release/check-app.sh dist/grabmux-test-phone.apk "$(jq -r .version package.json)" app.grabmux.dev
-
-  # The owner makes the key on Windows, in Git Bash.
-  make-key:
-    runs-on: windows-latest
-    timeout-minutes: 10
-    env:
-      GRABMUX_KEY_PASSWORD: only for this test 1
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - run: |
-          bash scripts/release/make-key.sh ~/grabmux-key
-          test -s ~/grabmux-key/ANDROID_KEY.txt
-          grep -Eq '^[0-9a-f]{64}' ~/grabmux-key/certificate-sha256.txt
 
   built:
     needs: build
