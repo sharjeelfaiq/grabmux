@@ -314,6 +314,8 @@ Take it only from [BtbN's builds](https://github.com/BtbN/FFmpeg-Builds/releases
   the end. Never use a file with `gpl` but not `lgpl` in its name. The scripts refuse it.
 - Change `folder` to the name of the zip file without `.zip`. The numbers in the `.dll` names
   in `files` change with a new main version of FFmpeg.
+- Then run `npm run ffmpeg-licences` in `desktop/`, before `npm run engines`, and commit the texts with it.
+  [licences.md](licences.md#when-ffmpeg-changes-in-desktopenginesjson) says what to do if a library is new or gone.
 - `source` needs the full commit. The letters after `-g` in the version are its beginning:
 
   ```

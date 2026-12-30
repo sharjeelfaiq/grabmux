@@ -14,7 +14,7 @@ export function licenceFiles(): Partial<Record<LicenceName, string>> {
     packages: join(own, 'packages.txt'),
     'yt-dlp': join(bundled, 'licences', 'yt-dlp.txt'),
     deno: join(bundled, 'licences', 'deno.txt'),
-    ffmpeg: join(bundled, 'ffmpeg', 'LICENSE.txt'),
+    ffmpeg: join(bundled, 'licences', 'ffmpeg.txt'),
     // Electron puts this file beside its program.
     chromium: join(dirname(app.getPath('exe')), 'LICENSES.chromium.html'),
   }

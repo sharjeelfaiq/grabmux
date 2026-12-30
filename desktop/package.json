@@ -16,6 +16,7 @@
     "build": "electron-vite build",
     "command": "node scripts/build-command.ts",
     "sources": "node scripts/release-sources.ts",
+    "ffmpeg-licences": "node scripts/collect-ffmpeg-licences.ts",
     "release-files": "node scripts/release-files.ts",
     "winget": "node scripts/winget.ts",
     "make-update-keys": "node scripts/run-script.mjs make-update-keys.ts",

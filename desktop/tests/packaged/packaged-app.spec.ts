@@ -31,6 +31,7 @@ test('the packaged app opens, includes its programs and creates its database', a
     'engines/ffmpeg/LICENSE.txt',
     'engines/licences/yt-dlp.txt',
     'engines/licences/deno.txt',
+    'engines/licences/ffmpeg.txt',
     'licences/grabmux.txt',
     'licences/packages.txt',
     'command/grabmux.exe',

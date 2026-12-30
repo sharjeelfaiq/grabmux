@@ -22,6 +22,8 @@ const line = '='.repeat(78)
 const notice = (title, licence, text) =>
   `${line}\n${title}${licence ? ` (${licence})` : ''}\n${line}\n\n${text.trim()}\n`
 
+/** The options of FFmpeg that bring in a library, and its name in engines.json. zlib is a part of Android. */
+const FFMPEG_PARTS = { libmp3lame: 'lame', libopus: 'opus', libxml2: 'libxml2', openssl: 'openssl' }
 /** What is inside a program has its text below the text of the program. */
 const PARTS = {
   'yt-dlp': [],
@@ -29,7 +31,15 @@ const PARTS = {
     ...['openssl', 'curl_cffi', 'curl-impersonate', 'cffi', 'libffi', 'pycryptodomex', 'mutagen'],
   ],
   quickjs: [],
-  ffmpeg: ['lame', 'opus', 'libxml2', 'openssl'],
+  ffmpeg: Object.values(FFMPEG_PARTS),
+}
+// What FFmpeg is built with stands in its options. A new library there needs its text here.
+const NO_LIBRARY = ['zlib', 'shared', 'small', 'jni', 'mediacodec']
+const options = readFileSync(join(root, 'scripts/engine/ffmpeg-options.sh'), 'utf8')
+for (const [, name] of options.matchAll(/^\s*--enable-([\w-]+)$/gm)) {
+  if (!FFMPEG_PARTS[name] && !NO_LIBRARY.includes(name)) {
+    throw new Error(`FFmpeg is built with ${name}, and its licence text is missing`)
+  }
 }
 const engines = JSON.parse(readFileSync(join(root, 'engines.json'), 'utf8'))
 const inEngine = (name) => readFileSync(join(root, `engine/licences/${name}.txt`), 'utf8')

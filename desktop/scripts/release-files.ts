@@ -34,7 +34,7 @@ const texts = [
   [join(unpacked, 'resources', 'licences', 'packages.txt'), 'packages.txt'],
   [join(unpacked, 'resources', 'engines', 'licences', 'yt-dlp.txt'), 'yt-dlp.txt'],
   [join(unpacked, 'resources', 'engines', 'licences', 'deno.txt'), 'deno.txt'],
-  [join(unpacked, 'resources', 'engines', 'ffmpeg', 'LICENSE.txt'), 'ffmpeg.txt'],
+  [join(unpacked, 'resources', 'engines', 'licences', 'ffmpeg.txt'), 'ffmpeg.txt'],
   [join(unpacked, 'LICENSE.electron.txt'), 'electron.txt'],
   [join(unpacked, 'LICENSES.chromium.html'), 'chromium.html'],
 ] as const
