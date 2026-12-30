@@ -77,6 +77,29 @@ or learn whether there is a sign-in.
 - Every question gets an answer within 50 seconds, because AI apps give up after about a minute. If a site is slow, the
   answer says that Grabmux is still reading, and the next question gets the details without asking the site again.
 
+## Words for problems
+
+Every answer says in one sentence why something did not work. Beside it stands a short word that never changes. For a video
+that is or was being saved it is `problem` in the answer, and `null` if nothing is wrong. If a tool refuses, it is `grabmux.app/problem` in the
+`_meta` of the answer.
+
+The words for videos, links and folders are those of [the terminal](terminal.md#words-for-problems). Only here there are also:
+
+| Word                | Meaning                                                            |
+| ------------------- | ------------------------------------------------------------------ |
+| `not-allowed`       | The user has not allowed AI apps                                   |
+| `saved-not-allowed` | The second switch, for saved videos, is off                        |
+| `too-often`         | The limit for an hour is reached                                   |
+| `too-many`          | Five videos are being saved for AI apps already                    |
+| `still-reading`     | The site is slow. The same question gets the answer a little later |
+| `no-list`           | There is no such channel or playlist, or it cannot be read         |
+| `no-preset`         | The user has no preset with this name                              |
+| `no-part`           | The text has fewer parts                                           |
+| `no-picture`        | There is no picture of the saved video at this time                |
+| `unknown-id`        | The number of a video is not known any more                        |
+
+`closed` means here that Grabmux was closed before the video was finished.
+
 ## How it works
 
 1. The AI app starts `grabmux.exe mcp` and keeps it running. Each question is one line on its input, and each answer one

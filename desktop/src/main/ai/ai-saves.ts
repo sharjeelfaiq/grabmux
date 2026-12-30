@@ -43,7 +43,7 @@ export class AiSaves {
   private async readNow(link: string) {
     this.rules.count()
     const read = await readOutside(this.outside.around, link, { signal: this.rules.patience() })
-    if (!read.ok) throw new Refusal(read.problem.forAi ?? read.problem.message)
+    if (!read.ok) throw new Refusal(read.problem.forAi ?? read.problem.message, read.problem.kind)
     this.rules.note('read', read.videos[0]!.details.title)
     return read.videos.map(videoFacts).map(({ title, channel, ...facts }) => {
       return { title: strange(title), channel: strange(channel), ...facts }
@@ -60,11 +60,15 @@ export class AiSaves {
         ? undefined
         : presetNamed(this.outside.around.settings.get().presets, presetName)
     if (presetName !== undefined && !preset) {
-      throw new Refusal('The user has no preset with this name in Grabmux. Ask them for its name.')
+      throw new Refusal(
+        'The user has no preset with this name in Grabmux. Ask them for its name.',
+        'no-preset',
+      )
     }
     if (this.running.length >= MOST_AT_ONCE) {
       throw new Refusal(
         `Grabmux is already saving ${MOST_AT_ONCE} videos for AI apps. Wait until one of them has ended.`,
+        'too-many',
       )
     }
     this.rules.count()
@@ -98,6 +102,7 @@ export class AiSaves {
     if (!kept || this.now() - kept.at > DAY) {
       throw new Refusal(
         'Grabmux does not know this number any more. The user can see what was saved in the window of Grabmux.',
+        'unknown-id',
       )
     }
     const { save, videoId } = kept
@@ -106,10 +111,18 @@ export class AiSaves {
     const saved = (await this.outside.around.backend['history:get']()).find(
       (video) => video.videoId === videoId && video.finishedAt >= kept.at,
     )
-    if (saved) return { ...save, state: 'saved', percent: 100, files: [saved.file], message: null }
+    if (saved)
+      return {
+        ...save,
+        state: 'saved',
+        percent: 100,
+        files: [saved.file],
+        message: null,
+        problem: null,
+      }
     const message =
       'Grabmux was closed before this was finished. The user can continue it there, or ask you to save it again.'
-    return { ...save, state: 'not saved', percent: null, message }
+    return { ...save, state: 'not saved', percent: null, message, problem: 'closed' }
   }
 
   async stop(id: string): Promise<AiSaveState> {
@@ -156,6 +169,7 @@ export class AiSaves {
         percent: progress?.percent ?? null,
         files: [],
         message: waitsFor ?? save.note ?? null,
+        problem: null,
       }
     }
     const { saved, problem } = result
@@ -167,6 +181,7 @@ export class AiSaves {
       percent: problem ? null : 100,
       files: saved.map(({ file }) => file),
       message: problem?.forAi ?? problem?.message ?? (notes || null),
+      problem: problem?.kind ?? null,
     }
   }
 }

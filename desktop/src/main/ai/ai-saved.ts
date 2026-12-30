@@ -34,7 +34,7 @@ export class AiSaved {
     this.rules.checkSavedAllowed()
     const words = wordsIn(seen(typed))
     if (!words || !wantedIn(words).some(saysSomething)) {
-      throw new Refusal('Search with at least one word, and up to 200 characters.')
+      throw new Refusal('Search with at least one word, and up to 200 characters.', 'wrong-use')
     }
     const found = this.outside.around.backend.findSaved(words, Infinity)
     const all = found.flatMap(({ title, videoId, isAutomatic, places }): AiPlace[] => {
@@ -54,10 +54,10 @@ export class AiSaved {
   async look({ link, seconds }: { link: string; seconds: number }) {
     this.rules.checkSavedAllowed()
     const checked = checkAnyLink(link)
-    if (!checked.ok) throw new Refusal(checked.message)
+    if (!checked.ok) throw new Refusal(checked.message, 'wrong-link')
     this.rules.countLook()
     const reply = await this.outside.around.backend.pictureAt(checked.id, seconds)
-    if (!reply.ok) throw new Refusal(reply.message)
+    if (!reply.ok) throw new Refusal(reply.message, 'no-picture')
     const { title, jpeg, isExact } = reply
     this.rules.note('look', title)
     return {

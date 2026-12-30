@@ -9,6 +9,7 @@ interface Reply {
 /** What a tool answered. */
 export interface Answer {
   isError?: boolean
+  _meta?: Record<string, unknown>
   content: { type: string; text: string }[]
   structuredContent?: Record<string, unknown>
 }

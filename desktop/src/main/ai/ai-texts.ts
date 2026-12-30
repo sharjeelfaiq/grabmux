@@ -33,7 +33,10 @@ export class AiTexts {
     const { parts, ...about } = await this.find(link, language)
     const text = parts[part - 1]
     if (text === undefined && part > 1) {
-      throw new Refusal(`This text has ${parts.length === 1 ? '1 part' : `${parts.length} parts`}.`)
+      throw new Refusal(
+        `This text has ${parts.length === 1 ? '1 part' : `${parts.length} parts`}.`,
+        'no-part',
+      )
     }
     return { note: WORDS, ...about, part, parts: Math.max(parts.length, 1), text: text ?? '' }
   }
@@ -49,7 +52,8 @@ export class AiTexts {
     this.rules.count()
     const wish = { link, language }
     const read = await textOutside(this.outside.around, wish, this.rules.patience())
-    if (!read.ok) throw new Refusal(plain(read.problem.forAi ?? read.problem.message))
+    if (!read.ok)
+      throw new Refusal(plain(read.problem.forAi ?? read.problem.message), read.problem.kind)
     this.rules.note('text', read.text.title)
     const { paragraphs, title, languages, ...about } = read.text
     const lines = paragraphs.map(({ seconds, text }) => `[${timeOf(seconds)}] ${seen(text)}`)

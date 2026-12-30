@@ -67,7 +67,11 @@ it('does not tell whether there is a sign-in', async () => {
   const one = await saves.start(link, undefined)
   const problem = { kind: 'bot-check', message: 'Your sign-in has expired.', forAi: 'It asks.' }
   end(one.save, { problem })
-  expect(saves.describe(one)).toMatchObject({ state: 'not saved', message: 'It asks.' })
+  expect(saves.describe(one)).toMatchObject({
+    state: 'not saved',
+    message: 'It asks.',
+    problem: 'bot-check',
+  })
 })
 
 it('says what became of a video', async () => {
@@ -123,7 +127,11 @@ it('knows its videos for a day, also after a new start', async () => {
   const next = new AiSaves(outside, aiRules, () => now)
   expect(await next.look(id)).toMatchObject({ state: 'saved', files: [file] })
   expect(await next.look('0badc0de')).toMatchObject({
-    ...{ state: 'not saved', message: expect.stringContaining('was closed before') },
+    ...{
+      state: 'not saved',
+      message: expect.stringContaining('was closed before'),
+      problem: 'closed',
+    },
   })
   expect(await next.stop(id)).toMatchObject({ state: 'saved' })
   // The user has continued it in the window.

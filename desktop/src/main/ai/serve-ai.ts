@@ -144,7 +144,7 @@ function createServer(ai: Ai, version: string): McpServer {
     answer(rules, async ({ link, preset, ...input }: SaveInput) => {
       const quality = qualityOf(input)
       if (quality && preset !== undefined) {
-        throw new Refusal('Use either a preset, or a resolution or only the sound.')
+        throw new Refusal('Use either a preset, or a resolution or only the sound.', 'wrong-use')
       }
       return saves.describe(await saves.start(link, quality, preset))
     }),

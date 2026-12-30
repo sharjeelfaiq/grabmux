@@ -35,6 +35,7 @@ export class LongReads<Result> {
     }
     throw new Refusal(
       'Grabmux is still reading, because the site is slow. Ask the same again in half a minute, and the answer will be there.',
+      'still-reading',
     )
   }
 }
