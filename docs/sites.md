@@ -109,7 +109,8 @@ Running streams are for GM-196.
 - `additions/name-lists.ts` keeps the dates of Twitch's recordings, and what is running or only for subscribers. It also
   asks Kick for its newer clips, which yt-dlp does not find: on 2026-12-25 four new clips of two channels were "not found"
   without it. Kick states the length of its clips wrong by up to seven seconds, so it is
-  counted from the pieces of the clip.
+  counted from the pieces of the clip. A wrong length no longer stops a download (GM-525), but the page shows it and parts
+  are chosen by it, so the count stays.
 - Kick accepts only requests like those of a normal browser. yt-dlp makes them, and the videos are public (GM-135).
 
 ## Pinterest, Snapchat, LinkedIn and Bluesky

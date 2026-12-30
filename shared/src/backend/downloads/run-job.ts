@@ -125,6 +125,9 @@ export function runJob(
         tracker.checking()
         report()
       },
+      onLength: (seconds) => {
+        job.realSeconds = seconds
+      },
       onConverting: (done) => {
         if (tracker.converting(done)) report()
       },

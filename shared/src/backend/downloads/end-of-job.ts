@@ -97,7 +97,7 @@ async function saved(
   const details =
     job.details.isLive || isWithoutStreams(job.quality)
       ? { ...job.details, durationSeconds: recordedSeconds ?? null }
-      : job.details
+      : { ...job.details, durationSeconds: job.realSeconds ?? job.details.durationSeconds }
   const isSplit = job.split !== undefined && !notes.includes('not-split')
   const usedQuality = isSplit ? quality : withSplit(quality, undefined)
   const list = () => {

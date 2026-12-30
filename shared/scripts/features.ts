@@ -16,6 +16,7 @@ export const OPEN: OpenFiles = {
       'classify-failure',
       'ffmpeg-args',
       'file-formats',
+      'look-inside',
       'probe',
       'programs',
       'releases',

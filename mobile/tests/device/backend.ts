@@ -21,13 +21,13 @@ globalThis.fetch = (address, init) =>
     : usualFetch(address, init)
 
 let count = 0
-export async function start({ isTikTok = false, retrySleep = '' } = {}) {
+export async function start({ isTikTok = false, retrySleep = '', seconds = 3 } = {}) {
   await control('')
   return startBackend({
     version: '1.0.0',
     isRelease: false,
     databaseName: `test-${Date.now()}-${count++}.db`,
-    changePrograms: await useLocalVideo({ isTikTok }),
+    changePrograms: await useLocalVideo({ isTikTok, seconds }),
     retrySleep,
   })
 }

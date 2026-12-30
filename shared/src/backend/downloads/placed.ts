@@ -27,7 +27,7 @@ export function notePlaced(options: Around, job: Job, folder: string, file: stri
     options.settings.placed = {
       file,
       folder,
-      video: { id, title, durationSeconds },
+      video: { id, title, durationSeconds: job.realSeconds ?? durationSeconds },
       quality: job.quality,
     }
   } catch {

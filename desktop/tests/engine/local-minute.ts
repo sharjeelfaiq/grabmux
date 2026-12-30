@@ -15,11 +15,15 @@ export const COLOURS = [
 export const TONE = ['-f', 'lavfi', '-i', `sine=frequency=440:duration=${SECONDS}`]
 
 /** The video server with a video of a minute. Somebody says Hello in it, from 0:12 to 0:14. */
-export async function serveMinute(folder: string): Promise<LocalVideo> {
+export async function serveMinute(
+  folder: string,
+  change: (info: Record<string, unknown>) => void = () => undefined,
+): Promise<LocalVideo> {
   const local = await serveLocalVideo(folder, (info) => {
     const [{ url }] = info['formats'] as [{ url: string }]
     info['duration'] = SECONDS
     info['subtitles'] = { en: [{ ext: 'srt', url: `${new URL(url).origin}/en.srt` }] }
+    change(info)
   })
   makeMedia(join(folder, 'h264.mp4'), [...COLOURS, '-c:v', 'libopenh264'])
   makeMedia(join(folder, 'vp9.webm'), [

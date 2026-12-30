@@ -35,8 +35,13 @@ afterAll(async () => {
   rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 })
 })
 
-/** Saves the seconds 13 to 33 from a server of its own, in one file or in pieces of four seconds. */
-async function save(name: string, kind: 'whole' | 'pieces', faults: LocalVideo['faults']) {
+/** Saves the seconds from 13 on, usually to 33, from a server of its own, in one file or in pieces of four seconds. */
+async function save(
+  name: string,
+  kind: 'whole' | 'pieces',
+  faults: LocalVideo['faults'],
+  end: number | null = 33,
+) {
   const folder = join(root, name)
   const local = await serveLocalVideo(folder, (info) => {
     const [{ url }] = info['formats'] as [{ url: string }]
@@ -70,16 +75,18 @@ async function save(name: string, kind: 'whole' | 'pieces', faults: LocalVideo['
   })
   backends.push(backend)
   await backend['video:details']({ text: 'https://youtu.be/localvid_01' })
-  const part = { start: 13, end: 33 }
+  const part = { start: 13, end }
   const quality = { kind: 'best', container: 'mp4', part } as const
   await backend['download:start']({ videoId: 'localvid_01', quality })
   await vi.waitFor(
     () => {
       const last = events.at(-1)
-      if (last?.type !== 'finished') throw new Error(JSON.stringify([last, local.requests]))
+      const ends = end === null ? /failed|finished/ : /finished/
+      if (!ends.test(last?.type ?? '')) throw new Error(JSON.stringify([last, local.requests]))
     },
     { timeout: 100_000, interval: 100 },
   )
+  if (events.at(-1)?.type === 'failed') return undefined
   const file = join(saveFolder, readdirSync(saveFolder)[0]!)
   const show = ['-select_streams', 'a:0', '-show_entries', 'packet=pts_time', '-of', 'csv=p=0']
   const times = `${execFileSync(ffprobe, ['-v', 'error', ...show, file])}`
@@ -107,9 +114,16 @@ describe.concurrent('is saved without a hole', () => {
         kind,
         structuredClone(faults) as unknown as LocalVideo['faults'],
       )
+      if (!saved) throw new Error('It was not saved')
       expect(saved.asked).toBeGreaterThan(1)
       expect(saved.longestGap).toBeLessThan(0.1)
       expect(saved.seconds).toBeGreaterThan(19)
     },
   )
+})
+
+it('is refused when the end of the video is missing in it', { timeout: 120_000 }, async () => {
+  // The last piece never arrives. FFmpeg ends as if nothing had happened.
+  const faults = { 'all9.ts': Array.from({ length: 60 }, () => 'breaks off' as const) }
+  expect(await save('no-end', 'pieces', faults, null)).toBeUndefined()
 })
