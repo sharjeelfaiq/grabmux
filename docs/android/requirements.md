@@ -315,7 +315,8 @@ Android 16 can show something that runs now as a small sign in the status bar, a
 Google calls it a Live Update.
 
 - Only two things use it: a download that the user has just started, with its percentage, and a stream that the user is recording,
-  with its length so far. It is gone as soon as that has ended, failed or waits for a connection.
+  with its length so far. It is gone as soon as that has ended, failed or waits for a connection. A link that is saved with one
+  press, like in the panel for a shared link, counts as started by the user if nothing else was being saved.
 - The queue, followed lists, planned streams and work in the night never use it. Google wants it only for what the user has started
   and what is urgent for them, and names neither downloads nor anything like them. Its list of what does not belong there has
   the way of a parcel ([source](https://developer.android.com/develop/ui/views/notifications/live-update), read on 12/29/2026).

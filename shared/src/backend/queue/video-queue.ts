@@ -71,6 +71,7 @@ export class VideoQueue {
       onChange,
       onFailed: (item, failure) => failed.addQueued(item, failure),
       onEnd: (run) => {
+        this.additions.asked = null
         this.schedule.queueEnded()
         onEnd({ ...run, isQuiet: this.details.endRun() })
       },
@@ -93,6 +94,7 @@ export class VideoQueue {
       onHold: (item, isNew) => {
         // The connection came back in this moment.
         if (!guard.hasToWait) return this.queue.goOn()
+        this.additions.asked = null
         void this.readHeld(item)
         if (isNew) onHold()
       },
@@ -149,6 +151,7 @@ export class VideoQueue {
 
   /** Everything waits until the user starts it again. What is unfinished stays. */
   pause(): void {
+    this.additions.asked = null
     this.queue.end()
     void this.hold(true)
   }

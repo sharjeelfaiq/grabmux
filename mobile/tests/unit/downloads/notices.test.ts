@@ -151,7 +151,10 @@ describe('the running notification', () => {
     work.isAskedFor = true
     expect(signOf({})).toBe('42%')
     expect(signOf({ percent: null })).toBe('')
-    expect(signOf({ percent: null, recorded: { seconds: 754, bytes: 9 } })).toBe('12:34')
+    const recorded = { seconds: 754, bytes: 9 }
+    expect(signOf({ percent: null, recorded })).toBe('12:34')
+    // The stream has a break.
+    expect(signOf({ percent: null, recorded: { ...recorded, waits: true } })).toBeNull()
     // It waits for a connection.
     expect(signOf({ retry: { attempt: 1, of: 3 } })).toBeNull()
     expect(signOf({})).toBe('42%')
@@ -160,6 +163,20 @@ describe('the running notification', () => {
     wantsSign = false
     expect(signOf({})).toBeNull()
   })
+
+  it.each(['finished', 'failed', 'cancelled'])(
+    'leaves the status bar when the download has %s, also while other work goes on',
+    (type) => {
+      work.isAskedFor = true
+      notice.show(event)
+      expect(phone.work.at(-1)).toMatchObject({ text: '42%, about 3 min left', sign: '42%' })
+      notice.show({ type, jobId: 'job' } as never)
+      expect(phone.work.at(-1)).toMatchObject({ text: '42%, about 3 min left', sign: null })
+      const { length } = phone.work
+      notice.show({ type, jobId: 'job' } as never)
+      expect(phone.work).toHaveLength(length)
+    },
+  )
 })
 
 it('pauses the queue from the notification, and nothing starts by itself', async () => {
@@ -188,5 +205,24 @@ it('pauses the queue from the notification, and nothing starts by itself', async
   const { items, isRunning } = await client.getQueue()
   expect(isRunning).toBe(false)
   expect(items.map(({ state }) => state)).toEqual(['waiting', 'waiting'])
+  await backend.stopEverything()
+})
+
+it('counts a link that is saved with one press as started by the user, and nothing after it', async () => {
+  const { client, backend } = startBackend({
+    ...{ version: '1.0.0', isRelease: false, databaseName: 'asked.db' },
+    changePrograms: () => ({ then: undefined }) as never,
+  })
+  jest.spyOn(backend, 'video:details').mockImplementation(() => new Promise(() => undefined))
+  const isRunning = async () => (await client.getQueue()).isRunning
+  await client.saveLink({ link: 'https://youtu.be/aqz-KE-bpKQ' })
+  await client.saveLink({ link: 'https://youtu.be/BaW_jenozKc' })
+  const { items } = await client.getQueue()
+  const { additions } = (backend as never as { queue: { additions: { asked: number } } }).queue
+  // The second one waits for the first, so it begins by itself.
+  expect(additions.asked).toBe(items[0]!.id)
+  phone.send('onPauseWork')
+  while (await isRunning()) await new Promise((done) => setTimeout(done, 10))
+  expect(additions.asked).toBeNull()
   await backend.stopEverything()
 })

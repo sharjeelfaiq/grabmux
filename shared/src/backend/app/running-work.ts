@@ -26,9 +26,15 @@ export class RunningWork {
     return this.isQueued && !this.downloads.isRecording
   }
 
-  /** The user has just started it. The queue, followed lists and planned streams begin without anybody. */
+  /**
+   * The user has just started it, also with one press on a link that the queue then saves at once. The queue,
+   * followed lists and planned streams begin without anybody.
+   */
   get isAskedFor(): boolean {
-    return Boolean(this.downloads.current) && !this.isQueued && !this.queue.planned.recording
+    if (!this.downloads.current || this.queue.planned.recording) return false
+    if (!this.isQueued) return true
+    const running = this.queue.state().items.find(({ state }) => state === 'running')
+    return running !== undefined && running.id === this.queue.additions.asked
   }
 
   pause(): void {
