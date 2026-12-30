@@ -9,6 +9,7 @@ import {
   openLink,
   openSettings,
   picture,
+  press,
   pressDownload,
   restart,
   runTests,
@@ -40,7 +41,16 @@ async function saveInPicker(ending) {
   await waitFor(/^save$/i, 30)
   await openDownloadsInPicker()
   await touch(/^save$/i)
-  await until(isSaved, `the new .${ending} file`, 30)
+  // Android 10 does not hear a press while its list of places is still closing.
+  const pressAgain = async () => {
+    if (isSaved()) return true
+    const button = find(/^save$/i)
+    if (button) press(button.box)
+    await sleep(2000)
+    return isSaved()
+  }
+  await sleep(2000)
+  await until(pressAgain, `the new .${ending} file`, 30)
   return filesIn(ending).find((name) => !before.includes(name))
 }
 async function chooseInPicker(name) {

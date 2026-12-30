@@ -273,7 +273,8 @@ export async function touchButton(wanted) {
   press(box)
   await sleep(600)
 }
-export const pressDownload = () => touchButton(/^Download(,|$)/)
+/** The button says how many files it saves when there are several. */
+export const pressDownload = () => touchButton(/^Download( \d+ files?)?(,|$)/)
 
 /**
  * Ends the app and starts it again with what the test needs, see tests/device/index.tsx. A panel that
