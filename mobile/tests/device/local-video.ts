@@ -20,6 +20,17 @@ const CHAPTERS = [
   { title: 'Two', start_time: 2, end_time: 3 },
 ]
 
+/** The same sound twice, as if one of them were in another language. */
+const withLanguages = (formats: ReturnType<typeof videoInfo>['formats']) =>
+  formats.flatMap((format) =>
+    format.vcodec === 'none'
+      ? [
+          { ...format, language: 'en', language_preference: 10 },
+          { ...format, format_id: `${format.format_id}-1`, language: 'de', language_preference: 1 },
+        ]
+      : [format],
+  )
+
 /** Makes the real yt-dlp read the clip of the video server instead of a video on YouTube. */
 export async function useLocalVideo({
   isHuge = false,
@@ -27,6 +38,7 @@ export async function useLocalVideo({
   isTikTok = false,
   hasChapters = false,
   hasOtherTitle = false,
+  hasLanguages = false,
   seconds = 3,
 } = {}): Promise<(programs: Programs) => Programs> {
   const file = `${engine.folders().files}/test-info.json`
@@ -35,6 +47,7 @@ export async function useLocalVideo({
     ...(isHuge ? makeHuge(usual) : usual),
     ...(hasChapters && { chapters: CHAPTERS }),
     duration: seconds,
+    ...(hasLanguages && { formats: withLanguages(usual.formats) }),
     ...(hasOtherTitle && { title: 'Local: second clip' }),
   }
   await engine.writeText(file, JSON.stringify(isTikTok ? tikTokInfo(SERVER) : info), false)

@@ -9,7 +9,6 @@ import {
   goHome,
   hasTransferJob,
   isWorking,
-  look,
   openLink,
   notices,
   open,
@@ -23,6 +22,7 @@ import {
   test,
   touch,
   touchBelow,
+  turn,
   until,
   waitFor,
 } from './phone.mjs'
@@ -104,12 +104,6 @@ test('waits when Android ends the work of this day, and goes on when it is opene
 })
 
 test('sorts files into folders, and gives them the day they were published', async () => {
-  /** The whole row is the switch. */
-  const turn = async (name, isWanted) => {
-    await touchBelow(name)
-    const isSwitch = ({ words, type }) => type.endsWith('Switch') && words.includes(name)
-    await until(() => look().find(isSwitch)?.isOn === isWanted, `${name}: ${isWanted}`, 20)
-  }
   const folders = ['Folder for each site', 'Folder for each channel']
   await restart()
   await openSettings(/^Names and folders/)

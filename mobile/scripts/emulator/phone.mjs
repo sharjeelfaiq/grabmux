@@ -165,6 +165,14 @@ export async function touchBelow(wanted) {
   await scrollTo(wanted)
   await touch(wanted, 5)
 }
+/** Turns a switch on or off. The whole row is the switch, and the page can have the same words as its title. */
+export async function turn(name, isWanted) {
+  const isSwitch = ({ words, type }) => type.endsWith('Switch') && words.includes(name)
+  await scrollTo(name)
+  await until(() => look().some(isSwitch), `the switch ${name}`, 20)
+  press(look().find(isSwitch).box)
+  await until(() => look().find(isSwitch)?.isOn === isWanted, `${name}: ${isWanted}`, 20)
+}
 /** Of the screen as it is held now. "wm size" would only know the upright one. */
 export const size = () => {
   const [, width, height] = / cur=(\d+)x(\d+)/.exec(shell('dumpsys window displays')).map(Number)

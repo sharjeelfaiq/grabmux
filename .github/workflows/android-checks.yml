@@ -228,7 +228,7 @@ jobs:
       matrix:
         api: [29, 36]
         # Side by side, because an emulator is slow. run-all.sh says what is in each part.
-        part: [app, functions, touches, others, updates]
+        part: [app, functions, options, touches, others, updates]
         include:
           - { api: 31, part: app }
           # A phone with little memory.

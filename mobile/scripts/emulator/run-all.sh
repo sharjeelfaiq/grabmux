@@ -4,13 +4,14 @@
 #   run-all.sh app         the tests inside the app, then the app as a whole
 #   run-all.sh functions   its functions, one by one, the names of videos, the lines of the icon, the notifications and shared links
 #   run-all.sh touches     lists, motion and what a finger can do
+#   run-all.sh options     everything behind Options, and what is taken along in files
 #   run-all.sh others      choosing, another order, a long list, watching, listening, the connection and the statuses of WhatsApp
 #   run-all.sh updates     updates from earlier versions, then sending between the phone and a PC
 #   run-all.sh             all of them except this last part, one after the other
 failed=0
 part="${1:-all}"
 case "$part" in
-  app | functions | touches | others | updates | all) ;;
+  app | functions | options | touches | others | updates | all) ;;
   *)
     echo "There is no part called $part"
     exit 1
@@ -45,6 +46,10 @@ if has functions; then
   node scripts/emulator/notice-tests.mjs || failed=1
   # Its last test begins as just installed, so it comes last.
   node scripts/emulator/share-tests.mjs || failed=1
+fi
+if has options; then
+  node scripts/emulator/option-tests.mjs || failed=1
+  node scripts/emulator/file-tests.mjs || failed=1
 fi
 if has touches; then
   node scripts/emulator/list-tests.mjs || failed=1

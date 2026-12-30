@@ -91,6 +91,8 @@ export function AppOrTests() {
             isHuge: wants('huge'),
             isUnhurried: wants('unhurried'),
             hasOtherTitle: wants('second'),
+            hasChapters: wants('chapters'),
+            hasLanguages: wants('languages'),
           }),
           ...(wants('many') && { databaseName: MANY }),
           ...(wants('next') && { isRelease: true, web: OWN_GITHUB }),
