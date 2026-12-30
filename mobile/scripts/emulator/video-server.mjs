@@ -8,9 +8,10 @@ import { join } from 'node:path'
 const media = join(import.meta.dirname, '../../tests/device/media')
 /** /control?stalls=1 sends only the start of each file, and ?slow=1 sends it in small pieces, or
  * in pieces of as many bytes as the number says. ?stalls=9000 sends so many bytes. ?drops=2 breaks off
- * the next two connections. */
+ * the next two connections. ?silent=1 sends half a file to the next one, and then nothing more. */
 let control = new URLSearchParams()
 let drops = 0
+let silent = 0
 let requests = []
 
 const next = join(import.meta.dirname, '../../dist/grabmux-test-next.apk')
@@ -47,6 +48,7 @@ createServer((request, response) => {
   if (pathname === '/control') {
     control = searchParams
     drops = Number(control.get('drops'))
+    silent = Number(control.get('silent'))
     requests = []
     return response.end('ok')
   }
@@ -83,6 +85,10 @@ createServer((request, response) => {
   if (drops > 0 && !pathname.endsWith('.srt')) {
     drops--
     return response.write(body.subarray(0, 2048), () => setTimeout(() => response.destroy(), 50))
+  }
+  if (silent > 0 && !pathname.endsWith('.srt')) {
+    silent--
+    return response.write(body.subarray(0, body.length >> 1))
   }
   if (!control.has('slow')) return response.end(body)
   const piece = Number(control.get('slow')) > 1 ? Number(control.get('slow')) : 1024

@@ -1,8 +1,7 @@
 import type { DownloadEvent, GrabmuxApi } from '@shared/api'
 import engine from '../../modules/grabmux-engine'
 import { startBackend } from '../../src/backend/start-backend'
-import { runProgram } from '../../src/platform/run-program'
-import { check, same, until } from './harness'
+import { check, same, startProgram, until } from './harness'
 import { SERVER } from './local-video'
 
 interface OwnServer {
@@ -59,10 +58,10 @@ export async function withOwnServer(
     await engine.download(`${SERVER}/${file}`, `${folder}/${file}`, 1e6)
   }
   const args = ['-v', 'error', '-nostdin', '-y', ...make]
-  const making = runProgram({ file: ffmpeg, args, cwd: folder })
+  const making = startProgram({ file: ffmpeg, args, cwd: folder })
   same((await making.finished).code, 0, 'Making the streams')
   await engine.writeText(`${folder}/info.json`, JSON.stringify(info), false)
-  const server = runProgram({ file: python, args: serve, cwd: folder })
+  const server = startProgram({ file: python, args: serve, cwd: folder })
   try {
     const { client } = await startBackend({
       version: '1.0.0',

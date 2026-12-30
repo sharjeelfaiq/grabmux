@@ -1,6 +1,5 @@
 import engine from '../../modules/grabmux-engine'
-import { runProgram } from '../../src/platform/run-program'
-import { check, pause, same, test, until } from './harness'
+import { check, pause, same, startProgram, test, until } from './harness'
 import { SERVER } from './local-video'
 
 const QUIET = ['-v', 'error', '-nostdin', '-y']
@@ -35,7 +34,7 @@ const DASH = `<?xml version="1.0"?>
 
 async function run(file: string, args: string[], cwd: string) {
   const lines: string[] = []
-  const program = runProgram({ file, args, cwd, onLine: (line) => lines.push(line) })
+  const program = startProgram({ file, args, cwd, onLine: (line) => lines.push(line) })
   return { code: (await program.finished).code, text: lines.join('\n') }
 }
 
@@ -72,7 +71,7 @@ test('reads HTTP, encrypted HLS and DASH streams with FFmpeg', async () => {
   check(made.code === 0, made.text)
 
   const site = ['-m', 'http.server', String(PORT), '--bind', '127.0.0.1']
-  const server = runProgram({ file: python, args: site, cwd: folder })
+  const server = startProgram({ file: python, args: site, cwd: folder })
   try {
     const isUp = () =>
       fetch(`${LOCAL}/key.bin`).then(
