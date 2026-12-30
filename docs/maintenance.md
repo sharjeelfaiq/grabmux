@@ -517,6 +517,8 @@ added to `CHECKED`, and only add one that uses Python's own sockets.
    In `shared/src/facts/app/functions-*.ts`, give each new function the number of the version that brings it. The line after
    an update and the top of "What Grabmux can do" come from there. Take the new messages out of
    `shared/src/facts/problems/help-pages.ts`, so that the website gets their pages.
+   Before a version with many new functions, go through [final-check.md](final-check.md) again: every line is tried in both
+   apps, in the terminal, with an AI app and on the website, and gets the new date.
 3. Go through [the table in security.md](security.md#what-is-protected-and-how) for everything that changed since the
    last version. A new way into Grabmux needs its line and its test. The checks in step 7 run these tests.
 4. In [reliability.md](reliability.md#survived), write the number of the version in place of "next". No count may be
