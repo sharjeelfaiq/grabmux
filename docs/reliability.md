@@ -79,6 +79,7 @@ phone runs the same shared code, but nobody has tried it on a phone. That counts
 | ------------------------------------------------------------------ | -------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
 | The internet is gone for 5 or 30 minutes                           | lost-internet.spec: waits for the internet                                             | connection-tests: waits for the internet                     |
 | The connection drops again and again for a moment                  | network-drops.test: goes on by itself after short drops                                | faults: goes on by itself after short drops                  |
+| The connection goes silent or breaks off while a part is saved     | part-faults.test: is saved without a hole                                              | parts: goes on with a part when the connection               |
 | One site breaks off while others answer                            | network-drops.test: does not wait for a site                                           | faults: does not wait for a site                             |
 | Wi-Fi is gone, and mobile data is not wanted                       | metered.spec: waits while the connection costs data                                    | connection-tests: waits for Wi-Fi                            |
 | The device sleeps or its screen goes off                           | lost-internet.spec: waits for the internet, and goes on by itself when the PC wakes up | app-tests: goes on behind other apps with the screen off     |
@@ -142,7 +143,7 @@ comes out only when no number got worse. The versions before this table were not
 
 | Version | Windows  | Android  | Terminal and AI apps |
 | ------- | -------- | -------- | -------------------- |
-| next    | 36 of 36 | 36 of 36 | 13 of 13             |
+| next    | 37 of 37 | 37 of 37 | 13 of 13             |
 
 ## Videos
 

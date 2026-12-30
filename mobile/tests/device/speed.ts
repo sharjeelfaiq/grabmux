@@ -1,6 +1,6 @@
 import { EngineStore } from '../../src/backend/engine-store'
 import engine from '../../modules/grabmux-engine'
-import { runProgram } from '../../src/platform/run-program'
+import { startProgram } from './harness'
 
 /**
  * How long the parts of reading a video take, without asking YouTube for a video. The script of
@@ -39,7 +39,7 @@ async function timed(name: string, args: string[]) {
   const { python } = await engine.prepare(false)
   const lines: string[] = []
   const start = Date.now()
-  const { code } = await runProgram({ file: python, args, onLine: (line) => lines.push(line) })
+  const { code } = await startProgram({ file: python, args, onLine: (line) => lines.push(line) })
     .finished
   say(
     `${name}: ${Date.now() - start} ms, code ${code}, ${lines.slice(-3).join(' | ').slice(0, 900)}`,
