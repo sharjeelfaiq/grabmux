@@ -77,6 +77,7 @@ test('empties its field with a button', async () => {
 })
 
 test('keeps the names of its parts in the smallest window, and shortens the field', async () => {
+  await ignoreOwnMouse(app)
   const wide = (await box(wholeField())).width
   await setWidth(640)
   await expect(name('Saved')).toBeVisible()
@@ -92,9 +93,12 @@ test('keeps the names of its parts in the smallest window, and shortens the fiel
   // As if the window were enlarged. Then the icons say their name while they are pointed at.
   await setWidth(600)
   await expect(name('Saved')).toBeHidden()
-  await ignoreOwnMouse(app)
-  await button(page, 'Saved').hover()
-  await expect(page.locator('[popover=manual]')).toHaveText('Saved')
+  // Windows can still say late that its own mouse has left the window, and that takes the name away.
+  await expect(async () => {
+    await page.mouse.move(5, 300)
+    await button(page, 'Saved').hover()
+    await expect(page.locator('[popover=manual]')).toHaveText('Saved', { timeout: 3000 })
+  }).toPass({ timeout: 15_000 })
 })
 
 test('shows below its field what was saved and the search, apart from each other', async () => {
