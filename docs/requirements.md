@@ -571,8 +571,18 @@ separately, and FFmpeg joins them. The yt-dlp options are in `shared/src/backend
   streams, so some players cannot play the best quality in either.
 - If the chosen resolution is missing, the nearest lower one is used, and the window says
   so before the download starts.
-- FFprobe checks every finished file for the expected streams and a length within 1 second
-  of the original.
+- FFprobe checks every finished file for the expected streams and for the length that the site states: at most 1
+  second shorter or 2 seconds longer. If it does not fit, the file itself decides, because sites can be wrong (GM-525).
+  `engines/look-inside.ts` then reads the separate streams to their end. The video is saved if nothing is cut off, there
+  is no hole of more than 2 seconds, and picture and sound end together within 2 seconds. Saved shows the real length.
+  - A file of less than half the stated length is still refused. It can be a sample of a video that has to be paid for.
+  - A part that FFmpeg fetches by itself is always compared with the length that the user chose, or with the rest that the
+    site states. FFmpeg ends such a file cleanly also when the connection was lost, so the file cannot prove that it is
+    complete. If the site is wrong there, the whole video can still be saved.
+  - If the site states no length, streams that are cut off are refused. A recording of a live stream is left alone.
+  - A file that is shorter is saved only if its format says at the beginning how long it is, like MP4, MKV, WebM and FLAC.
+    A piece of an Ogg, WAV or raw AAC file, or of an MP3 without a header, would look complete. A raw MPEG-TS file does
+    not say it either, but there yt-dlp stops when a piece is missing.
 - An MP3 is made from the finished and checked original, by `convert-sound.ts` beside that file. The
   original is deleted only after the MP3 was checked too. If the MP3 cannot be made, the original is
   saved instead, and the app says so. The other formats of the sound are made in the same way (GM-177).

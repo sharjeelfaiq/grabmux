@@ -54,12 +54,16 @@ export const requestOfPart = (
   request: DownloadRequest,
   { end }: Part,
   startsAt: number,
-): DownloadRequest =>
-  withCuts(request, [{ from: startsAt, to: end ?? request.video.durationSeconds ?? Infinity }])
+): DownloadRequest => {
+  const length = request.video.durationSeconds ?? Infinity
+  return withCuts(request, [{ from: startsAt, to: Math.min(end ?? length, length) }])
+}
 
 /** Cuts the part out of the whole video and deletes the rest. Answers with nothing if that fails. */
 export async function cutWhole(video: MergedVideo, part: Part): Promise<MergedVideo | undefined> {
-  const { merged, workFolder } = video
+  const { merged, workFolder, request } = video
+  // The site said that the video is longer than it is.
+  if (part.start >= (request.video.durationSeconds ?? Infinity)) return undefined
   const cut = await cutOut(video, part, join(workFolder, `part${extname(merged)}`))
   if (!cut) return undefined
   await deleteParts(video.parts)

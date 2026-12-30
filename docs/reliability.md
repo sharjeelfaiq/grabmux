@@ -111,6 +111,8 @@ phone runs the same shared code, but nobody has tried it on a phone. That counts
 | The save folder is read-only                                       | folder-problems.test: continues when a read-only folder                                | cannot happen                                                |
 | The drive or card takes no file over 4 GB                          | save-folder.test: asks the drive only about a large file                               | saved-files: knows a memory card                             |
 | Logs fill the drive                                                | log-files.test: keeps no more than 50 MB                                               | faults.test: keeps no more than 200 logs                     |
+| A site states a wrong length, and the file is complete             | real-length.test: saves the complete video                                             | faults: saves a complete video of which the site states      |
+| A stream is cut off, and the site states a wrong length            | real-length.test: refuses streams that are cut off                                     | faults: tells a stream that is cut off from a complete one   |
 | A partial file is damaged                                          | resume.test: finds damage                                                              | faults: finds damage                                         |
 | The device was off at the chosen start time or restarted before it | schedule.spec: says that the queue did not start                                       | function-tests: still knows the chosen time                  |
 | Android ends the work after its limit for a day                    | cannot happen                                                                          | list-tests: waits when Android ends the work                 |
@@ -143,7 +145,7 @@ comes out only when no number got worse. The versions before this table were not
 
 | Version | Windows  | Android  | Terminal and AI apps |
 | ------- | -------- | -------- | -------------------- |
-| next    | 37 of 37 | 37 of 37 | 13 of 13             |
+| next    | 39 of 39 | 39 of 39 | 13 of 13             |
 
 ## Videos
 

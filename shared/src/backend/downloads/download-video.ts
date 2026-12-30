@@ -14,21 +14,16 @@ import type { Cover } from '@shared/backend/files/cover'
 import type { FileDetails } from '@shared/backend/files/file-details'
 import { fetchStreams, findWorkFiles, type FetchOptions } from './fetch-streams'
 import { createWorkFolder } from '@shared/backend/files/folders'
-import {
-  checkMerged,
-  deleteParts,
-  saveVideo,
-  type MergedVideo,
-  type SavedFiles,
-} from './finish-video'
+import { deleteParts, saveVideo, type MergedVideo, type SavedFiles } from './finish-video'
 import { addFacts, addRest, convert } from './improve-video'
 import { mergeStreams } from './merge-streams'
+import { checkDownloaded } from './real-length'
 import { recordLive, type RecordOptions } from './record-live'
 import type { ListPlace } from '@shared/backend/files/list-folder'
 import type { SponsorPlan } from '@shared/backend/parts/sponsor-parts'
 import { saveSplit, splitVideo, type SplitPlan } from '@shared/backend/parts/split-video'
 import type { WantedSubtitles } from '@shared/backend/text/subtitles'
-import { failureKind } from './failure-kind'
+import { isDamage } from './failure-kind'
 import { checkEarlierFiles, emptyWorkFolder, isInside, moveWorkFolder } from './work-folder'
 
 export interface DownloadRequest extends Omit<FetchOptions, 'workFolder'> {
@@ -67,6 +62,8 @@ export interface DownloadRequest extends Omit<FetchOptions, 'workFolder'> {
   onRestart?: (reason: RestartReason) => void
   /** Called when the merged file is about to be checked. */
   onChecking?: () => void
+  /** Hears the real length if the site was wrong. */
+  onLength?: (seconds: number) => void
   /** Called while the sound is converted, with how much of it is done, from 0 to 1. */
   onConverting?: (done: number) => void
   /** The same while a part is cut out of the video. */
@@ -104,9 +101,6 @@ export type DownloadResult =
   | { status: 'failed'; step: 'check'; problem: FileProblem; workFolder: string }
 
 export type FailedDownload = Extract<DownloadResult, { status: 'failed' }>
-
-const isDamage = async (result: FailedDownload): Promise<boolean> =>
-  ['merge', 'check'].includes(await failureKind(result))
 
 export interface DownloadRun {
   result: Promise<DownloadResult>
@@ -203,9 +197,12 @@ export function downloadVideo(request: DownloadRequest): DownloadRun {
       },
     }
     request.onChecking?.()
-    const problem = await checkMerged(video, streams !== undefined)
+    const checked = await checkDownloaded(video, streams !== undefined, !!fetched)
+    const { problem } = checked
+    video = checked.video
+    const whole = fetched ? request : video.request
     if (stopped) return { status: 'stopped', workFolder }
-    // FFmpeg also ends a part as if nothing had happened when the connection was lost for good.
+    // FFmpeg ends a part the same way when the connection was lost for good.
     if (problem && fetched && classifyFailure(output) === 'network') {
       return { status: 'failed', step: 'download', output, workFolder }
     }
@@ -219,17 +216,17 @@ export function downloadVideo(request: DownloadRequest): DownloadRun {
     }
 
     const { notes = [], recordedSeconds } = rest
-    const result = await finish(video)
+    const result = await finish(video, whole)
     return result.status === 'saved'
       ? { ...result, notes: [...notes, ...result.notes], ...(live && { recordedSeconds }) }
       : result
   }
 
   /** Changes the good video as the user wants, and saves it. */
-  const finish = async (video: MergedVideo): Promise<DownloadResult> => {
+  const finish = async (video: MergedVideo, whole: DownloadRequest): Promise<DownloadResult> => {
     const { workFolder, merged } = video
     const isStopped = { status: 'stopped', workFolder } as const
-    const { video: finished, notes } = await convert(video, request)
+    const { video: finished, notes } = await convert(video, whole)
     if (stopped) return isStopped
     const { split, settings } = finished.request
     let pieces: Awaited<ReturnType<typeof splitVideo>>

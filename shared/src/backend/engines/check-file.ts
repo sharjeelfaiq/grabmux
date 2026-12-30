@@ -30,11 +30,21 @@ export type FileProblem =
   | { kind: 'damaged' }
   | { kind: 'no-video' }
   | { kind: 'no-audio' }
-  | { kind: 'wrong-length'; actualSeconds: number | null; expectedSeconds: number }
+  | {
+      kind: 'wrong-length'
+      actualSeconds: number | null
+      expectedSeconds: number
+      /** Nothing is missing in it, so downloading it again would bring the same. */
+      isWhole?: true
+    }
 
 const MAX_MISSING_SECONDS = 1
 /** Many sites say 43 seconds when it is 43.9, and the last picture stays a moment longer. */
 const MAX_EXTRA_SECONDS = 2
+
+/** Whether a file is as long as the site says, as exactly as sites say it. */
+export const fitsLength = (seconds: number, stated: number): boolean =>
+  seconds >= stated - MAX_MISSING_SECONDS && seconds <= stated + MAX_EXTRA_SECONDS
 
 function findProblem(probe: unknown, expected: Expected): FileProblem | undefined {
   const parsed = probeSchema.safeParse(probe)
@@ -51,8 +61,7 @@ function findProblem(probe: unknown, expected: Expected): FileProblem | undefine
 
   if (expected.durationSeconds !== null) {
     const actual = format.duration ?? null
-    const extra = actual === null ? null : actual - expected.durationSeconds
-    if (extra === null || extra < -MAX_MISSING_SECONDS || extra > MAX_EXTRA_SECONDS) {
+    if (actual === null || !fitsLength(actual, expected.durationSeconds)) {
       return {
         kind: 'wrong-length',
         actualSeconds: actual,
@@ -100,7 +109,7 @@ export async function checkFile(
 }
 
 /** FFmpeg also reports odd time stamps, which play normally. */
-const HARMLESS = /non.monoton/i
+export const HARMLESS = /non.monoton/i
 
 /** Reads streams from start to end, without decoding them, to find damaged places. */
 export async function isDamagedInside(

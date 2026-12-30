@@ -3,6 +3,10 @@ import { classifyFailure } from '@shared/backend/engines/classify-failure'
 import type { FailedDownload } from './download-video'
 import { folderExists, isAtFatLimit, isTooFull } from '@shared/backend/files/folders'
 
+/** Its files are of no use, so it has to begin again. */
+export const isDamage = async (result: FailedDownload): Promise<boolean> =>
+  result.step === 'check' ? !('isWhole' in result.problem) : (await failureKind(result)) === 'merge'
+
 /** Why a download failed. */
 export async function failureKind(result: FailedDownload): Promise<FailureKind> {
   if (result.step === 'check') return 'check'

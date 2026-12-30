@@ -26,6 +26,8 @@ export interface DownloadChoice {
 /** What is needed to run a download, and to go on with it later. */
 export interface Job extends DownloadChoice {
   details: VideoDetails
+  /** How long the video really is, if the site was wrong. A new try begins with what the site says. */
+  realSeconds?: number
   infoJson: string
   settings: DownloadSettings
   part?: Part
