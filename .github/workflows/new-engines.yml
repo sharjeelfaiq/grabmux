@@ -103,6 +103,11 @@ jobs:
       - id: tests
         shell: pwsh
         run: |
+          # The licence texts belong to one build of FFmpeg, and "npm run engines" refuses those of another one.
+          if ($env:ENGINE -eq 'ffmpeg') {
+            npm run ffmpeg-licences
+            if ($LASTEXITCODE -ne 0) { Start-Sleep 60; npm run ffmpeg-licences }
+          }
           npm run engines
           if ($LASTEXITCODE -ne 0) { Start-Sleep 60; npm run engines }
           if ($LASTEXITCODE -ne 0) { exit 1 }

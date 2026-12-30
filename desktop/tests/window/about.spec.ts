@@ -41,11 +41,15 @@ test('shows the version and opens every licence text', async () => {
       'grabmux.txt',
       'yt-dlp.txt',
       'deno.txt',
-      'LICENSE.txt',
+      'ffmpeg.txt',
       'packages.txt',
       'LICENSES.chromium.html',
     ])
     for (const file of opened) expect(existsSync(file), file).toBe(true)
+    const ffmpeg = readFileSync(opened[3]!, 'utf8')
+    for (const name of ['GNU LESSER GENERAL PUBLIC LICENSE', 'dav1d', 'OpenH264', 'SVT-AV1']) {
+      expect(ffmpeg).toContain(name)
+    }
     const packages = readFileSync(opened[4]!, 'utf8')
     for (const name of ['react', 'react-dom', 'zustand', 'zod', 'better-sqlite3', 'electron']) {
       expect(packages).toMatch(new RegExp(`^${name} \\d`, 'm'))

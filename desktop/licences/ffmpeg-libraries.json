@@ -1,0 +1,708 @@
+[
+  {
+    "name": "MinGW-w64 runtime",
+    "part": "10-mingw.sh",
+    "licence": "ZPL-2.1 and others",
+    "files": ["COPYING", "COPYING.MinGW-w64-runtime/COPYING.MinGW-w64-runtime.txt"]
+  },
+  {
+    "name": "winpthreads",
+    "part": "10-mingw.sh",
+    "licence": "MIT and BSD-3-Clause",
+    "flags": ["pthreads"],
+    "files": ["mingw-w64-libraries/winpthreads/COPYING"]
+  },
+  {
+    "name": "mingw-std-threads",
+    "part": "10-mingw-std-threads.sh",
+    "licence": "BSD-2-Clause",
+    "files": ["LICENSE"]
+  },
+  {
+    "name": "libiconv",
+    "part": "20-libiconv.sh",
+    "licence": "LGPL-2.1-or-later",
+    "flags": ["iconv"],
+    "files": ["COPYING.LIB"]
+  },
+  {
+    "name": "zlib",
+    "part": "20-zlib.sh",
+    "licence": "Zlib",
+    "flags": ["zlib"],
+    "files": ["LICENSE"]
+  },
+  {
+    "name": "FriBidi",
+    "part": "25-fribidi.sh",
+    "licence": "LGPL-2.1-or-later",
+    "flags": ["libfribidi"],
+    "files": ["COPYING"]
+  },
+  {
+    "name": "GMP",
+    "part": "25-gmp.sh",
+    "licence": "LGPL-3.0-or-later",
+    "flags": ["gmp"],
+    "files": ["COPYING.LESSERv3"]
+  },
+  {
+    "name": "Ogg",
+    "part": "25-libogg.sh",
+    "licence": "BSD-3-Clause",
+    "files": ["COPYING"]
+  },
+  {
+    "name": "libpng",
+    "part": "25-libpng.sh",
+    "licence": "libpng-2.0",
+    "files": ["LICENSE.md"]
+  },
+  {
+    "name": "libxml2",
+    "part": "25-libxml2.sh",
+    "licence": "MIT",
+    "flags": ["libxml2"],
+    "files": ["Copyright"]
+  },
+  {
+    "name": "OpenSSL",
+    "part": "25-openssl.sh",
+    "licence": "Apache-2.0",
+    "files": ["LICENSE.txt"]
+  },
+  {
+    "name": "liblzma (XZ Utils)",
+    "part": "25-xz.sh",
+    "licence": "0BSD",
+    "flags": ["lzma"],
+    "files": ["COPYING", "COPYING.0BSD"]
+  },
+  {
+    "name": "Brotli",
+    "part": "45-brotli.sh",
+    "licence": "MIT",
+    "files": ["LICENSE"]
+  },
+  {
+    "name": "FreeType",
+    "part": "45-fonts/50-freetype.sh",
+    "licence": "FTL",
+    "flags": ["libfreetype"],
+    "files": ["LICENSE.TXT", "docs/FTL.TXT"]
+  },
+  {
+    "name": "Fontconfig",
+    "part": "45-fonts/35-fontconfig.sh",
+    "licence": "MIT",
+    "flags": ["fontconfig"],
+    "files": ["COPYING"]
+  },
+  {
+    "name": "HarfBuzz",
+    "part": "45-fonts/45-harfbuzz.sh",
+    "licence": "MIT-Modern-Variant and MIT",
+    "flags": ["libharfbuzz"],
+    "files": ["COPYING", "src/ms-use/COPYING"]
+  },
+  {
+    "name": "Little CMS",
+    "part": "45-lcms2.sh",
+    "licence": "MIT",
+    "flags": ["lcms2"],
+    "files": ["LICENSE"]
+  },
+  {
+    "name": "libffi",
+    "part": "45-libffi.sh",
+    "licence": "MIT",
+    "files": ["LICENSE"]
+  },
+  {
+    "name": "libsamplerate",
+    "part": "45-libsamplerate.sh",
+    "licence": "BSD-2-Clause",
+    "files": ["COPYING"]
+  },
+  {
+    "name": "libudfread",
+    "part": "45-libudfread.sh",
+    "licence": "LGPL-2.1-or-later",
+    "files": ["COPYING"]
+  },
+  {
+    "name": "libunibreak",
+    "part": "45-libunibreak.sh",
+    "licence": "Zlib",
+    "files": ["LICENCE"]
+  },
+  {
+    "name": "Vorbis",
+    "part": "45-libvorbis.sh",
+    "licence": "BSD-3-Clause",
+    "flags": ["libvorbis"],
+    "files": ["COPYING"]
+  },
+  {
+    "name": "OpenCL headers",
+    "part": "45-opencl.sh",
+    "licence": "Apache-2.0",
+    "flags": ["opencl"],
+    "files": ["LICENSE"],
+    "repo": 1
+  },
+  {
+    "name": "OpenCL ICD loader",
+    "part": "45-opencl.sh",
+    "licence": "Apache-2.0",
+    "files": ["LICENSE"],
+    "repo": 2
+  },
+  {
+    "name": "PCRE2",
+    "part": "45-pcre2.sh",
+    "licence": "BSD-3-Clause",
+    "files": ["LICENCE.md"]
+  },
+  {
+    "name": "Pixman",
+    "part": "45-pixman.sh",
+    "licence": "MIT",
+    "files": ["COPYING"]
+  },
+  {
+    "name": "VMAF",
+    "part": "45-vmaf.sh",
+    "licence": "BSD-2-Clause-Patent",
+    "flags": ["libvmaf"],
+    "files": ["LICENSE"]
+  },
+  {
+    "name": "xxHash",
+    "part": "45-xxhash.sh",
+    "licence": "BSD-2-Clause",
+    "files": ["LICENSE"]
+  },
+  {
+    "name": "Zstandard",
+    "part": "45-zstd.sh",
+    "licence": "BSD-3-Clause",
+    "files": ["LICENSE"]
+  },
+  {
+    "name": "Vulkan headers",
+    "part": "47-vulkan/40-vulkan-headers.sh",
+    "licence": "Apache-2.0 or MIT",
+    "files": ["LICENSE.md", "LICENSES/Apache-2.0.txt", "LICENSES/MIT.txt"]
+  },
+  {
+    "name": "Vulkan shim loader",
+    "part": "47-vulkan/45-vulkan-loader.sh",
+    "licence": "MIT",
+    "flags": ["vulkan"],
+    "files": ["LICENSE"]
+  },
+  {
+    "name": "Shaderc",
+    "part": "47-vulkan/50-shaderc.sh",
+    "licence": "Apache-2.0",
+    "files": ["LICENSE"]
+  },
+  {
+    "name": "glslang",
+    "part": "47-vulkan/50-shaderc.sh",
+    "licence": "BSD-3-Clause and others",
+    "files": ["third_party/LICENSE.glslang"]
+  },
+  {
+    "name": "SPIRV-Tools",
+    "part": "47-vulkan/50-shaderc.sh",
+    "licence": "Apache-2.0",
+    "files": ["third_party/LICENSE.spirv-tools"]
+  },
+  {
+    "name": "SPIRV-Cross",
+    "part": "47-vulkan/55-spirv-cross.sh",
+    "licence": "Apache-2.0",
+    "files": ["LICENSE"]
+  },
+  {
+    "name": "SPIRV-Headers",
+    "part": "47-vulkan/60-spirv-headers.sh",
+    "licence": "MIT",
+    "files": ["LICENSE"]
+  },
+  {
+    "name": "AMF headers",
+    "part": "50-amf.sh",
+    "licence": "MIT",
+    "flags": ["amf"],
+    "files": ["LICENSE.txt"]
+  },
+  {
+    "name": "libaom",
+    "part": "50-aom.sh",
+    "licence": "BSD-2-Clause",
+    "flags": ["libaom"],
+    "files": [
+      "LICENSE",
+      "PATENTS",
+      "third_party/fastfeat/LICENSE",
+      "third_party/highway/LICENSE-BSD3",
+      "third_party/libwebm/LICENSE.TXT",
+      "third_party/libwebm/PATENTS.TXT",
+      "third_party/libyuv/LICENSE",
+      "third_party/x86inc/LICENSE"
+    ]
+  },
+  {
+    "name": "Chromaprint",
+    "part": "50-chromaprint.sh",
+    "licence": "LGPL-2.1-or-later and MIT",
+    "flags": ["chromaprint"],
+    "files": [
+      "LICENSE.md",
+      "src/3rdparty/kissfft/COPYING",
+      "src/3rdparty/kissfft/LICENSES/BSD-3-Clause"
+    ]
+  },
+  {
+    "name": "dav1d",
+    "part": "50-dav1d.sh",
+    "licence": "BSD-2-Clause",
+    "flags": ["libdav1d"],
+    "files": ["COPYING", "doc/PATENTS"]
+  },
+  {
+    "name": "NVIDIA codec headers",
+    "part": "50-ffnvcodec.sh",
+    "licence": "MIT",
+    "flags": ["ffnvcodec", "cuda-llvm"],
+    "files": ["include/ffnvcodec/nvEncodeAPI.h"],
+    "onlyFirstComment": true
+  },
+  {
+    "name": "Game_Music_Emu",
+    "part": "50-gme.sh",
+    "licence": "LGPL-2.1-or-later",
+    "flags": ["libgme"],
+    "files": ["license.txt", "gme/ext/LICENSE"]
+  },
+  {
+    "name": "Kvazaar",
+    "part": "50-kvazaar.sh",
+    "licence": "BSD-3-Clause",
+    "flags": ["libkvazaar"],
+    "files": ["LICENSE", "src/threadwrapper/LICENSE"]
+  },
+  {
+    "name": "LCEVCdec",
+    "part": "50-lcevcdec.sh",
+    "licence": "BSD-3-Clause-Clear",
+    "flags": ["liblcevc-dec"],
+    "files": ["COPYING", "LICENSE.md"]
+  },
+  {
+    "name": "aribb24",
+    "part": "50-libaribb24.sh",
+    "licence": "LGPL-3.0-or-later",
+    "flags": ["libaribb24"],
+    "files": ["COPYING"]
+  },
+  {
+    "name": "libaribcaption",
+    "part": "50-libaribcaption.sh",
+    "licence": "MIT",
+    "flags": ["libaribcaption"],
+    "files": ["LICENSE"]
+  },
+  {
+    "name": "libass",
+    "part": "50-libass.sh",
+    "licence": "ISC",
+    "flags": ["libass"],
+    "files": ["COPYING"]
+  },
+  {
+    "name": "libbluray",
+    "part": "50-libbluray.sh",
+    "licence": "LGPL-2.1-or-later",
+    "flags": ["libbluray"],
+    "files": ["COPYING"]
+  },
+  {
+    "name": "libpsl",
+    "part": "50-libcurl/40-libpsl.sh",
+    "licence": "MIT",
+    "files": ["COPYING", "LICENSE"],
+    "repo": 1
+  },
+  {
+    "name": "Public Suffix List",
+    "part": "50-libcurl/40-libpsl.sh",
+    "licence": "MPL-2.0",
+    "files": ["LICENSE"],
+    "repo": 2
+  },
+  {
+    "name": "nghttp2",
+    "part": "50-libcurl/40-nghttp2.sh",
+    "licence": "MIT",
+    "files": ["COPYING"]
+  },
+  {
+    "name": "nghttp3",
+    "part": "50-libcurl/40-nghttp3.sh",
+    "licence": "MIT",
+    "files": ["COPYING"]
+  },
+  {
+    "name": "sfparse",
+    "part": "50-libcurl/40-nghttp3.sh",
+    "licence": "MIT",
+    "files": ["COPYING"],
+    "inside": "lib/sfparse"
+  },
+  {
+    "name": "ngtcp2",
+    "part": "50-libcurl/40-ngtcp2.sh",
+    "licence": "MIT",
+    "files": ["COPYING"]
+  },
+  {
+    "name": "curl",
+    "part": "50-libcurl/50-libcurl.sh",
+    "licence": "curl",
+    "flags": ["libcurl"],
+    "files": ["COPYING"]
+  },
+  {
+    "name": "libjxl",
+    "part": "50-libjxl/50-libjxl.sh",
+    "licence": "BSD-3-Clause",
+    "flags": ["libjxl"],
+    "files": ["LICENSE", "PATENTS"]
+  },
+  {
+    "name": "Highway",
+    "part": "50-libjxl/50-libjxl.sh",
+    "licence": "Apache-2.0 or BSD-3-Clause",
+    "files": ["LICENSE-BSD3"],
+    "inside": "third_party/highway"
+  },
+  {
+    "name": "LAME",
+    "part": "50-libmp3lame.sh",
+    "licence": "LGPL-2.0-or-later",
+    "flags": ["libmp3lame"],
+    "files": ["COPYING"]
+  },
+  {
+    "name": "Opus",
+    "part": "50-libopus.sh",
+    "licence": "BSD-3-Clause",
+    "flags": ["libopus"],
+    "files": ["COPYING", "LICENSE_PLEASE_READ.txt"]
+  },
+  {
+    "name": "libplacebo",
+    "part": "50-libplacebo.sh",
+    "licence": "LGPL-2.1-or-later",
+    "flags": ["libplacebo"],
+    "files": ["LICENSE"]
+  },
+  {
+    "name": "fast_float",
+    "part": "50-libplacebo.sh",
+    "licence": "MIT",
+    "files": ["LICENSE-MIT"],
+    "inside": "3rdparty/fast_float"
+  },
+  {
+    "name": "Mbed TLS",
+    "part": "50-librist/40-mbedtls.sh",
+    "licence": "Apache-2.0 or GPL-2.0-or-later",
+    "files": ["LICENSE"]
+  },
+  {
+    "name": "librist",
+    "part": "50-librist/50-librist.sh",
+    "licence": "BSD-2-Clause",
+    "flags": ["librist"],
+    "files": ["COPYING"]
+  },
+  {
+    "name": "GLib",
+    "part": "50-librsvg/10-glib.sh",
+    "licence": "LGPL-2.1-or-later",
+    "files": ["COPYING"]
+  },
+  {
+    "name": "cairo",
+    "part": "50-librsvg/20-cairo.sh",
+    "licence": "LGPL-2.1 or MPL-1.1",
+    "files": ["COPYING", "COPYING-LGPL-2.1", "COPYING-MPL-1.1"]
+  },
+  {
+    "name": "Pango",
+    "part": "50-librsvg/30-pango.sh",
+    "licence": "LGPL-2.0-or-later",
+    "files": ["COPYING"]
+  },
+  {
+    "name": "librsvg",
+    "part": "50-librsvg/99-librsvg.sh",
+    "licence": "LGPL-2.1-or-later",
+    "flags": ["librsvg"],
+    "files": ["COPYING.LIB"],
+    "crates": true
+  },
+  {
+    "name": "libssh",
+    "part": "50-libssh.sh",
+    "licence": "LGPL-2.1-or-later with an exception for OpenSSL",
+    "flags": ["libssh"],
+    "files": ["COPYING"]
+  },
+  {
+    "name": "Theora",
+    "part": "50-libtheora.sh",
+    "licence": "BSD-3-Clause",
+    "flags": ["libtheora"],
+    "files": ["COPYING", "LICENSE"]
+  },
+  {
+    "name": "libvpx",
+    "part": "50-libvpx.sh",
+    "licence": "BSD-3-Clause",
+    "flags": ["libvpx"],
+    "files": [
+      "LICENSE",
+      "PATENTS",
+      "third_party/libwebm/LICENSE.TXT",
+      "third_party/libwebm/PATENTS.TXT",
+      "third_party/libyuv/LICENSE",
+      "third_party/nalloc/LICENSE",
+      "third_party/x86inc/LICENSE"
+    ]
+  },
+  {
+    "name": "libwebp",
+    "part": "50-libwebp.sh",
+    "licence": "BSD-3-Clause",
+    "flags": ["libwebp"],
+    "files": ["COPYING", "PATENTS"]
+  },
+  {
+    "name": "ZeroMQ",
+    "part": "50-libzmq.sh",
+    "licence": "MPL-2.0",
+    "flags": ["libzmq"],
+    "files": ["LICENSE", "external/sha1/license.txt", "external/wepoll/license.txt"]
+  },
+  {
+    "name": "LV2",
+    "part": "50-lilv/96-lv2.sh",
+    "licence": "ISC",
+    "files": ["COPYING"]
+  },
+  {
+    "name": "Serd",
+    "part": "50-lilv/96-serd.sh",
+    "licence": "ISC",
+    "files": ["COPYING"]
+  },
+  {
+    "name": "Zix",
+    "part": "50-lilv/96-zix.sh",
+    "licence": "ISC",
+    "files": ["COPYING"]
+  },
+  {
+    "name": "Sord",
+    "part": "50-lilv/97-sord.sh",
+    "licence": "ISC",
+    "files": ["COPYING"]
+  },
+  {
+    "name": "Sratom",
+    "part": "50-lilv/98-sratom.sh",
+    "licence": "ISC",
+    "files": ["COPYING"]
+  },
+  {
+    "name": "Lilv",
+    "part": "50-lilv/99-lilv.sh",
+    "licence": "ISC",
+    "flags": ["lv2"],
+    "files": ["COPYING"]
+  },
+  {
+    "name": "Intel VPL",
+    "part": "50-onevpl.sh",
+    "licence": "MIT",
+    "flags": ["libvpl"],
+    "files": ["LICENSE"]
+  },
+  {
+    "name": "OpenAL Soft",
+    "part": "50-openal.sh",
+    "licence": "LGPL-2.0-or-later",
+    "flags": ["openal"],
+    "files": [
+      "COPYING",
+      "LICENSE-pffft",
+      "LICENSE.BSD-3-Clause.txt",
+      "LICENSE.Apache-2.0.txt",
+      "fmt-11.2.0/LICENSE",
+      "gsl/LICENSE"
+    ]
+  },
+  {
+    "name": "OpenAPV",
+    "part": "50-openapv.sh",
+    "licence": "BSD-3-Clause",
+    "flags": ["liboapv"],
+    "files": ["LICENSE"]
+  },
+  {
+    "name": "OpenCORE AMR",
+    "part": "50-opencore-amr.sh",
+    "licence": "Apache-2.0",
+    "flags": ["libopencore-amrnb", "libopencore-amrwb"],
+    "files": [
+      "LICENSE",
+      "opencore/NOTICE",
+      "opencore/codecs_v2/audio/gsm_amr/patent_disclaimer.txt"
+    ]
+  },
+  {
+    "name": "OpenH264",
+    "part": "50-openh264.sh",
+    "licence": "BSD-2-Clause",
+    "flags": ["libopenh264"],
+    "files": ["LICENSE"]
+  },
+  {
+    "name": "OpenJPEG",
+    "part": "50-openjpeg.sh",
+    "licence": "BSD-2-Clause",
+    "flags": ["libopenjpeg"],
+    "files": ["LICENSE"]
+  },
+  {
+    "name": "libopenmpt",
+    "part": "50-openmpt.sh",
+    "licence": "BSD-3-Clause",
+    "flags": ["libopenmpt"],
+    "files": [
+      "LICENSE",
+      "include/minimp3/LICENSE",
+      "src/mpt/LICENSE.BSD-3-Clause.txt",
+      "src/mpt/LICENSE.BSL-1.0.txt"
+    ]
+  },
+  {
+    "name": "rav1e",
+    "part": "50-rav1e.sh",
+    "licence": "BSD-2-Clause",
+    "flags": ["librav1e"],
+    "files": ["LICENSE", "PATENTS"],
+    "crates": true
+  },
+  {
+    "name": "SDL",
+    "part": "50-sdl.sh",
+    "licence": "Zlib",
+    "flags": ["sdl2"],
+    "files": [
+      "LICENSE.txt",
+      "src/hidapi/LICENSE.txt",
+      "src/hidapi/LICENSE-bsd.txt",
+      "src/video/yuv2rgb/LICENSE"
+    ]
+  },
+  {
+    "name": "Snappy",
+    "part": "50-snappy.sh",
+    "licence": "BSD-3-Clause",
+    "flags": ["libsnappy"],
+    "files": ["COPYING"]
+  },
+  {
+    "name": "SoX Resampler",
+    "part": "50-soxr.sh",
+    "licence": "LGPL-2.1-or-later",
+    "flags": ["libsoxr"],
+    "files": ["LICENCE", "COPYING.LGPL"]
+  },
+  {
+    "name": "SRT",
+    "part": "50-srt.sh",
+    "licence": "MPL-2.0",
+    "flags": ["libsrt"],
+    "files": ["LICENSE"]
+  },
+  {
+    "name": "SVT-AV1",
+    "part": "50-svtav1.sh",
+    "licence": "BSD-3-Clause-Clear and BSD-2-Clause",
+    "flags": ["libsvtav1"],
+    "files": [
+      "LICENSE.md",
+      "LICENSE-BSD2.md",
+      "PATENTS.md",
+      "third_party/fastfeat/LICENSE",
+      "third_party/safestringlib/LICENSE"
+    ]
+  },
+  {
+    "name": "TwoLAME",
+    "part": "50-twolame.sh",
+    "licence": "LGPL-2.1-or-later",
+    "flags": ["libtwolame"],
+    "files": ["COPYING"]
+  },
+  {
+    "name": "uavs3d",
+    "part": "50-uavs3d.sh",
+    "licence": "BSD-3-Clause",
+    "flags": ["libuavs3d"],
+    "files": ["COPYING"]
+  },
+  {
+    "name": "libva",
+    "part": "50-vaapi/50-libva.sh",
+    "licence": "MIT",
+    "flags": ["vaapi"],
+    "files": ["COPYING"]
+  },
+  {
+    "name": "VapourSynth headers",
+    "part": "50-vapoursynth.sh",
+    "licence": "LGPL-2.1-or-later",
+    "flags": ["vapoursynth"],
+    "files": ["COPYING.LESSER"]
+  },
+  {
+    "name": "VVenC",
+    "part": "50-vvenc.sh",
+    "licence": "BSD-3-Clause-Clear",
+    "flags": ["libvvenc"],
+    "files": ["LICENSE.txt", "thirdparty/nlohmann_json/LICENSE.MIT", "thirdparty/simde/COPYING"]
+  },
+  {
+    "name": "zimg",
+    "part": "50-zimg.sh",
+    "licence": "WTFPL",
+    "flags": ["libzimg"],
+    "files": ["COPYING"]
+  },
+  {
+    "name": "graphengine",
+    "part": "50-zimg.sh",
+    "licence": "WTFPL",
+    "files": ["COPYING"],
+    "inside": "graphengine"
+  }
+]
