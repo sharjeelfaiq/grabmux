@@ -36,9 +36,9 @@ export function registerWorkTask(): void {
 
 /** The status bar has room for about seven letters. Without a percentage, only the icon is there. */
 function signOf({ percent, retry, recorded }: Progress): string | null {
+  // It waits for a connection or for the stream.
+  if (retry || recorded?.waits) return null
   if (recorded) return formatDuration(recorded.seconds)
-  // It waits for a connection.
-  if (retry) return null
   return percent === null ? '' : `${Math.floor(percent)}%`
 }
 
@@ -68,6 +68,8 @@ export class WorkNotice {
   private isOver = false
   /** What it says now. Android redraws all notifications for each change. */
   private said = ''
+  /** What it shows while it is in the status bar too. */
+  private signed: WorkFacts | null = null
   /** The video whose picture it has. */
   private pictured: string | null = null
 
@@ -113,6 +115,7 @@ export class WorkNotice {
     this.isShown = true
     this.shownAt = 0
     this.said = ''
+    this.signed = null
     this.showPicture()
     // Android refuses this when the app is not in front. The download still runs.
     void engine.startWork(this.facts('Getting ready', null, CANCEL)).catch(() => {
@@ -121,7 +124,8 @@ export class WorkNotice {
   }
 
   show(event: DownloadEvent): void {
-    if (event.type !== 'progress' || !this.isShown) return
+    if (!this.isShown) return
+    if (event.type !== 'progress') return this.takeSign()
     if (Date.now() - this.shownAt < EVERY_MS) return
     const { progress } = event
     const { percent, recorded } = progress
@@ -132,13 +136,24 @@ export class WorkNotice {
     if (JSON.stringify(now) === this.said && !isNew) return
     this.shownAt = Date.now()
     this.said = JSON.stringify(now)
+    this.signed = now.sign === null ? null : now
     void engine.updateWork(now).catch(() => undefined)
+  }
+
+  /** The download has ended, and other work can keep the notification for hours. */
+  private takeSign(): void {
+    if (!this.signed) return
+    const without = { ...this.signed, sign: null }
+    this.signed = null
+    this.said = JSON.stringify(without)
+    void engine.updateWork(without).catch(() => undefined)
   }
 
   /** Nothing is being downloaded, so there is nothing to cancel. */
   wait(title: string, message: string): void {
     if (!this.isShown || message === this.said) return
     this.said = message
+    this.signed = null
     this.showPicture(false)
     const words = { title, text: message, percent: null, pause: null, cancel: null }
     void engine.updateWork({ ...words, isMoving: false, sign: null }).catch(() => undefined)

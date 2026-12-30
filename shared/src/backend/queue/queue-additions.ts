@@ -23,6 +23,9 @@ import type { QueuedDetails } from './queued-details'
 
 /** Puts videos into the queue, whatever is known about them. */
 export class QueueAdditions {
+  /** The user saves this one now with one press on its link. Forgotten when it ends, waits or is paused. */
+  asked: number | null = null
+
   constructor(
     private readonly options: Pick<BackendOptions, 'queue' | 'settings' | 'pictures' | 'kept'>,
     private readonly queue: DownloadQueue,
@@ -161,6 +164,7 @@ export class QueueAdditions {
       this.details.keepReading(id, reading)
       this.whenRead(id, reading)
     }
+    if (!isBusy) this.asked = id
     this.queue.startOnly(id)
     return { queue: this.queue.state(), outcome: isBusy ? 'waiting' : 'started' }
   }
