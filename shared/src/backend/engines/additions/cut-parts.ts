@@ -4,6 +4,8 @@
  * begins with sound alone, or with a beginning that only some players hide. This file looks for the full
  * picture first, begins there, and says where that is. It also goes on after a short loss of the
  * connection, and it keeps the command out of the log, because the cookies of the video stand in it.
+ * FFmpeg waits forever for a server that has gone silent, and leaves out a piece that breaks off without
+ * a word. So it gets a limit, and a part with a hole is saved again.
  * If a new yt-dlp works in another way, parts are cut as yt-dlp does it.
  */
 export const CUT_PARTS = `
@@ -15,6 +17,8 @@ import subprocess
 
 # A part is read from the internet, and nothing else is opened.
 FROM_INTERNET = ['-protocol_whitelist', 'http,https,tls,tcp,httpproxy,crypto']
+# In millionths of a second. yt-dlp itself also waits 20 seconds.
+LIMIT = ['-rw_timeout', '20000000']
 # Behind the full picture, so that rounding never leads to the one before it.
 BEHIND = 0.01
 
@@ -43,7 +47,7 @@ def cut_parts():
                 continue
             stream = one.get('manifest_stream_number')
             out, _, code = Popen.run([
-                FFmpegPostProcessor(self).probe_executable, '-v', 'error', *FROM_INTERNET, *identity(self, info, one),
+                FFmpegPostProcessor(self).probe_executable, '-v', 'error', *FROM_INTERNET, *LIMIT, *identity(self, info, one),
                 # The plus counts from the start of the video, whose own clock may begin later.
                 '-read_intervals', f'+{wanted}%+#1', '-select_streams', 'v:0' if stream is None else str(stream),
                 '-show_entries', 'packet=pts_time:format=start_time', '-of', 'json', one['url'],
@@ -78,6 +82,39 @@ def cut_parts():
             rate += (one.get('tbr') or 0) * 125 or (size / length if length else 0)
         return ['-readrate', f'{limit / rate:.3f}'] if limit and rate else []
 
+    def holes(self, file):
+        # Pictures can stand still for long, but sound never has a gap of its own.
+        out, _, _ = Popen.run([
+            FFmpegPostProcessor(self).probe_executable, '-v', 'error', '-select_streams', 'a:0',
+            '-show_entries', 'packet=pts_time', '-of', 'csv=p=0', file,
+        ], text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=600)
+        times = [float(one) for one in re.findall(r'^-?[\\d.]+', out, re.M)]
+        return [round(at) for at, then in zip(times, times[1:]) if then - at > 0.5]
+
+    def without_holes(self, tmpfilename, info):
+        # A whole file goes on where it stopped. Only pieces can be left out.
+        parts = info.get('requested_formats') or [info]
+        if all(re.match(r'https?$', one.get('protocol') or '') for one in parts):
+            return plain(self, tmpfilename, info)
+        before = None
+        for rest in (2, 1, 0):
+            code = plain(self, tmpfilename, info)
+            if code and rest:
+                # Half a piece can also be something that FFmpeg does not understand.
+                continue
+            if code:
+                return code
+            found = []
+            with contextlib.suppress(Exception):
+                found = holes(self, tmpfilename)
+            # What is missing in the same place twice is missing in the video itself.
+            if not found or found == before:
+                return code
+            before = found
+            self.to_screen(f'Grabmux: pieces are missing at {found}. Once more')
+        self.report_error('Connection reset: pieces of the video are missing')
+        return 1
+
     def _call_downloader(self, tmpfilename, info_dict):
         wanted = info_dict.get('section_start')
         if wanted is None:
@@ -97,7 +134,7 @@ def cut_parts():
         parts = info.get('requested_formats') or [info]
         # yt-dlp writes some lists of pieces into a file of its own.
         is_own_file = any(one.get('hls_media_playlist_data') for one in parts)
-        more = {'_i': [*([] if is_own_file else FROM_INTERNET), *slowly(self, info)]}
+        more = {'_i': [*([] if is_own_file else FROM_INTERNET), *LIMIT, *slowly(self, info)]}
         if info.get('ext') == 'flac':
             # Only then does the file know its own length. The sound stays the same to the last bit.
             more['_o'] = ['-c:a', 'flac']
@@ -106,7 +143,7 @@ def cut_parts():
             *usual(keys, *args, **kwargs), *(arg for key in keys for arg in more.get(key, []))]
         self._debug_cmd = lambda *args, **kwargs: None
         self.to_screen('@part ' + json.dumps(wanted if first is None else first))
-        return plain(self, tmpfilename, info)
+        return without_holes(self, tmpfilename, info)
 
     FFmpegFD._call_downloader = functools.wraps(plain)(_call_downloader)
 

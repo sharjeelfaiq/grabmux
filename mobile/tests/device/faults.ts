@@ -4,11 +4,10 @@ import { downloadVideo } from '@shared/backend/downloads/download-video'
 import { failureKind } from '@shared/backend/downloads/failure-kind'
 import engine from '../../modules/grabmux-engine'
 import { EngineStore } from '../../src/backend/engine-store'
-import { runProgram } from '../../src/platform/run-program'
 import { DOWNLOADS } from '../../src/platform/saving'
 import { videoInfo } from '../video-info'
 import { download, LINK, start } from './backend'
-import { check, same, test, until } from './harness'
+import { check, same, startProgram, test, until } from './harness'
 import { control, SERVER } from './local-video'
 
 // Accidents that need the real programs. docs/reliability.md lists them with all others.
@@ -76,7 +75,7 @@ with open(sys.argv[1], 'r+b') as file:
     file.seek(5000)
     file.write(bytes(2000))`
   const cwd = engine.folders().work
-  const damaging = runProgram({ file: python, args: ['-c', damage, part], cwd })
+  const damaging = startProgram({ file: python, args: ['-c', damage, part], cwd })
   same((await damaging.finished).code, 0, 'Damaging the file')
 
   await control('')
