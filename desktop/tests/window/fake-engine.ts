@@ -169,7 +169,8 @@ if (args.at(-1).includes('/results?')) {
   const progress = { status: 'downloading', downloaded_bytes: 50, total_bytes: 100, speed: 10 }
   console.log('@progress ' + JSON.stringify({ id: 'v', progress }))
   const isAudio = /^ba\\b/.test(args[args.indexOf('-f') + 1])
-  const result = isAudio ? 'video.m4a' : 'video.' + (args[args.indexOf('--remux-video') + 1] ?? 'mp4')
+  const type = args.includes('--remux-video') ? args[args.indexOf('--remux-video') + 1] : 'mp4'
+  const result = isAudio ? 'video.m4a' : 'video.' + type
   if (does === 'hang') {
     writeFileSync('video.f1.mp4.part', 'half')
     setInterval(() => {}, 1000)
