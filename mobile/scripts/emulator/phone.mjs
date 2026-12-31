@@ -16,6 +16,21 @@ mkdirSync(pictures, { recursive: true })
 export const adb = (...args) =>
   execFileSync('adb', args, { encoding: 'utf8', maxBuffer: 64e6, timeout: 120_000 })
 export const shell = (command) => adb('shell', command)
+/**
+ * What a command on the phone answers, byte by byte. Only for commands that change nothing, because it asks a second time if
+ * the phone does not answer. The log of the test says so.
+ */
+export function readBytes(command) {
+  const read = () =>
+    execFileSync('adb', ['exec-out', command], { maxBuffer: 64e6, timeout: 60_000 })
+  try {
+    return read()
+  } catch (error) {
+    if (error.code !== 'ETIMEDOUT') throw error
+    console.log(`     The phone did not answer to "${command}"`)
+    return read()
+  }
+}
 export const sleep = (ms) => new Promise((done) => setTimeout(done, ms))
 export const api = Number(shell('getprop ro.build.version.sdk'))
 /** Android 16 got a sign in the status bar for what runs, but not with its first version. */
@@ -30,15 +45,12 @@ export function setMotion(isOn) {
 
 /** The points of the screen, each as red, green, blue and one more. */
 export function screenPoints() {
-  const shot = execFileSync('adb', ['exec-out', 'screencap'], { maxBuffer: 64e6 })
+  const shot = readBytes('screencap')
   const [width, height] = [shot.readUInt32LE(0), shot.readUInt32LE(4)]
   return { width, height, points: shot.subarray(shot.length - width * height * 4) }
 }
 export const picture = (name) =>
-  writeFileSync(
-    join(pictures, `${name}.png`),
-    execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 64e6 }),
-  )
+  writeFileSync(join(pictures, `${name}.png`), readBytes('screencap -p'))
 
 /** Everything on the screen with its words and its place. */
 export function look() {
