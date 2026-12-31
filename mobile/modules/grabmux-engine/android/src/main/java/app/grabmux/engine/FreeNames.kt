@@ -1,16 +1,19 @@
 package app.grabmux.engine
 
 import android.content.ContentResolver
+import android.os.Build
 import android.provider.MediaStore
 
 /**
  * A name for a file when others have it already. Android itself finds "name.mp4" and then "name (1).mp4" to
- * "name (31).mp4". After these 32 it refuses, and the numbers from 32 on have to come from here.
+ * "name (31).mp4". After these 32 it refuses, and the numbers from 32 on have to come from here. Android 10 puts the
+ * number behind an ending that it does not know, as in "name.srt (1)", so there all numbers come from here.
  */
 internal class FreeNames(private val resolver: ContentResolver) {
   /** Beginning with the name itself, then without those that Grabmux has used in this folder of Downloads. */
   fun inDownloads(folder: String, name: String, from: Int = ANDROIDS_OWN): Sequence<String> =
-    sequenceOf(name) + numbered(name, from).filterNot { isInDownloads(folder, it) }
+    if (IS_ANDROID_10) (sequenceOf(name) + numbered(name, 1)).filterNot { isInDownloads(folder, it) }
+    else sequenceOf(name) + numbered(name, from).filterNot { isInDownloads(folder, it) }
 
   private fun isInDownloads(folder: String, name: String): Boolean =
     resolver.query(
@@ -39,9 +42,11 @@ internal class FreeNames(private val resolver: ContentResolver) {
     return (from..MOST_COPIES).asSequence().map { "$stem ($it)$ending" }
   }
 
-  private companion object {
-    const val ANDROIDS_OWN = 32
-    const val MOST_COPIES = 500
-    const val TRIES = 3
+  companion object {
+    /** It gives a new file its name at once. Newer versions do so when the file is finished. */
+    val IS_ANDROID_10 = Build.VERSION.SDK_INT < Build.VERSION_CODES.R
+    private const val ANDROIDS_OWN = 32
+    private const val MOST_COPIES = 500
+    private const val TRIES = 3
   }
 }
