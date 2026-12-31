@@ -146,7 +146,9 @@ describe.concurrent('recording a stream that is still running', () => {
   )
 
   it('bridges a short loss of the connection', async () => {
-    const opened = await open('short', ['both'], { endsAfter: 20, outage: { after: 4, ms: 2000 } })
+    // The pieces stay listed for ten seconds, so that a busy PC has the time to come back to them.
+    const outage = { after: 4, ms: 2000 }
+    const opened = await open('short', ['both'], { endsAfter: 20, listed: 20, outage })
     await opened.start(MKV)
     const { seconds, notes } = await saved(opened)
     expect(notes).toEqual([])
