@@ -121,8 +121,8 @@ test('every folder of the repository belongs to a part', () => {
   const tested = Object.values(PARTS).flat()
   assert.deepEqual(
     folders.filter((name) => !tested.includes(name)),
-    // Notes about the code that no program reads.
-    ['.codegraph', 'graphify-out'].filter((name) => folders.includes(name)),
+    // Notes about the code, and settings for the tools of whoever writes it. No program of ours reads them.
+    ['.claude', '.codegraph', 'graphify-out'].filter((name) => folders.includes(name)),
   )
 })
 
