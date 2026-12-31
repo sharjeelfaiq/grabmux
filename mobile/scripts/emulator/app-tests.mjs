@@ -552,8 +552,9 @@ test('plays its sounds in Settings, never on Do not disturb, and leads to those 
   const [first] = rows[heading < 0 ? Math.floor(rows.length / 2) : heading + 1].words
   picture('sounds-of-the-phone')
   await touch(first)
-  // What is said about it stands on top.
-  await touch('Close')
+  // What is said about it stands on top. The button that closes the list has gone up there with its title.
+  shell('input keyevent KEYCODE_BACK')
+  await sleep(600)
   await touchBelow('Notification sound')
   await waitFor('This is one sound, so it is heard for both.')
   check(
