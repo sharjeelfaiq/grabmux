@@ -18,7 +18,7 @@ import kotlinx.coroutines.launch
 
 /**
  * Shows the button over the apps that the user picked, and runs only while the user has turned it on in Android's settings.
- * Of what Android tells, it reads only which app comes to the front. What is on the screen is looked at after a tap.
+ * Of what Android tells, it reads only which app is in front. What is on the screen is looked at after a tap.
  */
 class ButtonService : AccessibilityService() {
   private val work = MainScope()
@@ -27,31 +27,42 @@ class ButtonService : AccessibilityService() {
   /** The app under the button. */
   private var app: OtherApp? = null
   private var run: Job? = null
-  private val screenOff = object : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent) = show(null)
+  private var look: Job? = null
+  private val screen = object : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) =
+      if (intent.action == Intent.ACTION_SCREEN_OFF) show(null) else lookInFront()
   }
 
   override fun onServiceConnected() {
     now = this
     icon = FloatingIcon(this, wishes, ::tap)
     ContextCompat.registerReceiver(
-      this, screenOff, IntentFilter(Intent.ACTION_SCREEN_OFF), ContextCompat.RECEIVER_NOT_EXPORTED,
+      this, screen, IntentFilter(Intent.ACTION_SCREEN_OFF).apply { addAction(Intent.ACTION_USER_PRESENT) },
+      ContextCompat.RECEIVER_NOT_EXPORTED,
     )
-    // Android can start it again while such an app is open, and then knows its windows a moment later.
-    work.launch {
+    // Android can start it again while such an app is open.
+    lookInFront()
+  }
+
+  override fun onAccessibilityEvent(event: AccessibilityEvent) {
+    // The name in the event is no help: the button itself is a window too, and one of Grabmux.
+    val isNew = event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
+    if (isNew || event.windowChanges and AccessibilityEvent.WINDOWS_CHANGE_FOCUSED != 0) lookInFront()
+  }
+
+  /** Android knows a new window, and that the phone is open, only a moment later. */
+  private fun lookInFront() {
+    look?.cancel()
+    look = work.launch {
       repeat(10) {
-        val open = windows.firstOrNull { it.isActive }?.root?.packageName
-        if (open != null) return@launch cameToFront(open.toString())
+        val front = windows.firstOrNull { it.isFocused }?.root?.packageName
+        if (front != null && !isLocked) return@launch cameToFront(front.toString())
         delay(200)
       }
     }
   }
 
-  override fun onAccessibilityEvent(event: AccessibilityEvent) {
-    if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
-      event.packageName?.let { cameToFront(it.toString()) }
-    }
-  }
+  private val isLocked: Boolean get() = getSystemService(KeyguardManager::class.java).isKeyguardLocked
 
   private fun cameToFront(name: String) {
     // The keyboard and the bars of Android lie over an app that stays open. So does the window that reads what was copied.
@@ -61,7 +72,6 @@ class ButtonService : AccessibilityService() {
 
   private fun show(next: OtherApp?) {
     app = next
-    val isLocked = getSystemService(KeyguardManager::class.java).isKeyguardLocked
     if (next == null || isLocked) icon?.hide() else icon?.show(next)
   }
 
@@ -76,6 +86,8 @@ class ButtonService : AccessibilityService() {
         else linkOf(here)?.let(::openPanel) ?: icon?.say(getString(R.string.grabmux_button_no_link))
       } finally {
         icon?.isBusy = false
+        // Its own panel is in front now, or still the same app.
+        lookInFront()
       }
     }
   }
@@ -117,7 +129,7 @@ class ButtonService : AccessibilityService() {
     work.cancel()
     icon?.end()
     icon = null
-    runCatching { unregisterReceiver(screenOff) }
+    runCatching { unregisterReceiver(screen) }
     return super.onUnbind(intent)
   }
 

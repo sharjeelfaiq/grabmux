@@ -117,7 +117,7 @@ describe('the code in Kotlin', () => {
     expect(service.match(/Screen\(this/g)).toHaveLength(1)
     expect(service).toMatch(/fun tap\(\)[^]*linkOf\(here\)[^]*fun linkOf[^]*Screen\(this, here\)/)
     const config = read(`${MODULE}/res/xml/grabmux_button.xml`)
-    expect(config).toContain('accessibilityEventTypes="typeWindowStateChanged"')
+    expect(config).toContain('accessibilityEventTypes="typeWindowStateChanged|typeWindowsChanged"')
     expect(config).not.toMatch(/canPerformGestures|canTakeScreenshot|canRequestFilterKeyEvents/)
   })
 })

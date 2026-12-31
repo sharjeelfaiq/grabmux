@@ -202,6 +202,8 @@ test('moves with a finger and keeps its place, also on a turned phone', async ()
 test('opens the page Statuses over WhatsApp', async () => {
   install(WHATSAPP)
   await restart()
+  // Android takes the access from an app that was ended by force.
+  give(true)
   await openSettings(LINE)
   await touchBelow('WhatsApp')
   openApp(WHATSAPP)
