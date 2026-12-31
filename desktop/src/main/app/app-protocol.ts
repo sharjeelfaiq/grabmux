@@ -13,7 +13,7 @@ const CONTENT_TYPES: Record<string, string> = {
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.woff2': 'font/woff2',
-  '.wav': 'audio/wav',
+  '.ogg': 'audio/ogg',
 }
 
 /** Must run before the app is ready. */

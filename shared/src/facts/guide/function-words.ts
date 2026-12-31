@@ -40,6 +40,7 @@ export const OTHER_WORDS: Partial<Record<FunctionId, string>> = {
   speed: 'slow fast bandwidth limit',
   proxy: 'vpn network office school ipv4',
   notifications: 'sound alert bell mute',
+  soundChoice: 'ringtone alert tone bell melody',
   background: 'close tray minimise minimize',
   goesOn: 'background screen off lock',
   statusBar: 'percentage lock screen live update chip',

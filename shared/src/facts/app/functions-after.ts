@@ -75,6 +75,13 @@ export const AFTER_SAVING = {
     covers: ['Notifications and sounds'],
     ...both(windowsFrom('1.5.0'), ['Settings', 'App', 'Notifications']),
   },
+  soundChoice: {
+    name: 'Notification sound',
+    text: 'Choose the sound that tells you a video is saved.',
+    group: 'downloading',
+    covers: ['Choose the notification sound'],
+    ...both(LOOK, ['Settings', 'App', 'Notification sound']),
+  },
   statusBar: {
     name: 'Progress in the status bar',
     text: 'See how far a download is while another app is open.',

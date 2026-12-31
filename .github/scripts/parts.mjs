@@ -32,6 +32,7 @@ export const PARTS = {
     'docs/code.md',
     'docs/design/README.md',
     'docs/in-step.md',
+    'docs/licences.md',
     'docs/reliability.md',
     'docs/reports.md',
     'docs/requirements.md',
