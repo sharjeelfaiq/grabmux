@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { savedIdSchema } from '@shared/facts/saved/saved-id'
 import { subtitleTrackSchema } from '@shared/facts/text/subtitles'
+import { MOST_OF_DESCRIPTION, tidyDescription } from '@shared/facts/text/description'
 import type { TextStore } from '@shared/backend/database/texts'
 import { linesText, readLines } from '@shared/backend/text/paragraphs'
 
@@ -16,41 +17,62 @@ export const copiedTextSchema = z.object({
     .max(100_000),
 })
 type CopiedText = z.infer<typeof copiedTextSchema>
+/** The words that stand below it on its site. */
+export const copiedDescriptionSchema = z.object({
+  videoId: savedIdSchema,
+  text: z.string().min(1).max(MOST_OF_DESCRIPTION),
+})
+export interface CopiedTexts {
+  texts: CopiedText[]
+  descriptions: z.infer<typeof copiedDescriptionSchema>[]
+}
 
 /** So many are written before something else gets a turn. */
 const AT_ONCE = 5
 
 /** The newest ones first. */
-export const textsForCopy = (texts: TextStore): CopiedText[] =>
-  texts.forCopy().videoIds.flatMap((videoId) => {
-    const text = texts.get(videoId)
-    if (!text) return []
-    const paragraphs = text.paragraphs.map(
-      ({ seconds, text, lines }): CopiedText['paragraphs'][number] => [
-        ...([seconds, text, linesText(lines)] as const),
-      ],
-    )
-    return { videoId, ...text, paragraphs }
-  })
+export function textsForCopy(texts: TextStore): CopiedTexts {
+  const { said, described } = texts.forCopy()
+  return {
+    texts: said.flatMap((videoId) => {
+      const text = texts.get(videoId)
+      if (!text) return []
+      const paragraphs = text.paragraphs.map(
+        ({ seconds, text, lines }): CopiedText['paragraphs'][number] => [
+          ...([seconds, text, linesText(lines)] as const),
+        ],
+      )
+      return { videoId, ...text, paragraphs }
+    }),
+    descriptions: described.map((videoId) => ({ videoId, text: texts.description(videoId)! })),
+  }
+}
 
 /** Those that this device can use. */
 export const newTexts = (
   texts: TextStore,
-  copied: CopiedText[],
+  copied: CopiedTexts,
   saved: ReadonlySet<string>,
-): CopiedText[] => {
+): CopiedTexts & { videos: number } => {
   const known = texts.known()
-  return copied.filter(({ videoId }) => saved.has(videoId) && !known.has(videoId))
+  const isNew = ({ videoId }: { videoId: string }) => saved.has(videoId) && !known.has(videoId)
+  const said = copied.texts.filter(isNew)
+  const descriptions = copied.descriptions.filter(
+    ({ videoId }) => saved.has(videoId) && !texts.description(videoId),
+  )
+  const videos = new Set([...said, ...descriptions].map(({ videoId }) => videoId)).size
+  return { texts: said, descriptions, videos }
 }
 
-/** Answers how many were added. A text that is here already stays. */
+/** Answers to how many videos something was added. A text that is here already stays. */
 export async function addTexts(
   texts: TextStore,
-  copied: CopiedText[],
+  copied: CopiedTexts,
   saved: ReadonlySet<string>,
 ): Promise<number> {
   // The one that is written last is found first.
-  const wanted = [...newTexts(texts, copied, saved)].reverse()
+  const { videos, ...fresh } = newTexts(texts, copied, saved)
+  const wanted = [...fresh.texts].reverse()
   for (const [index, { videoId, paragraphs, ...text }] of wanted.entries()) {
     if (index % AT_ONCE === 0) await new Promise((done) => setTimeout(done, 0))
     texts.put(videoId, {
@@ -61,5 +83,9 @@ export async function addTexts(
       })),
     })
   }
-  return wanted.length
+  for (const [index, { videoId, text }] of [...fresh.descriptions].reverse().entries()) {
+    if (index % AT_ONCE === 0) await new Promise((done) => setTimeout(done, 0))
+    texts.putDescription(videoId, tidyDescription(text))
+  }
+  return videos
 }

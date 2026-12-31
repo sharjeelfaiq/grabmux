@@ -1,13 +1,19 @@
-import { useVideoText, useVideoTextStore } from '@shared/ui/text/video-text-store'
+import { piecesOf } from '@shared/facts/text/description'
+import {
+  useVideoText,
+  useVideoTextStore,
+  WHAT_IS_SAID,
+  WORDS_BELOW,
+} from '@shared/ui/text/video-text-store'
 import type { ReactNode } from 'react'
 import { FlatList, useWindowDimensions, View } from 'react-native'
 import { Button } from '../../ui/button'
 import { Stack, Wrap } from '../../ui/layout'
-import { Pressable } from '../../ui/pressable'
+import { Pressable, TextLink } from '../../ui/pressable'
 import { Waiting } from '../../ui/progress/waiting'
 import { Select } from '../../ui/select'
 import { Sheet, SHEET_CONTENT, SheetTitle } from '../../ui/above/sheet'
-import { lineRoom, useIsTight, wordsIn } from '../../ui/letters'
+import { isRightToLeft, lineRoom, useIsTight, wordsIn } from '../../ui/letters'
 import { Alert, Status, Text } from '../../ui/text'
 import { TextField } from '../../ui/text-field'
 import { closePanel } from '../video/panel-parts'
@@ -31,60 +37,72 @@ interface VideoTextProps {
   onClose: () => void
 }
 
-/** What is said in a video, with the times beside it. */
+/** The words below a video, and what is said in it with the times beside it. */
 function VideoText({ onBack, onClose }: VideoTextProps) {
   const text = useVideoText()
   const { load, search, words } = useVideoTextStore()
   if (!text) return null
-  const { title, problem, languages, about, found } = text
+  const { title, problem, languages, about, found, below } = text
   const leave = { onClose, ...(onBack && { onBack }) }
+  const field = text.hasText && (
+    <TextField
+      label="Search the text"
+      returnKeyType="search"
+      maxLength={200}
+      value={words}
+      onChangeText={search}
+    />
+  )
   const head = (
     <Stack style={{ paddingBottom: 12 }}>
       <SheetTitle title={title} {...leave} />
-      {languages.length > 1 && (
-        <Select
-          label="Language"
-          options={languages}
-          value={text.language}
-          onChange={(language) => void load(language)}
-        />
-      )}
-      {text.isLoading && (
-        <Waiting>
-          <Status tone="muted">Loading the text</Status>
-        </Waiting>
-      )}
-      {problem && (
+      {text.hasBelow && (
         <>
-          <Alert tone="normal">{problem.message}</Alert>
-          {problem.canRetry && (
-            <Wrap>
-              <Button onPress={() => void load()}>Try again</Button>
-            </Wrap>
+          {field}
+          {below && <Below text={below} words={words} />}
+          {text.isSaid && <PartName>{WHAT_IS_SAID}</PartName>}
+        </>
+      )}
+      {text.isSaid && (
+        <>
+          {languages.length > 1 && (
+            <Select
+              label="Language"
+              options={languages}
+              value={text.language}
+              onChange={(language) => void load(language)}
+            />
+          )}
+          {text.isLoading && (
+            <Waiting>
+              <Status tone="muted">Loading the text</Status>
+            </Waiting>
+          )}
+          {problem && (
+            <>
+              <Alert tone="normal">{problem.message}</Alert>
+              {problem.canRetry && (
+                <Wrap>
+                  <Button onPress={() => void load()}>Try again</Button>
+                </Wrap>
+              )}
+            </>
+          )}
+          {about && (
+            <Text size="small" tone="muted">
+              {about}
+            </Text>
           )}
         </>
       )}
-      {about && (
-        <Text size="small" tone="muted">
-          {about}
-        </Text>
-      )}
-      {text.hasText && (
-        <TextField
-          label="Search the text"
-          returnKeyType="search"
-          maxLength={200}
-          value={words}
-          onChangeText={search}
-        />
-      )}
+      {!text.hasBelow && field}
     </Stack>
   )
   return (
     <Sheet
       label="Text of the video"
       {...leave}
-      footer={text.hasText && <TakeButtons {...text} canTake={found.length > 0} />}
+      footer={text.hasText && <TakeButtons {...text} />}
       list={
         <FlatList
           data={found}
@@ -103,6 +121,48 @@ function VideoText({ onBack, onClose }: VideoTextProps) {
         />
       }
     />
+  )
+}
+
+const PartName = ({ children }: { children: string }) => (
+  <Text isBold size="small" tone="muted" accessibilityRole="header">
+    {children}
+  </Text>
+)
+
+/** Lines after each other that begin on the same side, because a text of Android has only one. */
+function blocksOf(text: string): string[] {
+  const blocks: { lines: string[]; isRight: boolean }[] = []
+  for (const line of text.split('\n')) {
+    const isRight = isRightToLeft(line)
+    const last = blocks.at(-1)
+    // An empty line or a number belongs to the ones before it.
+    if (last && (last.isRight === isRight || !/\p{L}/u.test(line))) last.lines.push(line)
+    else blocks.push({ lines: [line], isRight })
+  }
+  return blocks.map(({ lines }) => lines.join('\n'))
+}
+
+/** As few texts as possible, because only one at a time can be selected. A press on a link asks first. */
+function Below({ text, words }: { text: string; words: string }) {
+  const openLink = useVideoTextStore((state) => state.openLink)
+  return (
+    <Stack gap={6}>
+      <PartName>{WORDS_BELOW}</PartName>
+      {blocksOf(text).map((block, index) => (
+        <Text key={index} selectable style={{ lineHeight: 25 * lineRoom(block) }}>
+          {piecesOf(block, words).map(({ parts, link }, index) =>
+            link ? (
+              <TextLink key={index} onPress={() => void openLink(link)}>
+                {marked(parts)}
+              </TextLink>
+            ) : (
+              <Text key={index}>{marked(parts)}</Text>
+            ),
+          )}
+        </Text>
+      ))}
+    </Stack>
   )
 }
 

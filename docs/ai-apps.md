@@ -43,17 +43,17 @@ the command in the terminal ([terminal.md](terminal.md)), because the whole path
 
 ## What it can do
 
-| Tool              | What it does                                                                                                                                     |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `read_video`      | Says the title, the channel, the length and the qualities. Saves nothing                                                                         |
-| `read_text`       | Gives what is said in a video, from its subtitles or automatic captions. A language can be chosen, and a long text comes in parts. Saves nothing |
-| `save_video`      | Starts saving into the folder from Settings. A highest resolution, only the sound or a preset that the user has named can be chosen              |
-| `saving_progress` | Says how far it is, and the path of the file at the end                                                                                          |
-| `stop_saving`     | Stops it and deletes the unfinished files                                                                                                        |
-| `search_videos`   | Searches YouTube and gives up to 10 videos with title, channel, length and link. Saves nothing                                                   |
-| `list_videos`     | Gives the first 30 videos of a public channel or playlist. Those of a channel are its newest. Saves nothing                                      |
-| `search_saved`    | Finds saved videos by their title and by what is said in them, up to 20 places with the time and a few sentences. Needs the second switch        |
-| `look_at_saved`   | Gives one picture of a saved video at a chosen time, at most 1,280 wide and high. Needs the second switch                                        |
+| Tool              | What it does                                                                                                                                          |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `read_video`      | Says the title, the channel, the length and the qualities. Saves nothing                                                                              |
+| `read_text`       | Gives what is said in a video, from its subtitles or automatic captions. A language can be chosen, and a long text comes in parts. Saves nothing      |
+| `save_video`      | Starts saving into the folder from Settings. A highest resolution, only the sound or a preset that the user has named can be chosen                   |
+| `saving_progress` | Says how far it is, and the path of the file at the end                                                                                               |
+| `stop_saving`     | Stops it and deletes the unfinished files                                                                                                             |
+| `search_videos`   | Searches YouTube and gives up to 10 videos with title, channel, length and link. Saves nothing                                                        |
+| `list_videos`     | Gives the first 30 videos of a public channel or playlist. Those of a channel are its newest. Saves nothing                                           |
+| `search_saved`    | Finds saved videos by their title, by what is said in them and by the words below them, up to 20 places with a few sentences. Needs the second switch |
+| `look_at_saved`   | Gives one picture of a saved video at a chosen time, at most 1,280 wide and high. Needs the second switch                                             |
 
 [in-step.md](in-step.md) compares this with the apps and the terminal. There is no tool for anything else. An AI app cannot choose a folder, delete a saved video, see or change a setting,
 or learn whether there is a sign-in.
@@ -67,6 +67,8 @@ or learn whether there is a sign-in.
   hour.
 - Searching and listing are always done as a guest, also if there is a sign-in for YouTube. A playlist comes in its own order, because
   YouTube gives no other.
+- Each place that `search_saved` finds says where it is: in the title, in what is said (then with the time) or in the words below the
+  video (GM-580). Those come last. `read_video` and `read_text` never give the words below a video.
 - `search_saved` needs a word that means something, never gives the whole list, and says how many places it left out. A picture comes
   from the saved file, so no site is asked. If only a part was saved, or the file is gone, the answer says so.
 - If something is missing, the answer says what: AI apps are switched off, the second switch is off, the notice is not confirmed,

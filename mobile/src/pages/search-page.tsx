@@ -7,7 +7,12 @@ import { useGuideStore } from '@shared/ui/guide/guide-store'
 import { useCollectionMatches, useMatches } from '@shared/ui/saved/history-list'
 import { useLinkFileStore } from '@shared/ui/saved/link-file-store'
 import { SEARCH_NOTE, useSearchOffer } from '@shared/ui/search/search-store'
-import { IN_THE_TEXT, useTextMatches } from '@shared/ui/text/text-search'
+import {
+  BELOW_THE_VIDEO,
+  IN_THE_TEXT,
+  useBelowMatches,
+  useTextMatches,
+} from '@shared/ui/text/text-search'
 import { useVideoStore } from '@shared/ui/video/video-store'
 import type { ReactNode } from 'react'
 import { ScrollView, View } from 'react-native'
@@ -33,6 +38,7 @@ export function SearchPage() {
   const { open, message, problem } = useLinkFileStore()
   const words = wordsIn(link)
   const inTexts = useTextMatches()
+  const below = useBelowMatches()
   return (
     <Titled
       title={
@@ -67,6 +73,11 @@ export function SearchPage() {
           {words && inTexts.length > 0 && (
             <Part title={IN_THE_TEXT}>
               <TextMatches matches={inTexts} />
+            </Part>
+          )}
+          {words && below.length > 0 && (
+            <Part title={BELOW_THE_VIDEO}>
+              <TextMatches matches={below} />
             </Part>
           )}
           {words && <OnYouTube words={words} />}

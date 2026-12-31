@@ -1,6 +1,7 @@
 import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { z } from 'zod'
+import { descriptionIn } from '@shared/backend/files/about-files'
 import { folderExists } from '@shared/backend/files/folders'
 import type { Job } from '@shared/backend/downloads/job'
 
@@ -13,11 +14,11 @@ const savedSchema = z.object({
   saveFolder: z.string().min(1),
 })
 
-/** The addresses of the stream stay out of it, because they are of no use later. */
+/** The addresses of the stream stay out of it, because they are of no use later. The words below it stay. */
 export async function noteRecording(folder: string, job: Job): Promise<void> {
   const kept = {
     ...job,
-    infoJson: '{}',
+    infoJson: JSON.stringify({ description: descriptionIn(job.infoJson) }),
     details: { ...job.details, formats: [] },
     cover: undefined,
   }

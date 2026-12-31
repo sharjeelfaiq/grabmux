@@ -39,11 +39,23 @@ const match = z.object({
 })
 export type TextMatch = z.infer<typeof match>
 
-/** What is said in the saved videos. It stays on this device. */
+const below = z.object({
+  id: z.number(),
+  /** The words with some of what stands around them, in one line. */
+  text: z.string(),
+})
+export type BelowMatch = z.infer<typeof below>
+
+/** What is said in the saved videos, and the words below them. It stays on this device. */
 export const keptTextRequests = {
   'texts:find': {
     input: z.strictObject({ words: z.string().max(MOST_LETTERS) }),
     output: z.array(match),
+  },
+  /** In the words that stand below them on their sites. */
+  'texts:find-below': {
+    input: z.strictObject({ words: z.string().max(MOST_LETTERS) }),
+    output: z.array(below),
   },
   'texts:state': { input: z.undefined(), output: state },
   /** Asks the sites for the texts of videos that were saved before. */

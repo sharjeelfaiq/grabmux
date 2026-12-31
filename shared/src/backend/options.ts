@@ -78,7 +78,7 @@ export interface BackendOptions {
   queue: QueueStore
   unfinished: UnfinishedStore
   history: HistoryStore
-  /** What is said in the saved videos. */
+  /** What is said in the saved videos, and the words below them. */
   texts: TextStore
   failed: FailedStore
   /** Playlists and channels that the user keeps. */
@@ -134,8 +134,10 @@ export interface BackendOptions {
   filesBeside: (file: string) => Promise<{ file: string; name: string }[]>
   /** Reads one of them as text, if Grabmux saved it at this time and it has no more bytes. */
   readBeside: (file: string, savedAt: number, most: number) => Promise<string>
-  /** Opens a web page in the user's browser. Only for addresses in Grabmux's own code. */
+  /** Opens a web page in the user's browser. Only for addresses in Grabmux's own code, or after askToOpen. */
   openPage: (address: string) => Promise<void>
+  /** Shows a web address that a stranger wrote, and answers whether the user wants to open it. */
+  askToOpen: (address: string) => Promise<boolean>
   showInFolder: (file: string) => void
   /** Hands the file to the program that the user drags it to. Android has its Share button. */
   dragFiles?: (files: string[]) => Promise<void>

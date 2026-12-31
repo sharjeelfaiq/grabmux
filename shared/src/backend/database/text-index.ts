@@ -2,37 +2,62 @@ import { INTO_NEXT, plain, wantedIn } from '@shared/facts/search/find-words'
 import { joined } from '@shared/facts/search/joined'
 import type { Database } from './database'
 
-/** It knows only in which paragraphs three letters stand together, which takes the least room. */
-const TABLES = `
-  CREATE VIRTUAL TABLE IF NOT EXISTS words USING fts5(
-    letters, content = '', contentless_delete = 1, detail = none, tokenize = 'trigram case_sensitive 1'
-  );
-  CREATE VIRTUAL TABLE IF NOT EXISTS word_parts USING fts5vocab('words', 'row');
-`
+interface Index {
+  name: 'words' | 'words_below'
+  /** Its parts of three letters, one by one. */
+  parts: string
+  /** The rows that it knows. */
+  of: string
+  /** Whether it knows the order of the parts, and so whole words. */
+  detail: 'none' | 'full'
+}
+/** What is said. It knows only in which paragraphs three letters stand together, which takes the least room. */
+export const SAID: Index = { name: 'words', parts: 'word_parts', of: 'paragraphs', detail: 'none' }
+/** A description is as long as many paragraphs, so it has nearly all parts of nearly every word. */
+export const BELOW: Index = {
+  ...{ name: 'words_below', parts: 'parts_below', detail: 'full' },
+  of: "descriptions WHERE text <> ''",
+}
+const ALL = [SAID, BELOW]
+
 /** One letter of the alphabet stands in too many parts to look for all of them. */
 const MOST_PARTS = 1000
 
 const quoted = (letters: string) => `"${letters.replaceAll('"', '""')}"`
 
-export const createIndex = (database: Database) => database.exec(TABLES)
+export const createIndexes = (database: Database): void =>
+  ALL.forEach(({ name, parts, detail }) =>
+    database.exec(`
+      CREATE VIRTUAL TABLE IF NOT EXISTS ${name} USING fts5(
+        letters, content = '', contentless_delete = 1, detail = ${detail},
+        tokenize = 'trigram case_sensitive 1'
+      );
+      CREATE VIRTUAL TABLE IF NOT EXISTS ${parts} USING fts5vocab('${name}', 'row');
+    `),
+  )
 
-export const dropIndex = (database: Database) =>
-  database.exec('DROP TABLE IF EXISTS word_parts; DROP TABLE IF EXISTS words')
+export const dropIndexes = (database: Database): void =>
+  ALL.forEach(({ name, parts }) =>
+    database.exec(`DROP TABLE IF EXISTS ${parts}; DROP TABLE IF EXISTS ${name}`),
+  )
 
-/** Whether it knows as many paragraphs as there are, and has words. */
-export function isWhole(database: Database): boolean {
+/** Whether they know as many rows as there are, and have words. */
+export function areWhole(database: Database): boolean {
   const count = (from: string) => database.prepare(`SELECT count(*) FROM ${from}`).pluck().get()
-  const paragraphs = count('paragraphs')
-  if (paragraphs !== count('words_docsize')) return false
-  return paragraphs === 0 || count('(SELECT 1 FROM word_parts LIMIT 1)') === 1
+  return ALL.every(({ name, parts, of }) => {
+    const rows = count(of)
+    if (rows !== count(`${name}_docsize`)) return false
+    return rows === 0 || count(`(SELECT 1 FROM ${parts} LIMIT 1)`) === 1
+  })
 }
 
 /** The paragraphs of one text, in their order. */
 export function addToIndex(
   database: Database,
+  { name }: Index,
   rows: readonly { id: number | bigint; text: string }[],
 ): void {
-  const add = database.prepare('INSERT INTO words (rowid, letters) VALUES (?, ?)')
+  const add = database.prepare(`INSERT INTO ${name} (rowid, letters) VALUES (?, ?)`)
   rows.forEach(({ id, text }, index) => {
     const next = rows[index + 1]?.text.slice(0, INTO_NEXT)
     const letters = plain(next === undefined ? text : joined(text, next))
@@ -41,23 +66,27 @@ export function addToIndex(
   })
 }
 
-export const takeFromIndex = (database: Database, textId: unknown) =>
-  database
-    .prepare('DELETE FROM words WHERE rowid IN (SELECT id FROM paragraphs WHERE text_id = ?)')
-    .run(textId)
+/** The rows are those that this question finds. */
+export const takeFromIndex = (database: Database, { name }: Index, rows: string, id: unknown) =>
+  database.prepare(`DELETE FROM ${name} WHERE rowid IN (${rows})`).run(id)
 
 /** What to ask the index for. Nothing if no text can have the words, or nearly every text has them. */
-export function partsOf(database: Database, words: string): string | undefined {
+export function partsOf(
+  database: Database,
+  { parts: table, detail }: Index,
+  words: string,
+): string | undefined {
   const parts = wantedIn(words).map((word) => {
     const letters = [...word]
     if (letters.length >= 3) {
+      if (detail === 'full') return quoted(word)
       const all = letters.slice(2).map((_, at) => letters.slice(at, at + 3).join(''))
       return [...new Set(all)].map(quoted).join(' AND ')
     }
     // A short word is the beginning of longer parts.
     const behind = String.fromCodePoint(letters.at(-1)!.codePointAt(0)! + 1)
     const longer = database
-      .prepare(`SELECT term FROM word_parts WHERE term >= ? AND term < ? LIMIT ${MOST_PARTS}`)
+      .prepare(`SELECT term FROM ${table} WHERE term >= ? AND term < ? LIMIT ${MOST_PARTS}`)
       .pluck()
       .all(word, letters.slice(0, -1).join('') + behind) as string[]
     if (longer.length === MOST_PARTS) return ''

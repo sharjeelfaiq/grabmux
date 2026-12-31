@@ -26,7 +26,9 @@ let closing: AbortController
 let keeping: KeepTexts
 type Loaded = Awaited<ReturnType<VideoTexts['load']>>
 const loader = {
-  load: vi.fn<(input: { videoId: string }) => Promise<Loaded>>(),
+  load: vi.fn<
+    (input: { videoId: string }, signal: AbortSignal, isTextWanted?: boolean) => Promise<Loaded>
+  >(),
   loadTrack: vi.fn<(...input: unknown[]) => Promise<Loaded>>(),
 }
 beforeEach(() => {
@@ -144,10 +146,10 @@ it('adds the texts of older videos, once for each', async () => {
   loader.load.mockImplementation(({ videoId }) =>
     Promise.resolve(
       videoId === 'one_0000001'
-        ? { status: 'none' }
+        ? { status: 'none', description: '' }
         : videoId === 'two_0000001'
           ? failed('private')
-          : { status: 'ok', text: textIn(automatic) },
+          : { status: 'ok', text: textIn(automatic), description: 'Below it' },
     ),
   )
   keeping.add()
@@ -155,8 +157,56 @@ it('adds the texts of older videos, once for each', async () => {
   expect(keeping.state().adding).toEqual({ done: 0, all: 3 })
   await added()
   expect(loader.load).toHaveBeenCalledTimes(3)
+  expect(texts.description('three_00001')).toBe('Below it')
   // Without subtitles or without the video there is nothing to ask for again.
   expect(keeping.state()).toMatchObject({ videos: 1, missing: 0, problem: null })
+})
+
+it('asks only for the words below a video whose text is here, which is one request less', async () => {
+  add('one_0000001')
+  texts.put('one_0000001', textIn(own))
+  add('two_0000001')
+  texts.putDescription('two_0000001', 'Here already')
+  expect(keeping.state()).toMatchObject({ videos: 2, missing: 2, requests: 3 })
+  loader.load.mockImplementation((_input, _signal, isTextWanted) =>
+    Promise.resolve(
+      isTextWanted
+        ? // The post has lost its words meanwhile.
+          { status: 'ok', text: textIn(automatic), description: '' }
+        : { status: 'none', description: 'Below it' },
+    ),
+  )
+  keeping.add()
+  await added()
+  expect(loader.load.mock.calls.map(([, , isTextWanted]) => isTextWanted)).toEqual([true, false])
+  expect(texts.get('one_0000001')?.track).toEqual(own)
+  expect(texts.description('one_0000001')).toBe('Below it')
+  expect(texts.description('two_0000001')).toBe('Here already')
+  expect(keeping.state().missing).toBe(0)
+})
+
+it('keeps the words below everything that is saved, without another request', () => {
+  const info = (description?: string) => ({ infoJson: JSON.stringify({ description }) })
+  keeping.saved({
+    ...jobOf('sound_00001', { subtitles: [] }, { kind: 'audio' }),
+    ...info('A\r\nB'),
+  })
+  keeping.saved({
+    ...jobOf('photo_00001', { subtitles: [] }, { kind: 'photo' }),
+    ...info('#kites'),
+  })
+  keeping.saved({ ...jobOf('silent_0001', { subtitles: [] }), ...info() })
+  expect(texts.description('sound_00001')).toBe('A\nB')
+  expect(texts.description('photo_00001')).toBe('#kites')
+  expect(texts.description('silent_0001')).toBe('')
+  // Saved once more after its words were deleted from the site.
+  keeping.saved({ ...jobOf('photo_00001', { subtitles: [] }, { kind: 'photo' }), ...info('') })
+  expect(texts.description('photo_00001')).toBe('#kites')
+  settings.set({ keepTexts: false })
+  keeping.saved({ ...jobOf('off_0000001', { subtitles: [] }), ...info('Not wanted') })
+  expect(texts.description('off_0000001')).toBeUndefined()
+  expect(loader.loadTrack).not.toHaveBeenCalled()
+  expect(loader.load).not.toHaveBeenCalled()
 })
 
 it('stops at the first sign that a site had enough, and when the user wants it', async () => {
@@ -186,13 +236,13 @@ it('stops at the first sign that a site had enough, and when the user wants it',
 
 it('keeps what the user reads of a saved video, and forgets removed ones', () => {
   const id = add('kites_00001')
-  keeping.loaded('kites_00001', textIn(own))
-  keeping.loaded('other_00001', textIn(own))
+  keeping.loaded('kites_00001', { text: textIn(own) })
+  keeping.loaded('other_00001', { text: textIn(own) })
   expect(texts.known()).toEqual(new Set(['kites_00001']))
   history.remove(id)
   keeping.tidy()
   expect(texts.known().size).toBe(0)
-  keeping.loaded('kites_00001', textIn(own))
+  keeping.loaded('kites_00001', { text: textIn(own) })
   expect(texts.known().size).toBe(0)
 })
 

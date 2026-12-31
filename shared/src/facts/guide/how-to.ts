@@ -147,15 +147,21 @@ export const HOW_TO: Partial<Record<FunctionId, HowTo | Both>> = {
     ],
   },
   collections: [MENU, 'Press Collections.', 'Choose one, or type a name for a new one.'],
-  readText: [MENU, 'Press Read the text.'],
+  readText: [
+    MENU,
+    'Press Read the text.',
+    'The words below the video stand first, and what is said comes after them.',
+  ],
   searchTexts: {
     windows: [
       'Type words into the field where you paste links.',
       'Press a sentence below In the text. The video plays from there.',
+      'Press a sentence below In the words below it to read them.',
     ],
     phone: [
       'Press Search, and type the words.',
       'Press a sentence below In the text. The video plays from there.',
+      'Press a sentence below In the words below it to read them.',
     ],
   },
   send: {

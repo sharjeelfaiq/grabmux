@@ -168,14 +168,14 @@ export const AFTER_SAVING = {
   },
   readText: {
     name: 'Read the text',
-    text: 'Read what is said in a video, and copy it.',
+    text: 'Read the words below a video and what is said in it, and copy them.',
     group: 'saved',
     covers: ['Read the text of a video'],
     ...both(LOOK, ['Saved', 'Read the text']),
   },
   searchTexts: {
     name: 'Search what is said',
-    text: 'Type words that you remember, and find the place in your saved videos.',
+    text: 'Find a saved video by words that are said in it or stand below it.',
     group: 'saved',
     covers: ['Search in what is said in saved videos'],
     ...both(LOOK, ['Paste a link or search'], ['Search']),

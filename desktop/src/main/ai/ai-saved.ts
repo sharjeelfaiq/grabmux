@@ -1,4 +1,4 @@
-import { wantedIn } from '@shared/facts/search/find-words'
+import { textHas, wantedIn } from '@shared/facts/search/find-words'
 import { wordsIn } from '@shared/facts/search/search'
 import { checkAnyLink } from '@shared/facts/sites/untested-link'
 import { linkTo } from '@shared/facts/sites/video-link'
@@ -14,8 +14,10 @@ const NOT_EXACT =
 interface AiPlace {
   title: string
   link: string
-  /** Null if only the title has the words. */
+  where: 'title' | 'said' | 'below'
+  /** Only where something is said. */
   seconds: number | null
+  /** Null if only the title has the words. */
   text: string | null
   isAutomatic: boolean
 }
@@ -37,13 +39,28 @@ export class AiSaved {
       throw new Refusal('Search with at least one word, and up to 200 characters.', 'wrong-use')
     }
     const found = this.outside.around.backend.findSaved(words, Infinity)
-    const all = found.flatMap(({ title, videoId, isAutomatic, places }): AiPlace[] => {
-      const about = { title: strange(title), link: linkTo(videoId) }
-      if (places.length === 0) return [{ ...about, seconds: null, text: null, isAutomatic: false }]
+    const aboutOf = ({ title, videoId }: (typeof found)[number]) => {
+      return { title: strange(title), link: linkTo(videoId) }
+    }
+    const nowhere = { seconds: null, text: null, isAutomatic: false }
+    const isIn = textHas(words)
+    const said = found.flatMap((video): AiPlace[] => {
+      const { title, isAutomatic, places } = video
+      const about = aboutOf(video)
+      if (places.length === 0) {
+        return isIn(title) ? [{ ...about, where: 'title', ...nowhere }] : []
+      }
       return places.map(({ seconds, text }) => {
-        return { ...about, seconds, text: seen(text), isAutomatic }
+        return { ...about, where: 'said', seconds, text: seen(text), isAutomatic }
       })
     })
+    // They come last, because they are often advertising.
+    const others = found.flatMap((video): AiPlace[] =>
+      video.below === null
+        ? []
+        : [{ ...aboutOf(video), where: 'below', ...nowhere, text: seen(video.below) }],
+    )
+    const all = [...said, ...others]
     const places = all.slice(0, MOST_PLACES)
     const uncounted = found.reduce((sum, { more }) => sum + more, 0)
     this.rules.note('find', words)

@@ -2,6 +2,7 @@ import '@shared/ui/common/grabmux'
 import type { TextOutcome } from '@shared/api'
 import { placeInFile } from '@shared/facts/parts/place-in-file'
 import { markWords } from '@shared/facts/search/find-words'
+import { hasWords } from '@shared/facts/text/description'
 import { trackName, type SubtitleTrack } from '@shared/facts/text/subtitles'
 import { paragraphsWith, timeOf, type Paragraph } from '@shared/facts/text/video-text'
 import { create } from 'zustand'
@@ -16,6 +17,9 @@ import { filesOf, isFromHistory, useWatchStore } from '@shared/ui/watch/watch-st
 
 /** What the user presses to see it. */
 export const READ_TEXT = 'Read the text'
+/** The two parts of a text. */
+export const WORDS_BELOW = 'The words below it'
+export const WHAT_IS_SAID = 'What is said'
 export const TEXT_OFFER = 'You can read what is said in it.'
 
 interface Shown {
@@ -28,13 +32,15 @@ interface Shown {
 interface VideoTextStore {
   /** The video whose text is open. */
   shown: Shown | null
+  /** The words that stand below it on its site, or '' if they say no more than its title. */
+  description: string
   /** The languages of the video, and the one that is shown. */
   tracks: SubtitleTrack[]
   track: SubtitleTrack | null
-  /** Null while it is being loaded, and when that failed. */
+  /** What is said. Null while it is being loaded, and when that failed. */
   paragraphs: Paragraph[] | null
   problem: { message: string; canRetry: boolean } | null
-  /** Only the paragraphs with these words are shown. */
+  /** Only what has these words is shown. */
   words: string
   /** What became of copying or saving. */
   note: string | null
@@ -45,23 +51,35 @@ interface VideoTextStore {
   search: (words: string) => void
   copy: () => Promise<void>
   save: () => Promise<void>
+  /** Opens a link in the words below the video. */
+  openLink: (address: string) => Promise<void>
   close: () => void
 }
 
 const NONE = 'This video has no subtitles, so there is no text to read.'
+const ONLY_BELOW = 'This video has no subtitles.'
 const NOT_LOADED = 'The text could not be loaded.'
 const NOTHING_YET = { paragraphs: null, problem: null, note: null }
-const EMPTY = { ...NOTHING_YET, tracks: [], track: null, words: '' }
+/** Nothing is said in it. */
+const isPhoto = (item: SavedVideo | undefined) => item?.quality.kind === 'photo'
+const EMPTY = { ...NOTHING_YET, description: '', tracks: [], track: null, words: '' }
 
-/** What is said in a video, to read it. */
+/** The words below a video and what is said in it, to read them. */
 export const useVideoTextStore = create<VideoTextStore>((set, get) => {
   /** Copies or saves what is shown. */
   const take = async (how: 'copyText' | 'saveText', notes: Record<TextOutcome, string | null>) => {
-    const { shown, track, words } = get()
-    if (!shown || !track) return
-    const input = { videoId: shown.videoId, language: track.id, words }
+    const { shown, track, paragraphs, words } = get()
+    if (!shown) return
+    const language = paragraphs && track?.id
+    const input = { videoId: shown.videoId, ...(language && { language }), words }
     const outcome = await grabmux[how](input).catch(() => 'failed' as const)
     if (get().shown === shown) set({ note: notes[outcome] })
+  }
+  /** They are here already, or as soon as the site was asked for the text. */
+  const readBelow = async (shown: Shown) => {
+    if (get().description) return
+    const description = await grabmux.getWordsBelow({ videoId: shown.videoId }).catch(() => '')
+    if (get().shown === shown) set({ description })
   }
   return {
     shown: null,
@@ -75,6 +93,9 @@ export const useVideoTextStore = create<VideoTextStore>((set, get) => {
       if (!shown) return
       const language = wanted ?? track?.id
       set({ ...NOTHING_YET, track: tracks.find(({ id }) => id === language) ?? null })
+      await readBelow(shown)
+      if (get().shown !== shown) return
+      if (get().description && isPhoto(shown.item)) return set({ paragraphs: [] })
       const reply = await grabmux
         .getText({ videoId: shown.videoId, ...(language && { language }) })
         .catch(() => ({ status: 'failed' as const, message: NOT_LOADED, others: undefined }))
@@ -83,7 +104,11 @@ export const useVideoTextStore = create<VideoTextStore>((set, get) => {
       if (reply.status === 'ok') {
         const { tracks, track, paragraphs } = reply.text
         set({ tracks, track, paragraphs })
-      } else if (reply.status === 'none') set({ problem: { message: NONE, canRetry: false } })
+      }
+      // The site may have been asked just now.
+      await readBelow(shown)
+      if (get().shown !== shown || reply.status === 'ok') return
+      if (reply.status === 'none') set({ problem: { message: NONE, canRetry: false } })
       else set({ problem: { message: reply.message, canRetry: true }, ...reply.others })
     },
     search: (words) => set({ words, note: null }),
@@ -95,6 +120,11 @@ export const useVideoTextStore = create<VideoTextStore>((set, get) => {
         closed: null,
         failed: 'It could not be saved there. Choose another place.',
       }),
+    openLink: async (address) => {
+      const { shown } = get()
+      const note = await grabmux.openLinkBelow({ address }).catch(() => 'It could not be opened.')
+      if (get().shown === shown) set({ note })
+    },
     close: () => {
       if (!get().shown) return
       set({ shown: null, ...EMPTY })
@@ -156,27 +186,37 @@ function jumpTo(item: SavedVideo | undefined, seconds: number): (() => void) | n
 /** Everything that both apps show of a text. */
 export function useVideoText() {
   const store = useVideoTextStore()
-  const { shown, tracks, track, paragraphs, problem, words, note } = store
+  const { shown, description, tracks, track, paragraphs, problem, words, note } = store
   if (!shown) return null
   const { item, title } = shown
   const found = paragraphs ? paragraphsWith(paragraphs, words) : []
   const isSearch = words.trim() !== ''
-  const places = `${found.length} ${found.length === 1 ? 'place' : 'places'}`
-  const counted = found.length > 0 ? `${places} with these words` : 'No place with these words'
+  const hasBelow = description !== ''
+  const isFoundBelow = hasWords(description, words)
+  const count = found.length + (isFoundBelow ? 1 : 0)
+  const places = `${count} ${count === 1 ? 'place' : 'places'}`
+  const counted = count > 0 ? `${places} with these words` : 'No place with these words'
+  const isOnlyBelow = hasBelow && problem?.message === NONE
   return {
     title,
-    problem,
+    problem: isOnlyBelow ? null : problem,
     isLoading: !paragraphs && !problem,
     languages: tracks.map((one) => ({ value: one.id, label: trackName(one) })),
     language: track?.id ?? '',
-    about:
-      paragraphs?.length === 0
+    /** The words below the video, which come first. Those that do not have the wanted ones are left out. */
+    hasBelow,
+    below: isFoundBelow ? description : null,
+    about: isOnlyBelow
+      ? ONLY_BELOW
+      : paragraphs?.length === 0 && track
         ? 'Nothing is said in it.'
         : paragraphs && track?.isAutomatic
           ? AUTOMATIC_NOTE
           : null,
     /** Without it, there is nothing to search. */
-    hasText: paragraphs !== null && paragraphs.length > 0,
+    hasText: hasBelow || (paragraphs !== null && paragraphs.length > 0),
+    /** Whether something stands under the heading of what is said. */
+    isSaid: !hasBelow || !isPhoto(item),
     found: found.map(({ seconds, text }) => ({
       seconds,
       time: timeOf(seconds),
@@ -184,8 +224,9 @@ export function useVideoText() {
       parts: markWords(text, words),
       jump: jumpTo(item, seconds),
     })),
+    canTake: count > 0,
     /** Read out while somebody searches. */
-    status: note ?? (isSearch && paragraphs ? counted : null),
+    status: note ?? (isSearch && (paragraphs || hasBelow) ? counted : null),
     copyLabel: isSearch ? `Copy ${places}` : 'Copy text',
     saveLabel: isSearch ? `Save ${places}` : 'Save as text file',
   }

@@ -91,6 +91,8 @@ const pc = new PcSide(
     history,
     pictures: new PictureStore(database, async () => null),
     settings: new SettingsStore(database, saveFolder),
+    // It has no words below its video.
+    texts: { description: () => undefined, putDescription: () => {} },
     devices: new DeviceStore(database),
     ownFolders: [],
     name: 'Test PC',

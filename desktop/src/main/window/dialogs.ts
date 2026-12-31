@@ -2,6 +2,7 @@ import { readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
 import { app, dialog, type BrowserWindow, type OpenDialogOptions } from 'electron'
 import { APP_NAME } from '@shared/app-info'
+import { LINK_QUESTION } from '@shared/facts/text/description'
 import { decodeText } from '@shared/facts/saved/link-file'
 import type { SettingsStore } from '@shared/backend/database/settings'
 import type { ChosenFile } from '@shared/backend/options'
@@ -29,6 +30,22 @@ export function createDialogs(window: () => BrowserWindow | undefined) {
         defaultPath: current,
         properties: ['openDirectory'],
       }),
+    askToOpen: async (address: string): Promise<boolean> => {
+      const question = {
+        type: 'question' as const,
+        title: APP_NAME,
+        message: LINK_QUESTION.title,
+        detail: `${address}\n\n${LINK_QUESTION.note}`,
+        buttons: [LINK_QUESTION.yes, LINK_QUESTION.no],
+        // Enter must not open it by mistake.
+        ...{ defaultId: 1, cancelId: 1, noLink: true },
+      }
+      const parent = window()
+      const { response } = parent
+        ? await dialog.showMessageBox(parent, question)
+        : await dialog.showMessageBox(question)
+      return response === 0
+    },
     pickSessionFile: async (): Promise<ChosenFile | null> => {
       const path = await pick({
         title: 'Choose the cookies.txt file of your spare account',

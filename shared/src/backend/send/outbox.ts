@@ -20,7 +20,9 @@ const NOT_FROM_HERE =
 export class Outbox {
   items: Going[] = []
 
-  constructor(private readonly options: Pick<SendOptions, 'history' | 'pictures' | 'settings'>) {}
+  constructor(
+    private readonly options: Pick<SendOptions, 'history' | 'pictures' | 'settings' | 'texts'>,
+  ) {}
 
   /** Answers with a problem if nothing can be sent. */
   async load(ids: readonly number[]): Promise<string | null> {
@@ -42,17 +44,27 @@ export class Outbox {
       const { videoId, title, quality, durationSeconds } = video
       const picture = await this.pictureOf(videoId, room, pictures)
       room -= picture?.length ?? 0
+      const description = this.descriptionOf(videoId)
       this.items.push({
         offered: {
           ...{ videoId, title, quality, durationSeconds },
           files: files.map(({ title, name, bytes }) => ({ title, name, bytes })),
           picture,
+          ...(description && { description }),
         },
         files: files.map(({ file }) => file),
       })
     }
     if (ids.length === 0 || this.items.length > 0) return null
     return wanted.some(({ isCopied }) => isCopied) ? NOT_FROM_HERE : FILE_GONE
+  }
+
+  private descriptionOf(videoId: string): string | undefined {
+    try {
+      return this.options.texts.description(videoId)
+    } catch {
+      return undefined
+    }
   }
 
   private async pictureOf(videoId: string, room: number, pictures: SendOptions['pictures']) {

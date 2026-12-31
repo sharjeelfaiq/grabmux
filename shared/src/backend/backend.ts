@@ -71,8 +71,8 @@ export class Backend extends QueueRequests implements Handlers {
     })
     this.readings = new Readings(options, this.logs, signal)
     this.keeping = new KeepTexts(options, () => this.texts, signal)
-    this.texts = new VideoTexts(options, this.logs, this.readings, (videoId, text) =>
-      this.keeping.loaded(videoId, text),
+    this.texts = new VideoTexts(options, this.logs, this.readings, (id, loaded) =>
+      this.keeping.loaded(id, loaded),
     )
     this.lists = new VideoLists(options, this.logs, this.readings, signal)
     this.followed = new FollowedLists(

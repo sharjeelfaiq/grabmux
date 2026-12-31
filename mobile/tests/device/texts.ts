@@ -30,6 +30,10 @@ test('keeps what is said in saved videos, and finds it again', async () => {
   same(secondsOf(texts, 'ki'), ['second 0', 'first 10', 'first 0'], 'Two letters')
   same(texts.size().videos, 2, 'The number of texts')
   check(texts.size().bytes > 0, 'They take up no room')
+  texts.putDescription('second', 'دو کپ آٹا اور خمیر\nhttps://example.org')
+  const below = (words: string) => [...texts.findBelow(words)].map(({ videoId }) => videoId)
+  same(below('"خمیر https"'), ['second'], 'The words below a video')
+  same(below('خم'), ['second'], 'Two letters below a video')
   texts.close()
 
   // As after a phone that ran out of power in the middle.
@@ -39,8 +43,10 @@ test('keeps what is said in saved videos, and finds it again', async () => {
   texts.known()
   await texts.whenRepaired()
   same(secondsOf(texts, 'kites'), ['second 0', 'first 10', 'first 0'], 'The repaired index')
+  same(below('آٹا'), ['second'], 'The repaired index of the words below')
   texts.keepOnly((videoId) => videoId === 'first')
   same(secondsOf(texts, 'kites'), ['first 10', 'first 0'], 'Without the removed video')
+  same(below('آٹا'), [], 'Without the words of the removed video')
   texts.startAgain()
   same(texts.size(), { videos: 0, bytes: 0 }, 'The size')
   texts.close()

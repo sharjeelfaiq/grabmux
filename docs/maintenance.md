@@ -780,6 +780,10 @@ Then look at the website:
     off". In the list of what is contacted: "Asks the site for the subtitles of a video that you save, once, to keep its text".
   - Help page: words that are said are found with the field for links, and `grabmux --find "words"` does it in a terminal.
   - Release notes: "Search what is said".
+  - The words below a video come with the same version (GM-580). Privacy page, in the list of what stays on the device: "the words
+    below saved videos, unless you switch that off". With what is sent between the devices: "the words below the video go with it".
+    Help page: Read the text shows them, a link in them opens after a question, and the field for links and `--find` find them.
+    Release notes: "Read the text" and "Search what is said" are for these words too.
 - With the first version in which AI apps can search and look into saved videos (GM-333), change these, and then delete this point:
   - Privacy page, with what is said about AI apps: "If you allow it with a second switch, an AI app can search your saved videos and
     see single pictures of them. What it finds goes to the AI app and to the company behind it."

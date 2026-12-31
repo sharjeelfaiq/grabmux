@@ -168,7 +168,7 @@ Without options it does what your settings in Grabmux say. It prints the path of
   -i, --info               say what the video is and which qualities it has, and save nothing
   -t, --text               print what is said in the video, from its subtitles, and save nothing
   -l, --language <l>       the language of that text, like en or German
-      --find <words>       list your saved videos with these words in the title or in what is said
+      --find <words>       list your saved videos with these words in or below them
       --file <file>        save the links of a text file with one link on each line
       --untested-site      also try a website that nobody has tested with Grabmux
       --timeout <seconds>  stop after so long, if it is not finished

@@ -1,7 +1,9 @@
 import { placeInFile } from '@shared/facts/parts/place-in-file'
-import { joined } from '@shared/facts/search/joined'
-import { placesIn, textHas, wantedIn } from '@shared/facts/search/find-words'
-import type { TextMatch } from '@shared/messages/kept-texts'
+import { joined, oneLine } from '@shared/facts/search/joined'
+import { placesIn, textHas, wantedIn, type Found } from '@shared/facts/search/find-words'
+import { shownTitle } from '@shared/facts/files/video-name'
+import { saysMore } from '@shared/facts/text/description'
+import type { BelowMatch, TextMatch } from '@shared/messages/kept-texts'
 import type { BackendOptions } from '@shared/backend/options'
 import type { TextRow } from '@shared/backend/database/texts'
 
@@ -57,6 +59,28 @@ export function searchTexts(
   }))
 }
 
+/** The saved videos with all of these words below them, with the sentence around the first place. */
+export function searchBelow(
+  { history, texts }: Pick<Options, 'history' | 'texts'>,
+  words: string,
+  most = MOST_VIDEOS,
+): BelowMatch[] {
+  const wanted = wantedIn(words)
+  if (wanted.length === 0) return []
+  const saved = history.list()
+  const matches: BelowMatch[] = []
+  for (const { videoId, text } of texts.findBelow(words)) {
+    if (matches.length === most) break
+    const item = saved.find((one) => one.videoId === videoId)
+    // The search for titles has found the others already.
+    if (!item || !saysMore(text, shownTitle(item))) continue
+    const line = oneLine(text)
+    const places = placesIn(wanted, line)
+    if (places.length > 0) matches.push({ id: item.id, text: around(line, longestOf(places)) })
+  }
+  return matches
+}
+
 export interface FoundVideo {
   title: string
   videoId: string
@@ -65,16 +89,21 @@ export interface FoundVideo {
   /** Where the words are said. None if only the title has them. */
   places: { seconds: number; secondsInFile: number | null; text: string }[]
   more: number
+  /** A sentence from the words below the video. Null if they do not have the wanted ones. */
+  below: string | null
 }
 
-/** Those with the words in the title, and then those in which they are said. For a terminal. */
+/** Those with the words in the title, then those in which they are said, and then those below which they stand. */
 export function searchSaved(options: Options, words: string, most?: number): FoundVideo[] {
   const saved = options.history.list()
   const matches = searchTexts(options, words, most)
+  const below = searchBelow(options, words, most)
   const hasWords = textHas(words)
   const inTitle = saved.filter(({ title }) => hasWords(title))
-  const spoken = matches.flatMap(({ id }) => saved.find((item) => item.id === id) ?? [])
-  return [...new Set([...inTitle, ...spoken])].map((item) => {
+  const others = [...matches, ...below].flatMap(
+    ({ id }) => saved.find((item) => item.id === id) ?? [],
+  )
+  return [...new Set([...inTitle, ...others])].map((item) => {
     const { id, title, videoId, file, files } = item
     const {
       isAutomatic = false,
@@ -84,6 +113,7 @@ export function searchSaved(options: Options, words: string, most?: number): Fou
     const index = places[0]?.at?.index
     return {
       ...{ title, videoId, isAutomatic, more },
+      below: below.find((one) => one.id === id)?.text ?? null,
       file: (index !== undefined && files?.[index]?.file) || file,
       places: places.map(({ seconds, at, text }) => ({
         ...{ seconds, text },
@@ -98,8 +128,7 @@ function placeIn({ paragraph, next }: TextRow, wanted: readonly string[]) {
   const { text, lines, seconds } = paragraph
   const own = placesIn(wanted, text, next)
   if (own.length === 0) return undefined
-  // The longest word says the most about the place.
-  const first = own.reduce((best, one) => (one.word.length > best.word.length ? one : best))
+  const first = longestOf(own)
   const line = lines.findLast(({ at }) => at <= first.from)
   return {
     seconds: line?.seconds ?? seconds,
@@ -107,7 +136,11 @@ function placeIn({ paragraph, next }: TextRow, wanted: readonly string[]) {
   }
 }
 
-/** The words with some of what is said before and behind them. */
+/** The longest word says the most about the place. */
+const longestOf = (found: readonly Found[]): Found =>
+  found.reduce((best, one) => (one.word.length > best.word.length ? one : best))
+
+/** The words with some of what stands before and behind them. */
 function around(text: string, { from, to }: { from: number; to: number }): string {
   const begin = from <= BEFORE ? 0 : beginOfWord(text, from - BEFORE, from)
   const end = to + BEHIND >= text.length ? text.length : endOfWord(text, to + BEHIND, to)

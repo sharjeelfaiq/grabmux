@@ -1,5 +1,11 @@
 import { expect, it } from 'vitest'
-import { descriptionText, detailsFile, factsOf, linkFile } from '@shared/backend/files/about-files'
+import {
+  descriptionIn,
+  descriptionText,
+  detailsFile,
+  factsOf,
+  linkFile,
+} from '@shared/backend/files/about-files'
 import { parseDetails } from '@shared/backend/video/parse-details'
 import { sample } from '../samples'
 
@@ -22,6 +28,22 @@ it('writes a text that says where the video came from', () => {
   expect(facts.link).toMatch(/^https:\/\/www\.youtube\.com\/watch\?v=[\w-]{11}$/)
   // Without a description, the rest is still worth keeping.
   expect(descriptionText(about({ description: null }))).toContain(facts.link)
+})
+
+it('puts the words of a post below each of its videos that has none of its own', () => {
+  const post = JSON.parse(sample('instagram-post.json')) as { entries: object[] }
+  const entries = post.entries.map((entry, index) => ({
+    ...entry,
+    description: index === 1 ? 'Only this one' : undefined,
+  }))
+  const json = JSON.stringify({ ...post, entries, description: 'Kites\n\nin the wind #kites' })
+  const read = parseDetails(json, 'instagram')
+  if (read.status !== 'ok') throw new Error('The sample could not be read')
+  expect(read.post?.videos.map(({ infoJson }) => descriptionIn(infoJson))).toEqual([
+    // The first of the three is a photo.
+    'Only this one',
+    'Kites\n\nin the wind #kites',
+  ])
 })
 
 it('writes a file that opens the page in Windows', () => {

@@ -35,8 +35,8 @@ grabmux --file links.txt --folder "D:\Talks"
 The rules are those of the window: a file with sign-ins, a picture or a file of more than 1 MB is refused, and a link that stands
 there twice is saved once. The other options hold for every video, except `--name`, `--info` and `--text`, which are for one.
 
-With `--find` it lists the saved videos with these words in the title or in what is said, and changes nothing (GM-331). Each one
-has its file and the times, and it works without internet:
+With `--find` it lists the saved videos with these words in the title, in what is said or in the words below them, and changes
+nothing (GM-331, GM-580). Each one has its file, the times and the sentence after `Below it:`, and it works without internet:
 
 ```powershell
 grabmux --find "red kites"

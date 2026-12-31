@@ -49,6 +49,32 @@ test('sends a video from the PC to a new phone, with its picture and its entry',
   expect(existsSync(join(phone.saveFolder, '.grabmux-received'))).toBe(false)
 })
 
+test('takes the words below a video along, unless they are switched off or here already', async () => {
+  const pc = device('PC')
+  const ids = ['aaaaaaaaaaa', 'bbbbbbbbbbb'].map((id) => pc.save(`youtube:${id}`, `${id}.mp4`, id))
+  pc.options.texts.putDescription('youtube:aaaaaaaaaaa', 'Two cups\nof flour')
+  for (const { keepTexts, own, kept } of [
+    { keepTexts: true, own: undefined, kept: 'Two cups\nof flour' },
+    { keepTexts: true, own: 'Mine', kept: 'Mine' },
+    { keepTexts: false, own: undefined, kept: undefined },
+  ]) {
+    const phone = device('Phone')
+    phone.options.settings.set({ keepTexts })
+    if (own) phone.options.texts.putDescription('youtube:aaaaaaaaaaa', own)
+    const [there, here] = [keep(pcOf(pc)), keep(phoneOf(phone))]
+    const { address } = await there.open({ ids })
+    await readCode(here, address!)
+    await pair(there, here)
+    await until(() => here.state.step === 'ask')
+    here.answer(true)
+    await until(() => here.state.step === 'done' && there.state.step === 'done')
+    expect(phone.options.history.count).toBe(2)
+    expect(phone.options.texts.description('youtube:aaaaaaaaaaa')).toBe(kept)
+    expect(phone.options.texts.description('youtube:bbbbbbbbbbb')).toBeUndefined()
+    for (const side of open.splice(0)) await side.close()
+  }
+})
+
 test('sends both ways at once, and goes on after a broken connection', async () => {
   const [pc, phone] = [device('PC'), device('Phone')]
   const [ours, theirs] = [randomBytes(6_000_000), randomBytes(5_000_000)]

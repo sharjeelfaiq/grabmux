@@ -54,8 +54,9 @@ export const OTHER_WORDS: Partial<Record<FunctionId, string>> = {
   favourites: 'heart like favorites star',
   several: 'select multiple bulk mark tick many together batch',
   collections: 'folders sort groups playlist album',
-  readText: 'transcript subtitles words copy',
-  searchTexts: 'find words sentence spoken transcript subtitles content',
+  readText: 'transcript subtitles words copy description caption',
+  searchTexts:
+    'find words sentence spoken transcript subtitles content description caption hashtag',
   send: 'transfer pc phone computer wifi share',
   remembered: 'already duplicate twice before',
   backup: 'export import transfer new phone copy restore',

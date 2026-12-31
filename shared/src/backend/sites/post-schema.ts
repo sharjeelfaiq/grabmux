@@ -5,6 +5,7 @@ export const postSchema = z.object({
   _type: z.literal('playlist'),
   id: z.string(),
   availability: z.string().nullish(),
+  description: z.string().nullish().catch(null),
   playlist_count: z.number().nullish().catch(null),
   entries: z.array(
     z

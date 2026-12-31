@@ -1,4 +1,4 @@
-import type { HistoryList, KeptTextsState, TextMatch } from '@shared/api'
+import type { BelowMatch, HistoryList, KeptTextsState, TextMatch } from '@shared/api'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 
 const english = { id: 'en', name: 'English', isAutomatic: false }
@@ -6,6 +6,9 @@ let matches: TextMatch[] = []
 const findInTexts = jest.fn<Promise<TextMatch[]>, [{ words: string }]>(() =>
   Promise.resolve(matches),
 )
+let below: BelowMatch[] = []
+const findBelowVideos = jest.fn(() => Promise.resolve(below))
+const getWordsBelow = jest.fn(() => Promise.resolve(''))
 const getText = jest.fn(() =>
   Promise.resolve({
     status: 'ok',
@@ -42,7 +45,8 @@ Object.assign(globalThis, {
     getCollections: () => Promise.resolve([]),
     getKeptTexts: () => Promise.resolve(state),
     stopText: () => Promise.resolve(null),
-    ...{ findInTexts, getText, addTexts, stopTexts, deleteTexts, setSettings },
+    ...{ findInTexts, findBelowVideos, getText, getWordsBelow },
+    ...{ addTexts, stopTexts, deleteTexts, setSettings },
   },
 })
 // The stores listen to it as soon as they are loaded.
@@ -75,6 +79,7 @@ const type = (words: string) => fireEvent.changeText(screen.getByLabelText('Vide
 beforeEach(() => {
   jest.clearAllMocks()
   settings = { keepTexts: true }
+  below = []
   state = {
     ...{ videos: 0, bytes: 0, missing: 0, requests: 0, adding: null, problem: null },
     copy: { videos: 0, bytes: 0 },
@@ -117,6 +122,18 @@ it('shows the places below the titles, and plays the video a little before', asy
   await act(() => useVideoTextStore.getState().close())
   await press('2 more places in Birds')
   expect(useVideoTextStore.getState().words).toBe('kites')
+})
+
+it('shows the videos with the words below them last, and opens those', async () => {
+  matches = []
+  below = [{ id: 1, text: 'آج دو کپ آٹا اور خمیر' }]
+  await render(<SearchPage />)
+  await type('آٹا')
+  expect(await screen.findByText('In the words below it')).toBeOnTheScreen()
+  expect(screen.queryByText('In the text')).toBeNull()
+  expect(screen.getByText('آٹا', { exact: true })).toBeOnTheScreen()
+  await press('Read: آج دو کپ آٹا اور خمیر')
+  expect(useVideoTextStore.getState()).toMatchObject({ words: 'آٹا', shown: { title: 'Birds' } })
 })
 
 it('asks only once somebody stops typing, and not for one letter', async () => {

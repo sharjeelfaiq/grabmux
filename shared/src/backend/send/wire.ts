@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { sha256 } from '@platform/system'
 import { qualityChoiceSchema } from '@shared/facts/video/quality'
+import { tidyDescription } from '@shared/facts/text/description'
 import { savedIdSchema } from '@shared/facts/saved/saved-id'
 import { z } from 'zod'
 import { isSafeName } from './safe-name'
@@ -44,6 +45,8 @@ const offered = z.object({
     .max(400_000)
     .regex(/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/)
     .nullable(),
+  /** The words below the video. An older version neither sends nor reads them. */
+  description: z.string().transform(tidyDescription).optional().catch(undefined),
 })
 export type Offered = z.infer<typeof offered>
 const offers = z.object({ items: z.array(offered).max(MOST_ITEMS) })

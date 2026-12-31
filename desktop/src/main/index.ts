@@ -172,6 +172,7 @@ function startBackend(database: Database): void {
   const ownFolders = app.isPackaged ? [data, dirname(app.getPath('exe'))] : [data]
   const history = new HistoryStore(database)
   serveSavedFiles(history)
+  const texts = openTexts(data)
   const pictures = new PictureStore(database, (id, url) => fetchPicture(id, url, fetch))
   const work = new Backend({
     version: app.getVersion(),
@@ -204,13 +205,13 @@ function startBackend(database: Database): void {
     queue: new QueueStore(database),
     unfinished: new UnfinishedStore(database),
     history,
-    texts: openTexts(data),
+    texts,
     failed: new FailedStore(database),
     kept: new KeptListStore(database),
     pictures,
     sending: createPcSending(
       {
-        ...{ history, pictures, settings, ownFolders, devices: new DeviceStore(database) },
+        ...{ history, pictures, settings, texts, ownFolders, devices: new DeviceStore(database) },
         keepAwake: createKeepAwake(powerSaveBlocker),
         changed: (state) => mainWindow?.webContents.send(SEND_EVENT, state),
       },
