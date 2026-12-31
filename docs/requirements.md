@@ -79,7 +79,7 @@ is left out.
 | F39 | Record a live stream, also one that is planned                                                                | GM-196, GM-198                             |
 | F40 | A speed limit, several pieces at once, a proxy and IPv4 only                                                  | GM-200 to GM-202                           |
 | F41 | Presets, links from a text file, and a time for the queue                                                     | GM-204, GM-205, GM-218                     |
-| F42 | Search and tidy the history, and move it to a new device                                                      | GM-216, GM-217                             |
+| F42 | Search and tidy the history, and move it to a new device                                                      | GM-216, GM-217, GM-584                     |
 | F43 | WhatsApp statuses, on Android                                                                                 | GM-211 to GM-213                           |
 | F44 | A notice when downloads break for everyone, and which sites work                                              | GM-173, GM-208, GM-229                     |
 | F45 | Use the history again: download a video once more, copy its link, and say when it was saved before            | GM-235, GM-236                             |
@@ -87,7 +87,7 @@ is left out.
 | F47 | Failed downloads stay in the history with their reason and log, until the video is saved or the entry removed | GM-239                                     |
 | F48 | Save a video from a terminal, on Windows                                                                      | GM-268                                     |
 | F49 | Let an AI app find, read, save and stop videos through MCP, on Windows and only if the user allows it         | GM-269, GM-333                             |
-| F50 | Watch the saved videos one after the other inside Grabmux                                                     | GM-267                                     |
+| F50 | Watch the saved videos one after the other inside Grabmux, or with Shuffle                                    | GM-267, GM-584                             |
 | F51 | Keep working in the background, on Windows with an icon beside the clock and a question when closing          | GM-273 to GM-275                           |
 | F53 | Save the new videos of a kept playlist or channel by itself, once a day or once a week                        | GM-282                                     |
 | F54 | Send saved videos between the phone and the PC, in both directions                                            | GM-283                                     |
@@ -818,7 +818,7 @@ otherwise (GM-054). [maintenance.md](maintenance.md) has SignPath's conditions.
 ### Searching and tidying the history
 
 - With more than eight entries, the history has a search. It finds a title by parts of its words, without capital letters
-  and accents. One site can be chosen if there are several, and the largest files can come first.
+  and accents. One site can be chosen if there are several, and the oldest or the largest files can come first.
 - Each entry has the size of its file. The total is that of all files, or of those that were found.
 - "Remove from list" and "Clear history" never delete a video. "Delete file" does, after a question with the title and
   the size. The entry leaves the list with the file, and Grabmux still knows that the video was saved.
@@ -952,8 +952,8 @@ Many people who have one app do not know the other one. "Apps" in Settings, App,
   the large view with the cover, the position, back and forward by 15 seconds, the speed and the ones before and after.
 - "Listen only" in the menu of a saved video and in the options while watching plays it without its picture. While watching, it
   goes on from the same moment.
-- All saved sound plays one after the other in the order of the page Saved, or mixed. While a collection is open, only what is
-  in it plays, with the sound of its videos. A video outside a collection is heard alone.
+- All saved sound plays one after the other in the order of the page Saved, or with Shuffle. While a collection is open, only
+  what is in it plays, with the sound of its videos. A video outside a collection is heard alone.
 - It goes on in other apps, with the window hidden and with the screen of the phone off. The lock screen, headphones and the
   media keys of a keyboard control it.
 - Grabmux remembers the place in a recording of 10 minutes or more, every 15 seconds and when it is paused. In the first and

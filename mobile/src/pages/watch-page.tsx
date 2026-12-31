@@ -1,5 +1,6 @@
 import { useIsHeld } from '@shared/ui/text/video-text-store'
-import { useWatched, useWatchStore, type Shown } from '@shared/ui/watch/watch-store'
+import { useWatchStore, type Shown } from '@shared/ui/watch/watch-store'
+import { useWatched } from '@shared/ui/watch/watch-view'
 import type { VideoPlayer } from 'expo-video'
 import { useEffect, useRef, useState } from 'react'
 import { Animated, FlatList, View } from 'react-native'
@@ -81,15 +82,17 @@ function Pages({ list, screen, isHeld, onPlayer, onSeen }: PagesProps) {
   const { at, show } = useWatchStore()
   const pages = useRef<FlatList>(null)
   /** Where the user or this page has scrolled to. */
-  const shown = useRef({ at, height: screen.height })
+  const shown = useRef({ at, height: screen.height, list })
   const { height } = screen
   /** The page that lies under the finger the most, while there is one. */
   const under = useRef<number | null>(null)
   useEffect(() => {
     const before = shown.current
-    shown.current = { at, height }
+    shown.current = { at, height, list }
     if (before.at === at && before.height === height) return
-    const isNear = before.height === height && Math.abs(before.at - at) === 1
+    // In another order, the same video only stands somewhere else.
+    const isSame = before.height === height && before.list === list
+    const isNear = isSame && Math.abs(before.at - at) === 1
     pages.current?.scrollToOffset({ offset: at * height, animated: isNear && hasMotion() })
   }, [at, height, list])
   return (
@@ -123,7 +126,7 @@ function Pages({ list, screen, isHeld, onPlayer, onSeen }: PagesProps) {
       onScrollEndDrag={() => void (under.current = null)}
       onMomentumScrollEnd={({ nativeEvent }) => {
         const wanted = Math.round(nativeEvent.contentOffset.y / height)
-        shown.current = { at: wanted, height }
+        shown.current = { at: wanted, height, list }
         show(wanted)
       }}
       renderItem={({ item, index }) => (

@@ -3,6 +3,7 @@ import { create } from 'zustand'
 import { useHistoryStore } from '@shared/ui/saved/history-store'
 import { historyEntries, type SavedVideo } from '@shared/ui/saved/history-view'
 import { beforePlace, isPlaceDue, keepPlace, placeOf } from '@shared/ui/saved/place-store'
+import { byChance, SHUFFLE } from '@shared/ui/watch/watch-order'
 import { filesOf, useWatchStore, whyLeftOut, type Watched } from '@shared/ui/watch/watch-store'
 
 /** What the player of each app does. It goes on to the next one by itself, also with the screen off. */
@@ -41,7 +42,7 @@ export const SLEEPS: { value: Sleep | null; label: string }[] = [
 ]
 export const TURNS = [
   { value: false, label: 'In order' },
-  { value: true, label: 'Mixed' },
+  { value: true, label: SHUFFLE },
 ]
 /** How far back and forward go. */
 export const STEP_SECONDS = 15
@@ -179,14 +180,7 @@ function around(item: SavedVideo, mine: Watched[]): Watched[] {
 }
 
 /** By chance, after the one that plays. */
-function mix(list: Watched[], first: string): Watched[] {
-  const rest = list.filter(({ key }) => key !== first)
-  for (let i = rest.length - 1; i > 0; i--) {
-    const other = Math.floor(Math.random() * (i + 1))
-    ;[rest[i], rest[other]] = [rest[other]!, rest[i]!]
-  }
-  return [...list.filter(({ key }) => key === first), ...rest]
-}
+const mix = (list: Watched[], first: string) => byChance(list, ({ key }) => key === first)
 
 /** Writes down where the one that plays is. */
 function keepHere(): void {

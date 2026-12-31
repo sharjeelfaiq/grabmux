@@ -106,6 +106,15 @@ export const HOW_TO: Partial<Record<FunctionId, HowTo | Both>> = {
     'Press the picture to watch it, or the three dots below it for everything else.',
   ],
   watch: ['Open Saved.', 'Press the picture of a video.'],
+  oldestFirst: [
+    'Open Saved. With more than eight files it has a button for the order.',
+    'Press it, and choose Oldest first.',
+  ],
+  shuffle: [
+    'Open Saved, and press the picture of a video.',
+    'Press Options.',
+    'Choose Shuffle under After the video.',
+  ],
   watchSubtitles: [
     'Open Saved, and press the picture of a video.',
     'Press Options.',

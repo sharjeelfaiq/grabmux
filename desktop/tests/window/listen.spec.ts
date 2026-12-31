@@ -147,7 +147,7 @@ test('has steps, speed, another order and a time to stop', async () => {
   expect(await state()).toBe('playing')
 
   // The same one goes on when the others change their places.
-  await choice('Mixed').check()
+  await choice('Shuffle').check()
   await expect(large()).toContainText('Order, 1 of 6')
   expect(await at()).toBeGreaterThan(600)
   expect(await state()).toBe('playing')

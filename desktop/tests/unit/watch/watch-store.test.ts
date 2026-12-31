@@ -33,7 +33,8 @@ const { useDownloadStore } = await import('@shared/ui/downloads/download-store')
 const { useHistoryStore } = await import('@shared/ui/saved/history-store')
 const { WHOLE_HISTORY } = await import('@shared/ui/saved/history-view')
 const { onStarted } = await import('@shared/ui/home')
-const { canWatch, isWatching, useWatchStore } = await import('@shared/ui/watch/watch-store')
+const { canWatch, useWatchStore } = await import('@shared/ui/watch/watch-store')
+const { isWatching } = await import('@shared/ui/watch/watch-view')
 const { isEdge } = await import('@shared/ui/watch/watch-ways')
 
 const has = (...items: Item[]) => {

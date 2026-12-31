@@ -1,7 +1,7 @@
 import type { HistoryList } from '@shared/api'
 import type { NotDeleted } from '@shared/saved-api'
 import { WHOLE_HISTORY } from '@shared/ui/saved/history-view'
-import { fireEvent, render, screen, within } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native'
 
 const deleteSavedFiles = jest.fn(() => Promise.resolve<NotDeleted[]>([]))
 let items: HistoryList = []
@@ -56,6 +56,11 @@ it('filters and sorts a long history', async () => {
     'accessibilityLabel',
     'Watch: Kites 12',
   )
+  await choose('Oldest first')
+  expect(screen.getAllByLabelText(/^Watch: /)[0]).toHaveProp('accessibilityLabel', 'Watch: Kites 1')
+  await act(() => useHistoryStore.getState().changeView({ words: 'kites 1' }))
+  const found = screen.getAllByLabelText(/^Watch: /).map((one) => one.props['accessibilityLabel'])
+  expect(found).toEqual([1, 10, 11, 12].map((id) => `Watch: Kites ${id}`))
 })
 
 it('finds saved videos by the words in the field for links', async () => {

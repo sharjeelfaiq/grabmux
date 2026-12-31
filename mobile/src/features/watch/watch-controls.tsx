@@ -1,6 +1,7 @@
 import { formatDuration } from '@shared/common/format-duration'
 import { useIsHeld } from '@shared/ui/text/video-text-store'
-import { isFromHistory, useWatched, useWatchStore, type Shown } from '@shared/ui/watch/watch-store'
+import { isFromHistory, useWatchStore, type Shown } from '@shared/ui/watch/watch-store'
+import { useWatched } from '@shared/ui/watch/watch-view'
 import { useEventListener } from 'expo'
 import type { VideoPlayer } from 'expo-video'
 import { useEffect, useState } from 'react'

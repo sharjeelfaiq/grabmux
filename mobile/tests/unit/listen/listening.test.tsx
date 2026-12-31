@@ -94,7 +94,7 @@ it('plays saved sound in the order of the page, with a line and a large view', a
   expect(player.sleep).toBe(30)
   await tell({ isPlaying: false }, { isAsleep: true })
   expect(list('Stop playing')).toHaveProp('accessibilityLabel', 'Stop playing: Off')
-  await chooseIn('Order', 'Mixed')
+  await chooseIn('Order', 'Shuffle')
   expect(titles()[0]).toBe('Talk')
   expect(titles().sort()).toEqual(['Rain', 'Song', 'Talk'])
   await chooseIn('Order', 'In order')

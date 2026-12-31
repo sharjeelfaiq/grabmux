@@ -117,6 +117,20 @@ export const AFTER_SAVING = {
     covers: ['Watch saved videos, see photos'],
     ...both(LOOK, ['Saved']),
   },
+  oldestFirst: {
+    name: 'Oldest first',
+    text: 'Begin with what you saved long ago and may have forgotten.',
+    group: 'saved',
+    covers: ['Oldest first in Saved'],
+    ...both(LOOK, ['Saved', 'Order and site', 'Oldest first']),
+  },
+  shuffle: {
+    name: 'Shuffle',
+    text: 'Watch or hear what you saved in a random order.',
+    group: 'saved',
+    covers: ['Shuffle the saved videos'],
+    ...both(LOOK, ['Saved', 'Watch', 'Options', 'Shuffle']),
+  },
   watchSubtitles: {
     name: 'Subtitles while watching',
     text: 'Switch them on under Options while a video plays.',

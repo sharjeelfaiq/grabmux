@@ -3,6 +3,7 @@ import { create } from 'zustand'
 import { useAppStore } from '@shared/ui/app/app-store'
 import { useHistoryStore } from '@shared/ui/saved/history-store'
 import { placeOf } from '@shared/ui/saved/place-store'
+import { orderFor, type After } from './watch-order'
 import { goOn, hearPlayer, isSaidLongEnough, keepHere, leave, type Aim } from './watch-place'
 import { historyEntries, type HistoryFilter, type SavedVideo } from '@shared/ui/saved/history-view'
 
@@ -31,15 +32,8 @@ export const SPEEDS = [
 /** While an edge of the picture is held. */
 export const FAST = 2
 
-export const AFTER = [
-  { value: 'repeat', label: 'Repeat' },
-  { value: 'next', label: 'Next video' },
-  { value: 'stop', label: 'Stop' },
-] as const
-type After = (typeof AFTER)[number]['value']
-
 interface WatchStore {
-  /** What can be opened, in the order of the page it is from. Null when the page is not open. */
+  /** What can be opened, in the order of the page it is from or by chance. Null when the page is not open. */
   list: Shown[] | null
   at: number
   /** The number of the saved video that is watched, or was watched last, so that its place can be found again. */
@@ -58,6 +52,7 @@ interface WatchStore {
   areOptionsOpen: boolean
   /** The user has opened the list of the keys or the touches. */
   hasSeenWays: boolean
+  /** Stays until Grabmux is closed. */
   after: After
   goTo: Aim
   /** A long video goes on from this second, where the user stopped it. */
@@ -99,6 +94,7 @@ type Changeable =
   | 'areOptionsOpen'
   | 'hasSeenWays'
   | 'after'
+  | 'goTo'
   | 'note'
   | 'from'
 
@@ -114,7 +110,6 @@ const START = {
   fills: null,
   areOptionsOpen: false,
   hasSeenWays: false,
-  after: 'repeat',
   goTo: null,
   from: null,
   note: null,
@@ -150,16 +145,28 @@ export async function whyLeftOut(one: Watched): Promise<string> {
 /** What another app only shows has no place. */
 const savedOne = (one: Shown | undefined) => (one && isFromHistory(one) ? one : null)
 
+/** What Shuffle keeps together. */
+const videoOf = (one: Shown) => savedOne(one)?.item.id ?? one.key
+
 const lookAt = (item: SavedVideo) => filesOf(item, 'video', 'photo')
 
 export const useWatchStore = create<WatchStore>((set, get) => {
   /** The one that the user has pressed, until they go on to another. */
   let asked: string | null = null
   let whyNot: WhyNot = () => Promise.resolve(null)
+  /** The same files in the order of their page. */
+  let inOrder: Shown[] = []
+
+  /** The list for the present choice under After the video. This one stays open. */
+  const around = (now: Shown) => {
+    const list = orderFor(get().after, inOrder, now, videoOf)
+    return { list, at: list.indexOf(now) }
+  }
 
   const leaveOut = (isGone: (one: Shown) => boolean) => {
     const { list, at, way } = get()
     if (!list?.some(isGone)) return
+    inOrder = inOrder.filter((one) => !isGone(one))
     const left = list.filter((one) => !isGone(one))
     if (left.length === 0) return get().close()
     const now = list[at]!
@@ -190,6 +197,7 @@ export const useWatchStore = create<WatchStore>((set, get) => {
 
   return {
     ...START,
+    after: 'repeat',
     last: null,
     open: (item, seconds, index) => {
       const { items, view, filter } = useHistoryStore.getState()
@@ -205,18 +213,20 @@ export const useWatchStore = create<WatchStore>((set, get) => {
       if (first === -1) return
       const wanted = seconds === undefined ? placeOf(item)?.index : index
       const goesOn = (one: Watched) => one.item.id === item.id && one.index === wanted
-      const at = Math.max(all.findIndex(goesOn), first)
-      asked = all[at]!.key
+      const now = all[Math.max(all.findIndex(goesOn), first)]!
+      asked = now.key
       leave()
-      const start = seconds === undefined ? goOn(all[at]!) : { goTo: { seconds } }
-      set({ ...START, list: all, at, ...start })
+      inOrder = all
+      const start = seconds === undefined ? goOn(now) : { goTo: { seconds } }
+      set({ ...START, ...around(now), ...start })
       useAppStore.getState().openPage('watch')
     },
     openOthers: (list, key, why) => {
-      const at = list.findIndex((one) => one.key === key)
-      if (at === -1) return
+      const now = list.find((one) => one.key === key)
+      if (!now) return
       whyNot = why
-      set({ ...START, list, at, last: null })
+      inOrder = list
+      set({ ...START, ...around(now), last: null })
       useAppStore.getState().openPage('watch')
     },
     forget: (isGone, note) => {
@@ -243,8 +253,13 @@ export const useWatchStore = create<WatchStore>((set, get) => {
       set({ areOptionsOpen: false, note: null })
     },
     change: (change) => {
+      const { list, at, after } = get()
       set(change)
+      const now = list?.[at]
+      if (now && get().after !== after) set(around(now))
       if (change.isPaused) keepHere()
+      // The page loads the video again. Its new player begins at zero, which is no place to keep.
+      if (change.goTo) leave()
     },
     openElsewhere: async (action) => {
       const one = get().list?.[get().at]
@@ -263,7 +278,8 @@ export const useWatchStore = create<WatchStore>((set, get) => {
     },
     end: () => {
       const { list, at, after, show } = get()
-      if (after === 'next' && list && at < list.length - 1) show(at + 1)
+      const goesOn = after === 'next' || after === 'shuffle'
+      if (goesOn && list && at < list.length - 1) show(at + 1)
       else if (after !== 'repeat') set({ isPaused: true })
     },
     fail: async () => {
@@ -291,22 +307,3 @@ useWatchStore.subscribe(({ list, at, last }) => {
   const now = savedOne(list?.[at])?.item.id
   if (now !== undefined && now !== last) useWatchStore.setState({ last: now })
 })
-
-/** What is being watched now. */
-export function useWatched() {
-  const { list, at } = useWatchStore()
-  const kindAt = (at: number) => (list?.[at]?.kind === 'photo' ? 'photo' : 'video')
-  return {
-    now: list?.[at] ?? null,
-    nextLabel: `Next ${kindAt(at + 1)}`,
-    beforeLabel: `${kindAt(at - 1) === 'photo' ? 'Photo' : 'Video'} before this one`,
-    hasBefore: at > 0,
-    hasNext: list !== null && at < list.length - 1,
-  }
-}
-
-/** A video plays in Grabmux now. */
-export function isWatching(): boolean {
-  const { list, at, isPaused } = useWatchStore.getState()
-  return list?.[at]?.kind === 'video' && !isPaused
-}

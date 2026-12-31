@@ -81,6 +81,14 @@ test('searches, filters and sorts a long history', async () => {
   await expect(page.getByText('30 files, 465 MB')).toBeVisible()
   await choose('Largest first')
   await expect((await tiles()).first()).toContainText('Kites 1')
+  await choose('Oldest first')
+  const first = (await tiles()).first()
+  await expect(first.getByRole('button', { name: 'Watch: Kites 1', exact: true })).toBeVisible()
+  await expect((await tiles()).nth(1)).toContainText('Kites 2')
+  // A new search begins with the usual order. This one finds 2, 12 and 20 to 29.
+  await search('kites 2')
+  await choose('Oldest first')
+  await expect((await tiles()).nth(1)).toContainText('Kites 12')
 })
 
 test('deletes a file only after a question, and explains what it cannot delete', async () => {

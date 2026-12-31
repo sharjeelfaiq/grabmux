@@ -8,13 +8,8 @@ import {
   SUBTITLES,
   useSubtitleChoices,
 } from '@shared/ui/watch/subtitle-store'
-import {
-  AFTER,
-  isFromHistory,
-  SPEEDS,
-  useWatchStore,
-  type Shown,
-} from '@shared/ui/watch/watch-store'
+import { AFTER, type After } from '@shared/ui/watch/watch-order'
+import { isFromHistory, SPEEDS, useWatchStore, type Shown } from '@shared/ui/watch/watch-store'
 import { FILL_SCREEN, TOUCHES } from '@shared/ui/watch/watch-ways'
 import type { VideoPlayer } from 'expo-video'
 import { useState } from 'react'
@@ -40,6 +35,13 @@ export function WatchOptions({ now, player }: { now: Shown; player: VideoPlayer 
   const saved = isFromHistory(now) ? now : null
   const favourite = useFavouriteEntry(now)
   const close = () => change({ areOptionsOpen: false })
+  const goAfter = (after: After) => {
+    const { at } = useWatchStore.getState()
+    const seconds = player?.currentTime ?? 0
+    change({ after })
+    // Among the others in their new order, the page may have to load this video again.
+    if (useWatchStore.getState().at !== at) change({ goTo: { seconds } })
+  }
   const entry = (name: string, run: () => void, isDeleting = false) => (
     <MenuButton
       isDeleting={isDeleting}
@@ -65,12 +67,7 @@ export function WatchOptions({ now, player }: { now: Shown; player: VideoPlayer 
             />
           </Named>
           <Named isRead name="After the video">
-            <Connected
-              label="After the video"
-              choices={AFTER}
-              chosen={after}
-              onChange={(after) => change({ after })}
-            />
+            <Connected label="After the video" choices={AFTER} chosen={after} onChange={goAfter} />
           </Named>
           {subtitles && (
             <>
