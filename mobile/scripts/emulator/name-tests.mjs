@@ -103,8 +103,8 @@ test('gives a video in a folder of the user another name, and does not take one 
 
 // The same in Downloads is in tests/device/saved-files.ts.
 test('saves and renames in a folder of the user also when 32 files have the name', async () => {
+  // It is the folder of the test before this one, and Grabmux still saves there.
   shell(`rm -rf ${FOLDER}; mkdir -p ${FOLDER}`)
-  await saveToFolder('Kites')
   // The kind of file is the one that an earlier test has chosen.
   const fill = (name) => {
     const number = 'i=1; while [ $i -lt 32 ]; do echo mine > "$n ($i).$e"; i=$((i+1)); done'
