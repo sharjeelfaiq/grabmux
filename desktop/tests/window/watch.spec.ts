@@ -158,16 +158,16 @@ test('has the options behind a button and a right click', async () => {
   await expect(title()).toHaveText('Second video')
 })
 
-test('goes back and on by 10 seconds and fills the window, from Options', async () => {
+test('marks a favourite and fills the window, from Options', async () => {
   await opened('Third video')
   await button(page, 'Pause').click()
   await button(page, 'Options').click()
-  // The file is shorter than that, so it stops at both ends and no other one begins.
-  await menuLine(page, 'Forward 10 seconds').click()
-  expect(await read((video) => video.duration - video.currentTime)).toBeLessThan(0.2)
-  await expect(title()).toHaveText('Third video')
-  await menuLine(page, 'Back 10 seconds').click()
-  expect(await read((video) => video.currentTime)).toBe(0)
+  await menuLine(page, 'Add to favourites').click()
+  await expect(button(page, 'Favourite')).toHaveAttribute('aria-pressed', 'true')
+  await button(page, 'Options').click()
+  await menuLine(page, 'Remove from favourites').click()
+  await expect(button(page, 'Favourite')).toHaveAttribute('aria-pressed', 'false')
+  await button(page, 'Options').click()
   const fill = page.getByRole('switch', { name: 'Fill the screen' })
   await expect(player()).toHaveCSS('object-fit', 'contain')
   await fill.click()

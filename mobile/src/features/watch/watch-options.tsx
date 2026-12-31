@@ -15,12 +15,12 @@ import {
   useWatchStore,
   type Shown,
 } from '@shared/ui/watch/watch-store'
-import { FILL_SCREEN, SKIPS, skipTo } from '@shared/ui/watch/skip'
-import { TOUCHES } from '@shared/ui/watch/watch-ways'
+import { FILL_SCREEN, TOUCHES } from '@shared/ui/watch/watch-ways'
 import type { VideoPlayer } from 'expo-video'
 import { useState } from 'react'
 import { useWindowDimensions, View } from 'react-native'
 import { useFills, useShownSize } from './fills'
+import { useFavouriteEntry } from './taps'
 import { WaysList } from './ways-list'
 import { Named, Stack } from '../../ui/layout'
 import { MenuButton, MenuGroup } from '../../ui/above/more-menu'
@@ -38,6 +38,7 @@ export function WatchOptions({ now, player }: { now: Shown; player: VideoPlayer 
   const isVideo = now.kind === 'video'
   const subtitles = useSubtitleChoices()
   const saved = isFromHistory(now) ? now : null
+  const favourite = useFavouriteEntry(now)
   const close = () => change({ areOptionsOpen: false })
   const entry = (name: string, run: () => void, isDeleting = false) => (
     <MenuButton
@@ -96,16 +97,7 @@ export function WatchOptions({ now, player }: { now: Shown; player: VideoPlayer 
       )}
       <Stack gap={8}>
         <MenuGroup name="Open and share">
-          {isVideo &&
-            player &&
-            SKIPS.map(({ by, name }) => (
-              <MenuButton
-                key={name}
-                onPress={() => skipTo(player.currentTime + by, player.duration)}
-              >
-                {name}
-              </MenuButton>
-            ))}
+          {isVideo && favourite && entry(favourite.name, favourite.turn)}
           {isVideo &&
             entry('Only the video', () =>
               change({

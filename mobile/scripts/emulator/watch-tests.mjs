@@ -205,25 +205,27 @@ async function position() {
   const [, now, all] = /0:0(\d) \/ 0:0(\d)/.exec(words.join(' '))
   return { now: Number(now), all: Number(all) }
 }
-/** Two quick taps. When the virtual phone is too slow for that, they pause and play, and are made again. */
-async function tapTwice(share, isThere) {
+test('marks a favourite with two taps in the middle and at the side, and plays on', async () => {
   const { width, height } = size()
-  for (let i = 0; i < 6; i++) {
-    tapTwiceAt({ x: width * share, y: height * 0.4 })
-    await sleep(1500)
-    if (isPlaying()) await pausedOn('Local: second clip')
-    if (isThere(await position())) return
+  for (const share of [0.5, 0.12]) {
+    let isMarked = false
+    // When the virtual phone is too slow for two quick taps, they pause and play, and are made again.
+    for (let i = 0; i < 6 && !isMarked; i++) {
+      if (!isPlaying()) touchPicture()
+      await plays()
+      tapTwiceAt({ x: width * share, y: height * 0.4 })
+      if (i === 0) picture(`watch-heart-${share === 0.5 ? 'middle' : 'side'}`)
+      await sleep(1500)
+      const isOn = isPlaying()
+      await pausedOn('Local: second clip')
+      isMarked = isOn && find('Favourite').isOn
+    }
+    check(isMarked, 'The two taps did not count')
+    // Two more would leave it as it is, and only the button takes it back.
+    await touch('Favourite')
+    await sleep(1000)
+    check(!find('Favourite').isOn, 'The button did not take it back')
   }
-  check(false, 'The double tap did not count')
-}
-
-test('goes to the end and to the beginning with a double tap, and to no other video', async () => {
-  // The video is shorter than ten seconds.
-  await tapTwice(0.88, ({ now, all }) => now >= all - 1)
-  picture('watch-skipped')
-  await waitFor('Local: second clip')
-  await tapTwice(0.12, ({ now }) => now === 0)
-  await waitFor('Local: second clip')
 })
 
 test('shows the picture while the line is dragged', async () => {

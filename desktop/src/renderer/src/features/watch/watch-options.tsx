@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type ComponentProps } from 'react'
+import { favouriteEntry, turnFavourite, useIsFavourite } from '@shared/ui/saved/favourites'
 import { useHistoryStore } from '@shared/ui/saved/history-store'
 import { LISTEN_ONLY, useListenStore } from '@shared/ui/listen/listen-store'
 import { READ_TEXT, showTextOf } from '@shared/ui/text/video-text-store'
@@ -10,8 +11,7 @@ import {
   useSubtitleChoices,
 } from '@shared/ui/watch/subtitle-store'
 import { AFTER, SPEEDS, useWatchStore, type Watched } from '@shared/ui/watch/watch-store'
-import { FILL_SCREEN, SKIPS, skipTo } from '@shared/ui/watch/skip'
-import { KEYS_AND_MOUSE } from '@shared/ui/watch/watch-ways'
+import { FILL_SCREEN, KEYS_AND_MOUSE } from '@shared/ui/watch/watch-ways'
 import { Button } from '@/ui/button'
 import { IconButton } from '@/ui/icon'
 import { MENU_PART, MenuBox, opensMenu } from '@/ui/menus/menu-box'
@@ -35,6 +35,7 @@ export function WatchOptions({ now, time, className }: WatchOptionsProps) {
   const { speed, after, fills, areOptionsOpen, change, openElsewhere } = useWatchStore()
   const isVideo = now.kind === 'video'
   const isWhole = useIsWhole()
+  const isFavourite = useIsFavourite(now.item.id)
   const subtitles = useSubtitleChoices()
   const askToDelete = useHistoryStore((state) => state.askToDelete)
   const listen = useListenStore((state) => state.open)
@@ -129,16 +130,11 @@ export function WatchOptions({ now, time, className }: WatchOptionsProps) {
           <MenuGroup name="Open and share">
             {entry(wholeName(isWhole), turnWhole, 'F')}
             {isVideo &&
-              SKIPS.map(({ by, name }) => (
-                <Button
-                  key={name}
-                  variant="line"
-                  role="menuitem"
-                  onClick={() => skipTo(time.now + by, time.all)}
-                >
-                  {name}
-                </Button>
-              ))}
+              entry(
+                favouriteEntry(isFavourite),
+                () => void turnFavourite(now.item.id, (note) => change({ note })),
+                'H',
+              )}
             {isVideo && entry(LISTEN_ONLY, () => listen(now.item, time.now, now.index))}
             {isVideo && !isStatus(now.item.videoId) && entry(READ_TEXT, () => showTextOf(now.item))}
             {isVideo &&

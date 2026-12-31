@@ -113,11 +113,18 @@ export const HOW_TO: Partial<Record<FunctionId, HowTo | Both>> = {
   ],
   watchOn: ['Open Saved.', 'Press the picture of a video that you stopped.'],
   listen: [MENU, 'Press Listen only.'],
-  favourites: [
-    MENU,
-    'Press Add to favourites.',
-    'Press Favourites above the videos to see them all.',
-  ],
+  favourites: {
+    windows: [
+      'Open Saved, and press the picture of a video.',
+      'Press the heart, or the key H.',
+      'Press Favourites in Saved to see them all.',
+    ],
+    phone: [
+      'Open Saved, and press the picture of a video.',
+      'Tap the video twice, or press the heart.',
+      'Press Favourites in Saved to see them all.',
+    ],
+  },
   several: {
     windows: [
       'Open Saved and click a picture while you hold Ctrl.',
