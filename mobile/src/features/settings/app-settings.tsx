@@ -13,6 +13,7 @@ import { Wrap } from '../../ui/layout'
 import { LineButton } from '../../ui/rows/line-button'
 import { Alert, Text } from '../../ui/text'
 import { AppVersion } from '../app/app-update'
+import { ButtonLine } from '../button/button-line'
 import { EngineVersions } from '../engines/engine-versions'
 import { ForAFriend } from './for-a-friend'
 import { HealthReport } from './health-report'
@@ -47,6 +48,7 @@ export function AppSettings() {
         isOn={settings.sharePanel}
         onChange={(isOn) => void setSharePanel(isOn)}
       />
+      <ButtonLine />
       <Notifications isOn={settings.notifications} />
       <StatusBarSetting isOn={settings.statusBar} />
       <SoundSettings isOn={settings.sounds} />

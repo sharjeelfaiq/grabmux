@@ -13,6 +13,7 @@ module.exports = {
     '^@platform/(.*)$': '<rootDir>/src/platform/$1',
     '^@/(.*)$': '<rootDir>/src/$1',
     // What only Android has. Programs and files are real ones of this computer.
+    '(.*)/modules/grabmux-button$': '<rootDir>/tests/native/button.ts',
     '(.*)/modules/grabmux-engine/sending$': '<rootDir>/tests/native/sending.ts',
     '(.*)/modules/grabmux-engine/listening$': '<rootDir>/tests/native/listening.ts',
     '(.*)/modules/grabmux-engine/steady-swipe$': '<rootDir>/tests/native/steady-swipe.ts',

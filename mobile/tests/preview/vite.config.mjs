@@ -26,6 +26,10 @@ export default {
         replacement: at('tests/preview/engine.ts'),
       },
       {
+        find: /^.*\/modules\/grabmux-button$/,
+        replacement: at('tests/native/button.ts'),
+      },
+      {
         find: /^.*\/modules\/grabmux-engine\/steady-swipe$/,
         replacement: at('tests/native/steady-swipe.ts'),
       },
