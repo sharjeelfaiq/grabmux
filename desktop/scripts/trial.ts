@@ -76,7 +76,10 @@ async function tryLink(
   const result = await downloadVideo({ ...input, onLine: () => undefined }).result
   if (result.status === 'stopped') return failed('unknown')
   if (result.status !== 'saved') {
-    return failed(await failureKind(result), 'output' in result ? result.output : '')
+    return failed(
+      await failureKind(result, siteOf(details.id)),
+      'output' in result ? result.output : '',
+    )
   }
   trial.megabytes = statSync(result.file).size / 1024 ** 2
   return trial

@@ -138,7 +138,7 @@ test('names a video that could not be downloaded, after a second try', async () 
       log: { write: (line: string) => void lines.push(line) } as never,
     }).result
     check(result.status === 'failed', JSON.stringify(result))
-    same(await failureKind(result), 'stuck', 'The reason')
+    same(await failureKind(result, 'youtube'), 'stuck', 'The reason')
     await engine.remove(result.workFolder)
   } finally {
     globalThis.setInterval = usual
