@@ -2,7 +2,6 @@ import type { Video } from '@shared/api'
 import { failureMessage } from '@shared/facts/problems/failures'
 import { usualName } from '@shared/facts/video/preset'
 import { useAppStore } from '@shared/ui/app/app-store'
-import { useDownloadStore } from '@shared/ui/downloads/download-store'
 import { reportParts } from '@shared/ui/problems/failure-step'
 import { useQueueStore } from '@shared/ui/queue/queue-store'
 import { useSavedBefore } from '@shared/ui/saved/saved-before'
@@ -27,7 +26,6 @@ import { qualitySteps } from './quality-steps'
 import { OpenGrabmux, Saving } from './saving'
 import { SharePicture } from './share-picture'
 import { useShareStore } from './share-store'
-import { useClosesItself } from './closes-itself'
 
 type Step = OptionStep | 'options'
 
@@ -283,20 +281,14 @@ const Word = ({ isOn, onPress, children }: WordProps) => (
   </Button>
 )
 
-/** The link was handed over. The panel says how far it is, and leaves by itself if nobody touches it. */
+/** The link was handed over. The panel says how far it is, and stays until the user closes it. */
 function AfterPress({ onClose }: { onClose: () => void }) {
   const { video, videoId } = useShareStore()
-  const { status } = useDownloadStore((state) => state.download)
-  const touched = useClosesItself(status !== 'failed', onClose)
   return (
     <Panel
       video={video}
       onClose={onClose}
-      footer={
-        <View onTouchStart={touched} style={{ gap: 8 }}>
-          <Saving videoId={video?.id ?? videoId} onClose={onClose} />
-        </View>
-      }
+      footer={<Saving videoId={video?.id ?? videoId} onClose={onClose} />}
     />
   )
 }
