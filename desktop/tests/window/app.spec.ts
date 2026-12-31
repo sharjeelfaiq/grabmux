@@ -198,6 +198,7 @@ test('connects the page to the backend and refuses wrong messages', async () => 
       wallpaperColours: false,
       notifications: true,
       sounds: true,
+      notificationSound: 'two-lines',
       statusBar: true,
       sharePanel: true,
       copiedLinks: 'fill',

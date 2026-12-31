@@ -312,23 +312,35 @@ at its end at once.
 ## Sound
 
 The owner asked for it on 2026-12-26 (GM-276 to GM-280). A sound tells someone who looks away that
-something has ended. It is never a game or a decoration, and there are only two, so that people learn them.
-Both apps have the same two, about as loud as the usual sound of the system.
+something has ended. It is never a game or a decoration, and there are only two meanings, so that people learn
+them. How they sound can be chosen since 2026-12-31 (GM-564, GM-573).
 
-- **Saved** is one clear stroke that rings out in less than a second.
-- **Needs you** is two short and lower strokes, like a knock on a door. It is not an alarm.
+- **Completed** ends on a note where it can rest.
+- **Failed** belongs to it and stays open, like a question. It is not an alarm. It is also heard when Grabmux needs
+  the user.
+
+Grabmux has five pairs of its own, which the owner liked. They last a second at most, are equally loud, and are made
+of recordings of real instruments. In the code, Completed is `saved` and Failed is `needs-you`.
+
+| Pair                | Idea                                                                             |
+| ------------------- | -------------------------------------------------------------------------------- |
+| Two lines, one note | The logo: two notes come together and become one. For Failed, one opens into two |
+| Grab-mux            | The name in two short pops                                                       |
+| The catch           | A note falls and is caught. For Failed, it keeps hanging                         |
+| The play button     | Three notes for the three corners of the sign                                    |
+| In the pocket       | Quicker and quicker, and then it lands, like a download that ends                |
 
 | What happens                                                | Sound     | Why                                                        |
 | ----------------------------------------------------------- | --------- | ---------------------------------------------------------- |
-| A download or a recording was saved                         | Saved     | It can take minutes, and people wait for it                |
-| The whole queue was saved                                   | Saved     | Once at the end, and not for each video                    |
-| A download was not saved                                    | Needs you | Otherwise nobody notices until they look                   |
-| The queue ended, and some were not saved                    | Needs you | The message says how many were saved                       |
-| The queue stopped                                           | Needs you | A whole night can be lost                                  |
-| A planned stream was not recorded                           | Needs you | People rely on it while they do something else             |
-| A reminder is due                                           | Needs you | The user asked for it                                      |
-| Android lets nothing begin or go on until Grabmux is opened | Needs you | Only the user can open it                                  |
-| A followed list needs the user                              | Needs you | Too many new videos, or a bot check. Nothing goes on alone |
+| A download or a recording was saved                         | Completed | It can take minutes, and people wait for it                |
+| The whole queue was saved                                   | Completed | Once at the end, and not for each video                    |
+| A download was not saved                                    | Failed    | Otherwise nobody notices until they look                   |
+| The queue ended, and some were not saved                    | Failed    | The message says how many were saved                       |
+| The queue stopped                                           | Failed    | A whole night can be lost                                  |
+| A planned stream was not recorded                           | Failed    | People rely on it while they do something else             |
+| A reminder is due                                           | Failed    | The user asked for it                                      |
+| Android lets nothing begin or go on until Grabmux is opened | Failed    | Only the user can open it                                  |
+| A followed list needs the user                              | Failed    | Too many new videos, or a bot check. Nothing goes on alone |
 | A recording begins                                          | None      | It was planned, and the sound would be heard in the stream |
 | Downloads wait, and go on by themselves                     | None      | There is nothing to do                                     |
 | The queue pauses at the chosen time                         | None      | The user wanted it                                         |
@@ -340,18 +352,30 @@ Both apps have the same two, about as loud as the usual sound of the system.
 - A sound never says something that is not also written on the screen.
 - The table is also in `shared/src/facts/app/sounds.ts`, and a new message has to name its line there. A test compares
   both.
-- Settings have one switch for both, below Notifications, and no volume of their own (GM-280). Both can be
-  heard there. Without them, the notifications stay.
+- Settings have one switch for both, below Notifications, and no volume of their own (GM-280). Without them, the
+  notifications stay.
+- **Notification sound** below it opens the list: the five of Grabmux on top, the usual one first and marked, and
+  under them all notification sounds of the device by their names. A press plays a sound and chooses it, and stops
+  the one before. A sound of the device is one sound and no pair, so it is heard for both, and the list says so.
+- `DEFAULT_SOUND` in `shared/src/facts/app/sounds.ts` is the only place with the usual one. Two lines, one note is our
+  recommendation, and the owner has not confirmed it by name yet.
+- A sound of the device is never copied into Grabmux. The setting has its name, and so has the backup. A device
+  without it plays the usual one, and the list says so.
 - The device decides first: Do not disturb, Focus, a muted device and the silent mode of a phone always win.
   Nothing is heard in a call or while a video plays in Grabmux, and downloads for a terminal or an AI app
   are silent.
 - Windows 11 says whether it wants quiet. Older versions do not, and there the notification comes with the
   usual sound of Windows, which follows Focus assist by itself.
-- On Android the sound belongs to a category of notifications, and the user can choose another one there.
+- On Android the sound belongs to a category of notifications, and no app can change the sound of one that is there.
+  So `Sounds.kt` makes a new category for each choice, takes over what the user had set for the old one (silence,
+  vibration, importance) and removes the old one. A sound that the user has set in Android itself stays until they
+  press another one in Grabmux. The list says that too.
+- On Windows the list has the files of its folder Media, without the long ones for alarms and calls.
   Windows plays a sound of the app only for apps from its Store
   ([source](https://learn.microsoft.com/en-us/windows/apps/develop/notifications/app-notifications/custom-audio-on-toasts)).
   So its notification is silent, and Grabmux plays the sound itself.
-- The sounds are drawn by `shared/scripts/make-sounds.ts` into `shared/sounds/raw/`.
+- The files are in `shared/sounds/raw/`. [licences.md](../licences.md) says who recorded what is in them. Windows plays
+  them a little more quietly, because its own sounds are quieter than those of phones.
 
 ## The website
 

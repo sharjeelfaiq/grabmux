@@ -96,6 +96,7 @@ describe('openDatabase', () => {
       wallpaperColours: false,
       notifications: true,
       sounds: true,
+      notificationSound: 'two-lines',
       statusBar: true,
       sharePanel: true,
       copiedLinks: 'fill',

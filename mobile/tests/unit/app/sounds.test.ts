@@ -53,7 +53,7 @@ withEngine('the sounds', () => {
     expect([heard, phone.notices]).toEqual([['saved'], []])
     appIs('background')
     // Two sounds are never heard at once, and this clip is saved very quickly.
-    await new Promise((done) => setTimeout(done, 1000))
+    await new Promise((done) => setTimeout(done, 1100))
     await save()
     expect(heard).toHaveLength(1)
     expect(phone.notices).toMatchObject([

@@ -4,6 +4,7 @@ import { extname } from 'node:path'
 import { Readable } from 'node:stream'
 import { protocol } from 'electron'
 import { WATCH_SCHEME } from '@shared/facts/watch/watch-address'
+import { soundOnDevice } from '../platform/sounds'
 
 /** What the history knows about a saved video. */
 export interface SavedFiles {
@@ -42,14 +43,18 @@ export function partOf(range: string | null, size: number): { start: number; end
 }
 
 /**
- * Gives the page the videos, the sound and the photos of the history, and nothing else on this PC. The address names
- * an entry and one of its files by number, never a path.
+ * Gives the page the videos, the sound and the photos of the history and the notification sounds of Windows, and
+ * nothing else on this PC. The address names an entry and one of its files by number, or such a sound, never a path.
  */
 export function savedFileAnswer(saved: SavedFiles) {
-  return async ({ url, headers }: Pick<Request, 'url' | 'headers'>): Promise<Response> => {
-    const [, id, index] = /^\/(\d+)\/(\d+)$/.exec(new URL(url).pathname) ?? []
+  const savedFile = (pathname: string) => {
+    const [, id, index] = /^\/(\d+)\/(\d+)$/.exec(pathname) ?? []
     const item = saved.list().find((one) => one.id === Number(id))
-    const file = (item?.files ?? (item ? [item] : []))[Number(index)]?.file
+    return (item?.files ?? (item ? [item] : []))[Number(index)]?.file
+  }
+  return async ({ url, headers }: Pick<Request, 'url' | 'headers'>): Promise<Response> => {
+    const { host, pathname } = new URL(url)
+    const file = host === 'windows' ? await windowsSound(pathname) : savedFile(pathname)
     const type = file && TYPES[extname(file).toLowerCase()]
     if (!type) return none()
     const size = await stat(file).then(
@@ -72,6 +77,14 @@ export function savedFileAnswer(saved: SavedFiles) {
         ...(range !== null && { 'Content-Range': `bytes ${part.start}-${part.end}/${size}` }),
       },
     })
+  }
+}
+
+async function windowsSound(pathname: string): Promise<string | null> {
+  try {
+    return await soundOnDevice(decodeURIComponent(pathname.slice(1)))
+  } catch {
+    return null
   }
 }
 

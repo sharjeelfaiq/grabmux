@@ -29,6 +29,7 @@ import {
   saved,
   screenPoints,
   scroll,
+  scrollTo,
   shell,
   showClip,
   size,
@@ -101,9 +102,12 @@ test('goes on behind other apps with the screen off, and tells when it ends', as
   check(!isWorking(), 'The service is still there after the end')
   const shown = noticeOf(/Saved and checked/)
   check(shown, 'There is no notification about the end')
-  const [, channel] = /\bchannel=(\w+)/.exec(shown) ?? []
+  const [, channel] = /\bchannel=([\w-]+)\.\d+/.exec(shown) ?? []
   check(channel === 'saved', `The notification has the category ${channel}`)
-  check(shown.includes(`${APP}/raw/grabmux_saved`), 'It does not have the sound of Grabmux')
+  check(
+    shown.includes(`${APP}/raw/grabmux_two_lines_saved`),
+    'It does not have the sound of Grabmux',
+  )
   // The notification plays it, and the app stays silent.
   check(soundsPlayed() <= 1, 'The sound was played twice')
   writeFileSync(join(results, 'notifications.txt'), notices())
@@ -495,39 +499,77 @@ async function setQuiet(wanted) {
   await until(() => isQuiet() === wanted, `Do not disturb is ${wanted ? 'on' : 'off'}`, 10)
 }
 
+/** The categories with a sound that Android has for the app now, without those that were replaced. */
+const categories = () =>
+  shell('dumpsys notification')
+    .split(/\r?\n/)
+    .flatMap((line) => {
+      const [, id, meaning] =
+        /NotificationChannel\{mId='((saved|needs-you)[.\d]*)'/.exec(line) ?? []
+      const isGone = /mDeleted=true/.test(line)
+      return id && !isGone ? [{ id, meaning, sound: /mSound=([^,]*),/.exec(line)?.[1] ?? '' }] : []
+    })
+const hasSounds = (name) =>
+  until(
+    () => {
+      const found = new Map(categories().map(({ id, ...one }) => [id, one]))
+      const ends = { saved: `${name}_saved`, 'needs-you': `${name}_needs_you` }
+      return (
+        found.size === 2 &&
+        [...found.values()].every((one) => one.sound.endsWith(ends[one.meaning]))
+      )
+    },
+    `Android has one category for each meaning, with the sound ${name}`,
+    10,
+  )
+
 test('plays its sounds in Settings, never on Do not disturb, and leads to those of Android', async () => {
   await openSettings()
-  await touchBelow('What it means: Sounds')
-  await waitFor('Play "Needs you"')
+  await touchBelow('Notification sound')
+  await waitFor('Play "Failed"')
   picture('sounds')
   const before = soundsPlayed()
-  await touch('Play "Needs you"')
+  await touch('Play "Failed"')
   await heard(before + 1)
   try {
     await setQuiet(true)
-    await touch('Play "Saved"')
-    await sleep(1500)
+    await touch('Play "Completed"')
+    await waitFor('Do not disturb is on, so nothing is heard now.')
     check(soundsPlayed() === before + 1, 'A sound was played on Do not disturb')
   } finally {
     await setQuiet(false)
   }
+  await hasSounds('two_lines')
+  await touch('Grab-mux')
+  await heard(before + 2)
+  await hasSounds('grab_mux')
+  // The first one that this phone has. Every Android has other names.
+  await scrollTo('This phone')
+  scroll()
+  await sleep(600)
+  const rows = look().filter(({ words }) => words.length > 0)
+  const heading = rows.findIndex(({ words }) => words.includes('This phone'))
+  const [first] = rows[heading < 0 ? Math.floor(rows.length / 2) : heading + 1].words
+  picture('sounds-of-the-phone')
+  await touch(first)
+  // What is said about it stands on top.
+  await touch('Close')
+  await touchBelow('Notification sound')
+  await waitFor('This is one sound, so it is heard for both.')
+  check(
+    categories().every(({ sound }) => sound.startsWith('content://')),
+    categories(),
+  )
+  await touch('Two lines, one note, default')
+  await hasSounds('two_lines')
   await touch('Choose others in Android')
   const front = () => shell('dumpsys activity activities')
   const isThere = () => /ResumedActivity[:=].*com\.android\.settings/.test(front())
   await until(isThere, 'the settings of Android are there', 20)
   await waitFor(/^Grabmux/, 20)
   picture('sounds-in-android')
-  // Each Android shows its list in another way, and some leave out what was not used yet.
-  const known = shell('dumpsys notification')
-  for (const [id, sound] of [
-    ['saved', 'grabmux_saved'],
-    ['needs-you', 'grabmux_needs_you'],
-  ]) {
-    const category = new RegExp(`NotificationChannel\\{mId='${id}'.*mSound=\\S*/${sound},`)
-    check(category.test(known), `Android does not have the category ${id} with its sound`)
-  }
   shell('input keyevent KEYCODE_BACK')
-  await waitFor('Play "Saved"', 20)
+  await waitFor('Play "Completed"', 20)
   await touch('Close')
 })
 

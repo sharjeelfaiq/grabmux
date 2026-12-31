@@ -1,11 +1,38 @@
-/** Grabmux has only these two, so that people learn what they mean. */
+/** What a sound can mean. There are only these two, so that people learn them. */
 export type Sound = 'saved' | 'needs-you'
 
-/** In shared/sounds/raw/. Android allows only such names, and the folder has the name that it wants. */
-export const SOUND_FILES: Record<Sound, string> = {
-  saved: 'grabmux_saved.wav',
-  'needs-you': 'grabmux_needs_you.wav',
-}
+/** As Settings and Android call them. The second one is also heard when Grabmux waits for the user. */
+export const SOUND_NAMES: Record<Sound, string> = { saved: 'Completed', 'needs-you': 'Failed' }
+
+/**
+ * How they can sound, in the order of Settings. Each has a file for both meanings in shared/sounds/raw/.
+ * Android allows only names like grabmux_two_lines_saved.ogg, and the folder has the name that it wants.
+ */
+export const OWN_SOUNDS = [
+  { id: 'two-lines', name: 'Two lines, one note' },
+  { id: 'grab-mux', name: 'Grab-mux' },
+  { id: 'the-catch', name: 'The catch' },
+  { id: 'play-button', name: 'The play button' },
+  { id: 'in-the-pocket', name: 'In the pocket' },
+] as const
+type OwnSound = (typeof OWN_SOUNDS)[number]['id']
+
+/** For everybody who has not chosen. The build of the Android app reads it from this line too. */
+export const DEFAULT_SOUND: OwnSound = 'two-lines'
+
+/** Before the name of a sound that belongs to the device. It is one sound, so it is heard for both. */
+const OF_DEVICE = 'device/'
+export const deviceSound = (name: string): string => OF_DEVICE + name
+/** Its name, or null for a sound of Grabmux. */
+export const nameOnDevice = (choice: string): string | null =>
+  choice.startsWith(OF_DEVICE) ? choice.slice(OF_DEVICE.length) : null
+
+export const isSoundChoice = (choice: string): boolean =>
+  !!nameOnDevice(choice) || OWN_SOUNDS.some(({ id }) => id === choice)
+
+/** The name of a file of Grabmux, without its ending. */
+export const soundFile = (id: string, sound: Sound): string =>
+  `grabmux_${id}_${sound}`.replaceAll('-', '_')
 
 /**
  * Every moment at which Grabmux says something outside its window, with its sound. Null is silent on

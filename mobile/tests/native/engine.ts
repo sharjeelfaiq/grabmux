@@ -5,6 +5,7 @@ import * as fs from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, dirname, extname, join } from 'node:path'
 import { createInterface } from 'node:readline'
+import type { DeviceSounds } from '@shared/messages/sounds'
 import type { NoticeVideo, SignState, WorkFacts } from '../../modules/grabmux-engine/notices'
 import type { Tones } from '../../modules/grabmux-engine/tones'
 import { statusEngine } from './statuses'
@@ -16,6 +17,8 @@ const root = fs.mkdtempSync(join(tmpdir(), 'grabmux-phone-'))
 const events = new EventEmitter()
 const running = new Map<number, ChildProcess>()
 const host = join(__dirname, '../../engine/host')
+
+export const NO_SOUNDS: DeviceSounds = { device: [], outside: [], silence: null }
 
 /** What the phone has and does, for tests to look at and to change. */
 export const phone = {
@@ -33,6 +36,9 @@ export const phone = {
   }[],
   /** Those without a notification, because the app was in front. */
   sounds: [] as string[],
+  deviceSounds: NO_SOUNDS,
+  /** What its notifications have now. */
+  appliedSound: null as string | null,
   /** The light taps that a hand would feel. */
   felt: [] as string[],
   isInNoticeSettings: false,
@@ -370,7 +376,13 @@ const engine = {
   signState: async () => phone.signState,
   wallpaperTones: () => phone.wallpaper,
   openSignSettings: async () => void (phone.isInSignSettings = true),
-  playSound: async (sound: string) => void phone.sounds.push(sound),
+  playSound: async (sound: string, choice: string | null) =>
+    void phone.sounds.push(choice ? `${sound} of ${choice}` : sound),
+  lookAtSounds: async () => phone.deviceSounds,
+  applySound: async (choice: string, isPressed: boolean) => {
+    phone.appliedSound = choice
+    if (isPressed) phone.deviceSounds = { ...phone.deviceSounds, outside: [] }
+  },
   async watchHeadphones(isWanted: boolean) {
     phone.isWatchingHeadphones = isWanted
   },
