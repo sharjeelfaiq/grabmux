@@ -56,13 +56,13 @@ export interface DownloadRequest extends Omit<FetchOptions, 'workFolder'> {
   live?: Pick<RecordOptions, 'limit' | 'onRecorded' | 'onJoining'>
   /** Called with the folder for the partial files before it is made, and when it is there. */
   onWorkFolder?: (workFolder: string, isThere: boolean) => void
-  /** Called at once when the finished file is in the save folder. */
+  /** Called when the finished file is in the save folder. */
   onPlaced?: (file: string) => void
   /** Called when the earlier files cannot be used and the download starts again. */
   onRestart?: (reason: RestartReason) => void
   /** Called when the merged file is about to be checked. */
   onChecking?: () => void
-  /** Hears the real length if the site was wrong. */
+  /** Hears the real length. */
   onLength?: (seconds: number) => void
   /** Called while the sound is converted, with how much of it is done, from 0 to 1. */
   onConverting?: (done: number) => void
@@ -197,7 +197,7 @@ export function downloadVideo(request: DownloadRequest): DownloadRun {
       },
     }
     request.onChecking?.()
-    const checked = await checkDownloaded(video, streams !== undefined, !!fetched)
+    const checked = await checkDownloaded(video, streams !== undefined, !!fetched, rest.isUnsaid)
     const { problem } = checked
     video = checked.video
     const whole = fetched ? request : video.request

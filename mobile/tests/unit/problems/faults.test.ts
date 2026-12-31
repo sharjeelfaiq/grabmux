@@ -96,7 +96,7 @@ describe('a program that never answers', () => {
     mockPrograms.run = hangs
     const result = await save({ workFolder, mergeOnly: true })
     if (result.status !== 'failed') throw new Error(JSON.stringify(result))
-    expect(await failureKind(result)).toBe('merge')
+    expect(await failureKind(result, 'youtube')).toBe('merge')
     expect(mockPrograms.started.map((file) => basename(file))).toEqual(['ffmpeg', 'ffmpeg'])
     expect(readdirSync(workFolder)).toHaveLength(2)
 

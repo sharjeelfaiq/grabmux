@@ -135,6 +135,16 @@
     "output": "ERROR: unable to download video data: HTTP Error 403: Forbidden"
   },
   {
+    "kind": "refused",
+    "source": "recorded with a local server, 2026-12-31",
+    "output": "ERROR: unable to download video data: HTTP Error 404: Not Found"
+  },
+  {
+    "kind": "refused",
+    "source": "recorded with a local server, 2026-12-31",
+    "output": "ERROR: fragment 1 not found, unable to continue"
+  },
+  {
     "kind": "merge",
     "source": "recorded with a damaged stream",
     "output": "ERROR: Postprocessing: Error opening input files: Invalid data found when processing input"

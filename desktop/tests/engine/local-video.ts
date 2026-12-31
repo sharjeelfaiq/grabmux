@@ -22,6 +22,15 @@ const vendor = join(import.meta.dirname, '../../vendor')
 export const ffmpeg = join(vendor, 'ffmpeg', 'ffmpeg.exe')
 export const ffprobe = join(vendor, 'ffmpeg', 'ffprobe.exe')
 
+const version = 'test'
+/** The real ones that come with Grabmux. */
+export const programs = {
+  ytDlp: { path: join(vendor, 'yt-dlp', 'yt-dlp.exe'), version },
+  js: { path: join(vendor, 'deno', 'deno.exe'), version },
+  ffmpeg: { path: ffmpeg, version },
+  ffprobe: { path: ffprobe, version },
+} satisfies Programs
+
 /** Makes a short clip or tone with the bundled FFmpeg. */
 export function makeMedia(file: string, args: string[]): string {
   execFileSync(ffmpeg, ['-v', 'error', '-y', ...args, file])
@@ -154,20 +163,13 @@ export async function serveLocalVideo(
   const infoJson = JSON.stringify(info)
   writeFileSync(infoFile, infoJson)
 
-  const version = 'test'
   return Object.assign(local, {
     server,
     requests,
     infoJson,
     programs: {
-      ytDlp: {
-        path: join(vendor, 'yt-dlp', 'yt-dlp.exe'),
-        version,
-        leadingArgs: ['--load-info-json', infoFile],
-      },
-      js: { path: join(vendor, 'deno', 'deno.exe'), version },
-      ffmpeg: { path: ffmpeg, version },
-      ffprobe: { path: ffprobe, version },
+      ...programs,
+      ytDlp: { ...programs.ytDlp, leadingArgs: ['--load-info-json', infoFile] },
     },
   })
 }

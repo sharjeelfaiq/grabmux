@@ -10,8 +10,9 @@ import { OF_PART } from '@shared/backend/engines/ffmpeg-args'
 import type { DownloadSettings } from '@shared/backend/video/download-settings'
 import { isPartProgress, isProgressLine, PART_PROGRESS_ARGS, PROGRESS_ARGS } from './progress'
 import { SlowWatch } from './slow-watch'
+import { CHANGED, StreamSizes } from './stream-sizes'
 import { chosenStreams, isSamePlan, savePlan } from '@shared/backend/video/stream-plan'
-import { trimUnfinished } from './work-folder'
+import { emptyWorkFolder, trimUnfinished } from './work-folder'
 import { commonArgs, INFO_FILE, isMessage, ytDlp } from '@shared/backend/engines/yt-dlp'
 
 /** What yt-dlp makes when it takes the sound out of a video. */
@@ -86,6 +87,8 @@ export interface FetchRun {
       /** Of the recording of a stream. */
       recordedSeconds?: number
       notes?: SavedNote[]
+      /** The site did not say how large a file is, so its end can be missing. */
+      isUnsaid?: boolean
     }
   >
   stop: () => Promise<void>
@@ -124,6 +127,7 @@ export async function fetchStreams(options: FetchOptions): Promise<FetchRun> {
     void program.stop()
   }
   const watch = new SlowWatch()
+  let sizes = new StreamSizes()
   const readAgain = async () => {
     log?.write('This is extremely slow, so the site is asked for the streams once more')
     const fresh = await options.readAgain?.()
@@ -174,6 +178,7 @@ export async function fetchStreams(options: FetchOptions): Promise<FetchRun> {
       shouldLog: (line) => !isProgressLine(line) && !(part && isPartProgress(line)),
       onLine: (line, source) => {
         if (goesOn || !isMessage(line)) return
+        sizes.read(line)
         if (atOnce > 1 && REFUSED.test(line)) {
           pieces = 1
           options.onRefused?.()
@@ -201,13 +206,26 @@ export async function fetchStreams(options: FetchOptions): Promise<FetchRun> {
   let program = await start()
   if (isLimited()) speedLimit?.lifted.addEventListener('abort', startAgain, { once: true })
   const finished = async (): Promise<RunResult> => {
+    let beganAnew = false
     for (;;) {
       const run = await program.finished
-      if (!goesOn || isStopped || (run.reason === 'exited' && run.code === 0)) return run
+      if (isStopped) return run
+      // Half of one file and half of another would be a broken video, whatever yt-dlp made of them.
+      const { hasChanged } = sizes
+      if (hasChanged && beganAnew) {
+        messages.push(CHANGED)
+        return { code: 1, reason: 'exited' }
+      }
+      if (!hasChanged && (!goesOn || (run.reason === 'exited' && run.code === 0))) return run
       goesOn = false
       gaveUp = false
       messages = []
-      await trimUnfinished(workFolder)
+      if (hasChanged) {
+        log?.write('The site changed a file during the download, so everything is downloaded again')
+        beganAnew = true
+        sizes = new StreamSizes()
+        await emptyWorkFolder(workFolder)
+      } else await trimUnfinished(workFolder)
       program = await start()
       // The user can stop it between two programs.
       if (isStopped) await program.stop()
@@ -221,6 +239,7 @@ export async function fetchStreams(options: FetchOptions): Promise<FetchRun> {
         ...(gaveUp ? { code: 1, reason: 'exited' as const } : run),
         output: messages.join('\n'),
         ...(part && { startsAt }),
+        isUnsaid: sizes.isUnsaid,
       }
     }),
     stop: () => {
