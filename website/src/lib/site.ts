@@ -1,8 +1,9 @@
 import { APP_NAME, FEEDBACK_PAGE, REPORT_PAGE, WEBSITE } from '@app/app-info'
 import type { Metadata } from 'next'
 import saved from '@/generated/releases.json'
+import { LOOK } from '@app/facts/app/function-parts'
 import { SITE_IDS, type KnownSite } from '@app/facts/sites/sites'
-import { isSinceMoreSites, isSinceSites, type Releases } from '@/lib/releases'
+import { isFrom, isSinceMoreSites, isSinceSites, type Releases } from '@/lib/releases'
 import { visits, visitsId } from '@/lib/visits'
 
 export { APP_NAME, FEEDBACK_PAGE, REPORT_PAGE }
@@ -39,10 +40,19 @@ export const isAndroidAhead = android !== null && !hasSites
 export const systems = android ? 'Windows 11 and Android' : 'Windows 11'
 
 const FIRST_SITES: readonly KnownSite[] = ['youtube', 'tiktok', 'facebook', 'instagram']
+/** Sites that came with the versions of LOOK. */
+const NEXT_SITES: readonly KnownSite[] = ['threads']
+const sitesFrom = (version: string, since: string) =>
+  SITE_IDS.filter((site) => !NEXT_SITES.includes(site) || isFrom(version, since))
 /** The sites of the newest published version for each system. */
 export const PUBLISHED_SITES = {
-  windows: hasSites ? SITE_IDS : (['youtube'] as const),
-  android: android === null ? [] : isSinceMoreSites(android.version) ? SITE_IDS : FIRST_SITES,
+  windows: hasSites ? sitesFrom(newest.version, LOOK.windows) : (['youtube'] as const),
+  android:
+    android === null
+      ? []
+      : isSinceMoreSites(android.version)
+        ? sitesFrom(android.version, LOOK.phone)
+        : FIRST_SITES,
 }
 const isPublished = (site: KnownSite) =>
   Object.values(PUBLISHED_SITES).some((sites: readonly KnownSite[]) => sites.includes(site))

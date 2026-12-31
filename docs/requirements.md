@@ -509,9 +509,9 @@ GM-579. A site changes, a video fails, and a newer yt-dlp can read it a day late
 - Streams that are still running can be [recorded](#live-streams). Recordings for subscribers only are refused with the
   reason.
 
-### Pinterest, Snapchat, LinkedIn and Bluesky
+### Pinterest, Snapchat, LinkedIn, Threads and Bluesky
 
-- Videos of public pins, Spotlight and posts, without a sign-in. A post of Bluesky with several videos shows them as a
+- Videos of public pins, Spotlight and posts, without a sign-in. A post of Bluesky or Threads with several videos shows them as a
   list. Posts with photos only, posts that link to another site and accounts that want a sign-in are explained.
 - Tumblr is left out until somebody could try it.
 

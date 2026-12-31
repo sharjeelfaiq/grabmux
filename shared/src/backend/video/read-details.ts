@@ -69,7 +69,7 @@ export function readDetails(programs: Programs, link: string, asked: Asked = {})
   // The other files know where Kick has its newer clips, how to read some sites with posts, and
   // whether a video of Facebook is a stream that still runs. One of them follows short links.
   const isHelped =
-    /^(youtube|kick|facebook|snapchat|linkedin|bluesky)$/.test(site) || isShortLink(link)
+    /^(youtube|kick|facebook|snapchat|linkedin|threads|bluesky)$/.test(site) || isShortLink(link)
   const isSignedIn = programs.ytDlp.leadingArgs?.includes('--cookies')
   const keep = isHelped || isSignedIn ? programs.ytDlp.keep : undefined
   let isStopped = false

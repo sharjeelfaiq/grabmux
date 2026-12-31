@@ -25,7 +25,7 @@ others are in the app for Windows.
 | Keeps the PC awake, goes on behind other apps             | `/`                              | `keep-awake.ts`                                       | `WorkService.kt`                                    |
 | Files go to Downloads, on a phone to its folder Grabmux   | `/`, `/help`                     | Same                                                  | `mobile/src/platform/saving.ts`                     |
 | 64-bit Windows 11, or Android 10 and newer with 64 bits   | `/`, `/download`                 | `electron-builder.yml`                                | `minSdkVersion` 29, `arm64-v8a`                     |
-| 17 sites and what works there                             | `/`, `/sites`                    | `shared/src/facts/sites/site-list.ts`                 | 4 sites, no lists or live streams. The page says so |
+| 17 sites and what works there, 18 with the next version   | `/`, `/sites`                    | `shared/src/facts/sites/site-list.ts`                 | 4 sites, no lists or live streams. The page says so |
 | Playlists, parts, live streams                            | `/`, `/help`                     | Yes                                                   | Not there. "For now, only on Windows"               |
 | Reminds some hours after a bot check                      | `/help/bot-check`                | `reminders.ts`                                        | Not there. Corrected, see below                     |
 | "Only one real phone so far", "tested before 1.6.0"       | `/`, `/download`, `/reliability` | [reliability.md](reliability.md)                      | [android/progress.md](android/progress.md)          |
@@ -64,17 +64,17 @@ app for Windows, and Android 1.0.0 has no such setting.
 
 ## Numbers
 
-| Number                                     | Where it comes from                                         | How it stays right                                           |
-| ------------------------------------------ | ----------------------------------------------------------- | ------------------------------------------------------------ |
-| Versions, days, sizes, checksums           | GitHub, asked by each build                                 | By itself                                                    |
-| 17 sites, "13 more", "the first four"      | `shared/src/facts/sites/site-list.ts`                       | Counted by the build                                         |
-| Day of the last try of each site           | `shared/src/facts/sites/site-list.ts`                       | Changed with each try, and shown with its day                |
-| 50 of 50 videos, 4 with a lower resolution | `website/src/content/reliability.json`, written by the test | Shown with day, version and connection, marked after 60 days |
-| Downloads, only from 1,000 on              | GitHub, asked by each build. Not shown yet                  | By itself                                                    |
-| 100 links, 10 streams, 3 attempts          | The code, see above                                         | By hand, with each version                                   |
-| 6 hours, 90 days                           | The sources above                                           | By hand, once a year                                         |
-| 12 months until reports are deleted        | A promise of the owner, see [reports.md](reports.md)        | The owner deletes them                                       |
-| 42 and 63 percent in the pictures          | The real apps with sample data                              | With the next pictures                                       |
+| Number                                          | Where it comes from                                         | How it stays right                                           |
+| ----------------------------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------ |
+| Versions, days, sizes, checksums                | GitHub, asked by each build                                 | By itself                                                    |
+| 17 sites (18 next), "13 more", "the first four" | `shared/src/facts/sites/site-list.ts`                       | Counted by the build                                         |
+| Day of the last try of each site                | `shared/src/facts/sites/site-list.ts`                       | Changed with each try, and shown with its day                |
+| 50 of 50 videos, 4 with a lower resolution      | `website/src/content/reliability.json`, written by the test | Shown with day, version and connection, marked after 60 days |
+| Downloads, only from 1,000 on                   | GitHub, asked by each build. Not shown yet                  | By itself                                                    |
+| 100 links, 10 streams, 3 attempts               | The code, see above                                         | By hand, with each version                                   |
+| 6 hours, 90 days                                | The sources above                                           | By hand, once a year                                         |
+| 12 months until reports are deleted             | A promise of the owner, see [reports.md](reports.md)        | The owner deletes them                                       |
+| 42 and 63 percent in the pictures               | The real apps with sample data                              | With the next pictures                                       |
 
 No number on the website is without a source.
 

@@ -51,6 +51,7 @@ it('names no web address except the known sites, our website, the form and this 
     'www.pinterest.com',
     'www.snapchat.com',
     'www.linkedin.com',
+    'www.threads.com',
     'bsky.app',
     // Only pictures come from here.
     'video.cdn.bsky.app',

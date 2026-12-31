@@ -21,6 +21,7 @@ it.each<[Site, string, string[]]>([
   ['pinterest', 'pinterest:900000001', ['1080p', '720p', '640p', '480p', '360p', '240p']],
   ['snapchat', 'snapchat:W7_RedKiteOverTheHill01', ['540p']],
   ['linkedin', 'linkedin:activity/7000000000000000001', ['720p', '640p', '360p']],
+  ['threads', 'threads:DkItEone_01', ['720p']],
   ['bluesky', 'bluesky:kites.example/3kitered00002', ['1080p', '720p', '360p']],
 ])('names a video of %s by its own link and offers every quality', (site, id, qualities) => {
   const result = read(site)
@@ -55,6 +56,15 @@ it('shows the video of a post and the one that it quotes', () => {
   expect(post?.videos.map(({ details }) => [details.id, details.title, details.channel])).toEqual([
     ['bluesky:kites.example/3kitered00001#1', 'One of my favorite kites', 'Kite Club'],
     ['bluesky:kites.example/3kitered00001#2', 'Video by Blue Kites', 'Blue Kites'],
+  ])
+})
+
+it('shows every video of a post on Threads, and counts its photos', () => {
+  const { post } = read('threads', 'many')
+  expect(post?.photos).toBe(1)
+  expect(post?.videos.map(({ details }) => [details.id, details.title, details.channel])).toEqual([
+    ['threads:DkItEmany-1#2', 'Three days of kites', 'Kite Club'],
+    ['threads:DkItEmany-1#3', 'Three days of kites', 'Kite Club'],
   ])
 })
 
