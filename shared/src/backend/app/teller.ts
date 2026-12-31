@@ -3,7 +3,7 @@ import type { Notice } from './notices'
 import type { BackendOptions } from '@shared/backend/options'
 
 /** Longer than each sound, so that two are never heard at once. */
-const APART_MS = 1000
+const APART_MS = 1100
 /** After so long, the user has gone on to something else, and the same problem is news again. */
 const SAME_PROBLEM_MS = 10 * 60 * 1000
 

@@ -1,3 +1,4 @@
+import { rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { FAILURES } from '../../../shared/src/facts/problems/failures'
@@ -86,11 +87,10 @@ async function startQueue(...ids: string[]) {
 }
 
 test('shows notifications without a sound when sounds are off, and plays both in Settings', async () => {
-  await openSettings(page, 'App')
-  await button(page, 'What it means: Sounds').click()
-  await button(page, 'Play "Saved"').click()
+  await openSettings(page, 'App', 'Notification sound')
+  await button(page, 'Play "Completed"').click()
   await expect.poll(heard).toEqual(['saved'])
-  await button(page, 'Play "Needs you"').click()
+  await button(page, 'Play "Failed"').click()
   await expect.poll(heard).toEqual(['saved', 'needs_you'])
   const choice = page.getByRole('switch', { name: 'Sounds' })
   await expect(choice).toBeChecked()
@@ -103,6 +103,88 @@ test('shows notifications without a sound when sounds are off, and plays both in
   await page.waitForTimeout(1500)
   expect(await heard()).toHaveLength(2)
 })
+
+test('lets the user choose another sound, of Grabmux or of Windows', async () => {
+  await app.close()
+  const folder = newProfile()
+  writeFileSync(join(folder, 'Windows Notify Test.wav'), wav())
+  process.env['GRABMUX_TEST_SOUNDS'] = folder
+  const profile = newProfile()
+  app = await launchApp(profile, [], programs)
+  page = await app.firstWindow()
+  heard = await listen(page)
+  await saveTo(app, page, newProfile())
+  await setInFront(false)
+
+  await openSettings(page, 'App', 'Notification sound')
+  const choices = page.getByRole('radiogroup', { name: 'Notification sound' }).getByRole('radio')
+  await expect(choices).toHaveCount(6)
+  await expect(choices.first()).toHaveAccessibleName('Two lines, one note, default')
+  await expect(choices.first()).toBeChecked()
+  // A press plays it. The next one stops it, so only the last one is heard to its end.
+  await page.getByRole('radio', { name: 'In the pocket' }).click()
+  await page.getByRole('radio', { name: 'Grab-mux' }).click()
+  await expect.poll(heard).toEqual(['grab_mux_saved'])
+  await button(page, 'Play "Failed"').click()
+  await expect.poll(heard).toEqual(['grab_mux_saved', 'grab_mux_needs_you'])
+  await goHome(page)
+  await download(page, 'works_00001')
+  await expect.poll(heard).toHaveLength(3)
+  expect((await heard()).at(-1)).toBe('grab_mux_saved')
+
+  await openSettings(page, 'App', 'Notification sound')
+  await page.getByRole('radio', { name: 'Windows Notify Test' }).click()
+  await expect.poll(heard).toHaveLength(4)
+  expect((await heard()).at(-1)).toBe('Windows%20Notify%20Test')
+  await expect(page.getByText('This is one sound, so it is heard for both.')).toBeVisible()
+  await app.close()
+
+  // It is kept. When Windows has it no more, the usual one is heard and the list says so.
+  rmSync(join(folder, 'Windows Notify Test.wav'))
+  app = await launchApp(profile, [], programs)
+  delete process.env['GRABMUX_TEST_SOUNDS']
+  page = await app.firstWindow()
+  heard = await listen(page)
+  await openSettings(page, 'App', 'Notification sound')
+  await expect(page.getByText('"Windows Notify Test" is not on this device')).toBeVisible()
+  await button(page, 'Play "Completed"').click()
+  await expect.poll(heard).toEqual(['saved'])
+})
+
+test('says why nothing is heard in the list', async () => {
+  await app.close()
+  process.env['GRABMUX_TEST_QUIET'] = 'quiet'
+  app = await launchApp(newProfile(), [], programs).finally(
+    () => delete process.env['GRABMUX_TEST_QUIET'],
+  )
+  page = await app.firstWindow()
+  heard = await listen(page)
+  await openSettings(page, 'App', 'Notification sound')
+  await expect(page.getByText('Do not disturb is on, so nothing is heard now.')).toBeVisible()
+  await page.getByRole('radio', { name: 'The catch' }).click()
+  await expect(page.getByRole('radio', { name: 'The catch' })).toBeChecked()
+  await page.waitForTimeout(1500)
+  expect(await heard()).toEqual([])
+})
+
+/** A short silent sound, as Windows has them. */
+function wav(): Buffer {
+  const values = Buffer.alloc(4410 * 2)
+  const header = Buffer.alloc(44)
+  header.write('RIFF')
+  header.writeUInt32LE(36 + values.length, 4)
+  header.write('WAVEfmt ', 8)
+  header.writeUInt32LE(16, 16)
+  header.writeUInt16LE(1, 20)
+  header.writeUInt16LE(1, 22)
+  header.writeUInt32LE(44_100, 24)
+  header.writeUInt32LE(88_200, 28)
+  header.writeUInt16LE(2, 32)
+  header.writeUInt16LE(16, 34)
+  header.write('data', 36)
+  header.writeUInt32LE(values.length, 40)
+  return Buffer.concat([header, values])
+}
 
 test('tells that a video was saved, and a click shows it', async () => {
   await download(page, 'works_00001')

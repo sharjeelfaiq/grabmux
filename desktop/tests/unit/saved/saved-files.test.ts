@@ -4,6 +4,10 @@ import { join } from 'node:path'
 import { afterAll, describe, expect, it, vi } from 'vitest'
 
 vi.mock('electron', () => ({ protocol: {} }))
+vi.mock('../../../src/main/platform/sounds', () => ({
+  soundOnDevice: (name: string) =>
+    Promise.resolve(name === 'Windows Notify' ? join(folder, 'sound.wav') : null),
+}))
 const { partOf, savedFileAnswer } = await import('../../../src/main/watch/saved-files')
 
 const folder = mkdtempSync(join(tmpdir(), 'grabmux-watch-'))
@@ -51,6 +55,16 @@ describe('the files that the page may show', () => {
   it('gives a saved photo', async () => {
     const { status, headers } = await ask('5/0')
     expect([status, headers.get('content-type')]).toEqual([200, 'image/jpeg'])
+  })
+
+  it('gives a notification sound of Windows by its name', async () => {
+    const of = async (name: string) => {
+      const { status } = await answer({ url: `saved://windows/${name}`, headers: new Headers() })
+      return status
+    }
+    expect(await Promise.all(['Windows%20Notify', 'other', '1/0', '%'].map(of))).toEqual([
+      ...[200, 404, 404, 404],
+    ])
   })
 
   it('gives nothing else on this PC', async () => {

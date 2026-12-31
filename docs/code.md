@@ -109,8 +109,8 @@ place in each app (GM-336). Both apps take their names from that list, and a tes
   `features/listen/sound-output.ts` of each app, and `Listening.kt` with `ListenService.kt`. The phone's player goes on to the
   next one by itself, because the page sleeps while the screen is off.
 - **Sounds:** `shared/src/facts/app/sounds.ts` says which moment has which sound, and `shared/src/backend/app/teller.ts` whether a
-  message is heard. `npm run sounds` in `shared/` draws the two files again. On Android a sound belongs to a category of
-  notifications, which `Sounds.kt` makes. [design/README.md](design/README.md#sound) has the reasons.
+  message is heard. `shared/src/ui/settings/sound-choice.ts` is the list in Settings, and `@platform/sounds` what the
+  device has. On Android a sound belongs to a category of notifications, which `Sounds.kt` makes anew for each choice. [design/README.md](design/README.md#sound) has the reasons.
 - **Sending:** `wire.ts` in `shared/src/backend/send/` is all that two devices can say to each other. `pc-side.ts` answers and
   `phone-side.ts` asks. The network itself is in `desktop/src/main/send/` and `Sending.kt`. [security.md](security.md) says what
   stops strangers. `mobile/scripts/emulator/pc.mjs` is a PC without a window for the tests.

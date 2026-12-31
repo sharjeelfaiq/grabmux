@@ -15,9 +15,18 @@ abis.each { abi ->
   }
 }
 
+// The sound for everybody who has not chosen stands in one place for both apps.
+def sounds = new File(projectDir, '../../../../shared/src/facts/app/sounds.ts').getText('UTF-8')
+def defaultSound = sounds =~ /DEFAULT_SOUND: OwnSound = '([a-z-]+)'/
+if (!defaultSound) throw new GradleException('sounds.ts does not say which sound is the default')
+
 android {
   namespace "app.grabmux.engine"
+  buildFeatures {
+    resValues true
+  }
   defaultConfig {
+    resValue 'string', 'grabmux_default_sound', defaultSound[0][1]
     versionCode 1
     versionName '1.0.0'
   }

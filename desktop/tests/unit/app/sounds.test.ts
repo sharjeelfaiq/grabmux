@@ -1,37 +1,50 @@
-import { existsSync, readFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { expect, it } from 'vitest'
-import { SOUND_FILES } from '../../../../shared/src/facts/app/sounds'
+import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest'
 
-/** What Windows plays with a notification unless the user chose something else. */
-const USUAL = join(process.env['SystemRoot'] ?? '', 'Media', 'Windows Notify System Generic.wav')
+// As in a window test, where another folder may stand in for the one of Windows.
+vi.hoisted(() => Object.assign(process, { defaultApp: true }))
+const { lookAtSounds, soundOnDevice } = await import('../../../src/main/platform/sounds')
 
-/** The loudest 0.4 seconds in decibels, which is how long an ear needs to judge a sound. */
-function loudness(path: string): number {
-  const file = readFileSync(path)
-  const format = file.indexOf('fmt ') + 8
-  const channels = file.readUInt16LE(format + 2)
-  const rate = file.readUInt32LE(format + 4)
-  expect(file.readUInt16LE(format + 14)).toBe(16)
-  const start = file.indexOf('data') + 8
-  const values = Array.from({ length: Math.floor((file.length - start) / 2) }, (_, i) =>
-    file.readInt16LE(start + i * 2),
-  )
-  const length = Math.round(rate * 0.4) * channels
-  const step = Math.round(rate / 20) * channels
-  const powers: number[] = []
-  for (let from = 0; from === 0 || from + length <= values.length; from += step) {
-    const part = values.slice(from, from + length)
-    powers.push(part.reduce((sum, value) => sum + (value / 32_768) ** 2, 0) / length)
+const folder = mkdtempSync(join(tmpdir(), 'grabmux-sounds-'))
+beforeAll(() => {
+  for (const name of ['Windows Notify.wav', 'chimes.WAV', 'Alarm01.wav', 'Ring10.wav', 'a.txt']) {
+    writeFileSync(join(folder, name), 'sound')
   }
-  return 10 * Math.log10(Math.max(...powers))
-}
+  mkdirSync(join(folder, 'Festival.wav'))
+  vi.stubEnv('GRABMUX_TEST_SOUNDS', folder)
+  vi.stubEnv('GRABMUX_TEST_QUIET', 'free')
+})
+afterEach(() => {
+  vi.stubEnv('GRABMUX_TEST_SOUNDS', folder)
+  vi.stubEnv('GRABMUX_TEST_QUIET', 'free')
+})
+afterAll(() => {
+  vi.unstubAllEnvs()
+  rmSync(folder, { recursive: true, force: true })
+})
 
-it.runIf(existsSync(USUAL))('is about as loud as the usual notification of Windows', () => {
-  const usual = loudness(USUAL)
-  for (const file of Object.values(SOUND_FILES)) {
-    const own = loudness(join(import.meta.dirname, '../../../../shared/sounds/raw', file))
-    // An ear hardly notices less than 3, and 10 sound twice as loud.
-    expect(Math.abs(own - usual), `${file}: ${own}, and Windows: ${usual}`).toBeLessThan(6)
+it('lists the short sounds of Windows by their names', async () => {
+  const device = ['chimes', 'Windows Notify']
+  expect(await lookAtSounds()).toEqual({ device, outside: [], silence: null })
+})
+
+it('says when Windows wants quiet, but not when it does not know', async () => {
+  vi.stubEnv('GRABMUX_TEST_QUIET', 'quiet')
+  expect(await lookAtSounds()).toMatchObject({ silence: 'do-not-disturb' })
+  vi.stubEnv('GRABMUX_TEST_QUIET', 'unknown')
+  expect(await lookAtSounds()).toMatchObject({ silence: null })
+})
+
+it('has no list on a PC without that folder', async () => {
+  vi.stubEnv('GRABMUX_TEST_SOUNDS', join(folder, 'gone'))
+  expect(await lookAtSounds()).toMatchObject({ device: [] })
+})
+
+it('gives the file of such a sound, and of nothing else', async () => {
+  expect(await soundOnDevice('Windows Notify')).toBe(join(folder, 'Windows Notify.wav'))
+  for (const name of ['Alarm01', 'a.txt', 'a', '../secret', '', 'Festival']) {
+    expect(await soundOnDevice(name), name).toBeNull()
   }
 })
