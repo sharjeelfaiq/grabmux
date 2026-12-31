@@ -3,6 +3,8 @@ import type { WhenClosed } from '@shared/api'
 
 interface Work {
   readonly isDownloading: boolean
+  /** A backup is made or brought back. */
+  readonly isCopying: boolean
   stopEverything(): Promise<void>
 }
 
@@ -18,7 +20,7 @@ interface Wishes {
 /**
  * Asks what the close button means, unless the user has said it for good, and stops all programs
  * before the window closes. Answers with a function that ends Grabmux without this question. A
- * running download is always asked about.
+ * running download or backup is always asked about.
  */
 export function askBeforeClosing(
   window: Pick<BrowserWindow, 'on' | 'close' | 'hide'>,
@@ -30,7 +32,7 @@ export function askBeforeClosing(
   const answer = async (): Promise<CloseAnswer> => {
     const wish = isLeaving ? 'exit' : whenClosed()
     if (wish === 'hide') return wish
-    return wish === 'ask' || work.isDownloading ? ask() : wish
+    return wish === 'ask' || work.isDownloading || work.isCopying ? ask() : wish
   }
   window.on('close', (event) => {
     if (state === 'ready') return
@@ -57,7 +59,7 @@ const ANSWERS: CloseAnswer[] = ['hide', 'exit', 'stay']
 export const answerOf = (button: number): CloseAnswer => ANSWERS[button] ?? 'stay'
 
 /** What the user is asked then. The buttons stand in the order of the answers. */
-export const closeQuestion = (work: 'none' | 'download' | 'recording') => ({
+export const closeQuestion = (work: 'none' | 'download' | 'recording' | 'copying') => ({
   ...{
     none: {
       message: 'Keep Grabmux running?',
@@ -73,6 +75,11 @@ export const closeQuestion = (work: 'none' | 'download' | 'recording') => ({
       message: 'A live stream is being recorded.',
       detail:
         'In the background the recording goes on. If you exit, it ends, and Grabmux saves it first.',
+    },
+    copying: {
+      message: 'Your videos are still being copied.',
+      detail:
+        'In the background this goes on. If you exit, it stops. What is copied stays, and next time you can go on in Settings.',
     },
   }[work],
   buttons: ['Keep running', 'Exit', 'Cancel'],

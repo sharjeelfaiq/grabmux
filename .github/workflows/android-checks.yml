@@ -233,6 +233,9 @@ jobs:
           - { api: 31, part: app }
           # A phone with little memory.
           - { api: 35, part: app, memory: 2048M }
+          # Without the apps of Google. Where the real Google Drive is, no other app can take its name.
+          - { api: 29, part: drive, target: default }
+          - { api: 36, part: drive, target: default }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -264,7 +267,7 @@ jobs:
           # Only the second version of Android 16 has the sign in the status bar (GM-477).
           system-image-api-level: ${{ matrix.api == 36 && matrix.part == 'functions' && '36.1' || matrix.api }}
           arch: x86_64
-          target: google_apis
+          target: ${{ matrix.target || 'google_apis' }}
           profile: pixel_6
           disable-animations: true
           ram-size: ${{ matrix.memory || '' }}

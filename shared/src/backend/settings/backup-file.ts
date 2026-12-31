@@ -16,6 +16,8 @@ const FORMAT = 1
 /** A file inside the save folder, as folders and a name with "/" between them. */
 const place = z.string().max(1000)
 const title = z.string().max(500)
+/** The size of a file, to know it again. Copies of older versions do not say it. */
+const bytes = z.number().int().min(1).optional().catch(undefined)
 const memorySchema = z.object({
   videoId: savedIdSchema,
   quality: qualityChoiceSchema,
@@ -25,9 +27,10 @@ const memorySchema = z.object({
 })
 const videoSchema = memorySchema.extend({
   title,
+  bytes,
   durationSeconds: z.number().min(0).nullable(),
   /** Those of its chapters, if it was split. */
-  files: z.array(z.object({ title, place })).min(1).max(1000).optional(),
+  files: z.array(z.object({ title, place, bytes })).min(1).max(1000).optional(),
   /** The names of its collections. */
   collections: z.array(z.string()).max(MOST_COLLECTIONS).optional().catch(undefined),
   isFavourite: z.literal(true).optional().catch(undefined),

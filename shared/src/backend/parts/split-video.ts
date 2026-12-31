@@ -1,6 +1,6 @@
 import { mkdir, rm } from 'node:fs/promises'
 import { extname, join } from 'node:path'
-import { deleteSaved, workBase } from '@platform/saving'
+import { deleteSaved } from '@platform/saving'
 import type { SavedNote } from '@shared/api'
 import { canSplit, wantedChapters, type Split } from '@shared/facts/parts/split'
 import type { FileCuts } from '@shared/facts/parts/place-in-file'
@@ -11,8 +11,8 @@ import { cutOut } from './cut-part'
 import {
   checkMerged,
   cutsOf,
-  deleteParts,
   deleteWorkFolder,
+  makeRoom,
   moveVideo,
   type AddedSubtitles,
   type MergedVideo,
@@ -181,9 +181,9 @@ export async function saveSplit(
   whole: { video: MergedVideo; added: AddedSubtitles },
   keepsWhole: boolean,
 ): Promise<SavedFiles> {
-  const { request, workFolder, parts } = whole.video
-  const { subtitles: wanted, saveFolder } = request
-  if (workBase(saveFolder) !== saveFolder) await deleteParts(parts)
+  const { request, workFolder } = whole.video
+  const { subtitles: wanted } = request
+  await makeRoom(whole.video)
   const room = longestSuffix(wanted?.tracks ?? [])
   const folder = await folderOfChapters(request)
   const files: SavedPiece[] = []

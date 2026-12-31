@@ -97,10 +97,10 @@ export class AppUpdates {
 /** Installs the new version, unless something is on its way that a restart would stop. */
 export async function installWhenIdle(
   { appUpdates, sending, systemEndsApp }: BackendOptions,
-  isDownloading: boolean,
-  stopEverything: () => Promise<void>,
+  work: { isDownloading: boolean; isCopying: boolean; stopEverything: () => Promise<void> },
+  isBusy: boolean,
 ): Promise<AppUpdateStatus> {
-  if (isDownloading) {
+  if (work.isDownloading || isBusy) {
     const problem = 'A video is downloading. Install the new version when it has finished.'
     return { ...appUpdates.status(), problem }
   }
@@ -108,9 +108,13 @@ export async function installWhenIdle(
     const problem = 'A video is being sent. Install the new version when it has arrived.'
     return { ...appUpdates.status(), problem }
   }
+  if (work.isCopying) {
+    const problem = 'Your videos are being copied. Install the new version when that has finished.'
+    return { ...appUpdates.status(), problem }
+  }
   if (appUpdates.status().isReady) {
     // Nothing can start any more, so the restart cannot stop a download.
-    if (!systemEndsApp) await stopEverything()
+    if (!systemEndsApp) await work.stopEverything()
     await appUpdates.install()
   }
   return appUpdates.status()

@@ -91,6 +91,8 @@ export const phone = {
   wantsSharePanel: true,
   downloadsFromWeb: new Map<string, Buffer>(),
   installed: [] as string[],
+  /** What is in the files of other apps, by their addresses. Otherwise the address itself. */
+  sharedTexts: new Map<string, string>(),
   /** Why no file can be saved. */
   savingFails: null as string | null,
   hasEngine: fs.existsSync(join(host, 'libgrabmux_ffmpeg.so')),
@@ -323,8 +325,9 @@ const engine = {
     return text ? { name: 'kites.txt', text } : null
   },
   readShared: async (address: string, most: number) => {
-    if (address.length > most) throw new Error('The file is too large')
-    return { name: 'shared.txt', text: address }
+    const text = phone.sharedTexts.get(address) ?? address
+    if (text.length > most) throw new Error('The file is too large')
+    return { name: 'shared.txt', text }
   },
   async saveText(name: string, text: string) {
     phone.texts.push({ name, text })

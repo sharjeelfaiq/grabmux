@@ -8,7 +8,9 @@ import {
   type CloseAnswer,
 } from '../../../src/main/window/close-guard'
 
-function setUp(isDownloading: boolean, answer: CloseAnswer = 'exit', choice: WhenClosed = 'ask') {
+type Doing = Parameters<typeof closeQuestion>[0]
+
+function setUp(doing: boolean | Doing, answer: CloseAnswer = 'exit', choice: WhenClosed = 'ask') {
   const events = new EventEmitter()
   let closed = false
   const close = () => {
@@ -17,7 +19,9 @@ function setUp(isDownloading: boolean, answer: CloseAnswer = 'exit', choice: Whe
     if (!prevented) closed = true
   }
   const window = { on: events.on.bind(events), close, hide: vi.fn() }
-  const work = { isDownloading, stopEverything: vi.fn(() => Promise.resolve()) }
+  const isDownloading = doing === true
+  const isCopying = doing === 'copying'
+  const work = { isDownloading, isCopying, stopEverything: vi.fn(() => Promise.resolve()) }
   const ask = vi.fn(() => Promise.resolve(answer))
   const leave = askBeforeClosing(window as never, work, { whenClosed: () => choice, ask })
   return { close, leave, work, ask, hide: window.hide, isClosed: () => closed }
@@ -62,8 +66,8 @@ it('does what Settings say without a question', async () => {
   expect(ended.ask).not.toHaveBeenCalled()
 })
 
-it('always asks before a running download is lost', async () => {
-  const { close, ask, isClosed } = setUp(true, 'stay', 'exit')
+it.each([true, 'copying'] as const)('always asks before running work is lost', async (doing) => {
+  const { close, ask, isClosed } = setUp(doing, 'stay', 'exit')
   close()
   await later()
   expect(ask).toHaveBeenCalledOnce()
@@ -103,6 +107,7 @@ it('stays open when the question cannot be asked', async () => {
 it('says what happens to a download and to a recording, and knows its buttons', () => {
   expect(closeQuestion('download').detail).toContain('continue it next time')
   expect(closeQuestion('recording').detail).toContain('saves it')
+  expect(closeQuestion('copying').detail).toContain('What is copied stays')
   const { buttons, cancelId } = closeQuestion('none')
   expect(buttons.map((_, button) => answerOf(button))).toEqual(['hide', 'exit', 'stay'])
   expect(answerOf(cancelId)).toBe('stay')

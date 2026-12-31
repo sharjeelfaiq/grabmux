@@ -1,5 +1,6 @@
 import { aiDeedSchema, type AiDeed } from '@shared/messages/ai-apps'
 import { keptAiSavesSchema, type KeptAiSaves } from './ai-saves'
+import { handedOverSchema, type HandedOver } from './handed-over'
 import { z } from 'zod'
 import { queueScheduleSchema, settingsSchema, type QueueSchedule, type Settings } from '@shared/api'
 import { cutOffSchema, type CutOff } from '@shared/messages/cut-off'
@@ -34,6 +35,9 @@ const PLACED = 'placed'
 const ENDS = 'ends'
 const GUIDE = 'guide'
 const RENEWAL = 'renewal'
+const BACKUP_FOLDER = 'backupFolder'
+const LAST_BACKUP = 'lastBackupAt'
+const HANDED_OVER = 'handedOver'
 
 const botChecksSchema = z.partialRecord(
   siteSchema,
@@ -266,6 +270,33 @@ export class SettingsStore {
 
   set renewal(state: RenewalState) {
     this.save({ [RENEWAL]: state })
+  }
+
+  /** Where whole backups go, see settings/backup-work.ts. It belongs to this device, so no copy has it. */
+  get backupFolder(): string | null {
+    return z.string().safeParse(parseJson(this.read(BACKUP_FOLDER) ?? 'null')).data ?? null
+  }
+
+  set backupFolder(folder: string | null) {
+    this.save({ [BACKUP_FOLDER]: folder })
+  }
+
+  /** When the last one was complete. */
+  get lastBackupAt(): number | null {
+    return z.number().safeParse(parseJson(this.read(LAST_BACKUP) ?? 'null')).data ?? null
+  }
+
+  set lastBackupAt(at: number | null) {
+    this.save({ [LAST_BACKUP]: at })
+  }
+
+  /** Files that another app got, until the user says whether it saved them. Only on Android. */
+  get handedOver(): HandedOver | null {
+    return handedOverSchema.safeParse(parseJson(this.read(HANDED_OVER) ?? 'null')).data ?? null
+  }
+
+  set handedOver(handedOver: HandedOver | null) {
+    this.save({ [HANDED_OVER]: handedOver })
   }
 
   set(changes: Partial<Settings>): Settings {

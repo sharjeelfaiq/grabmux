@@ -150,7 +150,9 @@ async function failed(
   const { workFolder } = result
   // What was recorded cannot be downloaded again, whatever went wrong after it.
   const { isLive } = job.details
-  const canMergeAgain = (isLive || isDamaged) && (await hasStreams(workFolder, isLive ? 1 : 2))
+  const canMergeAgain = isLive
+    ? await hasRecording(workFolder)
+    : isDamaged && (await hasStreams(workFolder))
   if (canMergeAgain) mergeable.set(jobId, { ...job, workFolder })
   // Trying again cannot help or begins again, so the unfinished files have no use.
   const isOnlyFiles = isWithoutStreams(job.quality)
@@ -164,8 +166,14 @@ async function failed(
   return { type: 'failed', jobId, failure, canResume, canMergeAgain }
 }
 
-const hasStreams = (workFolder: string, count: number): Promise<boolean> =>
-  findWorkFiles(workFolder, { container: null }).then(
-    ({ streams }) => streams.length >= count,
-    () => false,
-  )
+const filesIn = (workFolder: string) =>
+  findWorkFiles(workFolder, { container: null }).catch(() => ({ streams: [], merged: undefined }))
+
+const hasStreams = async (workFolder: string): Promise<boolean> =>
+  (await filesIn(workFolder)).streams.length >= 2
+
+/** Its tracks are deleted once the file made of them is complete. */
+const hasRecording = async (workFolder: string): Promise<boolean> => {
+  const { streams, merged } = await filesIn(workFolder)
+  return streams.length > 0 || merged !== undefined
+}

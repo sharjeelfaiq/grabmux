@@ -1,5 +1,5 @@
 import '@shared/ui/common/grabmux'
-import type { CopiedLinks, MovedSettings, Settings, SettingsReply } from '@shared/api'
+import type { CopiedLinks, DriveFolder, MovedSettings, Settings, SettingsReply } from '@shared/api'
 import type { Naming } from '@shared/facts/files/naming'
 import type { Preset } from '@shared/facts/video/preset'
 import type { QualityChoice, UsualContainer } from '@shared/facts/video/quality'
@@ -41,6 +41,8 @@ interface AppState {
   settingsLine: string | null
   /** Null until the backend has answered. */
   settings: SettingsReply | null
+  /** Google Drive on this PC, if it was found. */
+  drive: DriveFolder | null
   openPage: (page: Page) => void
   openPart: (part: HomePart) => void
   openGroup: (settingsGroup: SettingsGroup) => void
@@ -48,6 +50,9 @@ interface AppState {
   loadSettings: () => Promise<void>
   chooseSaveFolder: () => Promise<void>
   resetSaveFolder: () => Promise<void>
+  findDrive: () => Promise<void>
+  /** Answers whether that worked. */
+  saveInDrive: () => Promise<boolean>
   setDefaultQuality: (quality: QualityChoice) => Promise<void>
   setDefaultContainer: (container: UsualContainer) => Promise<void>
   /** Another default is set only if one is named. Null is the default quality. */
@@ -87,6 +92,7 @@ export const useAppStore = create<AppState>((set) => ({
   settingsGroup: 'Saving',
   settingsLine: null,
   settings: null,
+  drive: null,
   openPage: (page) => set({ page, settingsLine: null }),
   openPart: (part) => set({ page: 'home', part }),
   openGroup: (settingsGroup) => set({ settingsGroup, settingsLine: null }),
@@ -95,6 +101,12 @@ export const useAppStore = create<AppState>((set) => ({
   loadSettings: async () => set({ settings: await grabmux.getSettings() }),
   chooseSaveFolder: async () => set({ settings: await grabmux.chooseSaveFolder() }),
   resetSaveFolder: async () => set({ settings: await grabmux.resetSaveFolder() }),
+  findDrive: async () => set({ drive: await grabmux.findDrive().catch(() => null) }),
+  saveInDrive: async () => {
+    const settings = await grabmux.saveInDrive().catch(() => null)
+    if (settings) set({ settings })
+    return settings !== null
+  },
   setDefaultQuality: async (defaultQuality) =>
     set({ settings: await grabmux.setSettings({ defaultQuality, defaultPreset: null }) }),
   setPresets: async (presets, defaultPreset) =>

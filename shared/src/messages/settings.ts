@@ -121,10 +121,20 @@ export const settingsSchema = z.object({
 })
 export type Settings = z.infer<typeof settingsSchema>
 
+/** Google Drive for Windows can keep "My Drive" in a folder of the PC, or on a letter of its own. */
+export const driveKindSchema = z.enum(['folder', 'virtual'])
+export type DriveKind = z.infer<typeof driveKindSchema>
+
+const driveFolderSchema = z.object({ folder: z.string(), kind: driveKindSchema })
+/** Where "My Drive" is on this PC. */
+export type DriveFolder = z.infer<typeof driveFolderSchema>
+
 const settingsReply = settingsSchema.extend({
   saveFolderFound: z.boolean(),
   /** It is the one from before the user chose another. */
   saveFolderIsUsual: z.boolean(),
+  /** Set if the folder is in Google Drive. */
+  saveFolderDrive: driveKindSchema.nullable(),
 })
 export type SettingsReply = z.infer<typeof settingsReply>
 
@@ -141,6 +151,10 @@ export const settingsRequests = {
   'folder:choose': { input: z.undefined(), output: settingsReply },
   /** Goes back to Downloads, which Android's picker does not offer. */
   'folder:reset': { input: z.undefined(), output: settingsReply },
+  /** Google Drive on this PC. Null if there is none, and on Android. */
+  'folder:drive': { input: z.undefined(), output: driveFolderSchema.nullable() },
+  /** Makes the folder "Grabmux" in Google Drive and saves there from now on. */
+  'folder:use-drive': { input: z.undefined(), output: settingsReply },
   /** Text only, and only when the user presses Paste. */
   'clipboard:read': { input: z.undefined(), output: z.string().max(MAX_CLIPBOARD) },
   /**

@@ -4,7 +4,7 @@ import { MAX_CLIPBOARD } from '@shared/api'
 import { describeApp, openLicence } from '@shared/backend/app/about'
 import { lookAtSounds } from '@platform/sounds'
 import type { Handlers } from './answer-request'
-import { Backups } from '@shared/backend/settings/backups'
+import { BackupRequests } from './backup-requests'
 import { forgetBotCheck } from '@shared/backend/sign-in/bot-checks'
 import { Guide } from '@shared/backend/guide/guide'
 import { getHealth, healthReport } from '@shared/backend/problems/health'
@@ -32,26 +32,27 @@ import {
   chooseSaveFolder,
   chooseSound,
   copyLink,
+  findDrive,
   spaceProblem,
   resetSaveFolder,
+  saveInDrive,
   withFolderState,
 } from '@shared/backend/settings/user-settings'
 
 type Answer<N extends keyof Handlers> = Handlers[N]
 
 /** Answers the requests that need nothing or little of what is being read or saved. */
-export abstract class AppRequests {
+export abstract class AppRequests extends BackupRequests {
   abstract readonly texts: VideoTexts
   abstract readonly keeping: KeepTexts
-  private readonly backups: Backups
   private readonly guide: Guide
   private readonly subtitles: SavedSubtitles
   /** The file with the sign-in that was just added, until it is deleted. */
   private signInFile: ChosenFile | null = null
 
-  constructor(protected readonly options: BackendOptions) {
+  constructor(options: BackendOptions) {
+    super(options)
     this.guide = new Guide(options)
-    this.backups = new Backups(options)
     this.subtitles = new SavedSubtitles(options)
   }
 
@@ -72,6 +73,8 @@ export abstract class AppRequests {
   'sounds:choose': Answer<'sounds:choose'> = ({ choice }) => chooseSound(this.options, choice)
   'folder:choose': Answer<'folder:choose'> = () => chooseSaveFolder(this.options)
   'folder:reset': Answer<'folder:reset'> = () => resetSaveFolder(this.options)
+  'folder:drive': Answer<'folder:drive'> = () => findDrive(this.options)
+  'folder:use-drive': Answer<'folder:use-drive'> = () => saveInDrive(this.options)
   'list:space': Answer<'list:space'> = ({ bytes }) => spaceProblem(this.options, bytes)
 
   'engines:get': Answer<'engines:get'> = () =>
@@ -154,10 +157,6 @@ export abstract class AppRequests {
   'collections:get': Answer<'collections:get'> = async () => this.options.history.collections.list()
   'collections:change': Answer<'collections:change'> = async (wish) =>
     this.options.history.collections.change(wish)
-
-  'backup:save': Answer<'backup:save'> = (input) => this.backups.save(input)
-  'backup:open': Answer<'backup:open'> = () => this.backups.open()
-  'backup:add-videos': Answer<'backup:add-videos'> = () => this.backups.addVideos()
 
   'ai:setup': Answer<'ai:setup'> = async () => this.options.aiSetup ?? null
   'ai:copy-setup': Answer<'ai:copy-setup'> = async ({ app }) => {

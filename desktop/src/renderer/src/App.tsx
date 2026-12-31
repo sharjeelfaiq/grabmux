@@ -4,6 +4,7 @@ import { Tips } from '@/ui/tips'
 import { followRightClicks } from '@/ui/menus/right-click'
 import { KeptPanel } from '@/features/lists/kept-panel'
 import { BackupDialog } from '@/features/settings/backup'
+import { RestoreDialog } from '@/features/settings/whole-backup'
 import { PresetPanel } from '@/features/settings/preset-settings'
 import { ChangePanel } from '@/features/queue/change-panel'
 import { ListenLine, ListenPanel } from '@/features/listen/listening'
@@ -130,6 +131,7 @@ export function App() {
       <ListenPanel />
       <PresetPanel />
       <BackupDialog />
+      <RestoreDialog />
       <Tips />
       <GrowingPicture page={page} />
       <TravellingPicture />

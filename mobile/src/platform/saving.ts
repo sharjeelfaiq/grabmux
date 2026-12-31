@@ -1,5 +1,6 @@
 import type { RenameAnswer } from '@shared/backend/options'
 import type { FolderCheck } from '@shared/backend/files/folders'
+import type { DriveKind } from '@shared/messages/settings'
 import { checkSpace } from '@shared/backend/downloads/space'
 import { OPEN_INPUT } from '@shared/backend/engines/file-formats'
 import engine from '../../modules/grabmux-engine'
@@ -39,6 +40,9 @@ export async function saveFolderExists(folder: string): Promise<boolean> {
   return chosen === null || (await engine.describeFolder(chosen)) !== null
 }
 
+/** Android gives other apps no folder of Google Drive. */
+export const driveOf = (_folder: string): Promise<DriveKind | null> => Promise.resolve(null)
+
 /** How people call a save folder. */
 export async function folderName(folder: string): Promise<string> {
   const chosen = chosenFolder(folder)
@@ -69,6 +73,12 @@ export async function checkSaveFolder(
   const { freeBytes } = found
   const card = await checkSpace(neededBytes / 2, () => Promise.resolve(freeBytes), found.name)
   return card.ok ? work : card
+}
+
+export async function freeBytesFor(folder: string): Promise<number | null> {
+  const chosen = chosenFolder(folder)
+  if (chosen === null) return engine.freeBytes(workBase(folder)).catch(() => null)
+  return (await engine.describeFolder(chosen))?.freeBytes ?? null
 }
 
 /** Android tells only in the list of its drives how a memory card or a stick is formatted. */

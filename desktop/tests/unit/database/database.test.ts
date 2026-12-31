@@ -135,6 +135,16 @@ describe('openDatabase', () => {
     expect(new UnfinishedStore(upgraded).list()).toEqual([])
   })
 
+  it('takes nothing as restored or backed up that was saved before it could be', () => {
+    const old = start(file, migrations.slice(0, 21))
+    old.exec(`INSERT INTO downloads (video_id, title, quality, file_path, finished_at, is_copied)
+      VALUES ('x', 'Title', '{"kind":"best"}', 'C:\\a', '2026-12-22T10:00:00.000Z', 1)`)
+    old.close()
+    const [video] = new HistoryStore(start(file)).list()
+    expect(video).toMatchObject({ isCopied: true, isBackedUp: false, file: 'C:\\a' })
+    expect(video!.savedAt).toBe(Date.parse('2026-12-22T10:00:00.000Z'))
+  })
+
   it('marks what was saved before there was a choice of format as MKV', () => {
     const old = start(file, migrations.slice(0, 4))
     const best = { kind: 'best' } as const

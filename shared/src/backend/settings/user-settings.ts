@@ -1,6 +1,7 @@
-import type { RequestInput, SettingsReply } from '@shared/api'
+import type { DriveFolder, RequestInput, SettingsReply } from '@shared/api'
+import { APP_NAME } from '@shared/app-info'
 import { checkVideoLink, cleanLink, linkTo } from '@shared/facts/sites/video-link'
-import { checkSaveFolder, saveFolderExists } from '@platform/saving'
+import { checkSaveFolder, driveOf, folderInside, saveFolderExists } from '@platform/saving'
 import { applySound } from '@platform/sounds'
 import type { SettingsStore } from '@shared/backend/database/settings'
 import type { BackendOptions } from '@shared/backend/options'
@@ -18,6 +19,7 @@ export const withFolderState = async (store: SettingsStore): Promise<SettingsRep
     ...settings,
     saveFolderFound: await saveFolderExists(settings.saveFolder),
     saveFolderIsUsual: settings.saveFolder === store.usualSaveFolder,
+    saveFolderDrive: await driveOf(settings.saveFolder),
   }
 }
 
@@ -55,6 +57,23 @@ export async function chooseSaveFolder({
 
 export function resetSaveFolder({ settings }: SettingsOptions): Promise<SettingsReply> {
   settings.set({ saveFolder: settings.usualSaveFolder })
+  return withFolderState(settings)
+}
+
+/** Only on Windows, where backups go into a folder too. */
+export const findDrive = async ({
+  backup,
+}: Pick<BackendOptions, 'backup'>): Promise<DriveFolder | null> =>
+  (await backup?.target?.findDrive()) ?? null
+
+/** In a folder of its own there, so that no video lies between other files of the user. */
+export async function saveInDrive({
+  settings,
+  backup,
+}: Pick<BackendOptions, 'settings' | 'backup'>): Promise<SettingsReply> {
+  const drive = await findDrive({ backup })
+  if (!drive) throw new Error('Google Drive is not there any more')
+  settings.set({ saveFolder: await folderInside(drive.folder, APP_NAME) })
   return withFolderState(settings)
 }
 

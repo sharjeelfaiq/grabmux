@@ -24,6 +24,7 @@ export function createDialogs(window: () => BrowserWindow | undefined) {
     return canceled ? null : (filePaths[0] ?? null)
   }
   return {
+    pick,
     pickFolder: (current: string) =>
       pick({
         title: 'Choose where to save videos',
@@ -96,7 +97,7 @@ export async function askToClose(
   work: Parameters<typeof closeQuestion>[0],
   settings: Pick<SettingsStore, 'get' | 'set'>,
 ): Promise<CloseAnswer> {
-  // Who has chosen to exit is asked only because of a download.
+  // Who has chosen to exit is asked only because of a download or a backup.
   const canRemember = settings.get().whenClosed === 'ask'
   const { response, checkboxChecked } = await dialog.showMessageBox(window, {
     type: 'question',

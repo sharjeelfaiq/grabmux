@@ -106,6 +106,8 @@ is left out.
 | F67 | Drag waiting videos and whole lists into another order                                                        | GM-311                                     |
 | F68 | Find words that are said in the saved videos, and play the video from there. Find those below them too        | GM-331, GM-580                             |
 | F69 | Show what can be installed on one page: both apps, and the terminal and the AI apps that come with Windows    | GM-575                                     |
+| F70 | Back up the saved videos with their files, and bring them back                                                | GM-574                                     |
+| F71 | Save or back up into Google Drive: its folder on a PC, its app on a phone                                     | GM-574                                     |
 
 These rules hold for all of them:
 
@@ -876,6 +878,51 @@ Many people who have one app do not know the other one. "Apps" in Settings, App,
   opens their guides on the website.
 - Nothing is downloaded there, and nothing is counted. Without internet the page looks the same.
 
+### Back up and restore
+
+"Back up and restore" in Settings, Lists, copies the list and every saved video, sound and picture into a folder that the user
+chooses, and brings them back from there (GM-574). On the phone it hands them to the app of Google Drive or another app. What is
+different there is in [docs/android/requirements.md](android/requirements.md#back-up-and-restore-f70). This is how Windows does it, and
+what a restore does is the same in both.
+
+- The folder is "Grabmux backup" in the one that was chosen. Files keep their place in the save folder, and the list is
+  `Grabmux backup.json`. It is the same kind of file as a copy for another device, so a version of Grabmux without this function can open it.
+- Only files that are not there yet are copied. A renamed video is found again by its size and its entry. Nothing in the folder is
+  deleted or replaced except the list, and a list that Grabmux cannot read stays too.
+- A file has an unfinished name (`.grabmux-`, eight characters, `.part`) until all of it is there. The list is written before the first file and
+  after the last one, so a backup that ended early can be brought back as far as it got. "Back up now" goes on.
+- While files are copied, the close button asks as it does for a download, and a new version of Grabmux is not installed.
+- The save folder and the backup cannot lie in each other.
+- Before a restore, Grabmux says when the backup was made, how many videos are here already, how many are copied, and how many have
+  no file. Nothing here is deleted or replaced. A second time copies nothing.
+- An entry whose file was deleted gets it back. Other files with the same name stay, and the restored one gets a number.
+- Every video of the list comes into Saved, also after a stop. One without its file can be downloaded again.
+- Settings, sign-ins, logs, separate subtitle files and the texts of videos (what is said, and the words below) are not restored. "Move to
+  another device" adds the settings and texts of a copy.
+- Too little room is found before the first file. If the drive fills up later, what was copied stays.
+- Grabmux says "copied", because it cannot know whether a cloud has the files already.
+
+### A folder in Google Drive
+
+This is about the Windows app. The phone hands files to the app of Drive.
+
+Drive for Windows is a folder of the PC or a drive with its own letter. Grabmux can save and back up there (GM-574). It uses this
+folder like any other one, needs no sign-in for it and sends nothing itself.
+
+- "Use Google Drive" stands beside "Change folder" and in "Back up and restore", and only where Drive was found. A press chooses the
+  folder "Grabmux" or "Grabmux backup" in "My Drive". Nothing is chosen by itself.
+- Drive copies whatever lies in its folder. So Grabmux works on this PC, and only finished files get into Drive. Unfinished files that
+  an older version left there are taken to this PC when the download goes on.
+- On another drive the file has an unfinished name until all of it is there. Grabmux keeps it open for itself meanwhile, and gives it its
+  real name at the end. What a crash leaves there is deleted at the next start.
+- The letter of Drive takes no file over 4 GB, and Settings says so. A folder of the PC that Drive copies takes larger ones.
+- The free space is checked on this PC for the work, and on Drive's letter for the finished file.
+- If Drive is not running at the end of a download, or has no room, everything stays on this PC. The next try needs no new
+  download, except for a part that was downloaded alone. A recording can then be saved into another folder too.
+- Grabmux cannot see when Drive has copied a file to the account. It says so, and never claims that a file is there.
+- If the save folder is in Drive too, the text says that a backup there keeps every file twice.
+- A "My Drive" with a name in another language is not offered, but can be chosen with "Change folder".
+
 ### Moving to another device
 
 - "Save a copy" in Settings writes one file with the settings, the presets, the history and what is known of videos that were
@@ -888,7 +935,7 @@ Many people who have one app do not know the other one. "Apps" in Settings, App,
 - The settings of the copy replace those of the device. The save folder stays, and so does whether the notices were read. Presets
   with the same name are replaced, and the others are added, up to 20.
 - A video that both devices have is added once. An entry of the copy opens its file if that lies at the same place in the save
-  folder. Otherwise it is shown as missing. Grabmux never deletes the file of such an entry.
+  folder and has the size that the copy says. Otherwise it is shown as missing. Grabmux never deletes the file of such an entry.
 - A file that is damaged, too large, not from Grabmux or from a newer version is refused with the reason, and nothing changes.
 
 ### Working with the mouse on Windows
