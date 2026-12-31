@@ -1,4 +1,5 @@
 import type { ExpoConfig } from 'expo/config'
+import { withMainActivity } from 'expo/config-plugins'
 import project from './package.json'
 
 /** The same as in shared/src/app-info.ts, which Expo cannot read here. A test compares them. */
@@ -84,4 +85,20 @@ const config: ExpoConfig = {
     ],
   ],
 }
-export default config
+
+/** Expo writes MainActivity anew before each build. MeasuredDelegate.kt says why the app needs its own part there. */
+const withMeasuredStart = (before: ExpoConfig): ExpoConfig =>
+  withMainActivity(before, (mod) => {
+    const usual = /object : DefaultReactActivityDelegate\([^)]*\)\s*\{\s*\}/
+    const place = 'import expo.modules.ReactActivityDelegateWrapper\n'
+    const text = mod.modResults.contents.replaceAll('\r\n', '\n')
+    if (!usual.test(text) || !text.includes(place)) {
+      throw new Error('The MainActivity of Expo looks different now. See MeasuredDelegate.kt')
+    }
+    mod.modResults.contents = text
+      .replace(usual, 'MeasuredDelegate(this, mainComponentName)')
+      .replace(place, `import app.grabmux.engine.MeasuredDelegate\n${place}`)
+    return mod
+  })
+
+export default withMeasuredStart(config)
