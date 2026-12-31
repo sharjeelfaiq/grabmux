@@ -67,7 +67,7 @@ jobs:
           New-Item -ItemType Directory C:\TrialOut | Out-Null
           icacls C:\TrialOut /grant '*S-1-5-32-545:(OI)(CI)M' | Out-Null
           $node = (Get-Command node).Source
-          "whoami /groups | findstr Mandatory`r`nset TEMP=%LOCALAPPDATA%\Temp`r`nset TMP=%LOCALAPPDATA%\Temp`r`n`"$node`" C:\Trial\trial.mjs C:\Trial user" | Set-Content C:\TrialOut\go.cmd
+          "whoami /groups | findstr Mandatory`r`nset USERPROFILE=C:\Users\trial`r`nset LOCALAPPDATA=C:\Users\trial\AppData\Local`r`nset APPDATA=C:\Users\trial\AppData\Roaming`r`nset TEMP=C:\Users\trial\AppData\Local\Temp`r`nset TMP=C:\Users\trial\AppData\Local\Temp`r`n`"$node`" C:\Trial\trial.mjs C:\Trial user" | Set-Content C:\TrialOut\go.cmd
           $process = Start-Process cmd.exe '/c C:\TrialOut\go.cmd' -Credential $who -LoadUserProfile -WorkingDirectory C:\TrialOut -RedirectStandardOutput C:\TrialOut\out.txt -RedirectStandardError C:\TrialOut\error.txt -PassThru
           if (-not $process.WaitForExit(600000)) { 'It took too long' }
           Get-Content C:\TrialOut\out.txt, C:\TrialOut\error.txt -Encoding utf8

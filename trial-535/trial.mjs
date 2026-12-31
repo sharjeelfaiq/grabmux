@@ -74,9 +74,10 @@ async function start(options, file, args, more) {
 const last = (text, count = 1) => text.split(/\r?\n/).filter(Boolean).slice(-count).join(' / ')
 const hex = (code) => (code > 255 || code < 0 ? `0x${(code >>> 0).toString(16)}` : code)
 const NET = ['--capability', '1']
-const QUIET = ['--no-child']
+const QUIET = ['--no-child', '--detached']
 async function both(id, what, options, file, args, { check = () => '', more, lines = 1 } = {}) {
-  for (const way of ['outside', options]) {
+  const ways = Array.isArray(options[0]) ? options : [options]
+  for (const way of ['outside', ...ways]) {
     const result = await start(way, file, args, more)
     const checked = result.code === 0 ? check(result) : ''
     row(id, what, way === 'outside' ? 'outside' : `room ${way.join(' ')}`.trim(),
@@ -99,16 +100,22 @@ const hasFolder = () => readdirSync(join(process.env.LOCALAPPDATA, 'Packages')).
 row('5a', 'folder of the profile', 'outside', hasFolder() ? 'is there' : 'is not there', SID)
 
 // Without any rights.
-for (const [name, file, args] of [['ffprobe', ffprobe, ['-version']], ['probe', probe, ['env']]]) {
+for (const [name, file, args] of [['ffprobe', ffprobe, ['-version']]]) {
   const result = await start([], file, args)
   row('2a', `${name}, no rights given`, 'room', result.code === 0 ? 'works' : `fails ${hex(result.code)}`, `${last(result.out)}; token in room: ${result.isRoom}`)
 }
 let before = performance.now()
 tool('grant', NAME, base, 'read')
 row('2b', 'give the right to read the programs', 'outside', tool('rights', NAME, ffprobe), `${Math.round(performance.now() - before)} ms with two starts of the helper`)
-{
-  const result = await start([], probe, ['env'])
-  row('2c', 'TEMP in the room, given as run-1', 'room', result.code === 0 ? 'works' : `fails ${hex(result.code)}`, result.out)
+const short = (text) => text.replaceAll(home, '~')
+const CMD = 'C:\\Windows\\System32\\cmd.exe'
+for (const [what, options, file, args] of [
+  ['given as run-1, inherited', [], probe, ['env']],
+  ['given as run-1, in a block of its own', ['--environment'], probe, ['env']],
+  ['set by a cmd.exe in the room', [], CMD, ['/d', '/c', `set TEMP=${temp}&& set TMP=${temp}&& ${probe} env`]],
+]) {
+  const result = await start(options, file, args)
+  row('2c', `TEMP in the room, ${what}`, 'room', result.code === 0 ? 'works' : `fails ${hex(result.code)}`, short(result.out))
 }
 const clip = join(job, 'clip.mp4')
 cpSync(join(source, 'media', 'out-of-order.mp4'), clip)
@@ -123,7 +130,7 @@ row('2d', 'give the right to write into the job folder', 'outside', tool('rights
 // 1. FFprobe and FFmpeg.
 const asks = ['-v', 'error', '-show_entries', 'stream=codec_name,width:format=duration', '-of', 'csv=p=0']
 const about = (file) => () => execFileSync(ffprobe, [...asks, file], { encoding: 'utf8' }).trim().replace(/\r?\n/g, ' ')
-for (const options of [[], QUIET, [...QUIET, '--strict']]) await both('1a', 'ffprobe reads a clip', options, ffprobe, [...asks, clip], { lines: 5 })
+await both('1a', 'ffprobe reads a clip', [[], ['--no-child'], ['--no-child', '--shared'], QUIET, [...QUIET, '--strict']], ffprobe, [...asks, clip], { lines: 5 })
 const FF = ['-nostdin', '-hide_banner', '-v', 'warning', '-y']
 await both('1b', 'ffmpeg makes a picture file (H.264)', QUIET, ffmpeg, [...FF, '-f', 'lavfi', '-i', 'testsrc2=size=1280x720:rate=30:duration=10', '-c:v', 'libopenh264', '-g', '60', join(job, 'v.mp4')], { check: about(join(job, 'v.mp4')) })
 await both('1b', 'ffmpeg makes a sound file (AAC)', QUIET, ffmpeg, [...FF, '-f', 'lavfi', '-i', 'sine=duration=10', '-c:a', 'aac', join(job, 'a.m4a')], { check: about(join(job, 'a.m4a')) })
@@ -136,7 +143,7 @@ await both('1d', 'exact cut 3: ffmpeg puts them before the copied rest', QUIET, 
 
 // 1. yt-dlp and Deno.
 const YT = ['--ignore-config', '--no-plugin-dirs', '--no-cache-dir', '--no-playlist', '--no-js-runtimes', '--js-runtimes', `deno:${deno}`, '--ffmpeg-location', join(base, 'ffmpeg'), '--encoding', 'utf-8', '--color', 'never']
-for (const options of [[], QUIET, ['--strict']]) await both('1e', 'yt-dlp --version', options, ytDlp, ['--version'], { lines: 3 })
+await both('1e', 'yt-dlp --version', [[], ['--shared'], QUIET, ['--strict']], ytDlp, ['--version'], { lines: 3 })
 row('1e', 'left in the TEMP that Grabmux gave', 'outside', readdirSync(temp).join(', ') || 'nothing')
 const inRoomTemp = join(packages, 'AC', 'Temp')
 row('1e', 'left in the TEMP of the room', 'outside', existsSync(inRoomTemp) ? readdirSync(inRoomTemp).join(', ') || 'nothing' : 'no such folder')
@@ -155,13 +162,13 @@ const web = createServer((request, response) => {
 await new Promise((done) => web.listen(0, '0.0.0.0', done))
 const { port } = web.address()
 const own = Object.values(networkInterfaces()).flat().find(({ family, internal }) => family === 'IPv4' && !internal)?.address
-const info = (host) => {
+const info = (host, out = 'loaded.%(ext)s') => {
   const file = join(job, 'info.json')
   writeFileSync(file, JSON.stringify({ id: 'x', title: 'x', extractor: 'generic', extractor_key: 'Generic', webpage_url: `http://${host}/`, duration: 10, formats: [
     { format_id: 'v', url: `http://${host}/v.mp4`, ext: 'mp4', vcodec: 'h264', acodec: 'none', height: 720, protocol: 'http' },
     { format_id: 'a', url: `http://${host}/a.m4a`, ext: 'm4a', vcodec: 'none', acodec: 'aac', protocol: 'http' },
   ] }))
-  return ['--load-info-json', file, '--retries', '1', '--socket-timeout', '8', '--force-overwrites', '-f', 'v+a', '-o', join(job, 'loaded.%(ext)s')]
+  return ['--load-info-json', file, '--retries', '1', '--socket-timeout', '8', '--force-overwrites', '-f', 'v+a', '-o', out]
 }
 const loaded = { check: ({ out }) => `${about(join(job, 'loaded.mp4'))()} ; ${/\[Merger\].*/.exec(out)?.[0].replace(job, '') ?? ''}`, lines: 2 }
 
@@ -177,21 +184,19 @@ await both('3a', 'read a file of Windows', ['--strict'], probe, ['read', 'C:\\Wi
 for (const [name, file] of blocked) await both('3b', `write into ${name}`, [], probe, ['write', file])
 await both('3b', 'ffmpeg writes into Documents', QUIET, ffmpeg, [...FF, '-i', clip, '-c', 'copy', join(home, 'Documents', 'w.mp4')])
 await both('3b', 'write into the registry of the user', [], probe, ['registry'])
-for (const options of [[], NET]) await both('3c', 'connect to github.com:443', options, probe, ['connect', 'github.com', '443'])
+await both('3c', 'connect to github.com:443', [[], NET], probe, ['connect', 'github.com', '443'])
 await both('3c', 'connect to 140.82.112.3:443, no name', [], probe, ['connect', '140.82.112.3', '443'])
-await both('3c', 'ffmpeg connects without the capability', QUIET, ffprobe, ['-v', 'error', 'http://140.82.112.3/'])
+await both('3c', 'ffprobe opens https://github.com/robots.txt', [QUIET, [...QUIET, ...NET]], ffprobe, ['-v', 'error', '-f', 'data', '-show_entries', 'format=size', 'https://github.com/robots.txt'])
 const cmd = 'C:\\Windows\\System32\\cmd.exe'
-await both('3d', 'start another program (cmd.exe)', [], probe, ['start', cmd, '/c exit 0'], { lines: 2 })
-await both('3d', 'start another program (cmd.exe)', QUIET, probe, ['start', cmd, '/c exit 0'], { lines: 2 })
+await both('3d', 'start another program (cmd.exe)', [[], QUIET], probe, ['start', cmd, '/c exit 0'], { lines: 2 })
 await both('3d', 'a child reads Documents', [], probe, ['start', probe, `read "${secret}"`], { lines: 3 })
 
 // 2. The internet and this PC.
-for (const options of [[], NET]) await both('2e', 'yt-dlp fetches the licences of release 1.6.0', options, ytDlp, [...YT, '--retries', '1', '--force-overwrites', '-o', join(job, 'public.%(ext)s'), 'https://github.com/sharjeelfaiq/grabmux/releases/download/1.6.0/licences.zip'], { check: () => readdirSync(job).filter((name) => name.startsWith('public')).map((name) => `${name} ${statSync(join(job, name)).size} bytes`).join(), lines: 2 })
+await both('2e', 'yt-dlp fetches the licences of release 1.6.0', [[], NET], ytDlp, [...YT, '--retries', '1', '--force-overwrites', '-o', 'public.%(ext)s', 'https://github.com/sharjeelfaiq/grabmux/releases/download/1.6.0/licences.zip'], { check: () => readdirSync(job).filter((name) => name.startsWith('public')).map((name) => `${name} ${statSync(join(job, name)).size} bytes`).join(), lines: 2 })
 await both('2e', 'yt-dlp finds Deno and FFmpeg', NET, ytDlp, [...YT, '--verbose', '--simulate', 'https://github.com/sharjeelfaiq/grabmux/releases/download/1.6.0/licences.zip'], { check: ({ out }) => out.split('\n').filter((line) => /JS runtimes|exe versions|Request Handlers/.test(line)).join(' / ') })
 const LOCAL = [...NET, '--capability', '3']
 for (const [name, host] of [['127.0.0.1', '127.0.0.1'], ['the own address in the network', own]]) {
-  await both('2f', `connect to ${name}`, NET, probe, ['connect', host, String(port)])
-  await both('2f', `connect to ${name}`, LOCAL, probe, ['connect', host, String(port)])
+  await both('2f', `connect to ${name}`, [NET, LOCAL], probe, ['connect', host, String(port)])
 }
 await both('2f', 'yt-dlp fetches and joins from this PC', NET, ytDlp, [...YT, ...info(`127.0.0.1:${port}`)], loaded)
 const exempt = (...args) => run('C:\\Windows\\System32\\CheckNetIsolation.exe', ['LoopbackExempt', ...args])
@@ -199,6 +204,9 @@ const exempt = (...args) => run('C:\\Windows\\System32\\CheckNetIsolation.exe', 
   const { code, out } = await exempt('-a', `-n=${NAME}`)
   row('2g', 'CheckNetIsolation LoopbackExempt -a', 'outside', code === 0 ? 'works' : `fails ${hex(code)}`, out)
   await both('2g', 'yt-dlp fetches and joins from this PC, after it', NET, ytDlp, [...YT, ...info(`127.0.0.1:${port}`)], loaded)
+  tool('look', NAME, saves)
+  await both('2g', 'the same with the whole path of the new file', NET, ytDlp, [...YT, ...info(`127.0.0.1:${port}`, join(job, 'loaded.%(ext)s'))], loaded)
+  tool('revoke', NAME, saves)
   await both('2g', 'and without the capability', [], probe, ['connect', '127.0.0.1', String(port)])
   const gone = await exempt('-d', `-n=${NAME}`)
   row('2g', 'CheckNetIsolation LoopbackExempt -d', 'outside', gone.code === 0 ? 'works' : `fails ${hex(gone.code)}`, gone.out)
@@ -266,6 +274,15 @@ for (const options of [[], ['--no-job']]) {
   row('5b', `helper killed ${options.join(' ')}`, 'room', isAlive(list) ? 'the program runs on' : 'the program ended too', `profile folder: ${hasFolder()}, right on the job: ${tool('rights', NAME, job)}, on the programs: ${tool('rights', NAME, base)}`)
   if (isAlive(list)) execFileSync('taskkill', ['/F', '/PID', list])
 }
+{
+  // yt-dlp unpacks itself. It waits here for a site that is not reached.
+  const helper = spawn(room, ['--room', NAME, ...NET, '--', ytDlp, '--ignore-config', 'http://192.0.2.1/'], { cwd: job, windowsHide: true })
+  await sleep(5000)
+  execFileSync('taskkill', ['/F', '/PID', String(helper.pid)])
+  await sleep(1000)
+  const size = (folder) => readdirSync(folder, { recursive: true }).reduce((sum, name) => sum + statSync(join(folder, name)).size, 0)
+  row('5b', 'yt-dlp ended while it worked: left in the TEMP of the room', 'outside', readdirSync(inRoomTemp).join(', ') || 'nothing', `${(size(inRoomTemp) / 1e6).toFixed(1)} MB`)
+}
 // The finished file leaves the job folder, as in the app.
 const saved = join(saves, 'saved.mp4')
 renameSync(joined, saved)
@@ -280,19 +297,18 @@ await both('5c', 'read that file after the reset', [], probe, ['read', saved])
 row('5d', 'delete the profile', 'outside', tool('delete', NAME), `folder: ${hasFolder()}`)
 row('5d', 'rights after that', 'outside', tool('rights', NAME, job), `programs: ${tool('rights', NAME, base)}`)
 row('5d', 'delete it a second time', 'outside', tool('delete', NAME))
-for (const [name, file, args] of [['ffprobe reads a clip', ffprobe, [...asks, clip]], ['yt-dlp --version', ytDlp, ['--version']], ['probe env', probe, ['env']]]) {
+for (const [name, file, args] of [['ffprobe reads a clip', ffprobe, [...asks, clip]], ['yt-dlp --version', ytDlp, ['--version']], ]) {
   const result = await start([], file, args)
   row('5e', `${name}, with no profile at all`, 'room', result.code === 0 ? 'works' : `fails ${hex(result.code)}`, `token in room: ${result.isRoom}; ${last(result.out, 6)}`)
 }
-await both('5e', 'read Documents, with no profile at all', [], probe, ['read', secret])
 row('5e', 'folder of the profile after these starts', 'outside', hasFolder() ? 'is there' : 'is not there')
 row('5f', 'make the profile again', 'outside', tool('create', NAME), tool('sid', NAME) === SID ? 'the same SID, so old rights hold again' : 'another SID')
 before = performance.now()
 for (const folder of [job, temp, base]) tool('revoke', NAME, folder)
 row('5g', 'take the rights away', 'outside', `${tool('rights', NAME, job)}, ${tool('rights', NAME, clip)}, ${tool('rights', NAME, ffprobe)}`, `${Math.round(performance.now() - before)} ms for all`)
 {
-  const result = await start([], probe, ['read', clip])
-  row('5g', 'probe after that', 'room', result.code === 0 ? 'works' : `fails ${hex(result.code)}`, last(result.out))
+  const result = await start([], ffprobe, ['-version'])
+  row('5g', 'ffprobe after that', 'room', result.code === 0 ? 'works' : `fails ${hex(result.code)}`, last(result.out))
 }
 row('5g', 'delete the profile', 'outside', tool('delete', NAME), `folder: ${hasFolder()}`)
 web.close()

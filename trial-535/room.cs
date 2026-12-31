@@ -62,6 +62,8 @@ static class Room
     static extern bool UpdateProcThreadAttribute(IntPtr list, int flags, IntPtr attribute, IntPtr value, IntPtr size, IntPtr before, IntPtr needed);
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     static extern bool CreateProcess(string file, StringBuilder line, IntPtr a, IntPtr b, bool inherit, int flags, IntPtr environment, string folder, ref StartupInfo start, out ProcessInfo info);
+    [DllImport("kernel32.dll", EntryPoint = "GetEnvironmentStringsW")]
+    static extern IntPtr GetEnvironmentStrings();
     [DllImport("kernel32.dll", SetLastError = true)]
     static extern IntPtr GetStdHandle(int which);
     [DllImport("kernel32.dll", SetLastError = true)]
@@ -85,6 +87,7 @@ static class Room
                 case "delete": return Say(DeleteAppContainerProfile(args[1]));
                 case "sid": Console.WriteLine(SidOf(args[1]).Value); return 0;
                 case "grant": Grant(args[1], args[2], args[3] == "write"); return 0;
+                case "look": Look(args[1], args[2]); return 0;
                 case "revoke": Revoke(args[1], args[2]); return 0;
                 case "rights": return Rights(args[1], args[2]);
                 default: return Run(args);
@@ -102,9 +105,11 @@ static class Room
         }
     }
 
+    static readonly Stopwatch Since = Stopwatch.StartNew();
+
     static int Say(int result)
     {
-        Console.WriteLine("0x" + result.ToString("X8"));
+        Console.WriteLine("0x" + result.ToString("X8") + " after " + Since.ElapsedMilliseconds + " ms");
         return result == 0 ? 0 : 1;
     }
 
@@ -132,6 +137,14 @@ static class Room
     {
         var security = Directory.GetAccessControl(folder, AccessControlSections.Access);
         security.AddAccessRule(Rule(name, write ? FileSystemRights.Modify : FileSystemRights.ReadAndExecute));
+        Directory.SetAccessControl(folder, security);
+    }
+
+    /** Only that the folder is there, and nothing of what is in it. */
+    static void Look(string name, string folder)
+    {
+        var security = Directory.GetAccessControl(folder, AccessControlSections.Access);
+        security.AddAccessRule(new FileSystemAccessRule(SidOf(name), FileSystemRights.ReadAttributes, AccessControlType.Allow));
         Directory.SetAccessControl(folder, security);
     }
 
@@ -178,7 +191,9 @@ static class Room
     static int Run(string[] args)
     {
         string name = null, log = null;
-        bool noChild = false, strict = false, noJob = false;
+        bool noChild = false, strict = false, noJob = false, ownEnvironment = false;
+        // Without a window. A program that may start no other cannot start the host of a console either.
+        int console = 0x8000000;
         var capabilities = new List<string>();
         int i = 0;
         for (; args[i] != "--"; i++)
@@ -189,6 +204,9 @@ static class Room
             else if (args[i] == "--no-child") noChild = true;
             else if (args[i] == "--strict") strict = true;
             else if (args[i] == "--no-job") noJob = true;
+            else if (args[i] == "--detached") console = 8;
+            else if (args[i] == "--shared") console = 0;
+            else if (args[i] == "--environment") ownEnvironment = true;
             else throw new ArgumentException(args[i]);
         }
         string file = args[++i];
@@ -246,8 +264,8 @@ static class Room
 
         ProcessInfo info;
         var clock = Stopwatch.StartNew();
-        // With the attributes, and without a window.
-        Check(CreateProcess(file, line, IntPtr.Zero, IntPtr.Zero, true, 0x80000 | 0x8000000, IntPtr.Zero, null, ref start, out info));
+        IntPtr environment = ownEnvironment ? GetEnvironmentStrings() : IntPtr.Zero;
+        Check(CreateProcess(file, line, IntPtr.Zero, IntPtr.Zero, true, 0x80000 | 0x400 | console, environment, null, ref start, out info));
         double created = clock.Elapsed.TotalMilliseconds;
         IntPtr token;
         int isRoom = -1, needed;
