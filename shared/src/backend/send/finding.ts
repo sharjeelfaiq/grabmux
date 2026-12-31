@@ -1,4 +1,4 @@
-import { isAtHome, targetIn, type Target } from '@shared/facts/send/send-address'
+import { isAtHome, targetIn, type Network, type Target } from '@shared/facts/send/send-address'
 import { WAYS } from '@shared/facts/send/ways'
 import { Closed, NOT_YET, type Asking } from './asking'
 import { LineError, type Line, type Place } from './line'
@@ -16,6 +16,8 @@ interface Found {
   target: Target
   place: Place
   hello: CallOutput<'hello'>
+  /** Only if a network of the other phone was the way. */
+  again?: Asking['again']
 }
 
 /** How the side that calls gets to the device that listens. */
@@ -65,13 +67,29 @@ export class Finding {
       if (!isAtHome(host)) throw new Problem(NO_LINK.failed)
       this.note(note)
       const found = await this.look(turn, [{ ...read, hosts: [host] }], LOOKS_IN_NETWORK)
-      if (found) return found
+      const again = () => this.again(network, read, link.signal)
+      if (found) return { ...found, again }
       throw new Problem(NO_LINK.failed)
     } catch (error) {
       this.asking.check(turn)
       if (!(error instanceof Problem) || error.message === PROBLEMS.busy) throw error
       link.abort()
       return error.message
+    }
+  }
+
+  /** The network can have ended, and the other phone makes the same one again. Its address there can be another one. */
+  private async again(
+    network: Network,
+    { port, pin }: Target,
+    signal: AbortSignal,
+  ): Promise<Place | string> {
+    try {
+      const { host } = await this.line.join!(network, signal)
+      return isAtHome(host) ? { host, port, pin } : NO_LINK.failed
+    } catch (error) {
+      if (error instanceof Problem) return error.message
+      throw error
     }
   }
 

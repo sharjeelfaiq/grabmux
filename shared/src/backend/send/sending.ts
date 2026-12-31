@@ -92,6 +92,11 @@ export abstract class Sending {
     return this.isMoving && !this.state.problem
   }
 
+  /** Removes the half of a file that is still there if the app ended while it came. */
+  tidy(): Promise<void> {
+    return this.inTurn(() => this.inbox.removeOld())
+  }
+
   open(input: RequestInput<'send:open'>): Promise<SendState> {
     const signal = this.giveUp()
     return this.inTurn(() => this.openNow(input, signal))
@@ -183,6 +188,11 @@ export abstract class Sending {
   private tell(): void {
     this.options.keepAwake(this.state.step)
     this.options.changed(this.state)
+  }
+
+  /** The connection is lost while a file moves. The next piece of it says that it is there again. */
+  lost(text: string): void {
+    if (this.isMoving) this.change({ problem: text })
   }
 
   /** Called for each piece of a file. */

@@ -1,5 +1,4 @@
 import type { DeviceKind } from '@shared/api'
-import { SEND_LOST } from '@shared/facts/send/send-texts'
 import { addressFor, targetIn, type Target } from '@shared/facts/send/send-address'
 import { Asking, Closed } from './asking'
 import { FULL } from './door'
@@ -31,9 +30,7 @@ export class CallingSide extends Sending {
     pause = (ms: number) => new Promise<void>((done) => setTimeout(done, ms)),
   ) {
     super(options)
-    this.asking = new Asking(line, pause, () => {
-      if (this.isMoving) this.change({ problem: SEND_LOST })
-    })
+    this.asking = new Asking(line, pause, (text) => this.lost(text))
     this.finding = new Finding(options, line, this.asking, (note) => this.change({ note }))
   }
 
@@ -85,8 +82,9 @@ export class CallingSide extends Sending {
     // Without a code it looks for the PCs that it knows.
     if (isMeant) this.change({ step: 'looking', device: null, other: kindIn(read) })
     else this.change({ step: 'code', device: null, other: 'pc' })
-    const { target, place, hello } = await this.finding.find(turn, isMeant ? read : undefined, link)
-    this.asking.place = place
+    const found = await this.finding.find(turn, isMeant ? read : undefined, link)
+    const { target, place, hello } = found
+    Object.assign(this.asking, { place, again: found.again })
     this.asking.heard()
     if (hello.version !== VERSION) throw new Problem(PROBLEMS.otherVersion)
     const { kind: other = 'pc' } = hello
@@ -99,8 +97,8 @@ export class CallingSide extends Sending {
     const address = isThere ? { address: addressFor({ hosts, port, pin }) } : {}
     devices.use({ id: pin, name: hello.name || name, ...address })
     await this.exchange(turn)
-    // Everything is done, so nothing is lost if the PC does not hear it.
-    await this.asking.askAt(place, 'end', {}).catch(() => undefined)
+    // Everything is done, so nothing is lost if the PC does not hear it. It can have another address by now.
+    await this.asking.askAt(this.asking.place!, 'end', {}).catch(() => undefined)
     this.asking.check(turn)
     this.asking.place = undefined
     link.abort()

@@ -1,4 +1,5 @@
 import { Platform } from 'react-native'
+import { GONE_MS } from '@shared/backend/send/door'
 import type { Line } from '@shared/backend/send/line'
 import { LINK_NOTES, NO_LINK, Problem } from '@shared/backend/send/problems'
 import type { Network } from '@shared/facts/send/send-address'
@@ -17,7 +18,7 @@ function reasonFor(error: unknown): string {
   const code = String((error as { code?: unknown } | null)?.code)
   const [, reason] = /DIRECT_([A-Z]+)$/.exec(code) ?? []
   if (reason === 'REFUSED') return refusal()
-  const known = { OFF: 'off', MISSING: 'missing', BUSY: 'busy', FAR: 'far' } as const
+  const known = { OFF: 'off', MISSING: 'missing', BUSY: 'busy', FAR: 'far', AWAY: 'away' } as const
   return NO_LINK[known[reason as keyof typeof known] ?? 'failed']
 }
 
@@ -29,11 +30,17 @@ function noteFor({ frequency, otherFrequency }: DirectLink): string | null {
   return isSlow(otherFrequency) ? LINK_NOTES.shared : null
 }
 
+interface Linked {
+  number: number
+  host: string
+  note: string | null
+}
+
 /** Does it, and says with a Problem why it did not work. When the signal comes, the network ends, or the try for one. */
 async function linked(
   signal: AbortSignal,
   make: (number: number) => Promise<DirectLink>,
-): Promise<{ host: string; note: string | null }> {
+): Promise<Linked> {
   if (signal.aborted) throw new Problem(NO_LINK.failed)
   const number = ++numbers
   // Also after a try that did not work, because Android keeps its part of it open until then.
@@ -41,7 +48,7 @@ async function linked(
   signal.addEventListener('abort', leave, { once: true })
   try {
     const link = await make(number)
-    return { host: link.host, note: noteFor(link) }
+    return { number, host: link.host, note: noteFor(link) }
   } catch (error) {
     throw new Problem(reasonFor(error))
   }
@@ -50,22 +57,54 @@ async function linked(
 export const joinLink: NonNullable<Line['join']> = ({ name, password }, signal) =>
   linked(signal, (number) => native.joinDirect(number, name, password))
 
+/** Hears what becomes of the network of this phone if Android ends it. */
+interface Keeper {
+  /** It is gone, and Grabmux makes the same one again. */
+  lost: () => void
+  back: (from: string, to: string) => Promise<void>
+  /** It does not come back. */
+  over: () => void
+}
+
+/** The other phone knows the name and the password, so it can go on in the same network. It waits just as long for it. */
+function keepLink(
+  signal: AbortSignal,
+  first: Linked,
+  make: (number: number, patienceMs: number) => Promise<DirectLink>,
+  keeper: Keeper,
+): void {
+  if (signal.aborted) return
+  let now = first
+  const again = async () => {
+    keeper.lost()
+    const link = await linked(signal, (number) => make(number, GONE_MS))
+    await keeper.back(now.host, link.host)
+    now = link
+  }
+  const listener = native.addListener('onDirectLost', ({ number }) => {
+    if (number === now.number) void again().catch(() => signal.aborted || keeper.over())
+  })
+  signal.addEventListener('abort', () => listener.remove(), { once: true })
+}
+
 /** The network of this phone, or the reason why it has none. Both are for the user. */
 type OwnLink =
   | { network: Network; host: string; note: string | null }
   | { network?: undefined; note: string | null }
 
 /** Makes a network for one other phone: a fast one, or else a slow one. */
-export async function openLink(signal: AbortSignal): Promise<OwnLink> {
+export async function openLink(signal: AbortSignal, keeper: Keeper): Promise<OwnLink> {
   let note: string | null = null
   for (const isFast of [true, false]) {
     if (!(isFast ? WAYS.fast : WAYS.slow)) continue
     // Nobody can use again what was read from an older code.
     const network = native.newNetwork()
     try {
-      const make = (number: number) =>
-        native.openDirect(number, network.name, network.password, isFast)
-      return { network, ...(await linked(signal, make)) }
+      const make = (number: number, patienceMs = 0) =>
+        native.openDirect(number, network.name, network.password, isFast, patienceMs)
+      const link = await linked(signal, make)
+      keepLink(signal, link, make, keeper)
+      return { network, ...link }
     } catch (error) {
       note = (error as Problem).message
       // Everything else is in the way of the slow one too.

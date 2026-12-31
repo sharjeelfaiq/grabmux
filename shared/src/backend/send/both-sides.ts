@@ -17,6 +17,8 @@ export class BothSides implements SendingSides {
     private readonly listening: Sending,
   ) {
     this.side = calling
+    // Whatever is opened first waits for it.
+    void calling.tidy().catch(() => undefined)
   }
 
   get devices(): DeviceStore {

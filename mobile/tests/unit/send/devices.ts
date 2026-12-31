@@ -7,6 +7,7 @@ import { PictureStore } from '@shared/backend/database/pictures'
 import { SettingsStore } from '@shared/backend/database/settings'
 import { TextStore } from '@shared/backend/database/texts'
 import { CallingSide } from '@shared/backend/send/calling-side'
+import type { Line } from '@shared/backend/send/line'
 import { Events } from '@/backend/events'
 import { openDatabase, textsIn } from '@/backend/open-database'
 import { createPhoneSending } from '@/backend/send/phone-sending'
@@ -46,8 +47,8 @@ export async function until(isTrue: () => unknown) {
   }
 }
 
-/** A phone with its real backend, and another one that can call it. */
-export async function start(name: string) {
+/** A phone with its real backend, and another one that can call it, also in another way. */
+export async function start(name: string, way: Partial<Line> = {}) {
   const [mine, theirs] = [await deviceOf(name), await deviceOf(`${name}2`)]
   const events = new Events()
   const states: SendState[] = []
@@ -61,7 +62,7 @@ export async function start(name: string) {
       ...{ kind: 'phone', sumOf: native.sum },
       ...{ keepAwake: () => undefined, changed: () => undefined },
     },
-    lineOf(OTHER),
+    { ...lineOf(OTHER), ...way },
     () => wait(5),
   )
   /** The other phone reads the code, and both users say that the digits are the same. */

@@ -1,4 +1,7 @@
+import { SEND_LOST } from '@shared/facts/send/send-texts'
+import { GONE_MS } from './door'
 import { LineError, type Line, type Place } from './line'
+import { NO_LINK } from './problems'
 import { calls, type CallInput, type CallName, type CallOutput } from './wire'
 
 /** The user has closed it. */
@@ -17,13 +20,18 @@ export class Asking {
   /** Each opening has its own, and an old one ends by itself. */
   turn = 0
   place: Place | undefined
+  /**
+   * Goes into the network of the other phone once more, and answers with the way to it or with the reason why not. It is
+   * only there if that network has led to the other phone.
+   */
+  again: (() => Promise<Place | string>) | undefined
   private heardAt = 0
 
   constructor(
     private readonly line: Line,
     private readonly pause: (ms: number) => Promise<void>,
-    /** Hears that it is lost, and that it is tried again. */
-    private readonly lost: () => void,
+    /** Hears what the user should read while it is lost. */
+    private readonly lost: (text: string) => void,
   ) {}
 
   /** The other device has just said something. */
@@ -66,10 +74,32 @@ export class Asking {
         this.check(turn)
         const isLost =
           error instanceof LineError && (error.status === null || error.status === NOT_YET)
-        if (!isLost || Date.now() - this.heardAt > PATIENCE_MS) throw error
-        this.lost()
+        if (!isLost || this.isQuietFor(PATIENCE_MS)) throw error
+        this.lost(SEND_LOST)
         await this.rest(turn)
+        if (error.status === null) await this.goBack(turn, error)
       }
+    }
+  }
+
+  private isQuietFor(ms: number): boolean {
+    return Date.now() - this.heardAt > ms
+  }
+
+  private async goBack(turn: number, error: LineError): Promise<void> {
+    while (this.again) {
+      const way = await this.again()
+      this.check(turn)
+      if (typeof way !== 'string') {
+        this.place = way
+        return
+      }
+      // A phone that was put away can go on as soon as it is back, as long as the other one waits for it.
+      const isAway = way === NO_LINK.away
+      if (this.isQuietFor(isAway ? GONE_MS : PATIENCE_MS)) throw error
+      // The other phone may have been put away as well. Then its network is not there.
+      this.lost(isAway || way === NO_LINK.far ? NO_LINK.away : SEND_LOST)
+      await this.rest(turn)
     }
   }
 

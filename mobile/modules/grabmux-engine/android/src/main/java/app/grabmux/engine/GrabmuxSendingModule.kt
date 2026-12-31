@@ -18,7 +18,9 @@ class GrabmuxSendingModule : Module() {
   private val context get() = appContext.reactContext ?: throw Exceptions.ReactContextLost()
   private val files by lazy { MovingFiles(context) }
   private val home by lazy { HomeNetwork(context) }
-  private val link by lazy { DirectLink(context) }
+  private val link by lazy {
+    DirectLink(context, ::isInView) { number -> sendEvent("onDirectLost", mapOf("number" to number)) }
+  }
   private val sending by lazy { Sending(files) { host -> if (link.leadsTo(host)) null else home.leadingTo(host) } }
 
   /** Only while the user has sending open on the phone that shows the code. */
@@ -28,16 +30,13 @@ class GrabmuxSendingModule : Module() {
 
   override fun definition() = ModuleDefinition {
     Name("GrabmuxSending")
-    Events("onMoved", "onAsked", "onShut")
+    Events("onMoved", "onAsked", "onShut", "onAway", "onDirectLost")
 
     Function("name") { Build.MODEL }
     AsyncFunction("me") Coroutine { -> inBackground { SendKey.me() } }
 
     // The app may have ended while its network was still there.
-    OnCreate {
-      val link = link
-      thread(name = "grabmux-direct") { link.clean() }
-    }
+    OnCreate { cleanLink() }
 
     // The side that calls
     AsyncFunction("call") Coroutine { host: String, port: Int, pin: String, name: String, text: String ->
@@ -57,6 +56,7 @@ class GrabmuxSendingModule : Module() {
     AsyncFunction("listen") Coroutine { hosts: List<String>, port: Int, limits: DoorLimits ->
       inBackground { openDoor(hosts, port, limits) }
     }
+    AsyncFunction("moveDoor") Coroutine { from: String, to: String -> inBackground { moveDoor(from, to) } }
     AsyncFunction("readAsked") Coroutine { id: Int, most: Int, patienceMs: Int ->
       inBackground { asked(id).read(most, patienceMs) }
     }
@@ -75,15 +75,19 @@ class GrabmuxSendingModule : Module() {
       Unit
     }
     AsyncFunction("stopListening") Coroutine { -> inBackground { closeDoor() } }
-    OnActivityEntersForeground { tellIfShut() }
+    OnActivityEntersForeground {
+      tellIfShut()
+      cleanLink()
+    }
 
     // The network of its own that a phone makes, or joins
     Function("newNetwork") { DirectLink.newNetwork() }
-    AsyncFunction("openDirect") Coroutine { number: Int, name: String, password: String, isFast: Boolean ->
-      inBackground { link.open(number, name, password, isFast) }
+    AsyncFunction("openDirect") Coroutine { number: Int, name: String, password: String, isFast: Boolean, patienceMs: Int ->
+      inBackground { link.open(number, name, password, isFast, patienceMs) }
     }
     AsyncFunction("joinDirect") Coroutine { number: Int, name: String, password: String ->
-      inBackground { link.join(number, name, password) }
+      // A connection from before a break would only seem to be there.
+      inBackground { link.join(number, name, password).also { sending.letGo() } }
     }
     AsyncFunction("closeDirect") Coroutine { number: Int -> inBackground { link.close(number) } }
 
@@ -107,8 +111,7 @@ class GrabmuxSendingModule : Module() {
   @Synchronized
   private fun openDoor(hosts: List<String>, port: Int, limits: DoorLimits): Int {
     door?.close()
-    val network = link.newest
-    val next = Door(limits, files, ::isInView, { hasShut(network) }) { call ->
+    val next = Door(limits, files, ::isInView, ::hasShut, { sendEvent("onAway") }) { call ->
       sendEvent(
         "onAsked",
         mapOf(
@@ -131,14 +134,24 @@ class GrabmuxSendingModule : Module() {
   }
 
   @Synchronized
+  private fun moveDoor(from: String, to: String) = (door ?: throw LineException(null)).move(from, to)
+
+  private fun cleanLink() {
+    val link = link
+    thread(name = "grabmux-direct") { link.clean() }
+  }
+
+  @Synchronized
   private fun closeDoor() {
     door?.close()
     door = null
   }
 
-  /** A phone that was put away does not keep its network either. */
-  private fun hasShut(network: Int) {
-    link.close(network)
+  /** A phone that was put away does not keep its network either, nor makes it again. */
+  private fun hasShut(shut: Door) {
+    // If JavaScript has closed the door meanwhile, it also ends the network, and a newer one may be under way.
+    val network = synchronized(this) { if (door === shut) link.newest else null }
+    if (network != null) link.close(network)
     tellIfShut()
   }
 

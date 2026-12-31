@@ -79,6 +79,12 @@ internal class Sending(
     }
   }
 
+  /** Ends the connections that nobody uses now. */
+  fun letGo() {
+    val open = synchronized(clients) { clients.values.toList() }
+    for (client in open) client.connectionPool.evictAll()
+  }
+
   private fun address(pc: Pc, path: String) = "https://${pc.host}:${pc.port}/$path"
 
   private fun <T> ask(client: OkHttpClient, request: Request, read: (Response) -> T): T = try {

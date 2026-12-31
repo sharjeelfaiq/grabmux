@@ -107,6 +107,11 @@ export class ListeningSide extends Sending {
     }
   }
 
+  /** If nothing comes any more, the user may read another code at once. */
+  override get isBusy(): boolean {
+    return super.isBusy && this.guest !== undefined && quietOf(this.guest) < QUIET_MS
+  }
+
   isPaired(device: string): boolean {
     return this.guest?.id === device && this.guest.isPaired
   }

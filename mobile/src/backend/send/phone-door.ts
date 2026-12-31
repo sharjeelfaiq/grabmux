@@ -1,7 +1,8 @@
+import { AppState } from 'react-native'
 import { Refused, type Door } from '@shared/backend/send/door'
 import { answersOf, LIMITS, USUAL_PORT, type Asked } from '@shared/backend/send/door-answers'
 import type { ListeningSide } from '@shared/backend/send/listening-side'
-import { Problem } from '@shared/backend/send/problems'
+import { NO_LINK, Problem } from '@shared/backend/send/problems'
 import { WAYS } from '@shared/facts/send/ways'
 import native, { type AskedEvent } from '../../../modules/grabmux-engine/sending'
 import { savedFile } from '../../platform/saving'
@@ -57,6 +58,12 @@ function askedBy({ id, ...about }: AskedEvent): Asked {
   }
 }
 
+/** Answers with the port. Without a network nobody can come, and the side says so. */
+async function listenAt(hosts: string[]): Promise<number> {
+  const places = [...hosts, ...FOR_TESTS]
+  return places.length > 0 ? native.listen(places, USUAL_PORT, LIMITS) : USUAL_PORT
+}
+
 /**
  * Lets other devices in while the user has sending open. Everything they ask is answered by the given side. If the signal
  * comes, nobody waits for the door any more.
@@ -72,7 +79,21 @@ export async function openPhoneDoor(side: ListeningSide, signal: AbortSignal): P
       void answer(askedBy(asked))
     }),
     native.addListener('onShut', () => void side.renew()),
+    native.addListener('onAway', () => side.lookForGuest()),
   ]
+  const keeper = {
+    lost: () => side.lost(NO_LINK.away),
+    back: (from: string, to: string) => native.moveDoor(from, to),
+    over: () => {
+      link.abort()
+      side.lookForGuest()
+      // While it only shows the code, a new one says what still works. A phone that was put away waits for its user.
+      if (AppState.currentState !== 'background') void side.renew()
+    },
+  }
+  const check = () => {
+    if (link.signal.aborted) throw new Error('Nobody waits for it any more')
+  }
   const close = async () => {
     for (const listener of listeners) listener.remove()
     // The network ends in any case, and only after nothing listens in it.
@@ -82,13 +103,20 @@ export async function openPhoneDoor(side: ListeningSide, signal: AbortSignal): P
     // A network of its own can take this phone some seconds.
     signal.addEventListener('abort', giveUp, { once: true })
     if (signal.aborted) giveUp()
-    const own = await openLink(link.signal)
+    let own = await openLink(link.signal, keeper)
     const hosts = WAYS.sameWifi ? (await native.wifiHosts()).slice(0, MOST_HOSTS) : []
-    if (link.signal.aborted) throw new Error('Nobody waits for it any more')
-    if (!own.network && hosts.length === 0 && own.note) throw new Problem(own.note)
-    const places = [...(own.network ? [own.host] : []), ...hosts, ...FOR_TESTS]
-    // Without a network nobody can come, and the side says so.
-    const port = places.length > 0 ? await native.listen(places, USUAL_PORT, LIMITS) : USUAL_PORT
+    check()
+    let port = own.network && (await listenAt([own.host, ...hosts]).catch(() => undefined))
+    if (port === undefined) {
+      check()
+      if (own.network) {
+        // It is there, but this phone cannot listen in it. The other phone may still come over the Wi-Fi.
+        link.abort()
+        own = { note: NO_LINK.failed }
+      }
+      if (hosts.length === 0 && own.note) throw new Problem(own.note)
+      port = await listenAt(hosts)
+    }
     const { network, note } = own
     const pin = await native.me()
     return { hosts, port, pin, close, ...(network && { network }), ...(note && { note }) }

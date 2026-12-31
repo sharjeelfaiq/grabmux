@@ -35,6 +35,8 @@ export const NO_LINK = {
     "A direct link needs the exact location. Allow it in Android's settings, or use the same Wi-Fi on both phones.",
   missing: 'This phone cannot make a direct link. Use the same Wi-Fi on both phones.',
   busy: 'Casting the screen or the hotspot may be in the way. Switch it off, then try again.',
+  /** Older versions of Android do nothing about it while the user is in another app. */
+  away: 'Open Grabmux on both phones to go on.',
   far: 'The other phone was not found. Hold both phones close together, then read the code again.',
   failed: 'The direct link did not work. Use the same Wi-Fi on both phones, then try again.',
 }

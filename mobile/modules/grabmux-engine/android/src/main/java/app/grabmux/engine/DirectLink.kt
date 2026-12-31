@@ -22,6 +22,7 @@ import java.util.concurrent.TimeoutException
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.locks.ReentrantLock
+import kotlin.concurrent.thread
 import kotlin.concurrent.withLock
 
 /** Why there is no network. The user reads a sentence for each of them, see mobile/src/backend/send/direct-link.ts. */
@@ -34,7 +35,13 @@ internal class NoLink(reason: String) : CodedException("DIRECT_$reason", "No dir
  */
 // "checkPossible" asks for the permission.
 @SuppressLint("MissingPermission")
-internal class DirectLink(private val context: Context) {
+internal class DirectLink(
+  private val context: Context,
+  /** Whether the user sees the app. */
+  private val isInView: () -> Boolean,
+  /** Hears the number of a network of this phone that has ended without Grabmux. */
+  private val lost: (Int) -> Unit,
+) {
   private val wifi = context.getSystemService(WifiManager::class.java)
   private val manager: WifiP2pManager? = context.getSystemService(WifiP2pManager::class.java)
   /** Only the name of a network that may still be there. After a crash, the next start removes it. */
@@ -54,12 +61,27 @@ internal class DirectLink(private val context: Context) {
   /** Where the other phone is, while this one is in its network. */
   @Volatile private var owner: String? = null
 
-  fun open(number: Int, name: String, password: String, isFast: Boolean): Map<String, Any> {
+  /**
+   * With patience, it begins again for as long, for example until Wi-Fi is on again or the user is back. The timers of
+   * JavaScript could stand still then.
+   */
+  fun open(number: Int, name: String, password: String, isFast: Boolean, patienceMs: Int): Map<String, Any> {
     val band = if (isFast) WifiP2pConfig.GROUP_OWNER_BAND_5GHZ else WifiP2pConfig.GROUP_OWNER_BAND_2GHZ
     val config = WifiP2pConfig.Builder().setNetworkName(name).setPassphrase(password).setGroupOperatingBand(band).build()
-    return begin(number, name, OPEN_MS, isOwn = true) { manager!!.createGroup(channel(), config, it) }
+    val end = now() + patienceMs
+    while (true) {
+      try {
+        return begin(number, name, OPEN_MS, isOwn = true) { manager!!.createGroup(channel(), config, it) }
+          .also { thread(name = "grabmux-direct") { watch(number) } }
+      } catch (error: NoLink) {
+        // The next round notices it if nobody wants the network any more.
+        if (number <= over.get() || now() >= end) throw error
+      }
+      Thread.sleep(REST_MS)
+    }
   }
 
+  /** It answers at once if this phone is in this network already. */
   fun join(number: Int, name: String, password: String): Map<String, Any> {
     val config = WifiP2pConfig.Builder().setNetworkName(name).setPassphrase(password).build()
     return begin(number, name, JOIN_MS, isOwn = false) { manager!!.connect(channel(), config, it) }
@@ -71,14 +93,18 @@ internal class DirectLink(private val context: Context) {
     lock.withLock { if (present <= number) leave() }
   }
 
-  /** What a crash has left behind. Before the first network of this start, because later the name can be that of a new one. */
+  /**
+   * What a crash has left behind, or an end behind another app: older versions of Android say nothing about a network then.
+   * So it is tried again whenever the user is back.
+   */
   fun clean() {
-    if (isCleaned.getAndSet(true) || !memory.contains(NAME)) return
-    lock.withLock { if (present == 0) leave() }
+    if (isInUse.get() || !memory.contains(NAME)) return
+    lock.withLock { if (!isInUse.get()) leave() }
   }
 
   private fun leave() {
     remove()
+    isInUse.set(false)
     try {
       // With it, Android removes everything of this app, if no other one uses Wi-Fi Direct.
       channel?.close()
@@ -97,23 +123,75 @@ internal class DirectLink(private val context: Context) {
     started.accumulateAndGet(number, ::maxOf)
     return lock.withLock {
       checkWanted(number)
+      if (!isOwn) stillIn(name)?.let { host ->
+        present = number
+        return about(host)
+      }
       checkPossible()
       remove()
       // It may belong to screen casting or a printer. Another one beside it is not possible.
       if (group() != null || info()?.groupFormed == true) throw NoLink("BUSY")
       // Known before it is there, so that it can be removed after a crash at any moment.
+      isInUse.set(true)
       memory.edit().putString(NAME, name).commit()
       present = number
       isUnderWay = false
       try {
         val host = waitFor(number, name, patience, isOwn, start)
         if (!isOwn) owner = host
-        mapOf("host" to host, "frequency" to (group()?.frequency ?: 0), "otherFrequency" to otherFrequency())
+        about(host)
       } catch (error: Exception) {
         remove()
         throw error
       }
     }
+  }
+
+  private fun about(host: String): Map<String, Any> =
+    mapOf("host" to host, "frequency" to (group()?.frequency ?: 0), "otherFrequency" to otherFrequency())
+
+  /** Where the other phone is, if this one has joined its network before and is still in it. */
+  private fun stillIn(name: String): String? {
+    if (owner == null || memory.getString(NAME, null) != name) return null
+    val group = group()
+    // No answer does not mean that it is gone, if Android would not tell.
+    if (if (group == null) mayAsk() else group.networkName != name) return null
+    return hostIn(info(), isOwn = false)?.also { owner = it }
+  }
+
+  /** Before Android 13, this needs the location, and the app has that only while the user sees it. */
+  private fun mayAsk() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU || isInView()
+
+  /**
+   * Looks whether the network of this phone is still there, and tells it once if Android has ended it, for example because
+   * Wi-Fi was switched off. Whether there is one, Android also says behind another app.
+   */
+  private fun watch(number: Int) {
+    var misses = 0
+    while (misses < 2) {
+      Thread.sleep(WATCH_MS)
+      lock.withLock {
+        if (present != number || number <= over.get()) return
+        when (hasEnded()) {
+          true -> misses++
+          false -> misses = 0
+          // No answer says nothing.
+          null -> Unit
+        }
+      }
+    }
+    lost(number)
+  }
+
+  private fun hasEnded(): Boolean? = try {
+    when (info()?.groupFormed) {
+      // Another app can have made one in its place.
+      true -> group().let { it != null && it.networkName != memory.getString(NAME, null) }
+      false -> true
+      null -> null
+    }
+  } catch (_: Exception) {
+    null
   }
 
   /**
@@ -170,6 +248,7 @@ internal class DirectLink(private val context: Context) {
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) Manifest.permission.NEARBY_WIFI_DEVICES
       else Manifest.permission.ACCESS_FINE_LOCATION
     if (context.checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED) throw NoLink("REFUSED")
+    if (!mayAsk()) throw NoLink("AWAY")
   }
 
   /** Removes only the network that Grabmux has made or joined, and waits until it is gone. */
@@ -258,9 +337,12 @@ internal class DirectLink(private val context: Context) {
     /** Android itself would try for two minutes. */
     private const val JOIN_MS = 20_000L
     private const val REMOVE_MS = 5000L
+    private const val WATCH_MS = 2000L
+    private const val REST_MS = 1000L
     private const val LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
 
-    private val isCleaned = AtomicBoolean()
+    /** The name in the memory is that of a network that somebody wants now. */
+    private val isInUse = AtomicBoolean()
 
     /** The form that targetIn in shared/src/facts/send/send-address.ts reads. Android demands how the name begins. */
     fun newNetwork(): Map<String, String> =

@@ -58,13 +58,21 @@ export class Inbox {
     const fits = await checkFileSize(largest, () => takesLargeFiles(saveFolder))
     if (!fits.ok) return fits.message
     await this.empty()
-    this.folder = join(workBase(saveFolder), '.grabmux-received')
-    // Left behind if Grabmux ended while something came.
-    await rm(this.folder, { recursive: true, force: true })
+    await this.removeOld()
+    this.folder = this.place
     await mkdir(this.folder, { recursive: true })
     this.room = await roomFor(saveFolder)
     this.items = items
     return null
+  }
+
+  private get place(): string {
+    return join(workBase(this.options.settings.get().saveFolder), '.grabmux-received')
+  }
+
+  /** Left behind if Grabmux ended while something came. */
+  async removeOld(): Promise<void> {
+    await rm(this.place, { recursive: true, force: true })
   }
 
   /** Where the other device puts this file, and how large it is in the end. */

@@ -27,6 +27,10 @@ export const door = {
   isKept: false,
   /** Android writes nothing more. */
   isFull: false,
+  /** The user is in another app, and the door is still kept open. */
+  stayAway: () => void events?.emit('onAway'),
+  /** Addresses at which Android lets nobody listen. */
+  closed: [] as string[],
   /** The user goes away, and Android closes the door. Coming back tells the app. */
   putAway: () => shut(),
   comeBack: () => void events?.emit('onShut'),
@@ -63,8 +67,13 @@ export const nativeDoor = (told: EventEmitter) => {
   return {
     wifiHosts: async () => door.hosts,
     listen: async (places: string[], port: number) => {
+      if (places.some((place) => door.closed.includes(place))) throw refused('NO_PLACE')
       Object.assign(door, { places, port, isKept: false })
       return port
+    },
+    moveDoor: async (from: string, to: string) => {
+      if (!door.places.includes(from)) throw refused('NO_PLACE')
+      door.places = door.places.map((place) => (place === from ? to : place))
     },
     readAsked: async (id: number, most: number) => {
       const { body } = askedFor(id)

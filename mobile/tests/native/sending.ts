@@ -68,5 +68,5 @@ export default {
   stop: async () => undefined,
   keepScreenOn: async () => undefined,
   ...nativeDoor(events),
-  ...nativeLink('192.168.49.1'),
+  ...nativeLink(events),
 }

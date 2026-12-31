@@ -25,7 +25,7 @@ import { api, APP, check, runTests, shell, sleep, test, until } from './phone.mj
 
 const { CallingSide } = await load('shared/src/backend/send/calling-side.ts')
 const { LIMITS } = await load('shared/src/backend/send/door-answers.ts')
-const { NO_LINK } = await load('shared/src/backend/send/problems.ts')
+const { NO_LINK, PROBLEMS } = await load('shared/src/backend/send/problems.ts')
 const { promiseOf } = await load('shared/src/backend/send/wire.ts')
 
 const same = (got, wanted, what) => {
@@ -407,6 +407,21 @@ test('stays there for the paired device while the user is in another app', async
   await until(isShut, 'nothing listens any more', 20)
 })
 
+test('listens no longer for a paired device that has gone while the user is in another app', async () => {
+  await openDoor()
+  await letsFriendIn()
+  await friend.call('offer', { items: [video('Never.mp4', 5)] })
+  await reaches('ask')
+  shell('input keyevent KEYCODE_HOME')
+  const start = Date.now()
+  // The timers of the app stand still there, and nobody asks anything any more.
+  await until(isShut, 'nothing listens any more', 130)
+  check(Date.now() - start > 80_000, `It has closed after ${Date.now() - start} ms already`)
+  await order('look')
+  await reaches('failed')
+  check(now().problem === PROBLEMS.gone, `The phone says ${now().problem}`)
+})
+
 /** One of the sentences that the user reads if there is no direct link. */
 const isReason = (text) => Object.values(NO_LINK).includes(text)
 
@@ -435,6 +450,29 @@ test('goes on whatever Android answers with the permission', async () => {
   console.log(`     The emulator says: ${isDirect ? 'a network' : note} / ${now().why}`)
   await order('close')
   await until(isShut, 'nothing listens any more', 20)
+})
+
+// The app is a new one after it and knows nobody, so it comes last.
+test('leaves nothing behind when the app ends in the middle of a file', async () => {
+  await openDoor()
+  await letsFriendIn()
+  await friend.call('offer', { items: [video('Broken off.mp4', 1000)] })
+  await reaches('ask')
+  await order('yes')
+  await until(async () => (await friend.call('wanted', {})).state === 'yes', 'the yes', 20)
+  const files = () => shell(`ls -A /sdcard/Android/data/${APP}/files`)
+  const first = 'PUT /file/0/0?from=0 HTTP/1.1\r\nHost: x\r\nContent-Length: 1000\r\n\r\n'
+  const { identity } = friend
+  const half = knock((socket) => socket.write(`${first}${'x'.repeat(500)}`), { identity })
+  const isHalf = async () => (await friend.call('have', { item: 0, file: 0 })).bytes === 500
+  await until(isHalf, 'the first half has arrived', 20)
+  check(files().includes('.grabmux-received'), `The phone has only ${files()}`)
+  shell(`am force-stop ${APP}`)
+  await until(isShut, 'nothing listens any more', 20)
+  check((await half).isOver, 'The connection is still there')
+  await startApp()
+  check(isShut(), 'It listens again by itself')
+  await until(() => !files().includes('.grabmux-received'), 'the half file is gone', 20)
 })
 
 await runTests('strangers')

@@ -4,67 +4,17 @@ import { afterEach, expect, test, vi } from 'vitest'
 import type { Door } from '@shared/backend/send/door'
 import { LineError, type Line } from '@shared/backend/send/line'
 import { NO_LINK, Problem, PROBLEMS } from '@shared/backend/send/problems'
-import type { Network } from '@shared/facts/send/send-address'
 import { WAYS } from '@shared/facts/send/ways'
-import { nodeLine } from './node-line'
 import { closeAll, connectBoth, film, opened, phone } from './phones'
-import { device, until } from './two-devices'
+import { badRadio, DIRECT, goodRadio, HOME, maker, NETWORK, reader, reads } from './radio'
+import { until } from './two-devices'
 
-// A phone makes a network of its own, and another one joins it. The radio is played here, so this shows what the two
-// phones say and when, and nothing about the network itself.
+// What two phones say and when, if one of them makes a network of its own. The radio is played, see radio.ts.
 
 afterEach(async () => {
   Object.assign(WAYS, { fast: true, slow: true })
   await closeAll()
 })
-
-const DIRECT = '192.168.49.1'
-const HOME = '192.168.0.7'
-const NETWORK = { name: 'DIRECT-g7-Kites123', password: 'k'.repeat(16) }
-
-/** A phone that shows a code with its own network. It is found only at the hosts that are in reach of the other one. */
-const maker = (hosts: string[] = []) =>
-  phone('First', async (open) => Object.assign(await open, { hosts, network: NETWORK }))
-
-type Joined = Awaited<ReturnType<NonNullable<Line['join']>>>
-/** A phone with a radio that answers like this. Without the network of the other phone, it reaches only what is near. */
-function reader(joins: () => Promise<Joined>, near: string[] = [HOME]) {
-  const heard = { wasStillIn: false, called: [] as string[] }
-  const radio = { ...heard, joined: [] as Network[], isIn: false, isMute: false }
-  const real = nodeLine(device('Second').identity)
-  const at = ({ host }: { host: string }) => {
-    radio.called.push(host)
-    if (host === HOME) radio.wasStillIn ||= radio.isIn
-    if (!(host === DIRECT ? radio.isIn : near.includes(host))) throw new LineError(null)
-  }
-  const line: Partial<Line> = {
-    ...real,
-    call: async (to, name, text) => {
-      at(to)
-      return radio.isMute ? new Promise(() => {}) : real.call(to, name, text)
-    },
-    get: async (to, path, piece) => {
-      at(to)
-      return real.get(to, path, piece)
-    },
-    join: async (network, signal) => {
-      radio.joined.push(network)
-      signal.addEventListener('abort', () => (radio.isIn = false))
-      const joined = await joins()
-      radio.isIn = !signal.aborted
-      return joined
-    },
-  }
-  return { ...phone('Second', undefined, line), radio }
-}
-const goodRadio = () => reader(() => Promise.resolve({ host: DIRECT, note: 'A note.' }))
-const badRadio = (reason: string) => reader(() => Promise.reject(new Problem(reason)))
-
-/** The code is read, and the user says that it was meant. */
-async function reads(second: ReturnType<typeof reader>, address: string | null) {
-  await second.side.open({ ids: [], address: address! })
-  await second.says('connect', true)
-}
 
 test('sends a video in the network of the first phone, and the second one leaves it afterwards', async () => {
   const [first, second] = [maker(), goodRadio()]

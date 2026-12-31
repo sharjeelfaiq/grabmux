@@ -18,6 +18,10 @@ type Events = {
   onAsked: (event: AskedEvent) => void
   /** The door has closed while the user was away, and now the app is in front again. */
   onShut: () => void
+  /** The door is only kept open while the user is away. It comes every few seconds, because timers stand still then. */
+  onAway: () => void
+  /** Android has ended the network of this phone, for example because Wi-Fi was switched off. */
+  onDirectLost: (event: { number: number }) => void
 }
 
 /** The way to the device that listens: where it is, and the fingerprint of the certificate that it has to have. */
@@ -63,6 +67,8 @@ declare class GrabmuxSending extends NativeModule<Events> {
   wifiHosts(): Promise<string[]>
   /** Listens at these addresses, and answers with the port. It is another one if the wanted one is taken. */
   listen(hosts: string[], port: number, limits: Limits): Promise<number>
+  /** Listens at another address in place of this one, with the same port. Everybody who is connected stays. */
+  moveDoor(from: string, to: string): Promise<void>
   /** What the other device has sent, as text. It fails with LINE_413 if that is longer. */
   readAsked(id: number, most: number, patienceMs: number): Promise<string>
   /** Answers with the rest of a file. It fails with LINE_404 if that has another size. */
@@ -80,10 +86,19 @@ declare class GrabmuxSending extends NativeModule<Events> {
   newNetwork(): { name: string; password: string }
   /**
    * Makes a network with this name, at 5 GHz or at 2.4 GHz. The numbers go up. One that does not work fails with
-   * DIRECT_ and OFF, REFUSED, MISSING, BUSY, FAILED or STOPPED.
+   * DIRECT_ and OFF, REFUSED, MISSING, BUSY, FAILED or STOPPED, or with AWAY because the user is in another app. It
+   * tries again as long as the patience lasts.
    */
-  openDirect(number: number, name: string, password: string, isFast: boolean): Promise<DirectLink>
-  /** Joins the network of another phone. This can also fail with DIRECT_FAR. */
+  openDirect(
+    ...network: [
+      number: number,
+      name: string,
+      password: string,
+      isFast: boolean,
+      patienceMs: number,
+    ]
+  ): Promise<DirectLink>
+  /** Joins the network of another phone, or finds that this one is still in it. This can also fail with DIRECT_FAR. */
   joinDirect(number: number, name: string, password: string): Promise<DirectLink>
   /** Ends the network with this number and every older one, also while it is still being made. */
   closeDirect(number: number): Promise<void>
