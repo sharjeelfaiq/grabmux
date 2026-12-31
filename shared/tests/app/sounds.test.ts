@@ -1,8 +1,16 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, it } from 'vitest'
-import { soundFile } from '../../scripts/make-sounds.ts'
-import { MOMENTS, SOUND_FILES, type Sound } from '../../src/facts/app/sounds.ts'
+import {
+  DEFAULT_SOUND,
+  deviceSound,
+  isSoundChoice,
+  MOMENTS,
+  nameOnDevice,
+  OWN_SOUNDS,
+  soundFile,
+  type Sound,
+} from '../../src/facts/app/sounds.ts'
 
 const top = join(import.meta.dirname, '../../..')
 const read = (file: string) => readFileSync(join(top, file), 'utf8')
@@ -12,18 +20,17 @@ const codeIn = (folder: string) =>
     .map((file) => read(join(folder, file)))
     .join('\n')
 
-const SOUNDS = Object.keys(SOUND_FILES) as Sound[]
-const HEADER = 44
-const valuesOf = (file: Buffer) =>
-  Array.from({ length: (file.length - HEADER) / 2 }, (_, i) => file.readInt16LE(HEADER + i * 2))
-const kept = (sound: Sound) => readFileSync(join(top, 'shared/sounds/raw', SOUND_FILES[sound]))
+const FOLDER = join(top, 'shared/sounds/raw')
+const FILES = OWN_SOUNDS.flatMap(({ id }) =>
+  (['saved', 'needs-you'] as const).map((sound) => `${soundFile(id, sound)}.ogg`),
+)
 
 it('has the same moments and sounds as the table of the design', () => {
   const part = read('docs/design/README.md').split('## Sound\n')[1]!.split('\n## ')[0]!
   const rows = [...part.matchAll(/^\| (?!What happens|-)(.+?) +\| (.+?) +\| (.+?) +\|$/gm)]
   const names: Record<string, Sound | null> = {
-    Saved: 'saved',
-    'Needs you': 'needs-you',
+    Completed: 'saved',
+    Failed: 'needs-you',
     None: null,
   }
   const table = Object.fromEntries(rows.map(([, moment, sound]) => [moment, names[sound!]]))
@@ -35,24 +42,41 @@ it('knows no moment that never comes', () => {
   expect(Object.keys(MOMENTS).filter((moment) => !code.includes(`'${moment}'`))).toEqual([])
 })
 
-it.each(SOUNDS)('has the sound "%s" as the script draws it', (sound) => {
-  const drawn = valuesOf(soundFile(sound))
-  const values = valuesOf(kept(sound))
-  expect(kept(sound).subarray(0, HEADER)).toEqual(soundFile(sound).subarray(0, HEADER))
-  // Another processor may round a value in another way.
-  expect(values.filter((value, i) => Math.abs(value - drawn[i]!) > 1)).toEqual([])
+it('has a file for both meanings of each sound, and no others', () => {
+  expect(readdirSync(FOLDER).sort()).toEqual([...FILES].sort())
 })
 
-it.each(SOUNDS)('begins and ends "%s" softly, within a second', (sound) => {
-  const values = valuesOf(kept(sound))
-  expect(values.length / 44_100).toBeLessThan(1)
-  const loudest = Math.max(...values.map(Math.abs))
-  expect(loudest / 32_767).toBeCloseTo(10 ** (-9 / 20), 2)
-  const edges = [...values.slice(0, 40), ...values.slice(-400)].map(Math.abs)
-  expect(Math.max(...edges)).toBeLessThan(loudest / 50)
+it('has sounds of about a second, which add less than 300 KB to each app', () => {
+  let bytes = 0
+  for (const name of FILES) {
+    const file = readFileSync(join(FOLDER, name))
+    bytes += file.length
+    expect(file.toString('latin1', 0, 4), name).toBe('OggS')
+    const rate = file.readUInt32LE(file.indexOf('\x01vorbis', 0, 'latin1') + 12)
+    // The last page says how many values there were.
+    const length = Number(file.readBigUInt64LE(file.lastIndexOf('OggS', undefined, 'latin1') + 6))
+    // The teller lets 1.1 seconds pass between two of them.
+    expect(length / rate, name).toBeGreaterThan(0.5)
+    expect(length / rate, name).toBeLessThan(1.05)
+  }
+  expect(bytes).toBeLessThan(300_000)
 })
 
-it('adds less than 200 KB to each app', () => {
-  const bytes = SOUNDS.reduce((sum, sound) => sum + kept(sound).length, 0)
-  expect(bytes).toBeLessThan(200_000)
+it('names the makers of each sound in the licences', () => {
+  const licences = read('docs/licences.md')
+  for (const { name } of OWN_SOUNDS) expect(licences).toContain(name)
+})
+
+it('tells the Android app which sound is the usual one', () => {
+  const gradle = read('mobile/modules/grabmux-engine/android/build.gradle')
+  const [, pattern] = /=~ \/(DEFAULT_SOUND.+)\/$/m.exec(gradle)!
+  const [, found] = new RegExp(pattern!).exec(read('shared/src/facts/app/sounds.ts'))!
+  expect(found).toBe(DEFAULT_SOUND)
+})
+
+it('knows a sound of the device by its name, and refuses what is neither', () => {
+  expect(nameOnDevice(deviceSound('device/Argon'))).toBe('device/Argon')
+  expect(nameOnDevice('the-catch')).toBeNull()
+  const choices = ['the-catch', deviceSound('Windows Notify Email'), deviceSound(''), 'gone', '']
+  expect(choices.map(isSoundChoice)).toEqual([true, true, false, false, false])
 })

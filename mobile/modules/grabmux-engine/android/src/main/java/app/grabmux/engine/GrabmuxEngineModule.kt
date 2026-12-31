@@ -243,7 +243,9 @@ class GrabmuxEngineModule : Module() {
     AsyncFunction("notify") { title: String, body: String, page: String, sound: String?, video: NoticeVideo? ->
       Notices.show(context, title, body, page, sound, video)
     }
-    AsyncFunction("playSound") { sound: String -> Sounds.play(context, sound) }
+    AsyncFunction("playSound") { sound: String, choice: String? -> Sounds.play(context, sound, choice) }
+    AsyncFunction("lookAtSounds") { Sounds.look(context) }
+    AsyncFunction("applySound") { choice: String, isPressed: Boolean -> Sounds.apply(context, choice, isPressed) }
     AsyncFunction("signState") { StatusBar.state(context) }
     AsyncFunction("openSignSettings") { StatusBar.openSettings(context) }.runOnQueue(Queues.MAIN)
     AsyncFunction("openNoticeSettings") { Notices.openSettings(context) }.runOnQueue(Queues.MAIN)

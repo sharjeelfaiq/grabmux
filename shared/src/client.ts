@@ -118,6 +118,8 @@ export function createClient(askBackend: Ask, listen: Listen): GrabmuxApi {
     readClipboard: () => ask('clipboard:read', undefined),
     takeCopiedLink: () => ask('clipboard:take-link', undefined),
     getSettings: () => ask('settings:get', undefined),
+    lookAtSounds: () => ask('sounds:look', undefined),
+    chooseSound: (input) => ask('sounds:choose', input),
     getAiSetup: () => ask('ai:setup', undefined),
     copyAiSetup: (input) => ask('ai:copy-setup', input),
     showAiFile: () => ask('ai:show-file', undefined),

@@ -36,6 +36,7 @@ it('starts with defaults and remembers changes', () => {
     wallpaperColours: false,
     notifications: true,
     sounds: true,
+    notificationSound: 'two-lines',
     statusBar: true,
     sharePanel: true,
     copiedLinks: 'fill',
@@ -82,6 +83,7 @@ it('starts with defaults and remembers changes', () => {
     wallpaperColours: false,
     notifications: false,
     sounds: false,
+    notificationSound: 'two-lines',
     statusBar: true,
     sharePanel: true,
     copiedLinks: 'off',
@@ -113,6 +115,7 @@ it('uses the default for a damaged value', () => {
   save.run('theme', '"blue"')
   save.run('notifications', '"yes"')
   save.run('sounds', '1')
+  save.run('notificationSound', '"loud"')
   save.run('copiedLinks', '"always"')
   save.run('old', '1')
   expect(new SettingsStore(database, DOWNLOADS).get()).toEqual({
@@ -136,6 +139,7 @@ it('uses the default for a damaged value', () => {
     wallpaperColours: false,
     notifications: true,
     sounds: true,
+    notificationSound: 'two-lines',
     statusBar: true,
     sharePanel: true,
     copiedLinks: 'fill',
