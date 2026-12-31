@@ -107,6 +107,8 @@ export function createClient(askBackend: Ask, listen: Listen): GrabmuxApi {
     clearRemembered: () => ask('remembered:clear', undefined),
     getFailed: () => ask('failed:get', undefined),
     removeFailed: (input) => ask('failed:remove', input),
+    countFailedAgain: () => ask('failed:count-again', undefined),
+    tryFailedAgain: (input) => ask('failed:try-again', input),
     retryFailed: (input) => ask('failed:retry', input),
     restoreHistory: () => ask('history:restore', undefined),
     forgetRemoved: (input) => ask('removed:forget', input),

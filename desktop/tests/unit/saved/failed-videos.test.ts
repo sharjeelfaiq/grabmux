@@ -24,7 +24,13 @@ function open() {
   const history = new HistoryStore(database)
   const pictures = new PictureStore(database, () => Promise.resolve(null))
   settings = new SettingsStore(database, logFolder)
-  failed = new FailedVideos({ failed: new FailedStore(database), logFolder, pictures, settings })
+  failed = new FailedVideos({
+    failed: new FailedStore(database),
+    logFolder,
+    pictures,
+    settings,
+    programs: () => Promise.reject(new Error('Not used here')),
+  })
   const unused = {
     openFile: () => Promise.resolve(''),
     showInFolder: () => undefined,

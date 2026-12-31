@@ -99,7 +99,7 @@ is left out.
 | F60 | Mark saved videos, photos and sound as favourites, and see and play only these                                | GM-328                                     |
 | F61 | List everything that Grabmux can do, say what a new version brought, and give at most one short hint a day    | GM-338                                     |
 | F62 | Send Grabmux to a friend: one sentence with the address of the website                                        | GM-343                                     |
-| F63 | Renew the download engine without asking, if the user has allowed it once                                     | GM-342                                     |
+| F63 | Renew the download engine without asking, if allowed once, and try failed videos again                        | GM-342, GM-579                             |
 | F64 | Show the saved subtitles while a video plays, in three sizes                                                  | GM-341                                     |
 | F65 | Go on where a long video was stopped, also when it is only listened to                                        | GM-341                                     |
 | F66 | Choose several saved videos at once, and share, sort, send, remove or delete all of them                      | GM-308                                     |
@@ -398,6 +398,24 @@ and have a switch of their own (GM-333). Settings shows what AI apps did last, a
 - A preset without subtitles of its own, like the first three, uses the languages from Settings.
 - If a video lacks something, the panel says what is used instead. For a video that is read later, the entry in the
   history says it.
+
+### Failed videos after a repair
+
+GM-579. A site changes, a video fails, and a newer yt-dlp can read it a day later. Then nobody has to remember that video:
+
+- Grabmux keeps with each failed video which version of yt-dlp was used last. Older entries have none and count as not tried.
+- With "Keep downloads working by itself" switched on, it tries them by itself once a newer version is in use. Otherwise one
+  line above the saved videos asks once for each new version, with Try again and a way to close it.
+- It tries only videos whose reason was that the site has changed, from the last 30 days, and at most 20 with each version.
+  Never after a bot check, a limit of the site, a missing sign-in, a private, removed or paid video, a country limit or copy
+  protection.
+- One goes after the other, and only while the user has started nothing else. If a site asks for proof or sets a limit, its
+  other videos wait for the next version. Pausing the queue or cancelling one ends it for this version.
+- What it does by itself uses no sign-in. After Try again, the sign-in of the user counts as always.
+- Quality, subtitles, the rules for the connection, the speed and the time of the queue hold as for every download. On Android
+  it does not wake the phone for this.
+- One notification at the end names what was saved, like "Saved after all: Biryani in 10 minutes". A video that fails again
+  stays in the list without a message.
 
 ### In the background
 
