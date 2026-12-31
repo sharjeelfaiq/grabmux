@@ -1,6 +1,6 @@
 // Fingers that hold and drag. Android's own command begins to move before the app counts a hold, so this writes what the
 // glass of the virtual phone hears.
-import { api, APP, shell, size } from './phone.mjs'
+import { api, APP, shell, size, sleep } from './phone.mjs'
 
 const [SYNC, KEY, PLACE] = [0, 1, 3]
 const [SLOT, X, Y, FINGER, PRESSURE, TOUCH] = [47, 53, 54, 57, 58, 330]
@@ -131,24 +131,45 @@ export function tapTwiceAt(place) {
 
 /**
  * A quick finger that is lifted while it still moves. Where it is follows from the clock, so that it stays as quick when
- * the computer below the virtual phone stops for a moment.
+ * the computer below the virtual phone stops for a moment. Answers with its longest rest in milliseconds.
  */
-export function flick(from, to) {
+function flickOnce(from, to) {
   const { down, at, up } = oneFinger()
   const [parts, ms] = [24, 4]
   const places = Array.from({ length: parts + 1 }, (_, part) => ({
     x: from.x + ((to.x - from.x) * part) / parts,
     y: from.y + ((to.y - from.y) * part) / parts,
   }))
-  write([
+  const said = write([
     `set -A way -- ${places.map((place) => `"${at(place)}"`).join(' ')}`,
     down(from),
-    'begin; last=0',
+    'begin; last=0; heard=0; longest=0',
+    'hear() { passed; [ $(( p - heard )) -gt $longest ] && longest=$(( p - heard )); heard=$p; }',
     // A glass tells of a finger about every 8 ms.
     `while [ $last -lt ${parts} ]; do passed; now=$(( p / ${ms} )); [ $now -gt ${parts} ] && now=${parts}; ` +
-      `[ $now -lt $(( last + 2 )) ] && [ $now -lt ${parts} ] && continue; print -nu3 "\${way[now]}"; last=$now; done`,
+      `[ $now -lt $(( last + 2 )) ] && [ $now -lt ${parts} ] && continue; print -nu3 "\${way[now]}"; hear; last=$now; done`,
     up,
+    'hear; echo $longest',
   ])
+  return Number(said)
+}
+
+/** After 40 ms without news, Android says that the finger stood still. This leaves room for what cannot be measured. */
+const STILL_MS = 30
+/**
+ * Flicks until the finger itself was steady, and then what it does has to happen. "begin" goes to where it starts, and
+ * a finger that stood still on its way may already have done it.
+ */
+export async function flick(begin, isDone) {
+  for (let tries = 1; tries <= 12; tries++) {
+    const [from, to] = await begin()
+    const longest = flickOnce(from, to)
+    if (longest < STILL_MS) return
+    console.log(`     the finger stood still for ${longest} ms`)
+    await sleep(1500)
+    if (isDone()) return
+  }
+  throw new Error('This computer is too busy for a steady finger')
 }
 
 /** The light taps that Android gave for Grabmux and did not leave out. It keeps a list only since Android 12. */

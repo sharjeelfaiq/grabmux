@@ -6,19 +6,15 @@ export function placeOf(wanted) {
   return { x: (left + right) >> 1, y: (top + bottom) >> 1 }
 }
 
-/** Waits until this part is marked in the bar, and shown. A screen reader may hear more than the name. */
-export const isPart = (name, label = name) =>
-  until(
-    () => {
-      const screen = look()
-      return (
-        screen.some(({ words, isOn }) => isOn && words.some((text) => text.startsWith(label))) &&
-        screen.some(({ words, type }) => type.endsWith('TextView') && words.includes(name))
-      )
-    },
-    `the part ${name}`,
-    60,
+/** Whether this part is marked in the bar, and shown. A screen reader may hear more than the name. */
+export function isShown(name, label = name) {
+  const screen = look()
+  return (
+    screen.some(({ words, isOn }) => isOn && words.some((text) => text.startsWith(label))) &&
+    screen.some(({ words, type }) => type.endsWith('TextView') && words.includes(name))
   )
+}
+export const isPart = (name, label) => until(() => isShown(name, label), `the part ${name}`, 60)
 
 /** Waits until the mark in the bar is behind the open part. Android itself moves it with the finger. */
 export const isMarked = (name) =>
