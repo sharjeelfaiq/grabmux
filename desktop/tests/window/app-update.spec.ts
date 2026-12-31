@@ -19,15 +19,30 @@ let server: Awaited<ReturnType<typeof startUpdateServer>>
 let app: ElectronApplication
 let page: Page
 let cache: string
+let keys: string
+
+const [first, spare] = [generateKeyPairSync('ed25519'), generateKeyPairSync('ed25519')]
+const text = ({ publicKey }: typeof first) =>
+  publicKey.export({ type: 'spki', format: 'der' }).toString('base64')
+
+/** latest.yml of a release, signed as scripts/sign-release.ts does it. */
+function describe(data: Buffer, signed = '9.9.9') {
+  const usual = describeVersion('9.9.9', NAME, data).toString()
+  const sha512 = /^sha512: (.*)$/m.exec(usual)![1]!
+  const signature = sign(null, signedText({ version: signed, sha512 }), first.privateKey)
+  return { data: Buffer.from(`${usual}grabmuxSignature: ${signature.toString('base64')}\n`) }
+}
 
 test.beforeEach(async () => {
   const data = randomBytes(200_000)
-  files = new Map([
+  files = new Map<string, { data: Buffer; pieceDelay?: number }>([
     [NAME, { data, pieceDelay: 450 }],
-    ['latest.yml', { data: describeVersion('9.9.9', NAME, data) }],
+    ['latest.yml', describe(data)],
   ])
   server = await startUpdateServer(files)
   cache = `grabmux-test-${randomUUID()}`
+  keys = join(newProfile(), 'keys.json')
+  writeFileSync(keys, JSON.stringify({ first: text(first), spare: text(spare) }))
 })
 test.afterEach(async () => {
   await app.close()
@@ -35,11 +50,11 @@ test.afterEach(async () => {
   rmSync(join(process.env['LOCALAPPDATA']!, cache), { recursive: true, force: true })
 })
 
-async function open(programs?: string, keys?: string) {
+async function open(programs?: string, hasTestKeys = true) {
   const config = join(newProfile(), 'app-update.yml')
   writeFileSync(config, `provider: generic\nurl: ${server.url}\nupdaterCacheDirName: ${cache}\n`)
   process.env['GRABMUX_TEST_APP_UPDATE'] = config
-  if (keys) process.env['GRABMUX_TEST_UPDATE_KEYS'] = keys
+  if (hasTestKeys) process.env['GRABMUX_TEST_UPDATE_KEYS'] = keys
   try {
     app = await launchApp(newProfile(), [ONLY_THIS_PC], programs)
   } finally {
@@ -85,7 +100,7 @@ test('closes itself and starts the installer', async () => {
   // A small Windows program that ends at once stands in for the installer.
   const data = readFileSync(join(process.env['SystemRoot']!, 'System32', 'where.exe'))
   files.set(NAME, { data })
-  files.set('latest.yml', { data: describeVersion('9.9.9', NAME, data) })
+  files.set('latest.yml', describe(data))
   await open()
   await openSettings(page, 'App', 'Updates and versions')
   await inSettings('Download new version').click()
@@ -103,24 +118,18 @@ test('refuses a damaged file', async () => {
   await expect(inSettings('Restart and install')).toHaveCount(0)
 })
 
-for (const signed of ['9.9.9', '9.9.8']) {
-  const isRight = signed === '9.9.9'
-  test(`${isRight ? 'takes' : 'refuses'} version 9.9.9 with a signature for ${signed}`, async () => {
-    const [first, spare] = [generateKeyPairSync('ed25519'), generateKeyPairSync('ed25519')]
-    const text = ({ publicKey }: typeof first) =>
-      publicKey.export({ type: 'spki', format: 'der' }).toString('base64')
-    const keys = join(newProfile(), 'keys.json')
-    writeFileSync(keys, JSON.stringify({ first: text(first), spare: text(spare) }))
-    const usual = files.get('latest.yml')!.data.toString()
-    const sha512 = /^sha512: (.*)$/m.exec(usual)![1]!
-    const signature = sign(null, signedText({ version: signed, sha512 }), first.privateKey)
-    const line = `grabmuxSignature: ${signature.toString('base64')}\n`
-    files.set('latest.yml', { data: Buffer.from(usual + line) })
-
-    await open(undefined, keys)
+const refused: [string, (data: Buffer) => { data: Buffer }, boolean][] = [
+  ['with a signature for 9.9.8', (data) => describe(data, '9.9.8'), true],
+  ['without a signature', (data) => ({ data: describeVersion('9.9.9', NAME, data) }), true],
+  // The app as people get it, with the keys of update-keys.json.
+  ['that the owner has not signed', describe, false],
+]
+for (const [what, latest, hasTestKeys] of refused) {
+  test(`refuses a version ${what}`, async () => {
+    files.set('latest.yml', latest(files.get(NAME)!.data))
+    await open(undefined, hasTestKeys)
     await openSettings(page, 'App', 'Updates and versions')
     await inSettings('Download new version').click()
-    if (isRight) return expect(inSettings('Restart and install')).toBeVisible({ timeout: 15_000 })
     await expect(page.getByRole('main')).toContainText('could not make sure that version 9.9.9')
     await expect(inSettings('Restart and install')).toHaveCount(0)
     expect(server.seen.some(({ path }) => path === NAME)).toBe(false)

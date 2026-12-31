@@ -3,7 +3,7 @@ import { createReadStream } from 'node:fs'
 import { rm } from 'node:fs/promises'
 import { UncheckedUpdate } from '@shared/backend/app/app-updates'
 
-/** The two public keys of the owner, see docs/windows-updates.md. Empty until they are made. */
+/** The two public keys of the owner, see docs/windows-updates.md. */
 export type UpdateKeys = Record<'first' | 'spare', string>
 
 /** What latest.yml says about a version. The signature is added by scripts/sign-release.ts. */
