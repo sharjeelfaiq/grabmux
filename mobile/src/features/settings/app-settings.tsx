@@ -29,7 +29,7 @@ import { StatusBarSetting } from './status-bar-setting'
 import { ThemeSetting } from './theme-setting'
 
 export function AppSettings() {
-  const { settings, setCopiedLinks, setSharePanel } = useAppStore()
+  const { settings, setCopiedLinks, setSharePanel, openPage } = useAppStore()
   const { status } = useAppUpdateStore()
   if (!settings) return null
   return (
@@ -58,6 +58,7 @@ export function AppSettings() {
         <AppVersion />
         <EngineVersions />
       </SettingLine>
+      <LineButton name={FUNCTIONS.appsPage.name} onPress={() => openPage('apps')} />
     </Group>
   )
 }

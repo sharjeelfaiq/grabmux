@@ -74,6 +74,7 @@ is not there yet.
 | F21         | Report a problem                                  | yes     | yes    | no (a)                 | no (b)                         | yes     |
 | F61         | What Grabmux can do, short hints, what is new     | yes     | yes    | no (i)                 | no (i)                         | no (d)  |
 | F62         | Send Grabmux to a friend                          | yes     | yes    | no (j)                 | no (j)                         | no (d)  |
+| F69         | Both apps, the terminal and AI apps on one page   | yes     | yes    | no (j)                 | no (j)                         | GM-266  |
 | -           | Help, About and licences                          | yes     | yes    | yes, the help          | no (b)                         | yes     |
 | F43         | WhatsApp statuses                                 | no (g)  | yes    | no (g)                 | no (g)                         | yes     |
 | F59         | Three pages from the icon of the app              | no (h)  | yes    | no (h)                 | no (h)                         | no (d)  |
@@ -177,6 +178,7 @@ A new action, setting, option or tool needs a place here.
 | Report a problem                                 | `openFeedback`, `openReport`, `noteCrash`, `getHealth`, `copyCrashes`                                                                                              |
 | What Grabmux can do, short hints, what is new    | `getHint`, `noteForHints`, `hintShown`, `endHint`, `getNews`, `newsSeen`                                                                                           |
 | Send Grabmux to a friend                         | `copyForFriend`                                                                                                                                                    |
+| Both apps, the terminal and AI apps on one page  | `copyAppsAddress`                                                                                                                                                  |
 | Help, About and licences                         | `getAbout`, `openLicence`, `openWebsite`, `copyLink`, `getSettings`, `setSettings`, `--help`, `--version`                                                          |
 | The command for the terminal                     | `getTerminalSetup`, `copyTerminalLine`                                                                                                                             |
 | AI apps                                          | `aiApps`, `getAiSetup`, `copyAiSetup`, `aiSavedVideos`, `showAiFile`, `getAiActivity`, `stopAiSaves`                                                               |

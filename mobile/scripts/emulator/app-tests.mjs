@@ -402,6 +402,11 @@ test('shows About and a licence, and goes back with the Back button', async () =
 test('lists what Grabmux can do, and hands its address to a friend', async () => {
   await restart()
   await openSettings()
+  await touchBelow('Apps')
+  await waitFor('Send link to my PC')
+  picture('apps')
+  shell('input keyevent KEYCODE_BACK')
+  await waitFor('Apps')
   await touchBelow('What Grabmux can do')
   await touch(/^Paste a link\. /)
   await waitFor('How it works, in your browser')

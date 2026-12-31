@@ -39,10 +39,10 @@ export const aboutRequests = {
   },
   /** Opens the feedback form in the user's browser. Answers with a problem or null. */
   'feedback:open': { input: z.undefined(), output: z.string().nullable() },
-  /** Opens the website, its help or its page about a problem in the user's browser. Answers with a problem or null. */
+  /** Opens the website, its help, one of its guides or its page about a problem in the user's browser. Answers with a problem or null. */
   'website:open': {
     input: z.strictObject({
-      page: z.enum(['home', 'help']),
+      page: z.enum(['home', 'help', 'terminal', 'aiApps']),
       problem: failureSchema.shape.kind.optional(),
     }),
     output: z.string().nullable(),
@@ -57,6 +57,8 @@ export const aboutRequests = {
   'crash:copy': { input: z.undefined(), output: z.null() },
   /** Puts the sentence for a friend into the clipboard. */
   'friend:copy': { input: z.undefined(), output: z.null() },
+  /** Puts the address of the page with both apps into the clipboard. */
+  'apps:copy-address': { input: z.undefined(), output: z.null() },
   /** A problem that everyone has at the moment. Asked at the start and after a failure. */
   'outage:get': { input: z.undefined(), output: outageNewsSchema.nullable() },
   /** Does not show this one at the top again. */

@@ -12,7 +12,7 @@ const inApp = (app: AppName) => FUNCTION_IDS.filter((id) => aboutFunction(id)[ap
 it('says for every function how to get there, or opens its line in Settings', () => {
   for (const app of APPS) {
     for (const id of inApp(app)) {
-      const isLine = placeOf(id, app)?.to === 'setting' || placeOf(id, app)?.to === 'sites'
+      const isLine = ['setting', 'sites', 'apps'].includes(placeOf(id, app)?.to ?? '')
       expect(HOW_TO[id] !== undefined || isLine, `${id}, ${app}`).toBe(true)
     }
   }
@@ -34,6 +34,7 @@ it('leads only to places that the app has', () => {
   expect(placeOf('statuses', 'phone')).toEqual({ to: 'statuses' })
   expect(placeOf('follow', 'phone')).toEqual({ to: 'following' })
   expect(placeOf('theme', 'windows')).toEqual({ to: 'setting', group: 'App', line: 'Theme' })
+  for (const app of APPS) expect(placeOf('appsPage', app)).toEqual({ to: 'apps' })
   expect(placeOf('part', 'windows')).toBeNull()
 })
 
@@ -49,6 +50,7 @@ it('finds a function by the words that people use', () => {
     'WhatsApp status': 'statuses',
     'read text': 'readText',
     schedule: 'startLater',
+    'install on pc': 'appsPage',
   }
   for (const [typed, id] of Object.entries(first)) {
     expect(

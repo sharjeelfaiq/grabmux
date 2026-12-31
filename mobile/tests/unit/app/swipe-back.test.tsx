@@ -49,6 +49,7 @@ it.each<[string, string, (() => void)[]]>([
   ['Settings', DOWNLOADING, [settings]],
   ['Which sites work', 'Settings', [settings, () => openPage('sites')]],
   ['Which sites work', 'Search', [search, () => openPage('sites')]],
+  ['Apps', 'Settings', [settings, () => openPage('apps')]],
   ['About and licences', 'Settings', [settings, () => openPage('about')]],
   [FUNCTIONS, 'Settings', [settings, () => useGuideStore.getState().show('settings')]],
   [FUNCTIONS, DOWNLOADING, [() => useGuideStore.getState().show('videos')]],

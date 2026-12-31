@@ -19,6 +19,7 @@ import { useGoBack } from '@/features/app/go-back'
 import { VideoPanel } from '@/pages/video-panel'
 import { SavedText } from '@/features/text/video-text'
 import { AboutPage } from '@/pages/about-page'
+import { AppsPage } from '@/pages/apps-page'
 import { FunctionsPage } from '@/pages/functions-page'
 import { HomePage } from '@/pages/home-page'
 import { SettingsPage } from '@/pages/settings-page'
@@ -114,6 +115,7 @@ export function App() {
       {page === 'settings' && <SettingsPage />}
       {page === 'functions' && <FunctionsPage />}
       {page === 'sites' && <SitesPage />}
+      {page === 'apps' && <AppsPage />}
       {page === 'about' && <AboutPage />}
       <BottomLine />
       {page === 'home' && part === 'saved' && <ChoiceBar />}

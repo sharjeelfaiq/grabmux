@@ -105,6 +105,7 @@ is left out.
 | F66 | Choose several saved videos at once, and share, sort, send, remove or delete all of them                      | GM-308                                     |
 | F67 | Drag waiting videos and whole lists into another order                                                        | GM-311                                     |
 | F68 | Find words that are said in the saved videos, and play the video from there                                   | GM-331                                     |
+| F69 | Show what can be installed on one page: both apps, and the terminal and the AI apps that come with Windows    | GM-575                                     |
 
 These rules hold for all of them:
 
@@ -814,6 +815,18 @@ otherwise (GM-054). [maintenance.md](maintenance.md) has SignPath's conditions.
 - The page stays where it is after a video was watched and after another part was open. If the user went on to a video far
   away meanwhile, it goes to that one.
 - Screen readers hear on Windows which one of how many a video is. On the phone the total is above the list.
+
+### All apps on one page
+
+Many people who have one app do not know the other one. "Apps" in Settings, App, shows what can be installed (GM-575).
+
+- Grabmux for Android and Grabmux for Windows stand there, each with what it does and what it needs. The one that is open is marked,
+  with its version.
+- Windows shows a code for the camera of a phone. The phone cannot install a program for Windows, so it hands the address to the Share
+  menu. Both show the address `grabmux.app/download` and copy it.
+- Terminal and AI apps stand below the Windows app, because they come with it. Windows opens their lines in Settings, and the phone
+  opens their guides on the website.
+- Nothing is downloaded there, and nothing is counted. Without internet the page looks the same.
 
 ### Moving to another device
 

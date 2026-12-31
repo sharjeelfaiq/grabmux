@@ -54,6 +54,8 @@ arrangement of its device.
 - Settings has five groups: Saving, Internet, App, Lists and Help. Each setting is one line with its name
   and what is chosen, on the phone below the name. A press opens the choices with their explanation, and a switch works in the
   line itself. What belongs together is behind one line. A new setting goes into one of the groups.
+- The page Apps looks the same in both: the phone app, then the Windows app with Terminal and AI apps below it. Neither app advertises
+  the other one anywhere else.
 - The phone has all groups on one page, and a line opens a page. Windows has the groups on the left and
   shows one, and its lines unfold in place, as in the settings of Windows 11. The lists on Downloading,
   like Planned, unfold there in the same way.

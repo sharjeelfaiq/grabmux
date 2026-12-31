@@ -1,4 +1,5 @@
 import {
+  AFTER_LOOK,
   both,
   FIRST,
   LISTS,
@@ -200,6 +201,13 @@ export const AFTER_SAVING = {
     group: 'ai',
     covers: ['AI apps'],
     ...onlyWindows(LOOK, 'Settings', 'App', 'AI apps'),
+  },
+  appsPage: {
+    name: 'Apps',
+    text: 'See all apps of Grabmux, and get the other one.',
+    group: 'start',
+    covers: ['Both apps, the terminal and AI apps on one page'],
+    ...both(AFTER_LOOK, ['Settings', 'App', 'Apps']),
   },
   notSaved: {
     name: 'Videos that were not saved',

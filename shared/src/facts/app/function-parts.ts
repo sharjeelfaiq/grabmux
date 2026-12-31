@@ -35,6 +35,8 @@ export interface AppFunction {
 export const FIRST = { windows: '1.0.0', phone: '1.0.0' }
 export const LISTS = { windows: '1.6.0', phone: '1.1.0' }
 export const LOOK = { windows: '1.7.0', phone: '1.2.0' }
+/** Those that came after it. */
+export const AFTER_LOOK = { windows: '1.8.0', phone: '1.3.0' }
 /** The phone had it from its first version on. */
 export const windowsFrom = (windows: string): typeof FIRST => ({ windows, phone: '1.0.0' })
 

@@ -3,6 +3,9 @@ export const APP_NAME = 'Grabmux'
 export const WEBSITE = 'https://grabmux.app'
 export const HELP_PAGE = `${WEBSITE}/help`
 export const DOWNLOAD_PAGE = `${WEBSITE}/download`
+/** How the terminal and the AI apps begin. The page Apps on the phone leads there. */
+export const TERMINAL_GUIDE = `${WEBSITE}/docs/save-from-a-terminal`
+export const AI_GUIDE = `${WEBSITE}/docs/set-up-claude`
 /** The form on GitHub. Nothing is ever added to this address. */
 export const FEEDBACK_PAGE =
   'https://github.com/sharjeelfaiq/grabmux/issues/new?template=feedback.yml'
