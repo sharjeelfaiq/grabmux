@@ -55,8 +55,11 @@ const saved = (id: number): HistoryList[number] => ({
 const watch = () => useWatchStore.getState()
 const button = (name: string) => screen.getByRole('button', { name })
 const press = (name: string) => fireEvent.press(button(name))
-const tapMiddle = (name: string) =>
-  fireEvent.press(button(name), { nativeEvent: { locationX: 200, locationY: 300 } })
+const tapMiddle = async (name: string) => {
+  await fireEvent.press(button(name), { nativeEvent: { locationX: 200, locationY: 300 } })
+  // It counts when no second one has followed.
+  await waitFor(() => expect(screen.queryByRole('button', { name })).toBeNull())
+}
 const heart = () => screen.getByRole('togglebutton', { name: 'Favourite' })
 const isFavourite = () => heart().props['accessibilityState'] as object
 /** The one in view, and the next one. */

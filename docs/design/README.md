@@ -276,7 +276,7 @@ and there is always a second way with a button or a key, for people who cannot d
 | A video while watching         | Tap                                  | Click                                | Pauses and plays                                           | The space bar, and the button of a headset or a screen reader    | `mobile/src/features/watch/saved-video.tsx`               |
 | Its edges, while it plays      | Tap                                  | -                                    | Brings the title and the buttons back                      | A pause, the arrow keys of a keyboard, a swipe to another one    | `mobile/src/features/watch/saved-video.tsx`               |
 | Its left or right side         | Hold                                 | Hold                                 | Plays twice as fast until let go                           | Speed in Options                                                 | `mobile/src/features/watch/saved-video.tsx`               |
-| Its left or right side         | Tap twice                            | -                                    | Goes back or on by 10 seconds                              | Back and Forward 10 seconds in Options, arrow keys               | `mobile/src/features/watch/saved-video.tsx`               |
+| A video or photo in it         | Tap twice                            | -                                    | Marks a favourite, and never takes one back                | Favourite at the side, Options, a screen reader, and the key H   | `mobile/src/features/watch/saved-video.tsx`               |
 | A video while watching         | Two fingers apart or together        | -                                    | Fills the screen, or shows the whole picture               | Fill the screen in Options                                       | `mobile/src/features/watch/pinch.tsx`                     |
 | Its middle                     | Hold                                 | Right click                          | Opens Options                                              | The three dots                                                   | `mobile/src/features/watch/saved-video.tsx`               |
 | A photo while watching         | Hold                                 | Right click                          | Opens Options                                              | The three dots                                                   | `mobile/src/features/watch/saved-photo.tsx`               |
@@ -293,6 +293,7 @@ A phone answers with one light tap in these moments only, and Windows has nothin
 
 - Holding has begun something: choosing, playing twice as fast, or Options.
 - Letting go of a swipe or a pull would count from here on.
+- Two taps have marked a favourite.
 - A row that is held has passed another one, or what is dragged has reached its end. This is the weakest tap that Android has,
   because there may be many.
 

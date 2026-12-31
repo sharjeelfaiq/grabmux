@@ -1,4 +1,4 @@
-import type { HistoryList } from '@shared/api'
+import { FAVOURITES, type HistoryList } from '@shared/api'
 import { useAppStore } from '@shared/ui/app/app-store'
 import { WHOLE_HISTORY } from '@shared/ui/saved/history-view'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
@@ -6,10 +6,12 @@ import { StyleSheet } from 'react-native'
 import { players } from '../../native/video'
 
 // What fingers do on the picture of a video. How it looks is tried in scripts/emulator/watch-tests.mjs.
+const changeCollections = jest.fn(() => Promise.resolve([]))
 Object.assign(globalThis, {
   grabmux: {
     ...{ onDownloadEvent: () => () => undefined, onQueueChange: () => () => undefined },
     ...{ getPicture: () => Promise.resolve(null), getCollections: () => Promise.resolve([]) },
+    changeCollections,
     ...{ getSavedSubtitles: () => Promise.resolve([]), keepPlace: () => Promise.resolve(null) },
   },
 })
@@ -43,7 +45,9 @@ const scale = () => {
 
 async function open(track = wide) {
   const items = [1, 2].map(file)
-  useHistoryStore.setState({ items, view: WHOLE_HISTORY })
+  // The list is read again after each change, and keeps what this test has put there.
+  useHistoryStore.setState({ items, view: WHOLE_HISTORY, load: () => Promise.resolve() })
+  changeCollections.mockClear()
   await act(() => watch().open(items[0]!))
   await render(<WatchPage />)
   await fireEvent(screen.root!, 'layout', { nativeEvent: { layout: { width: 400, height: 800 } } })
@@ -57,46 +61,101 @@ afterEach(async () => {
   await act(() => useAppStore.getState().openPage('home'))
 })
 
-it('goes 10 seconds with a double tap at the side, and further with each tap after it', async () => {
+const isFavourite = (at = 0) =>
+  useHistoryStore.getState().items?.[at]?.collections?.includes(FAVOURITES.id) === true
+const heart = () => screen.queryByTestId('marked-heart')
+
+it.each([LEFT, MIDDLE, RIGHT])(
+  'marks a favourite with a double tap at %i of 400',
+  async (place) => {
+    await open()
+    await tap(place)
+    await pass(100)
+    expect(isFavourite()).toBe(false)
+    await tap(place)
+    expect(isFavourite()).toBe(true)
+    // The button at the side changes with it, and the heart is where the finger was.
+    expect(screen.getByLabelText('Favourite').props['accessibilityState']).toEqual({
+      checked: true,
+    })
+    expect(heart()).toHaveStyle({ left: place - 44, top: 300 - 44 })
+    await pass(1000)
+    expect(heart()).toBeNull()
+    // It has gone on playing, and nowhere else.
+    expect(player().playing).toBe(true)
+    expect(player().currentTime).toBe(30)
+    expect(watch().at).toBe(0)
+  },
+)
+
+it('never takes a favourite back with a tap too many', async () => {
   await open()
-  await tap(RIGHT)
-  await pass(100)
-  await tap(RIGHT)
-  expect(player().currentTime).toBe(40)
-  expect(screen.getByText('10 seconds on')).toBeOnTheScreen()
-  await pass(400)
-  await tap(RIGHT)
-  expect(player().currentTime).toBe(50)
-  expect(screen.getByText('20 seconds on')).toBeOnTheScreen()
+  for (let i = 0; i < 3; i++) {
+    await tap(MIDDLE)
+    await pass(200)
+  }
+  expect(isFavourite()).toBe(true)
   await pass(1000)
-  expect(screen.queryByText(/seconds on/)).toBeNull()
-  await tap(LEFT)
-  await tap(LEFT)
-  expect(player().currentTime).toBe(40)
-  expect(screen.getByText('10 seconds back')).toBeOnTheScreen()
-  await pass(1000)
-  // None of it has paused the video.
+  // The third one has not paused it.
   expect(player().playing).toBe(true)
-  expect(watch().at).toBe(0)
+  await tap(LEFT)
+  await tap(LEFT)
+  expect(isFavourite()).toBe(true)
+  expect(heart()).toBeOnTheScreen()
+  expect(changeCollections).toHaveBeenCalledTimes(1)
 })
 
-it('pauses at once in the middle, and at the side when no second tap follows', async () => {
+it('marks a video that is paused, and leaves it paused', async () => {
+  await open()
+  await act(() => watch().change({ isPaused: true }))
+  await tap(MIDDLE)
+  await tap(MIDDLE)
+  await pass(1000)
+  expect(isFavourite()).toBe(true)
+  expect(player().playing).toBe(false)
+})
+
+it('says it when it could not be marked', async () => {
+  changeCollections.mockRejectedValueOnce(new Error('full'))
   await open()
   await tap(MIDDLE)
-  expect(player().playing).toBe(false)
   await tap(MIDDLE)
-  expect(player().playing).toBe(true)
-  await tap(LEFT)
-  expect(player().playing).toBe(true)
-  await pass(250)
-  expect(player().playing).toBe(false)
-  // Too slow for a double tap.
-  await tap(LEFT)
-  await pass(300)
-  await tap(LEFT)
-  await pass(300)
-  expect(player().playing).toBe(false)
-  expect(player().currentTime).toBe(30)
+  await pass(1000)
+  expect(watch().note).toContain('could not be changed')
+})
+
+it('pauses with one tap after a quarter of a second, wherever it is', async () => {
+  await open()
+  for (const place of [LEFT, MIDDLE, RIGHT]) {
+    await tap(place)
+    expect(player().playing).toBe(true)
+    await pass(250)
+    expect(player().playing).toBe(false)
+    // Too slow for a double tap.
+    await tap(place)
+    await pass(300)
+    expect(player().playing).toBe(true)
+  }
+  expect(isFavourite()).toBe(false)
+})
+
+it('plays twice as fast while a side is held, also after a tap, and never in the middle', async () => {
+  await open()
+  const hold = (locationX: number) =>
+    fireEvent(picture(), 'longPress', { nativeEvent: { locationX, locationY: 300 } })
+  for (const side of [LEFT, RIGHT]) {
+    await tap(side)
+    await hold(side)
+    expect(player().playbackRate).toBe(2)
+    await pass(1000)
+    expect(player().playing).toBe(true)
+    await fireEvent(picture(), 'pressOut', { nativeEvent: {} })
+    expect(player().playbackRate).toBe(1)
+  }
+  await hold(MIDDLE)
+  expect(player().playbackRate).toBe(1)
+  expect(watch().areOptionsOpen).toBe(true)
+  expect(isFavourite()).toBe(false)
 })
 
 it('does nothing to the next video with a tap that was meant for this one', async () => {
@@ -105,21 +164,6 @@ it('does nothing to the next video with a tap that was meant for this one', asyn
   await act(() => watch().show(1))
   await pass(300)
   expect(watch()).toMatchObject({ at: 1, isPaused: false })
-})
-
-it('stops at the beginning and at the end, and goes to no other video', async () => {
-  await open()
-  await act(() => watch().change({ after: 'next' }))
-  player().currentTime = 4
-  await tap(LEFT)
-  await tap(LEFT)
-  expect(player().currentTime).toBe(0)
-  await pass(1000)
-  player().currentTime = 55
-  await tap(RIGHT)
-  await tap(RIGHT)
-  expect(player().currentTime).toBeCloseTo(59.9)
-  expect(watch()).toMatchObject({ at: 0, isPaused: true })
 })
 
 it('shows the picture under the finger while the line is dragged', async () => {
@@ -200,11 +244,18 @@ it('has a second way for each of them in Options', async () => {
   await open()
   const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }))
   await press('Options')
-  await press('Forward 10 seconds')
-  await press('Forward 10 seconds')
-  expect(player().currentTime).toBe(50)
-  await press('Back 10 seconds')
-  expect(player().currentTime).toBe(40)
+  await press('Add to favourites')
+  expect(isFavourite()).toBe(true)
+  await press('Options')
+  await press('Remove from favourites')
+  expect(isFavourite()).toBe(false)
+  // Two taps belong to a screen reader itself, so it says the name.
+  expect(picture().props['accessibilityActions']).toEqual([
+    { name: 'favourite', label: 'Add to favourites' },
+  ])
+  await fireEvent(picture(), 'accessibilityAction', { nativeEvent: { actionName: 'favourite' } })
+  expect(isFavourite()).toBe(true)
+  await press('Options')
   const fill = () => screen.getByRole('switch', { name: 'Fill the screen' })
   expect(fill()).not.toBeChecked()
   await fireEvent.press(fill())
