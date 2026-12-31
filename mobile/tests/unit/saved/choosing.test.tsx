@@ -116,8 +116,8 @@ it('moves the list on near an edge, and chooses what comes there', async () => {
   await holdOn('Watch: Kites 2')
   await moveTo(50, 520)
   expect(chosen()).toEqual(['Kites 2'])
-  // The bar covers the lower edge of the page, so this is close to its end.
-  await moveTo(50, 690)
+  // The page ends at the bar, and this is close to it.
+  await moveTo(50, 780)
   await wait(150)
   expect(mockScrolled).toBeGreaterThan(20)
   expect(chosen().length).toBeGreaterThan(2)
