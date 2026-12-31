@@ -1,4 +1,5 @@
 import type { FolderCheck } from '@shared/backend/files/folders'
+import type { DriveKind } from '@shared/messages/settings'
 
 /**
  * Where partial files go. If this is not the save folder itself, a finished file is copied and
@@ -17,10 +18,16 @@ export declare function checkSaveFolder(
   ownFolders?: readonly string[],
 ): Promise<FolderCheck>
 
+/** How much a folder still takes. Null if the device does not say it. */
+export declare function freeBytesFor(folder: string): Promise<number | null>
+
 /** False if the drive or card is known to take no file over 4 GB. */
 export declare function takesLargeFiles(folder: string): Promise<boolean>
 
 export declare function saveFolderExists(folder: string): Promise<boolean>
+
+/** Whether Google Drive copies this folder, and which kind of folder it is. Android gives apps no such folder. */
+export declare function driveOf(folder: string): Promise<DriveKind | null>
 
 /** A folder of this name in the save folder, which is made if it is not there. */
 export declare function folderInside(saveFolder: string, name: string): Promise<string>

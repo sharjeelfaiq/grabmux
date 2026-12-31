@@ -45,7 +45,7 @@ interface TickLineProps {
   onChange: (isChosen: boolean) => void
 }
 
-const TickLine = ({ name, note, isChosen, onChange }: TickLineProps) => (
+export const TickLine = ({ name, note, isChosen, onChange }: TickLineProps) => (
   <Choice isMany isChosen={isChosen} label={name} onChoose={() => onChange(!isChosen)}>
     <View style={{ flex: 1 }}>
       <Text>{name}</Text>

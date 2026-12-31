@@ -49,6 +49,8 @@ is not there yet.
 | F50, F57    | Shuffle the saved videos                          | yes     | yes    | no (a)                 | no (b)                         | no (d)  |
 | F42         | Oldest first in Saved                             | yes     | yes    | no (a)                 | no (b)                         | no (d)  |
 | F42         | Move to another device                            | yes     | yes    | no (a)                 | no (b)                         | no (d)  |
+| F70         | Back up and restore                               | yes     | yes    | no (a)                 | no (b)                         | no (d)  |
+| F71         | Save or back up into Google Drive                 | yes     | yes    | from Settings          | from Settings                  | no (d)  |
 | F54         | Send between phone and PC                         | yes     | yes    | no (a)                 | no (b)                         | GM-266  |
 | F55         | Read the text of a video                          | yes     | yes    | yes                    | yes                            | GM-266  |
 | F68         | Search in what is said in saved videos            | yes     | yes    | yes                    | yes                            | no (d)  |
@@ -105,6 +107,11 @@ is not there yet.
   one accent colour, which says nothing about grounds and text.
 - **(m)** On a phone, the size of words is set in Android for all apps, and Grabmux follows it. More contrast is set there too.
 
+Google Drive (F71) is in both apps, and does not work alike. Drive for Windows is a folder in which every program can write, so
+Grabmux saves and backs up there by itself. Android gives other apps no folder of Drive. So the phone hands its files to the app of
+Drive with a button beside Share, and a backup goes there in groups of 200 files. Android tells nobody what became of them, so
+Grabmux asks the user after each group.
+
 A swipe between Saved, Statuses and Downloading (GM-303) and a swipe back from the pages above them (GM-304) are on the
 phone only, and so is a pull down that closes a panel (GM-305). The same holds for the line of the player, which is pulled up
 and swiped to the side (GM-313): on Windows the player opens as a panel at the side, where a pull has no meaning, and the
@@ -156,6 +163,8 @@ A new action, setting, option or tool needs a place here.
 | Say what was saved before                        | `getRemembered`, `openRemembered`, `clearRemembered`                                                                                                               |
 | Failed downloads with their reason and log       | `getFailed`, `removeFailed`, `retryFailed`, `showLog`                                                                                                              |
 | Move to another device                           | `saveBackup`, `openBackup`, `addBackupVideos`                                                                                                                      |
+| Back up and restore                              | `getBackupWork`, `chooseBackupFolder`, `startBackup`, `stopBackup`, `openRestore`, `startRestore`                                                                  |
+| Save or back up into Google Drive                | `findDrive`, `saveInDrive`                                                                                                                                         |
 | Send between phone and PC                        | `openSending`, `answerSending`, `closeSending`, `onSending`, `getDevices`, `forgetDevice`                                                                          |
 | Read the text of a video                         | `getText`, `getWordsBelow`, `openLinkBelow`, `stopText`, `copyText`, `saveText`, `--text`, `--language`, `read_text`                                               |
 | Search in what is said in saved videos           | `keepTexts`, `findInTexts`, `findBelowVideos`, `getKeptTexts`, `addTexts`, `stopTexts`, `deleteTexts`, `--find`, `search_saved`                                    |

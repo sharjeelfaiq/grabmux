@@ -1,22 +1,14 @@
 import { mkdir, rm, stat } from 'node:fs/promises'
 import { join } from 'node:path'
-import {
-  checkSaveFolder,
-  folderInside,
-  moveWithoutOverwriting,
-  takesLargeFiles,
-  workBase,
-} from '@platform/saving'
+import { checkSaveFolder, folderInside, takesLargeFiles, workBase } from '@platform/saving'
 import { checkFileSize } from '@shared/backend/downloads/space'
-import { nameLength, nameRoom } from '@platform/system'
 import { fromBase64 } from '@shared/backend/common/base64'
-import { safeFolderName, shortName } from '@shared/backend/files/file-name'
+import { safeFolderName } from '@shared/backend/files/file-name'
+import { placeFiles } from '@shared/backend/files/place-files'
 import type { SendOptions } from './sending'
 import type { Offered } from './wire'
 import { shownTitle } from '@shared/facts/files/video-name'
 
-/** Room for " (99)" and the ending. */
-const REST_OF_NAME = 12
 const DAMAGED = 'The file arrived damaged. Send it again.'
 const NOT_SAVED = 'The file could not be saved. Check the save folder in Settings.'
 
@@ -98,13 +90,8 @@ export class Inbox {
           ? await folderInside(saveFolder, safeFolderName(title, saveFolder))
           : saveFolder
       const saved: { title: string; file: string }[] = []
-      for (const [index, { name, title }] of files.entries()) {
-        const ending = /\.[^.]+$/.exec(name)![0]
-        const room = nameRoom(folder) - nameLength(ending) - REST_OF_NAME
-        const plain = shortName(name.slice(0, -ending.length), room) || 'Video'
-        const { path } = this.file(item, index)!
-        saved.push({ title, file: await moveWithoutOverwriting(path, folder, plain, ending) })
-      }
+      const ready = files.map((one, index) => ({ ...one, path: this.file(item, index)!.path }))
+      await placeFiles(ready, folder, saved)
       const video = { id: videoId, title, durationSeconds }
       history.add(video, quality, saved[0]!.file, saved.length > 1 ? saved : undefined)
       if (picture) pictures.put(videoId, fromBase64(picture))

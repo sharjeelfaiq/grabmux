@@ -134,6 +134,14 @@ export const HOW_TO: Partial<Record<FunctionId, HowTo | Both>> = {
       'Press Favourites in Saved to see them all.',
     ],
   },
+  googleDrive: {
+    windows: ['Open Settings, then Saving.', 'Press Save to.', 'Press Use Google Drive.'],
+    phone: [
+      MENU,
+      'Press Google Drive. It is there if its app is on your phone.',
+      'Choose the account and the folder, and press Save.',
+    ],
+  },
   several: {
     windows: [
       'Open Saved and click a picture while you hold Ctrl.',

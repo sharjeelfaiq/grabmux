@@ -1,6 +1,7 @@
 import engine from '../../modules/grabmux-engine'
 
-export const SYSTEM = 'Android'
+// Shared code asks which of the two it is, so the other one stays possible here.
+export const SYSTEM: 'Windows' | 'Android' = 'Android'
 /** What downloads wait for when they must not cost data. */
 export const CONNECTION = 'Wi-Fi'
 export const JS_RUNTIME = 'quickjs'

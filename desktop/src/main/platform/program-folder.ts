@@ -2,6 +2,8 @@ import { mkdirSync, mkdtempSync } from 'node:fs'
 import { readdir, rm, stat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { removeLeftCopies } from './copy-in'
+import { prepareDrive } from './drive'
 
 const REMOVE = { recursive: true, force: true, maxRetries: 10, retryDelay: 100 } as const
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -39,4 +41,13 @@ export async function removeOldProgramFolders(parent = usualParent()): Promise<v
     const info = await stat(folder).catch(() => undefined)
     if (info && Date.now() - info.mtimeMs > DAY_MS) await rm(folder, REMOVE).catch(() => undefined)
   }
+}
+
+/** Before the first download: the folder for work that must not be done in Google Drive, and what the last time left. */
+export function prepareFolders(data: string, isInstalled: boolean): void {
+  const work = join(data, 'work')
+  mkdirSync(work, { recursive: true })
+  prepareDrive(work, isInstalled)
+  void removeLeftCopies()
+  void removeOldProgramFolders()
 }

@@ -4,7 +4,8 @@
     "modules": [
       "app.grabmux.engine.GrabmuxEngineModule",
       "app.grabmux.engine.GrabmuxSendingModule",
-      "app.grabmux.engine.GrabmuxListeningModule"
+      "app.grabmux.engine.GrabmuxListeningModule",
+      "app.grabmux.engine.GrabmuxBackupModule"
     ]
   }
 }

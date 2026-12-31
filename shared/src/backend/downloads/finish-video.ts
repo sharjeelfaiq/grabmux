@@ -1,6 +1,12 @@
 import { rm } from 'node:fs/promises'
-import { extname } from 'node:path'
-import { moveWithoutOverwriting, savedName, setFileDate, workBase } from '@platform/saving'
+import { basename, extname } from 'node:path'
+import {
+  moveWithoutOverwriting,
+  savedName,
+  saveFolderExists,
+  setFileDate,
+  workBase,
+} from '@platform/saving'
 import type { SubtitleResult, SubtitleTrack } from '@shared/facts/text/subtitles'
 import type { FileCuts } from '@shared/facts/parts/place-in-file'
 import { errorText } from '@shared/backend/common/error-text'
@@ -130,12 +136,22 @@ export async function moveVideo(
   return { file, tracks: saved.map(({ track }) => track), beside }
 }
 
+/** Copying needs room, and the separate streams have done their work. */
+export async function makeRoom({ request, parts }: MergedVideo): Promise<void> {
+  const { saveFolder } = request
+  if (workBase(saveFolder) === saveFolder) return
+  // The download goes on with them when the folder is there again.
+  if (!(await saveFolderExists(saveFolder))) throw new Error('ENOENT: the save folder is gone')
+  // Of a recording, one file always stays from which it can be saved again. No site has it any more.
+  const isNeeded = (file: string) => request.live !== undefined && !/^video\.f/.test(basename(file))
+  await deleteParts(parts.filter((file) => !isNeeded(file)))
+}
+
 /** Moves everything into the save folder under a good name, and deletes the job's folder. */
 export async function saveVideo(video: MergedVideo, added: AddedSubtitles): Promise<SavedFiles> {
-  const { request, workFolder, merged, parts } = video
-  const { saveFolder, subtitles: wanted } = request
-  // Copying needs room, and the separate streams have done their work.
-  if (workBase(saveFolder) !== saveFolder) await deleteParts(parts)
+  const { request, workFolder, merged } = video
+  const { subtitles: wanted } = request
+  await makeRoom(video)
   const place = await placeOf(request, longestSuffix(wanted?.tracks ?? []))
   const { file, tracks } = await moveVideo(video, added, place, request.onPlaced)
   const others = await moveExtras(video, { folder: place.folder, name: savedName(file) })

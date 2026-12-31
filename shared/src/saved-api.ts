@@ -1,4 +1,14 @@
-import type { Collection, FailedList, HistoryList, RememberedList, RequestInput } from './api'
+import type {
+  BackupWorkState,
+  Collection,
+  DriveFolder,
+  FailedList,
+  HistoryList,
+  RememberedList,
+  RequestInput,
+  RestoreReply,
+  SettingsReply,
+} from './api'
 import type { SaidLine, SavedTrack } from './facts/text/said-lines'
 
 /** One whose files are still there. */
@@ -35,4 +45,12 @@ export interface SavedApi {
   retryFailed(input: RequestInput<'failed:retry'>): Promise<boolean>
   restoreHistory(): Promise<HistoryList>
   forgetRemoved(input: RequestInput<'removed:forget'>): Promise<null>
+  getBackupWork(): Promise<BackupWorkState>
+  chooseBackupFolder(input: RequestInput<'backup:choose-folder'>): Promise<BackupWorkState>
+  startBackup(): Promise<BackupWorkState>
+  stopBackup(): Promise<BackupWorkState>
+  openRestore(input: RequestInput<'restore:open'>): Promise<RestoreReply>
+  startRestore(): Promise<BackupWorkState>
+  findDrive(): Promise<DriveFolder | null>
+  saveInDrive(): Promise<SettingsReply>
 }

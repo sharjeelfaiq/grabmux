@@ -1,6 +1,8 @@
+import { useEffect, useState } from 'react'
 import { Button } from '@/ui/button'
 import { useAppStore } from '@shared/ui/app/app-store'
 import { Alert } from '@/ui/notice'
+import { Note } from '@/ui/rows/line'
 
 /** The folder in use, with a warning when it is gone. */
 export function SaveFolderPath() {
@@ -17,14 +19,42 @@ export function SaveFolderPath() {
 }
 
 export function ChangeFolderButton() {
-  const { settings, chooseSaveFolder, resetSaveFolder } = useAppStore()
+  const { settings, drive, chooseSaveFolder, resetSaveFolder, findDrive, saveInDrive } =
+    useAppStore()
+  const [hasFailed, setHasFailed] = useState(false)
+  useEffect(() => void findDrive(), [findDrive])
+  const offered = settings?.saveFolderDrive === null ? drive : null
   return (
-    <div className="flex flex-wrap gap-2">
-      <Button onClick={() => void chooseSaveFolder()}>Change folder</Button>
-      {settings?.saveFolderIsUsual === false && (
-        <Button onClick={() => void resetSaveFolder()}>Use Downloads</Button>
+    <div className="space-y-2">
+      <div className="flex flex-wrap gap-2">
+        <Button onClick={() => void chooseSaveFolder()}>Change folder</Button>
+        {settings?.saveFolderIsUsual === false && (
+          <Button onClick={() => void resetSaveFolder()}>Use Downloads</Button>
+        )}
+        {offered && (
+          <Button onClick={() => void saveInDrive().then((isDone) => setHasFailed(!isDone))}>
+            Use Google Drive
+          </Button>
+        )}
+      </div>
+      {offered && <Note>Found on this PC: {offered.folder}</Note>}
+      {offered && hasFailed && (
+        <Alert>Google Drive cannot be used now. Open it and try again, or change the folder.</Alert>
       )}
     </div>
+  )
+}
+
+/** What is different while the save folder is in Google Drive. */
+export function DriveNote() {
+  const drive = useAppStore((state) => state.settings?.saveFolderDrive)
+  if (!drive) return null
+  return (
+    <Note>
+      This folder is in Google Drive. Grabmux works on this PC first, so Drive gets only finished
+      files. Grabmux cannot see when Drive has copied them to your account.
+      {drive === 'virtual' && ' This drive takes no file over 4 GB.'}
+    </Note>
   )
 }
 

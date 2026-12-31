@@ -12,17 +12,21 @@ import java.io.IOException
 import java.util.UUID
 
 /** Android's own pickers. Each one is answered with null when the user goes back without choosing. */
-internal class Picking(private val context: Context) {
-  private class Question(val promise: Promise, val read: (Uri) -> Any?)
+internal class Picking(private val context: Context, private val request: Int = REQUEST) {
+  private class Question(val promise: Promise, val read: (List<Uri>) -> Any?)
 
   private var question: Question? = null
 
   /** What was chosen goes through "read", and the page gets the answer of it. */
-  fun ask(activity: Activity, intent: Intent, promise: Promise, read: (Uri) -> Any?) {
+  fun ask(activity: Activity, intent: Intent, promise: Promise, read: (Uri) -> Any?) =
+    askForSeveral(activity, intent, promise) { read(it.first()) }
+
+  /** The same where the user can choose more than one. */
+  fun askForSeveral(activity: Activity, intent: Intent, promise: Promise, read: (List<Uri>) -> Any?) {
     question?.promise?.resolve(null)
     question = Question(promise, read)
     try {
-      activity.startActivityForResult(intent, REQUEST)
+      activity.startActivityForResult(intent, request)
     } catch (error: Exception) {
       question = null
       promise.reject(CodedException("This phone has no app for choosing files", error))
@@ -30,14 +34,20 @@ internal class Picking(private val context: Context) {
   }
 
   fun answer(request: Int, result: Int, data: Intent?) {
-    if (request != REQUEST) return
+    if (request != this.request) return
     val (promise, read) = question?.let { it.promise to it.read } ?: return
     question = null
     try {
-      promise.resolve(data?.data?.takeIf { result == Activity.RESULT_OK }?.let(read))
+      promise.resolve(filesIn(data).takeIf { result == Activity.RESULT_OK && it.isNotEmpty() }?.let(read))
     } catch (error: Exception) {
       promise.reject(CodedException(error.message ?: "The choice could not be read", error))
     }
+  }
+
+  /** Android puts several into another place than a single one. */
+  private fun filesIn(data: Intent?): List<Uri> {
+    val several = data?.clipData?.let { clip -> List(clip.itemCount) { clip.getItemAt(it).uri }.filterNotNull() }
+    return several.orEmpty().ifEmpty { listOfNotNull(data?.data) }
   }
 
   /** A copy that the app deletes after reading. The size is limited, because any file can be chosen. */
@@ -74,12 +84,16 @@ internal class Picking(private val context: Context) {
     }
   }
 
-  /** One that another app shared. Only the other app's own files, never a path inside this app. */
-  fun shared(address: String, most: Int): Map<String, String> {
+  /** One that another app shared. */
+  fun shared(address: String, most: Int): Map<String, String> = text(outside(address), most)
+
+  /** Only the files of other apps, never a path inside this app. */
+  fun outside(address: String): Uri {
     val uri = Uri.parse(address)
-    val isOwn = uri.authority.orEmpty().startsWith(context.packageName)
+    // Android leaves out the number of a user before the name, as in "0@app.grabmux", and opens the same file.
+    val isOwn = uri.authority.orEmpty().substringAfterLast('@').startsWith(context.packageName)
     if (uri.scheme != "content" || isOwn) throw IOException("Only files of other apps can be opened")
-    return text(uri, most)
+    return uri
   }
 
   private fun nameOf(uri: Uri): String? {
@@ -111,5 +125,6 @@ internal class Picking(private val context: Context) {
       .addCategory(Intent.CATEGORY_OPENABLE).setType(if (name.endsWith(".txt")) "text/plain" else "application/json").putExtra(Intent.EXTRA_TITLE, name)
     val FOLDER = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
     val FILE: Intent = Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+    val FILES: Intent = Intent(FILE).putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
   }
 }

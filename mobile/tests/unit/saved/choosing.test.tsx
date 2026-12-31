@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { AccessibilityInfo, Dimensions, ScrollView } from 'react-native'
 import { startBackend } from '@/backend/start-backend'
 import type { Box } from '@/features/saved/picture-places'
+import { drive } from '../../native/backup'
 import { phone } from '../../native/engine'
 
 // A finger that holds a saved video and goes on over the others. Nothing has a size here, so the test says
@@ -154,6 +155,10 @@ it('has a second way in the menu, and one line for all of them', async () => {
   expect(phone.shared).toEqual([
     'content://1 content://2 content://3 content://4 content://5 video/mp4',
   ])
+  // Google Drive gets nothing if one of them is gone.
+  await press('Google Drive')
+  expect(screen.getByText('The file was moved, renamed or deleted.')).toBeOnTheScreen()
+  expect(drive.got).toEqual([])
 
   const remove = jest.spyOn(grabmux, 'removeFromHistory').mockResolvedValue([])
   const removeFailed = jest.spyOn(grabmux, 'removeFailed').mockResolvedValue([])

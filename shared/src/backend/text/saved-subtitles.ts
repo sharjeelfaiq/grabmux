@@ -64,7 +64,7 @@ export class SavedSubtitles {
   private fileOf({ id, index }: Wish): { file: string; savedAt: number } | null {
     const item = this.options.history.list().find((one) => one.id === id)
     const file = (item?.files ?? (item ? [item] : []))[index]?.file
-    return item && file ? { file, savedAt: item.finishedAt } : null
+    return item && file ? { file, savedAt: item.savedAt } : null
   }
 
   private async find(wish: Wish): Promise<Found[]> {

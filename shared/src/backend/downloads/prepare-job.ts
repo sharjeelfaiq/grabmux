@@ -239,14 +239,16 @@ function spaceFor(
 
 /** The same job again, only to join the streams that it kept. */
 export async function prepareMerge(
-  { ownFolders }: Pick<BackendOptions, 'ownFolders'>,
+  { settings, ownFolders }: Pick<BackendOptions, 'settings' | 'ownFolders'>,
   job: Job | undefined,
 ): Promise<Prepared> {
   if (!job?.workFolder || !(await folderExists(job.workFolder))) {
     const message = 'The downloaded files are gone. Download the video again.'
     return { ok: false, reply: { ok: false, problem: 'files-missing', message } }
   }
-  const check = await checkSaveFolder(job.saveFolder, await sizeOf(job.workFolder), ownFolders)
+  // If a recording could not be saved, the user may have chosen another folder for it.
+  const saveFolder = job.details.isLive ? settings.get().saveFolder : job.saveFolder
+  const check = await checkSaveFolder(saveFolder, await sizeOf(job.workFolder), ownFolders)
   if (!check.ok) return { ok: false, reply: check }
-  return { ok: true, job: { ...job, mergeOnly: true }, warnings: [] }
+  return { ok: true, job: { ...job, saveFolder, mergeOnly: true }, warnings: [] }
 }

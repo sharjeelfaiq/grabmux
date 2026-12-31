@@ -82,7 +82,7 @@ export async function renameSaved(
 
 async function renameFiles(
   { filesBeside, renameFile }: RenameOptions,
-  { videoId, file, files, finishedAt }: Saved,
+  { videoId, file, files, savedAt }: Saved,
   titles: { before: string; after: string },
 ) {
   const about = { ...titles, id: idForName(videoId) }
@@ -93,10 +93,10 @@ async function renameFiles(
   const done: { from: string; to: string }[] = []
   const nameOf = (file: string) => done.find(({ from }) => from === file)?.to ?? file
   const undo = async () => {
-    for (const { from, to } of done.reverse()) await renameFile(to, finishedAt, savedName(from))
+    for (const { from, to } of done.reverse()) await renameFile(to, savedAt, savedName(from))
   }
   const change = async (from: string, name: string) => {
-    const answer = await renameFile(from, finishedAt, name)
+    const answer = await renameFile(from, savedAt, name)
     if (typeof answer === 'string') return answer
     done.push({ from, to: answer.file })
     return null

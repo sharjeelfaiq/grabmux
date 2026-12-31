@@ -7,6 +7,7 @@ import type { SendOptions } from '@shared/backend/send/sending'
 import native from '../../modules/grabmux-engine/sending'
 import { savedFile } from '../platform/saving'
 import type { Events } from './events'
+import { keepScreenOn } from './keep-screen-on'
 
 /** A file in the app's own folders has a path, and a saved one has an address of Android. */
 const addressOf = (file: string) => (file.startsWith('/') ? file : savedFile(file).address)
@@ -49,7 +50,6 @@ export function createPhoneSending(
   database: Database,
   events: Events,
 ): PhoneSide {
-  let isOn = false
   return new PhoneSide(
     {
       ...options,
@@ -57,11 +57,7 @@ export function createPhoneSending(
       ownFolders: [],
       name: native.name(),
       sumOf: (file) => native.sum(addressOf(file)),
-      keepAwake: (hasWork) => {
-        if (hasWork === isOn) return
-        isOn = hasWork
-        void native.keepScreenOn(hasWork).catch(() => undefined)
-      },
+      keepAwake: (hasWork) => keepScreenOn('sending', hasWork),
       changed: (state) => events.send(SEND_EVENT, state),
     },
     line,

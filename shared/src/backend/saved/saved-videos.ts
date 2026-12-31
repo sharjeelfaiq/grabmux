@@ -160,7 +160,7 @@ export class SavedVideos {
     if (item.isCopied) return NOT_FROM_HERE
     const answers = new Set<DeleteAnswer>()
     for (const { file } of filesOf(item)) {
-      answers.add(await this.options.deleteFile(file, item.finishedAt))
+      answers.add(await this.options.deleteFile(file, item.savedAt))
     }
     for (const reason of ['another', 'refused'] as const) {
       if (answers.has(reason)) return WHY_NOT[reason]

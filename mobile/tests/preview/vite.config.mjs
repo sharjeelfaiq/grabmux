@@ -22,7 +22,7 @@ export default {
     alias: [
       { find: '@react-native/assets-registry/registry', replacement: at('tests/preview/expo.ts') },
       {
-        find: /^.*\/modules\/grabmux-engine(\/listening)?$/,
+        find: /^.*\/modules\/grabmux-engine(\/(listening|backup))?$/,
         replacement: at('tests/preview/engine.ts'),
       },
       {

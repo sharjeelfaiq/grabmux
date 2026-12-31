@@ -125,4 +125,4 @@ export function backupTexts({
 }
 
 export const BACKUP_NOTE =
-  'Saves the list of your saved videos, your collections, your settings and your presets in one file, which Grabmux opens on Windows and on Android. The videos themselves, sign-ins and logs are not in it. Whoever has the file can read the list. Copy the videos into the save folder of the other device yourself.'
+  'Saves the list of your saved videos, your collections, your settings and your presets in one file, which Grabmux opens on Windows and on Android. The videos themselves, sign-ins and logs are not in it. Whoever has the file can read the list. To take the videos along too, use Back up and restore.'
