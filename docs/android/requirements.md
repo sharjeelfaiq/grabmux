@@ -48,14 +48,14 @@ is no server and no Grabmux account.
 [The desktop document](../requirements.md#more-sites-and-functions) lists what comes next, F25 to F44,
 with its rules (GM-135). The Android app gets the same. Differences known so far:
 
-| ID  | Difference on Android                                                                                                                                 |
-| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| F25 | Android says whether a connection costs data. Windows says whether a connection is metered                                                            |
-| F26 | A preview that needs a newer Python than the one in the app is refused                                                                                |
+| ID  | Difference on Android                                                                                                                                  |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| F25 | Android says whether a connection costs data. Windows says whether a connection is metered                                                             |
+| F26 | A preview that needs a newer Python than the one in the app is refused                                                                                 |
 | F38 | A phone makes only H.264, so an exact cut converts the whole part of other videos. Where it can't read AV1, the normal cut is saved and a note says so |
-| F39 | Android can end very long work behind other apps. The app says so before a recording, and saves what is there. The notification has "Stop and save"   |
-| F41 | A start at a chosen time needs a permission for exact alarms, which is asked for only when it is used                                                 |
-| F43 | Android only. No open folder with WhatsApp statuses is known on Windows                                                                               |
+| F39 | Android can end very long work behind other apps. The app says so before a recording, and saves what is there. The notification has "Stop and save"    |
+| F41 | A start at a chosen time needs a permission for exact alarms, which is asked for only when it is used                                                  |
+| F43 | Android only. No open folder with WhatsApp statuses is known on Windows                                                                                |
 
 ### WhatsApp statuses (F43)
 
