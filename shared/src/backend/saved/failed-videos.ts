@@ -8,7 +8,10 @@ import type { RemovedRow, Which } from '@shared/backend/database/removed-rows'
 import type { DownloadChoice } from '@shared/backend/downloads/job'
 import type { BackendOptions } from '@shared/backend/options'
 
-type FailedOptions = Pick<BackendOptions, 'failed' | 'logFolder' | 'pictures' | 'settings'>
+type FailedOptions = Pick<
+  BackendOptions,
+  'failed' | 'logFolder' | 'pictures' | 'settings' | 'programs'
+>
 
 /** The failed downloads in the history. The log of each one goes together with its entry. */
 interface Queued {
@@ -19,6 +22,8 @@ interface Queued {
 
 export class FailedVideos {
   private readonly removed: RemovedRow[] = []
+  /** Since when those have failed that are tried once more without the user, so that this ends one day. */
+  private readonly since = new Map<string, number>()
 
   constructor(private readonly options: FailedOptions) {}
 
@@ -47,13 +52,21 @@ export class FailedVideos {
   add(video: { id: string; title: string }, choice: DownloadChoice, failure: Failure): void {
     try {
       const before = this.of(video.id)
-      this.options.failed.add(video, choice, failure)
+      this.options.failed.add(video, choice, failure, this.since.get(video.id))
+      this.since.delete(video.id)
+      void this.noteEngine(video.id)
       this.options.settings.addEnd(failure.kind)
       if (before?.log !== failure.log) this.deleteLog(before?.log)
       void this.options.pictures.save(video.id)
     } catch {
       // The database could not be written.
     }
+  }
+
+  /** From now on it counts as tried with this version, however that ends. */
+  tryWith(version: string, { videoId, failedAt }: FailedVideo): void {
+    this.since.set(videoId, failedAt)
+    this.options.failed.noteEngine(videoId, version)
   }
 
   /** Its title in the queue can be the name that the user gave it. */
@@ -77,6 +90,7 @@ export class FailedVideos {
       const found = this.of(videoId)
       if (!found) return
       this.options.failed.remove(found.id)
+      this.since.delete(videoId)
       this.deleteLog(found.log)
     } catch {
       // The database could not be written.
@@ -97,6 +111,16 @@ export class FailedVideos {
 
   forgetRemoved(): void {
     for (const row of this.removed.splice(0)) this.deleteLog(row['log'])
+  }
+
+  /** What failed with an older version may work with the next one. */
+  private async noteEngine(videoId: string): Promise<void> {
+    try {
+      const { ytDlp } = await this.options.programs()
+      this.options.failed.noteEngine(videoId, ytDlp.version)
+    } catch {
+      // Then it counts as not tried yet.
+    }
   }
 
   private of(videoId: string): FailedVideo | undefined {

@@ -5,6 +5,7 @@ import type { Readings } from '@shared/backend/video/readings'
 import { videoForPage } from '@shared/backend/video/video-for-page'
 import { titled } from '@shared/backend/files/file-details'
 import { nameIn } from '@shared/backend/files/list-folder'
+import type { AfterRepair } from './after-repair'
 import type { VideoQueue } from './video-queue'
 
 type Answer<N extends keyof Handlers> = Handlers[N]
@@ -14,6 +15,7 @@ export abstract class QueueRequests extends ListRequests {
   abstract readonly queue: VideoQueue
   protected abstract readonly downloads: Downloads
   abstract readonly readings: Readings
+  protected abstract readonly again: AfterRepair
 
   'video:file-name': Answer<'video:file-name'> = async ({ videoId, name }) => {
     const known = this.readings.find(videoId) ?? this.queue.details.ofVideo(videoId)
@@ -34,6 +36,11 @@ export abstract class QueueRequests extends ListRequests {
     const { jobId, job } = alone
     const video = videoForPage(job.details, false)
     return { ...state, recording: { jobId, video, quality: job.quality } }
+  }
+  'failed:count-again': Answer<'failed:count-again'> = () => this.again.count()
+  'failed:try-again': Answer<'failed:try-again'> = async ({ isWanted }) => {
+    await this.again.answer(isWanted)
+    return null
   }
   'queue:add': Answer<'queue:add'> = async (input) => this.queue.additions.add(input)
   'queue:add-links': Answer<'queue:add-links'> = async (input) =>

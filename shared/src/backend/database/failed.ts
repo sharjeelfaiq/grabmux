@@ -13,6 +13,7 @@ const rowSchema = z.object({
   subtitles: savedSubtitles,
   failure: failureSchema.shape.kind.catch('unknown'),
   log: z.string().nullable(),
+  engine: z.string().nullable(),
   failed_at: z.string().transform((text) => Date.parse(text)),
 })
 
@@ -23,6 +24,8 @@ export interface FailedVideo extends DownloadChoice {
   failure: FailureKind
   /** The name of its log in the folder of the logs. */
   log: string | null
+  /** The version of yt-dlp that was used last. Null for those from before Grabmux kept it. */
+  engine: string | null
   /** In milliseconds. */
   failedAt: number
 }
@@ -47,11 +50,13 @@ export class FailedStore {
     video: { id: string; title: string },
     { quality, subtitles }: DownloadChoice,
     { kind, log }: { kind: FailureKind; log: string | null },
+    failedAt = Date.now(),
   ): void {
     this.database
       .prepare(
         `INSERT OR REPLACE INTO failed_downloads
-         (video_id, title, quality, subtitles, failure, log, failed_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+         (video_id, title, quality, subtitles, failure, log, failed_at, engine)
+         VALUES (?, ?, ?, ?, ?, ?, ?, (SELECT engine FROM failed_downloads WHERE video_id = ?))`,
       )
       .run(
         video.id,
@@ -60,8 +65,15 @@ export class FailedStore {
         toColumn(subtitles),
         kind,
         log,
-        new Date().toISOString(),
+        new Date(failedAt).toISOString(),
+        video.id,
       )
+  }
+
+  noteEngine(videoId: string, version: string): void {
+    this.database
+      .prepare('UPDATE failed_downloads SET engine = ? WHERE video_id = ?')
+      .run(version, videoId)
   }
 
   /** Without a number, all of them. */

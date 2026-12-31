@@ -1,6 +1,7 @@
 import type { AppName } from '@shared/facts/app/function-parts'
 import { hintText, type Hint } from '@shared/facts/guide/hints'
 import { newsText, useGuideStore } from '@shared/ui/guide/guide-store'
+import { useAgainStore } from '@shared/ui/engines/failed-again'
 import { useOfferStore } from '@shared/ui/engines/renewal-offer'
 import { useCollectionStore } from '@shared/ui/saved/collection-store'
 import { useKeptStore } from '@shared/ui/lists/kept-store'
@@ -41,6 +42,9 @@ export const hintNow = (): Hint | null => (isCalm() ? useGuideStore.getState().h
 
 /** Whether the page Saved asks now, once, how the download engine is renewed. */
 export const isOfferNow = (): boolean => isCalm() && useOfferStore.getState().isOffered
+
+/** How many failed videos the page Saved asks about now, because a newer download engine is there. */
+export const againNow = (): number => (isCalm() ? useAgainStore.getState().count : 0)
 
 /** What the line says, and what its two buttons do. */
 export function hintLine(hint: Hint, app: AppName) {

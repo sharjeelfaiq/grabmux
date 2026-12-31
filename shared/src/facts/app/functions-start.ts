@@ -73,7 +73,7 @@ export const START_AND_SAVE = {
   },
   renewal: {
     name: 'Keep downloads working by itself',
-    text: 'Grabmux renews its download programs without asking.',
+    text: 'Grabmux renews its download programs without asking, and tries failed videos once more.',
     group: 'start',
     covers: ['Renew the engine without asking'],
     ...both(LOOK, ['Settings', 'App', 'Updates and versions']),

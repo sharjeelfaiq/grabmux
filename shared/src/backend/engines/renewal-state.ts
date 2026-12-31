@@ -25,5 +25,10 @@ export const renewalStateSchema = z.object({
   refused: z.array(z.string()).catch([]).default([]),
   /** The versions that have read a video of each site last. */
   worked: z.partialRecord(siteSchema, z.string()).catch({}).default({}),
+  /** How many of the failed videos may still be tried with this version, see queue/after-repair.ts. */
+  again: z
+    .object({ version: z.string(), left: z.number() })
+    .catch({ version: '', left: 0 })
+    .default({ version: '', left: 0 }),
 })
 export type RenewalState = z.infer<typeof renewalStateSchema>

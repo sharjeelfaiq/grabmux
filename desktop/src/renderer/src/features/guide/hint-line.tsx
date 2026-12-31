@@ -1,8 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import type { Hint } from '@shared/facts/guide/hints'
 import { useGuideStore } from '@shared/ui/guide/guide-store'
+import { againLine, useAgainStore } from '@shared/ui/engines/failed-again'
 import { offerText, useOfferStore } from '@shared/ui/engines/renewal-offer'
-import { hintLine, hintNow, isOfferNow, useNews } from '@shared/ui/hint'
+import { againNow, hintLine, hintNow, isOfferNow, useNews } from '@shared/ui/hint'
 import { Button } from '@/ui/button'
 import { Notice } from '@/ui/notice'
 
@@ -10,11 +11,15 @@ import { Notice } from '@/ui/notice'
 export function GuideLine() {
   const news = useNews()
   const [isOffer, setIsOffer] = useState(isOfferNow)
-  const [hint, setHint] = useState(isOffer ? null : hintNow)
+  const [again, setAgain] = useState(isOffer ? 0 : againNow)
+  const [hint, setHint] = useState(isOffer || again > 0 ? null : hintNow)
   const look = useOfferStore((state) => state.look)
+  const lookAgain = useAgainStore((state) => state.look)
   useEffect(() => void look(), [look])
+  useEffect(() => void lookAgain(), [lookAgain])
   if (news) return <NewsLine {...news} />
   if (isOffer) return <OfferLine leave={() => setIsOffer(false)} />
+  if (again > 0) return <AgainLine count={again} leave={() => setAgain(0)} />
   return hint && <HintLine hint={hint} leave={() => setHint(null)} />
 }
 
@@ -22,6 +27,15 @@ function NewsLine(news: LineProps) {
   const newsShown = useGuideStore((state) => state.newsShown)
   useEffect(newsShown, [newsShown])
   return <Line {...news} label="New in this version" />
+}
+
+function AgainLine({ count, leave }: { count: number; leave: () => void }) {
+  const answer = useAgainStore((state) => state.answer)
+  const say = (isWanted: boolean) => () => {
+    leave()
+    answer(isWanted)
+  }
+  return <Line label="Failed videos" {...againLine(count)} close={say(false)} use={say(true)} />
 }
 
 function HintLine({ hint, leave }: { hint: Hint; leave: () => void }) {

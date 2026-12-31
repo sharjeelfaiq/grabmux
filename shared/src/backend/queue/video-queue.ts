@@ -30,7 +30,7 @@ const PAUSE_MS = 2000
 
 /** Answers every request about the queue. DownloadQueue decides what runs when. */
 export class VideoQueue {
-  private readonly queue: DownloadQueue
+  readonly queue: DownloadQueue
   readonly details = new QueuedDetails()
   private readonly download: QueuedDownload
   private readonly groups: QueueGroups
