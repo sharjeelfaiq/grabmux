@@ -1,6 +1,7 @@
 import type { DownloadEvent } from '@shared/api'
 import { EXTRA_NAMES } from '@shared/facts/video/extras'
 import { FAILURES } from '@shared/facts/problems/failures'
+import { siteOf } from '@shared/facts/sites/sites'
 import { isWithoutStreams, withOwnPieces, withSplit } from '@shared/facts/video/quality'
 import type { JobLog } from '@platform/job-log'
 import { savedBytes } from '@platform/saving'
@@ -144,7 +145,7 @@ async function failed(
   result: Result<'failed'>,
 ): Promise<DownloadEvent> {
   if (result.step === 'check') log.write(`Check: ${JSON.stringify(result.problem)}`)
-  const kind = await failureKind(result)
+  const kind = await failureKind(result, siteOf(job.details.id))
   const isDamaged = kind === 'merge' || kind === 'check'
   const { workFolder } = result
   // What was recorded cannot be downloaded again, whatever went wrong after it.

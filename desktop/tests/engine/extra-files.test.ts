@@ -168,7 +168,7 @@ describe('a photo of a story', () => {
   it('says that the site refused it when it does not come', async () => {
     const result = await saveFiles(photo('photo-none', () => Promise.resolve(null))).result
     if (result.status !== 'failed') throw new Error(JSON.stringify(result))
-    expect(await failureKind(result)).toBe('refused')
+    expect(await failureKind(result, 'youtube')).toBe('refused')
   })
 })
 
@@ -189,7 +189,7 @@ describe('the preview picture without the video', () => {
   it('explains when there is none', async () => {
     const result = await saveFiles(request('nothing', () => Promise.resolve(null), alone)).result
     if (result.status !== 'failed') throw new Error(JSON.stringify(result))
-    expect(await failureKind(result)).toBe('no-files')
+    expect(await failureKind(result, 'youtube')).toBe('no-files')
   })
 
   it('stops at once while the site does not answer', async () => {

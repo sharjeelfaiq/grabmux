@@ -44,6 +44,17 @@ export function bytesSoFar(line: string): { id: string; bytes: number } | undefi
   const bytes = data?.progress.downloaded_bytes
   return data && bytes ? { id: data.id, bytes } : undefined
 }
+/** How large a whole stream is, as the site says. A stream in pieces has only an estimate. */
+export function sizeSoFar(
+  line: string,
+): { id: string; total: number | null; isInPieces: boolean } | undefined {
+  if (!line.startsWith(PROGRESS)) return undefined
+  const { data } = progressSchema.safeParse(parseJson(line.slice(PROGRESS.length)))
+  // The last line of a stream only counts what has arrived.
+  if (!data || data.progress.status !== 'downloading') return undefined
+  const { total_bytes: total = null, total_bytes_estimate: estimate } = data.progress
+  return { id: data.id, total, isInPieces: total === null && !!estimate }
+}
 const stepSchema = z.object({ status: z.string(), postprocessor: z.string() })
 
 // Merging and checking are short, so downloading gets most of the bar.
