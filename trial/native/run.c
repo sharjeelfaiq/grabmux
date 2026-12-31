@@ -3,10 +3,17 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <jni.h>
+#include <linux/audit.h>
+#include <linux/filter.h>
+#include <linux/sched.h>
+#include <linux/seccomp.h>
 #include <poll.h>
 #include <signal.h>
 #include <stdlib.h>
+#include <stddef.h>
 #include <string.h>
+#include <sys/mman.h>
+#include <sys/prctl.h>
 #include <sys/syscall.h>
 #include <sys/wait.h>
 #include <time.h>
@@ -36,9 +43,47 @@ static long long now(void) {
   return t.tv_sec * 1000000000LL + t.tv_nsec;
 }
 
+/*
+ * From here on the process can start threads, but no other process, and it can become another program only
+ * once, by the name that stands at this address. Returns the place for that name.
+ */
+static char *close_the_door(void) {
+  char *gate = mmap((void *)0x200000000, 4096, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0);
+#ifdef __x86_64__
+  const unsigned here = AUDIT_ARCH_X86_64;
+#else
+  const unsigned here = AUDIT_ARCH_AARCH64;
+#endif
+#define LOAD(what) BPF_STMT(BPF_LD | BPF_W | BPF_ABS, offsetof(struct seccomp_data, what))
+#define IS(value, yes, no) BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, value, yes, no)
+#define ANSWER(value) BPF_STMT(BPF_RET | BPF_K, value)
+#define REFUSE(code) ANSWER(SECCOMP_RET_ERRNO | (code))
+  struct sock_filter rules[] = {
+    LOAD(arch), IS(here, 1, 0), ANSWER(SECCOMP_RET_KILL_PROCESS),
+    LOAD(nr),
+#ifdef __x86_64__
+    IS(__NR_fork, 0, 1), REFUSE(EPERM),
+    IS(__NR_vfork, 0, 1), REFUSE(EPERM),
+#endif
+    IS(__NR_execveat, 0, 1), REFUSE(EPERM),
+    /* Its options stand in memory, where a filter cannot look. The C library then uses the older call. */
+    IS(435 /* clone3 */, 0, 1), REFUSE(ENOSYS),
+    IS(__NR_clone, 0, 4), LOAD(args[0]), BPF_JUMP(BPF_JMP | BPF_JSET | BPF_K, CLONE_THREAD, 0, 1), ANSWER(SECCOMP_RET_ALLOW), REFUSE(EPERM),
+    IS(__NR_execve, 0, 6), LOAD(args[0]), IS(0, 0, 3), LOAD(args[0]) /* replaced below */, IS(2, 0, 1), ANSWER(SECCOMP_RET_ALLOW), REFUSE(EPERM),
+    ANSWER(SECCOMP_RET_ALLOW),
+  };
+  int count = sizeof rules / sizeof *rules;
+  /* The upper half of the address. */
+  rules[count - 5].k = offsetof(struct seccomp_data, args[0]) + 4;
+  struct sock_fprog program = {count, rules};
+  if (gate == MAP_FAILED || prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) || prctl(PR_SET_SECCOMP, SECCOMP_MODE_FILTER, &program)) return NULL;
+  return gate;
+}
+
 /* said: how it ended (over 1000: a signal, -1: too slow), the error of the start, nanoseconds */
 JNIEXPORT jbyteArray JNICALL Java_app_grabmux_trial_Work_run(JNIEnv *env, jclass type, jobjectArray args,
-    jobjectArray around, jintArray kept, jint input, jint limit_ms, jlongArray said) {
+    jobjectArray around, jintArray kept, jint input, jint limit_ms,
+    jboolean is_strict, jlongArray said) {
   int argc, envc, keep = (*env)->GetArrayLength(env, kept);
   char **argv = strings(env, args, &argc), **envp = strings(env, around, &envc);
   jint *fds = (*env)->GetIntArrayElements(env, kept, NULL);
@@ -58,7 +103,9 @@ JNIEXPORT jbyteArray JNICALL Java_app_grabmux_trial_Work_run(JNIEnv *env, jclass
       if (!is_kept) syscall(__NR_close, fd); /* without the checks of the C library */
     }
     setsid();
-    execve(argv[0], argv, envp);
+    char *name = argv[0];
+    if (is_strict && (name = close_the_door())) strcpy(name, argv[0]);
+    if (name) execve(name, argv, envp);
     int code = errno;
     write(errors[1], &code, sizeof code);
     _exit(127);

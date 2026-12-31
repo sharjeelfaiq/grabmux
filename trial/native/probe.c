@@ -187,6 +187,11 @@ int main(int argc, char **argv) {
   if (argc == 2) return puts("a program that came along"), 0;
   try_all(argc, argv, text, sizeof text);
   fputs(text, stdout);
+  fflush(stdout);
+  if (argc > 8) {
+    execve("/system/bin/sh", (char *[]){"sh", "-c", "echo 'become /system/bin/sh               WORKS'", NULL}, NULL);
+    printf("%-34s %s\n", "become /system/bin/sh", strerror(errno));
+  }
   return 0;
 }
 #endif

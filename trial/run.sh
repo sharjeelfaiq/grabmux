@@ -6,6 +6,7 @@ server=$!
 adb logcat -G 8M
 adb logcat -c
 adb install -g out/trial.apk || exit 1
+sleep 45 # Android does a lot after its first start, which would disturb the times.
 adb shell am start -W -n app.grabmux.trial/.TrialActivity
 for _ in $(seq 150); do
   adb logcat -d -s TRIAL | grep -q 'TRIAL END' && break

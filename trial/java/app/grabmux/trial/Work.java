@@ -15,7 +15,7 @@ final class Work {
     System.loadLibrary("trial");
   }
 
-  static native byte[] run(String[] args, String[] env, int[] kept, int input, int limitMs, long[] said);
+  static native byte[] run(String[] args, String[] env, int[] kept, int input, int limitMs, boolean isStrict, long[] said);
 
   static native String tryInside(String[] args);
 
@@ -57,7 +57,7 @@ final class Work {
       for (int n = 0; n < kept.length; n++) args[i] = args[i].replace("{" + n + "}", "" + kept[n]);
     String[] env = {"LD_LIBRARY_PATH=" + folder, "LANG=C.UTF-8", "HOME=/", "TMPDIR=/"};
     long[] said = new long[3];
-    byte[] text = run(args, env, kept, input == null ? -1 : input.getFd(), order.getInt("limit", 60000), said);
+    byte[] text = run(args, env, kept, input == null ? -1 : input.getFd(), order.getInt("limit", 60000), order.getBoolean("strict"), said);
     for (ParcelFileDescriptor file : files) file.close();
     if (input != null) input.close();
     answer.putString("text", new String(text));
@@ -94,7 +94,6 @@ final class Work {
       }
     });
     attempt(text, "clipboard", () -> "" + (context.getSystemService(android.content.ClipboardManager.class).hasPrimaryClip()));
-    attempt(text, "list of encoders", () -> new android.media.MediaCodecList(0).getCodecInfos().length + " codecs");
     return text.toString();
   }
 

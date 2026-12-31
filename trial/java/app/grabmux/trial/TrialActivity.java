@@ -129,7 +129,7 @@ public final class TrialActivity extends Activity {
     String text = answer.getString("text", "").trim();
     long error = answer.getLong("error");
     return "exit " + answer.getLong("code") + (error == 0 ? "" : ", NOT STARTED: " + Os.strerror((int) error))
-      + String.format(", %.0f ms", answer.getLong("nanos") / 1e6) + (text.isEmpty() ? "" : "\n    " + text.substring(0, Math.min(text.length(), 1200)).replace("\n", "\n    "));
+      + String.format(", %.0f ms", answer.getLong("nanos") / 1e6) + (text.isEmpty() ? "" : "\n    " + text.substring(0, Math.min(text.length(), 3500)).replace("\n", "\n    "));
   }
 
   private boolean test(String where, Place place, String what, Bundle order) {
@@ -203,6 +203,8 @@ public final class TrialActivity extends Activity {
         streams(where, place);
         say(where, "======== the limits");
         limits(where, place, saved);
+        say(where, "======== the same with a filter of system calls before the start");
+        strict(where, place);
       }
       times(app, room);
     }
@@ -282,6 +284,22 @@ public final class TrialActivity extends Activity {
     say(where, place.send(order).getString("text"));
     order.putString("what", "memory");
     say(where, "memory: " + place.send(order).getString("text"));
+  }
+
+  private static Bundle strict(Bundle order) {
+    order.putBoolean("strict", true);
+    return order;
+  }
+
+  private void strict(String where, Place place) throws Exception {
+    test(where, place, "FFprobe reads", strict(order(probe("-fd {0} -i fd:"), open("end.mp4", READ))));
+    String two = "-fd {0} -i fd: -fd {1} -i fd: -map 0:v -map 1:a -c copy";
+    Bundle order = strict(order(convert(two, "-movflags +faststart -f mp4 -fd {2} fd:"), open("video.mp4", READ), open("sound.m4a", READ), open("made.mp4", WRITE)));
+    order.putParcelable("input", open("made.mp4", READ));
+    make(where, place, "join into MP4 with faststart", "mp4", order);
+    make(where, place, "sound into MP3", "mp3", strict(order(convert("-fd {0} -i fd:", "-c:a libmp3lame -f mp3 -fd {1} fd:"), open("sound.m4a", READ), open("made.mp3", WRITE))));
+    test(where, place, "the tries", strict(order(new String[] {"probe", new File(files, "secret.txt").getPath(), files.getPath(), getCacheDir().getPath(),
+      "" + getExternalFilesDir(null), getApplicationInfo().nativeLibraryDir, "" + android.os.Process.myPid(), "8765", "become"})));
   }
 
   private interface Timed {
