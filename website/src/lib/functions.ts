@@ -138,6 +138,8 @@ export const FUNCTIONS = {
   favourites: NEXT,
   /** Two quick taps anywhere on the picture. Windows keeps the key H. */
   doubleTapFavourite: planned('GM-565', onlyAndroid(NEXT)),
+  /** One page in Settings with both apps, the terminal and the AI apps. */
+  appsPage: planned('GM-575'),
   /** The Drive app of the user does the upload. Grabmux has no sign-in at Google. */
   googleDrive: planned('GM-574'),
   /** A pair of sounds from several: one for saved, one for needs you. */

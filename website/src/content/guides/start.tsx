@@ -738,7 +738,7 @@ export const START: Guide[] = [
     description:
       'Links, qualities, subtitles and the queue work the same way in Grabmux for Windows and for Android. This table shows what differs between them.',
     lead: 'Links, qualities, subtitles, the queue and the saved videos work the same way on both. This is what differs.',
-    functions: ['save'],
+    functions: ['save', 'appsPage'],
     words:
       'difference compare windows android screen off background battery six hours iphone mac linux',
     sections: [
@@ -766,6 +766,18 @@ export const START: Guide[] = [
             </TextLink>{' '}
             while Grabmux is not on the screen. After that, open Grabmux and choose{' '}
             <Press>Continue</Press>.
+          </p>
+        ),
+      },
+      {
+        heading: 'Get the other one',
+        needs: 'appsPage',
+        content: (
+          <p>
+            In Settings, <Press>Apps</Press> shows the phone app and the Windows app, and which one
+            you are using. A phone sends the address to your PC. A PC shows a code for the camera of
+            your phone. The terminal and the AI apps stand there too. Both are parts of the Windows
+            app.
           </p>
         ),
       },

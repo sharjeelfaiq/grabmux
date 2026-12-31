@@ -125,6 +125,8 @@ export const NAMES_TO_COME: readonly string[] = [
   'In the picture',
   // GM-335
   'Save two at once from different sites',
+  // GM-575
+  'Apps',
   // GM-574
   'Google Drive',
   // GM-573

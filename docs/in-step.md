@@ -281,6 +281,7 @@ What stands on the website before the apps have it. When a ticket is finished, t
 
 | Function           | Ticket | Where                                      | What to look at                                                                                      |
 | ------------------ | ------ | ------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| appsPage           | GM-575 | pc-and-phone                               | The buttons. It opens /download and the guides for the terminal and AI apps, so they stay            |
 | googleDrive        | GM-574 | save-to-google-drive                       | Which ways passed the trial, and the names of the buttons                                            |
 | chooseSound        | GM-573 | choose-your-sound                          | The names of the sounds, how many there are, and which one is the first                              |
 | doubleTapFavourite | GM-565 | watch, collections                         | The jump of 10 seconds is gone everywhere, also under Options                                        |
