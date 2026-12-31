@@ -31,9 +31,10 @@ import { SendPanel } from './features/send/send-panel'
 import { endShare } from './pages/share/share-store'
 import { VideoPanel } from './pages/video-panel'
 import { SavedText } from './features/text/video-text'
+import { BehindBar } from './pages/bar/bottom-bar'
 import { usePageGround } from './pages/page-ground'
 import { PageStack } from './pages/page-stack'
-import { goBack, openExtra, showHome, showPart, usePath } from './features/app/place-store'
+import { goBack, isInBar, openExtra, showHome, showPart, usePath } from './features/app/place-store'
 import { tellBySound } from './features/listen/play-sound'
 import { followPlayer, soundOutput } from './features/listen/sound-output'
 import { BehindAndroid } from './features/app/title-ground'
@@ -163,6 +164,7 @@ function Frame() {
         }}
       >
         <StatusBar style={isWatching ? 'light' : 'auto'} />
+        {isInBar(path.at(-1)!) && !shown && <BehindBar below={isTyping ? 0 : insets.bottom} />}
         <PageStack path={path} text={shown} />
         {!isWatching && <BehindAndroid {...insets} />}
       </View>

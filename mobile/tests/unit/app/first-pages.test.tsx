@@ -18,7 +18,7 @@ const { showText } = jest.requireActual<typeof import('@/features/app/text-store
 )
 
 const primary = COLOURS.primary[0]
-const ground = COLOURS.ground[0]
+const row = COLOURS.row[0]
 const button = (name: string) => screen.getByRole('button', { name })
 const press = (name: string) =>
   act(async () => void (await fireEvent.press(await screen.findByRole('button', { name }))))
@@ -39,7 +39,7 @@ it('has one yellow button at a time, and first the one for what the user agrees 
   await start()
   await screen.findByText(/^Download only videos you own/)
   expect([isYellow('I understand'), isYellow('Paste')]).toEqual([true, false])
-  expect(groundsOf('Paste')).toContain(ground)
+  expect(groundsOf('Paste')).toContain(row)
   await press('I understand')
   await waitFor(() => expect(isYellow('Paste')).toBe(true))
   expect(screen.queryByRole('button', { name: 'I understand' })).toBeNull()

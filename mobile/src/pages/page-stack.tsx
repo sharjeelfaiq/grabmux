@@ -162,7 +162,7 @@ function Foot() {
   const isHeard = useListening() !== null
   return (
     <View>
-      <Fade height={24} bottom="100%" solidAt="70%" />
+      <Fade />
       {/* As wide as the rows of Settings and what is beside them. */}
       <View style={{ width: '100%', maxWidth: 712, alignSelf: 'center' }}>
         {!(isLow && isHeard) && <RunningNow />}

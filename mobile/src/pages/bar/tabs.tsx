@@ -26,9 +26,6 @@ import { Text } from '../../ui/text'
 import { MARK, useBarMark, type BarShape } from './bar-mark'
 import { useHolding } from './held-name'
 
-/** They lie above the page. In the dark theme their lighter ground says so. */
-export const ABOVE = { elevation: 3 }
-
 /** Letters in the bar grow with those of the phone, but only as far as there is room. */
 const useLargest = (shape: BarShape) => {
   const { width } = useWindowDimensions()
@@ -65,6 +62,8 @@ export function Tabs({ place, shape }: TabsProps) {
         />
       )}
       <DownloadingTab {...about('downloading')} />
+      {/* Android shows what was just copied over the other end of the bar for some seconds. In a column it is at the top. */}
+      {shape !== 'rail' && <PasteButton shape={shape} />}
     </>
   )
 }
@@ -111,10 +110,11 @@ function Tab(props: TabProps) {
       style={{
         minHeight: shape === 'rail' ? 64 : 48,
         alignItems: 'center',
-        // Beside each other they are all as wide as the mark, which goes around each of them.
+        // Beside each other they are all as wide.
+        ...(shape !== 'rail' && { flex: 1 }),
         ...(isLow
-          ? { flex: 1, flexDirection: 'row', justifyContent: 'center', gap: 6 }
-          : { flexGrow: shape === 'bar' ? 1 : 0, paddingTop: top }),
+          ? { flexDirection: 'row', justifyContent: 'center', gap: 6 }
+          : { paddingTop: top }),
       }}
     >
       <>
@@ -246,10 +246,17 @@ function DownloadingTab(props: PartProps) {
   )
 }
 
+/** The ground of Paste. In the bar it fills its place but for a little around it. */
+const PASTE = {
+  // Its sign and its word stand as high as those beside it.
+  bar: { width: '100%', maxWidth: 76, height: 54, paddingTop: 6, gap: 4 },
+  low: { width: '100%', maxWidth: 140, height: 40, flexDirection: 'row', gap: 6 },
+  rail: { width: 72, minHeight: 64, gap: 2 },
+} as const
+
 /** Yellow, because it begins everything. Until the user has read what they agree to, that is the yellow button. */
 export function PasteButton({ shape }: { shape: BarShape }) {
   const colours = useColours()
-  const isNarrow = useWindowDimensions().width < 380
   const isMain = useAppStore(({ settings }) => settings?.noticeRead !== false)
   const isRail = shape === 'rail'
   return (
@@ -260,20 +267,19 @@ export function PasteButton({ shape }: { shape: BarShape }) {
       onPress={() => void paste()}
       {...useHolding(BAR_WORDS.paste)}
       isDrawnInside
-      style={{ minHeight: 48 }}
+      style={{
+        ...{ minHeight: 48, alignItems: 'center', justifyContent: 'center' },
+        ...(!isRail && { flex: 1, paddingHorizontal: 4 }),
+      }}
     >
       <Ground
         ground={isMain ? 'signal' : 'page'}
         radius={RADIUS.large}
         pressedRadius={RADIUS.medium}
         style={{
-          flex: 1,
-          // The words beside it need all the room of a small phone.
-          ...(isRail
-            ? { width: 72, minHeight: 64 }
-            : { minWidth: 88, flexDirection: 'row', paddingHorizontal: isNarrow ? 10 : 14 }),
-          ...{ alignItems: 'center', justifyContent: 'center', gap: isRail ? 2 : 6 },
-          ...{ backgroundColor: isMain ? colours.primary : colours.ground, ...ABOVE },
+          ...PASTE[shape],
+          ...{ alignItems: 'center', justifyContent: shape === 'bar' ? 'flex-start' : 'center' },
+          backgroundColor: isMain ? colours.primary : colours.row,
         }}
       >
         <Icon name="paste" colour={isMain ? 'primary-foreground' : 'foreground'} />
@@ -282,7 +288,7 @@ export function PasteButton({ shape }: { shape: BarShape }) {
           tone={isMain ? 'onSignal' : 'normal'}
           numberOfLines={1}
           maxFontSizeMultiplier={useLargest(shape)}
-          size={isRail ? 'small' : 'normal'}
+          size={isRail ? 'small' : 'label'}
         >
           {BAR_WORDS.paste}
         </Text>

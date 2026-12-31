@@ -1,6 +1,6 @@
 import type { HistoryList } from '@shared/api'
 import { useUndoStore } from '@shared/ui/common/undo-store'
-import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native'
 import { AccessibilityInfo, Dimensions, ScrollView, StyleSheet, type ViewStyle } from 'react-native'
 import { startBackend } from '@/backend/start-backend'
 import { whatsapp } from '../../native/statuses'
@@ -74,7 +74,7 @@ const styleOf = (part: ReturnType<typeof screen.getByTestId> | null) =>
   StyleSheet.flatten(part?.props['style'] as ViewStyle) ?? {}
 const names = () =>
   screen.queryAllByRole('tab').map(({ props }) => props.accessibilityLabel as string)
-const heightOfBar = () => styleOf(screen.getByTestId('bar').parent).height
+const heightOfBar = () => styleOf(screen.getByTestId('bar')).height
 
 it('has the parts at the bottom of a phone, and at the left edge of a wide window', async () => {
   await start(UPRIGHT)
@@ -94,6 +94,33 @@ it('has the parts at the bottom of a phone, and at the left edge of a wide windo
   expect(screen.getAllByRole('button', { name: 'Paste' })).toHaveLength(1)
   await openTab('Downloading')
   expect(screen.getByRole('tab', { selected: true }).props.accessibilityLabel).toBe('Downloading')
+})
+
+it('joins the bar to the edges, with Paste after the parts and all of them as wide', async () => {
+  await start(UPRIGHT)
+  // Behind Android's own line or buttons, and below the page.
+  const [behind, bar] = screen.getAllByTestId('bar-ground').map(styleOf)
+  expect(behind).toMatchObject({ position: 'absolute', left: 0, right: 0, bottom: 0, height: 65 })
+  expect(bar!.position).toBeUndefined()
+  for (const ground of [behind, bar]) {
+    expect(ground).toMatchObject({ borderTopWidth: 1, backgroundColor: behind!.backgroundColor })
+    expect(ground).not.toHaveProperty('borderRadius')
+    expect(ground).not.toHaveProperty('elevation')
+  }
+  expect(screen.queryByTestId('fade')).toBeNull()
+  const inBar = () =>
+    within(screen.getByTestId('bar'))
+      .getAllByRole(/^(tab|button)$/)
+      .map((one) => [one.props['accessibilityLabel'] as string, styleOf(one).flex])
+  const all = (...names: string[]) => names.map((name) => [name, 1])
+  expect(inBar()).toEqual(all('Saved', 'WhatsApp Status', 'Downloading', 'Paste'))
+  await show(SIDEWAYS)
+  expect(inBar()).toHaveLength(4)
+  await show(TABLET)
+  expect(screen.queryByTestId('bar-ground')).toBeNull()
+  await show(UPRIGHT)
+  await act(() => useAppStore.getState().openPage('settings'))
+  expect(screen.queryAllByTestId('bar-ground')).toHaveLength(0)
 })
 
 it('has a low bar on a phone on its side, with the word beside the icon', async () => {
