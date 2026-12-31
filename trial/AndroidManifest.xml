@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.grabmux.trial"
+  android:versionCode="1" android:versionName="1">
+  <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="36" />
+  <uses-permission android:name="android.permission.INTERNET" />
+  <application android:label="Trial" android:extractNativeLibs="true" android:usesCleartextTraffic="true" android:debuggable="false">
+    <activity android:name=".TrialActivity" android:exported="true" />
+    <!-- An own process with an own user, without any permission of the app. -->
+    <service android:name=".Room" android:isolatedProcess="true" android:process=":room" android:exported="false" />
+  </application>
+</manifest>
