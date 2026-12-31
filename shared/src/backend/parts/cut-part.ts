@@ -7,6 +7,7 @@ import { isAnywhere } from '@shared/facts/sites/sites'
 import { openFile } from '@shared/backend/engines/file-formats'
 import type { Programs } from '@shared/backend/engines/programs'
 import { withCuts } from './cuts'
+import { remakeStart } from './exact-start'
 import type { DownloadRequest } from '@shared/backend/downloads/download-video'
 import { COPY_ALL, OF_PART, argsForEnding } from '@shared/backend/engines/ffmpeg-args'
 import { deleteParts, type MergedVideo } from '@shared/backend/downloads/finish-video'
@@ -18,6 +19,11 @@ import { remakeFile } from '@shared/backend/engines/remake-file'
 const PROTOCOLS = /^(https?|m3u8|m3u8_native|http_dash_segments)$/
 /** Behind the full picture, so that rounding never leads to the one before it. */
 const BEHIND = 0.01
+/**
+ * FFmpeg jumps so many seconds farther back in an MKV whose pictures are stored in another order than they
+ * are shown (3 / 23, in ffmpeg_demux.c). Then the part would begin at the full picture before the right one.
+ */
+const JUMPS_BACK = 0.130435
 /** Nobody sees a shorter shift, so nothing has to be converted for it. */
 const VISIBLE_SECONDS = 0.05
 
@@ -84,24 +90,30 @@ export async function cutOut(
   const { start, end } = part
   const hasPicture = request.settings.expects.video
   let startsAt = start
+  let jumpsBack = false
   if (hasPicture && start > 0) {
     const args = [
       ...OF_PICTURE,
       '-read_intervals',
       `+${start}%+#1`,
       '-show_entries',
-      'packet=pts_time',
+      'packet=pts_time:stream=has_b_frames',
     ]
-    const { packets } = await probe(video, args)
+    const { packets, streams } = await probe(video, args)
+    jumpsBack = /^\.(mkv|webm)$/.test(extname(merged)) && (streams[0]?.has_b_frames ?? 0) > 0
     startsAt = Math.min(start, Math.max(0, packets[0]?.pts_time ?? start))
   }
   if (isStopped()) return undefined
+  const from = startsAt + (hasPicture ? BEHIND : 0)
+  const jump = jumpsBack
+    ? ['-itsoffset', `${JUMPS_BACK}`, '-ss', `${from + JUMPS_BACK}`]
+    : ['-ss', `${from}`]
   const program = runWatched({
     folder: dirname(file),
     file: request.programs.ffmpeg.path,
     args: [
       ...['-nostdin', '-hide_banner', '-v', 'warning', '-y'],
-      ...(startsAt > 0 ? ['-ss', `${startsAt + (hasPicture ? BEHIND : 0)}`] : []),
+      ...(startsAt > 0 ? jump : []),
       ...(end === null ? [] : ['-t', `${end - startsAt}`]),
       ...[...openFile(merged), ...copyPart(extname(merged)), file],
     ],
@@ -128,8 +140,8 @@ function rateOf(text: string): number {
 }
 
 /**
- * Takes away what stands before the start. For that, the picture has to be made again, and the sound is
- * copied. Answers with the video as it was if nothing stands there, and with nothing if it fails.
+ * Takes away what stands before the start. For that, the pictures up to the next full one have to be made
+ * again, or all of them where that is not possible. The sound is copied. Answers with the video as it was if nothing stands there, and with nothing if it fails.
  */
 export async function cutExactly(
   video: MergedVideo,
@@ -142,22 +154,33 @@ export async function cutExactly(
   const { onCutting } = request
   onCutting?.(0)
   const exact = requestOfPart(original, part, part.start)
+  const parts = [...video.parts, video.merged]
+  const start = await remakeStart(video, extra, exact, (picture) =>
+    bitsFor(picture.width, picture.height, rateOf(picture.avg_frame_rate)),
+  )
+  if (start) return { ...video, request: exact, merged: start, parts }
+  if (video.isStopped()) return undefined
+  request.log?.write('So the whole picture of the part is made again')
+  onCutting?.(0)
   const { streams } = await probe(video, [
     ...[...OF_PICTURE, '-show_entries', 'stream=codec_name,width,height,avg_frame_rate'],
   ])
   const [picture] = streams
   if (!picture) return undefined
   const { width, height, avg_frame_rate, codec_name } = picture
+  const length = exact.video.durationSeconds
   const { decode, encode } = exactPicture(codec_name)
   // H.264 cannot be in a WebM.
   const ending = extname(video.merged) === '.webm' ? '.mkv' : extname(video.merged)
   const file = await remakeFile(
     { ...video, request: exact },
     {
-      name: `exact${ending}`,
+      name: `again${ending}`,
       before: decode,
       args: [
         ...['-ss', `${extra}`, ...COPY_ALL, ...encode],
+        // The copy can have a few pictures more, because others are decoded with them.
+        ...(length === null ? [] : ['-t', `${length}`]),
         ...['-b:v', `${bitsFor(width, height, rateOf(avg_frame_rate))}`],
         ...argsForEnding(ending),
       ],
@@ -165,5 +188,5 @@ export async function cutExactly(
     },
   )
   if (!file) return undefined
-  return { ...video, request: exact, merged: file, parts: [...video.parts, video.merged] }
+  return { ...video, request: exact, merged: file, parts }
 }

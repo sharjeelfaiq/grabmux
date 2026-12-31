@@ -13,7 +13,7 @@ export const partSchema = z
     end: seconds.nullable(),
     /** The name of the chapter. */
     title: z.string().max(200).optional(),
-    /** Begins exactly there. For this, the picture is converted. */
+    /** Begins exactly there. For this, at least the beginning of the picture is converted. */
     isExact: z.literal(true).optional(),
   })
   .refine(({ start, end }) => end === null || end > start)

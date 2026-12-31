@@ -59,6 +59,18 @@ to do, and all its processes together. Each value is from 15 seconds, twice:
 So the hidden app needs about half a percent of one processor core or less. With "Also tell me at
 once" for copied links, which looks at the clipboard every second, it was not measured.
 
+## Exact cuts
+
+Measured on 2026-12-31 (GM-537) on a Linux computer with four cores, not on a PC or phone of a user: from 2.5 to 19 seconds
+of a made-up video in 1080p with 30 pictures a second and a full picture every 5 seconds. "Before" converted everything.
+On Windows another encoder makes H.264, so the times there are different.
+
+| Video | Before          | Now           | The same part as a normal cut |
+| ----- | --------------- | ------------- | ----------------------------- |
+| AV1   | 10.2 s, 12.9 MB | 2.9 s, 5.3 MB | 3.7 MB                        |
+| VP9   | 8.9 s, 12.8 MB  | 4.7 s, 4.8 MB | 4.5 MB                        |
+| H.264 | 6.1 s, 11.9 MB  | 1.6 s, 6.5 MB | 7.0 MB                        |
+
 ## Video details
 
 Three videos, read in the packaged app with a YouTube sign-in: 20.6 s, 17.0 s and

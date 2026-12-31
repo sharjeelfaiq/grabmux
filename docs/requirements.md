@@ -297,8 +297,12 @@ and have a switch of their own (GM-333). Settings shows what AI apps did last, a
   Then the whole video is downloaded, cut on the device and deleted. The app says so before the start.
 - **Normal cut:** nothing is converted. A video can only begin with a full picture, so the file can begin a few seconds
   earlier, and the app says so. Sound and picture begin together.
-- **Exact cut:** a switch that is off at first. The picture is converted to H.264 in the same resolution, without HDR, and
-  this takes longer. If the part happens to begin with a full picture, nothing is converted.
+- **Exact cut:** a switch that is off at first. Only the pictures from the start up to the next full one are made again, in
+  the format of the video, and all others are copied without a change (GM-537). Sometimes that is also needed for the last
+  few pictures. Each cut is checked at the seam. Where this is not possible, the whole picture of the part is converted to
+  H.264 in the same resolution: when there is no full picture inside the part or none in the first minute, for H.264 in an
+  MKV or WebM whose pictures are stored out of order, and for formats that the device cannot make. Videos with HDR are
+  still saved without it. If the part happens to begin with a full picture, nothing is converted.
 - The sizes, the free space and the check of the finished file use the length of the part.
 - The file name has the times, and the name of the chapter: `Title (Chapter, 0m13s to 0m22s) [id].mp4`. The history and
   the queue show the times too. Chapters and subtitles in the file count from its beginning.
