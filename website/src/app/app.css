@@ -1,7 +1,48 @@
 @import 'tailwindcss';
 @import '../generated/colours.css';
 
-/* Next.js makes Arial as wide as the typeface until that is there. A phone with Android has no Arial. */
+/* Until the typeface is there, Arial stands in for it, as wide and as high in each weight, so that no line
+   moves. A phone with Android has Roboto instead. */
+@font-face {
+  font-family: 'Letters while loading';
+  font-weight: 400;
+  src: local('Arial'), local('Liberation Sans');
+  ascent-override: 97%;
+  descent-override: 28.7%;
+  line-gap-override: 0%;
+  size-adjust: 99.6%;
+}
+
+@font-face {
+  font-family: 'Letters while loading';
+  font-weight: 500;
+  src: local('Arial'), local('Liberation Sans');
+  ascent-override: 94.1%;
+  descent-override: 27.8%;
+  line-gap-override: 0%;
+  size-adjust: 102.7%;
+}
+
+@font-face {
+  font-family: 'Letters while loading';
+  font-weight: 600;
+  src: local('Arial Bold'), local('Liberation Sans Bold');
+  ascent-override: 99.6%;
+  descent-override: 29.5%;
+  line-gap-override: 0%;
+  size-adjust: 97%;
+}
+
+@font-face {
+  font-family: 'Letters while loading';
+  font-weight: 700;
+  src: local('Arial Bold'), local('Liberation Sans Bold');
+  ascent-override: 98.4%;
+  descent-override: 29.1%;
+  line-gap-override: 0%;
+  size-adjust: 98.2%;
+}
+
 @font-face {
   font-family: 'Letters on Android';
   src: local('Roboto'), local('Roboto-Regular');
@@ -13,7 +54,9 @@
 
 /* The type and shape of the apps, see docs/design/README.md. */
 @theme {
-  --font-sans: var(--font-letters), 'Letters on Android', 'Segoe UI', system-ui, sans-serif;
+  --font-sans:
+    var(--font-letters), 'Letters while loading', 'Letters on Android', 'Segoe UI', system-ui,
+    sans-serif;
   /* What can be pressed, pictures and groups, and large panels. */
   --radius-*: initial;
   --radius-md: 8px;

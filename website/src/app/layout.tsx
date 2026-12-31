@@ -12,6 +12,8 @@ const letters = localFont({
   src: '../../../shared/fonts/google-sans-latin.woff2',
   weight: '400 700',
   variable: '--font-letters',
+  // app.css has a better one, with a bold face of its own.
+  adjustFontFallback: false,
 })
 
 export const metadata: Metadata = {
