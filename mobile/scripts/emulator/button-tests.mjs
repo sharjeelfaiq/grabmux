@@ -55,7 +55,23 @@ function windowOf(name) {
   return { x: (left + right) >> 1, y: (top + bottom) >> 1 }
 }
 const button = () => windowOf('Grabmux button')
-const isThere = () => until(() => button() !== null, 'the button is there', 20)
+async function isThere() {
+  try {
+    await until(() => button() !== null, 'the button is there', 20)
+  } catch (error) {
+    // What Android says about the service, the windows and what went wrong.
+    const said = [
+      ...(shell('dumpsys accessibility').match(/^.*(?:services:|Service\[|Enabled|Binding).*$/gm) ??
+        []),
+      ...(shell('dumpsys window windows').match(/^ {2}Window #.*$/gm) ?? []),
+      ...(adb('logcat', '-d').match(/^.*(?:ButtonService|AccessibilityManagerS).*$/gm) ?? []).slice(
+        -20,
+      ),
+      `In front: ${inFront()}`,
+    ]
+    throw new Error([error.message, ...said].join('\n'), { cause: error })
+  }
+}
 const isGone = () => until(() => button() === null, 'the button is gone', 20)
 const tap = () => {
   const { x, y } = button()
