@@ -147,8 +147,12 @@ export class QueuedDownload {
 
   /** What Grabmux saves without the user is read without a sign-in. */
   read(item: SavedQueueItem): Reading {
-    const withoutSignIn = this.followedList(item) !== null
+    const withoutSignIn = this.isByItself(item)
     return this.readings.start({ id: item.videoId, url: linkTo(item.videoId) }, { withoutSignIn })
+  }
+
+  private isByItself(item: SavedQueueItem): boolean {
+    return this.followedList(item) !== null || this.details.byItself.has(item.videoId)
   }
 
   private followedList({ groupId }: SavedQueueItem): number | null {
@@ -187,8 +191,8 @@ export class QueuedDownload {
     const { signal } = current.cancelling
     const started = this.details.takeReading(item.id)
     const onPage = started ? undefined : this.readings.fresh(item.videoId)
-    const isFollowed = this.followedList(item) !== null
-    if (onPage && !(isFollowed && onPage.usedSession)) {
+    const isByItself = this.isByItself(item)
+    if (onPage && !(isByItself && onPage.usedSession)) {
       const quality = this.describe(item, onPage.details)
       return { video: onPage, choice: { quality, subtitles: item.subtitles } }
     }
@@ -204,7 +208,7 @@ export class QueuedDownload {
         if (this.mayWait(item.videoId)) return { result: 'held' }
         failure.kind = 'server'
       }
-      return { result: 'failed', failure: isFollowed ? asGuest(failure) : failure }
+      return { result: 'failed', failure: isByItself ? asGuest(failure) : failure }
     }
     const quality = this.describe(item, result.details)
     const { details, infoJson } = result

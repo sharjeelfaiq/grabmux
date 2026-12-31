@@ -115,6 +115,10 @@ export const savedVideoRequests = {
   /** Downloads that failed for good, newest first. A video that is saved later is not in it. */
   'failed:get': { input: z.undefined(), output: failedList },
   'failed:remove': { input: z.strictObject({ ids: historyIds }), output: failedList },
+  /** How many of them the user could try once more, because there is a newer download engine now. */
+  'failed:count-again': { input: z.undefined(), output: z.number() },
+  /** What the user has answered to that. */
+  'failed:try-again': { input: z.strictObject({ isWanted: z.boolean() }), output: z.null() },
   /** Saves it with the same choices through the queue. False if it is not in the list any more. */
   'failed:retry': { input: z.strictObject({ id: historyId }), output: z.boolean() },
   /** Deletes the files of videos, and takes these out of the list. Answers with those that stay, and why. */

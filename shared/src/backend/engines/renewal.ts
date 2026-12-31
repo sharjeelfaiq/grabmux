@@ -15,11 +15,15 @@ const TICK_MS = 60_000
 const MOST_TRIES = 3
 const MOST_REFUSED = 10
 
-interface Surroundings {
+export interface Surroundings {
   /** How many videos and lists are being read or saved. */
   running: () => number
   /** Whether the connection is one that the user wants to use. */
   mayDownload: () => boolean | Promise<boolean>
+  /** What failed before is tried once more. Then only the version in use is asked. */
+  isTryingAgain?: () => boolean
+  /** Called after each look, when another version may be there. */
+  looked?: () => void
 }
 
 /** Another version is in use now, so what failed is worth one more try. */
@@ -70,7 +74,10 @@ export class Renewal {
   look(isStart = false): Promise<void> {
     this.looking ??= this.lookNow(isStart)
       .catch(() => undefined)
-      .finally(() => (this.looking = undefined))
+      .finally(() => {
+        this.looking = undefined
+        this.around.looked?.()
+      })
     return this.looking
   }
 
@@ -127,7 +134,7 @@ export class Renewal {
   async instead(site: Site, output: string): Promise<AnotherTry | undefined> {
     const kind = classifyFailure(output)
     // The one that has failed still counts.
-    if (!this.isOn || this.around.running() > 1) return undefined
+    if (!this.isOn || this.around.running() > 1 || this.around.isTryingAgain?.()) return undefined
     try {
       if (kind === 'extraction' && (await this.renewNow())) {
         return { ended: () => Promise.resolve() }

@@ -104,6 +104,20 @@ it('goes on with a renewed version when a download fails', async () => {
   expect(world.installs).toEqual([`yt-dlp ${NEW}`])
 }, 120_000)
 
+it('saves a video after an update that failed with the version before', async () => {
+  world.settings.set({ renewsItself: false })
+  expect(await read()).toMatchObject({ status: 'ok' })
+  faulty = OLD
+  expect(await save()).toMatchObject({ type: 'failed', failure: { kind: 'extraction' } })
+  expect(await backend['failed:count-again']()).toBe(0)
+  await backend['engines:install']()
+  expect(await backend['failed:count-again']()).toBe(1)
+  await backend['failed:try-again']({ isWanted: true })
+  await expect.poll(() => ends.length, { timeout: 60_000 }).toBe(2)
+  expect(ends[1]).toMatchObject({ type: 'finished' })
+  expect(await backend['failed:get']()).toEqual([])
+}, 120_000)
+
 it('leaves the version alone while the switch is off', async () => {
   world.settings.set({ renewsItself: false })
   faulty = OLD

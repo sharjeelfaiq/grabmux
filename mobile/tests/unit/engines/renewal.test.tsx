@@ -64,6 +64,24 @@ describe('on the screen', () => {
     expect((await grabmux.getSettings()).renewsItself).toBe(true)
   })
 
+  it.each([
+    ['Try again', true],
+    ['Close', false],
+  ])('asks whether failed videos are tried again, and hears "%s"', async (name, isWanted) => {
+    jest.spyOn(grabmux, 'getEngines').mockResolvedValue({ ...status, isOffered: false })
+    const count = jest.spyOn(grabmux, 'countFailedAgain').mockResolvedValue(2)
+    const answer = jest.spyOn(grabmux, 'tryFailedAgain').mockResolvedValue(null)
+    const question = '2 videos failed before this update. Try them again?'
+    await render(<App />)
+    await openTab(/^Downloading/)
+    await openTab(/^Saved/)
+    await waitFor(() => expect(screen.getByText(question)).toBeOnTheScreen())
+    count.mockResolvedValue(0)
+    await press(name)
+    await waitFor(() => expect(screen.queryByText(question)).toBeNull())
+    expect(answer.mock.calls).toEqual([[{ isWanted }]])
+  })
+
   it('has the switch in Settings, and says what happened without the user', async () => {
     await grabmux.setSettings({ renewsItself: false })
     const at = new Date(2026, 11, 27, 12).getTime()
@@ -76,7 +94,7 @@ describe('on the screen', () => {
     await press(/^Updates and versions/)
     expect(
       await screen.findByText(
-        'Grabmux then renews yt-dlp, the program that downloads, without asking. This loads up to 3.0 MB each time. Grabmux itself still asks before each update.',
+        'Grabmux then renews yt-dlp, the program that downloads, without asking, and tries failed videos once more. This loads up to 3.0 MB each time. Grabmux itself still asks before each update.',
       ),
     ).toBeOnTheScreen()
     expect(

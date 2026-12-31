@@ -239,13 +239,17 @@ export class DownloadQueue {
     this.report()
   }
 
+  forgetStop(): void {
+    this.stop = null
+    this.sites.clear()
+  }
+
   private beginOrReport(): void {
     this.isEnding = false
     if (this.running) return this.report()
     if (this.closed) return
     if (!this.isWaiting) {
-      this.stop = null
-      this.sites.clear()
+      this.forgetStop()
       this.saved = 0
       this.failed = 0
     }

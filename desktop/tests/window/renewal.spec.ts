@@ -118,13 +118,54 @@ test('says in the line why an update failed', async () => {
   }
 })
 
+test('asks once whether failed videos are tried again after an update', async () => {
+  const { app, page, comeBack } = await start()
+  try {
+    await app.evaluate(({ ipcMain }) => {
+      const record = globalThis as { answers?: unknown[]; counted?: number }
+      record.answers = []
+      record.counted = 0
+      ipcMain.removeHandler('engines:get')
+      ipcMain.handle('engines:get', () => Promise.reject(new Error('Not asked here')))
+      ipcMain.removeHandler('failed:count-again')
+      ipcMain.handle('failed:count-again', () => {
+        record.counted! += 1
+        return 2 - record.answers!.length
+      })
+      ipcMain.removeHandler('failed:try-again')
+      ipcMain.handle('failed:try-again', (_, answer) => void record.answers!.push(answer))
+    })
+    await page.reload()
+    const line = page.getByRole('region', { name: 'Failed videos' })
+    const counted = () => app.evaluate(() => (globalThis as { counted?: number }).counted)
+    await expect.poll(counted).toBe(1)
+    // It never moves what the user is about to press.
+    await expect(line).toHaveCount(0)
+    await comeBack()
+    await expect(line).toContainText('2 videos failed before this update. Try them again?')
+    await line.getByRole('button', { name: 'Close' }).click()
+    await expect(line).toHaveCount(0)
+    await comeBack()
+    await comeBack()
+    await expect(line).toContainText('1 video failed before this update. Try it again?')
+    await line.getByRole('button', { name: 'Try again' }).click()
+    await expect(line).toHaveCount(0)
+    expect(await app.evaluate(() => (globalThis as { answers?: unknown[] }).answers)).toEqual([
+      { isWanted: false },
+      { isWanted: true },
+    ])
+  } finally {
+    await app.close()
+  }
+})
+
 test('has a switch in Settings, and says what happened without the user', async () => {
   const { app, page } = await start()
   try {
     await openSettings(page, 'App', 'Updates and versions')
     const part = page.getByRole('region', { name: 'Keep downloads working by itself' })
     await expect(part).toContainText(
-      'Grabmux then renews yt-dlp and Deno, the programs that download, without asking. This loads up to 60 MB each time. Grabmux itself still asks before each update.',
+      'Grabmux then renews yt-dlp and Deno, the programs that download, without asking, and tries failed videos once more. This loads up to 60 MB each time. Grabmux itself still asks before each update.',
     )
     await expect(page.getByText('yt-dlp was renewed today.')).toBeVisible()
     await expect(

@@ -9,6 +9,8 @@ export class QueuedDetails {
   readonly folders = new Map<number, string>()
   /** Those that a terminal or an AI app wants. */
   readonly fromOutside = new Set<number>()
+  /** The videos that are saved without the user, and so without a sign-in. */
+  readonly byItself = new Set<string>()
   /** For whom something was saved, or not, since the queue began. */
   private readonly ran = new Set<'window' | 'outside'>()
 
