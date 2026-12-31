@@ -25,7 +25,7 @@ arrangement of its device.
 - Saved, Statuses and Downloading are parts beside each other. On a phone they are in a bar at the
   bottom, and Statuses is there only with WhatsApp. The app opens with Saved. What the user starts
   opens Downloading.
-- The yellow Paste button stands in the bar between the parts, where a thumb reaches it. It reads the copied link at
+- The yellow Paste button stands in the bar after the parts, where a thumb reaches it. It reads the copied link at
   once. Without one it opens the field for links and words, as Search does.
 - The newest video is large, from edge to edge. The others are two beside each other, or more where
   there is room. Below a picture stand the title and one line with the day and the size.
@@ -426,8 +426,9 @@ without a border. It follows the light or dark setting of the visitor.
   no shadow. The same ground lies behind Android's own line or buttons and beside a camera at the edge.
 - The page ends at the bar, so nothing of it shines through. Only the lines for what was removed, chosen or heard lie on the page,
   8 above the bar.
-- Saved, Statuses, Paste and Downloading are equally wide. Paste is a button and no part of the app, so it is a yellow block with
-  corners of 16 and never has the mark. Without WhatsApp it stands in the middle of three.
+- Saved, Statuses, Downloading and Paste are equally wide. Paste is a button and no part of the app, so it is a yellow block with
+  corners of 16 and never has the mark. It is always the last one. From Android 13 on, the system shows what was just copied at
+  the beginning of the lower edge for some seconds, over the bar. In the middle, a press on Paste opened Quick Share instead.
 - A mark of 56 by 32 in Chosen lies behind the sign of the open part. Android moves it with the finger that swipes, however busy
   the app is. After a press it goes there with the spring Page.
 - While a video is downloaded, the other parts show the percentage in place of the arrow, with a line below it. Downloading
