@@ -1,3 +1,4 @@
+import { DOWNLOAD_PAGE } from '@shared/app-info'
 import { FOR_A_FRIEND } from '@shared/facts/app/for-a-friend'
 import { MAX_CLIPBOARD } from '@shared/api'
 import { describeApp, openLicence } from '@shared/backend/app/about'
@@ -224,6 +225,10 @@ export abstract class AppRequests {
   }
   'friend:copy': Answer<'friend:copy'> = async () => {
     await this.options.writeClipboard(FOR_A_FRIEND)
+    return null
+  }
+  'apps:copy-address': Answer<'apps:copy-address'> = async () => {
+    await this.options.writeClipboard(DOWNLOAD_PAGE)
     return null
   }
   'outage:get': Answer<'outage:get'> = () => this.options.outage.get()

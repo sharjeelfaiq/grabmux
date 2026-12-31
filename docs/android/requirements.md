@@ -78,6 +78,12 @@ for about 24 hours. Grabmux shows them on a page of its own and copies what the 
   Saved. While one is chosen, a tap chooses too, and Back first takes all ticks away.
 - Statuses with only text or a voice message are left out, because there is no photo or video of them.
 
+### All apps on one page (F69)
+
+A phone cannot install a program for Windows. So the address of the download page goes to the PC through the Share menu, in a mail or
+a chat, or it is copied (GM-575). The code for a camera is only on Windows, because the camera of the PC is seldom at hand. Terminal and
+AI apps need a PC, so the phone opens their guides on the website.
+
 ### Several saved videos at once (F66)
 
 - Holding a picture under Saved chooses it, with one light tap. Dragging on without letting go chooses all on the way, and

@@ -564,7 +564,7 @@ const { showText } = await import('../../src/features/app/text-store')
 const { openExtra, showPart } = await import('../../src/features/app/place-store')
 
 const link = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
-for (const page of ['settings', 'sites', 'about'] as const) {
+for (const page of ['settings', 'sites', 'apps', 'about'] as const) {
   if (is(page)) useAppStore.setState({ page })
 }
 if (['queue', 'group', 'streams', 'planned', 'unfinished', 'kept', 'downloading'].some(is)) {

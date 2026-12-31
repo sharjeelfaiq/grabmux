@@ -10,6 +10,7 @@ import { SoundChoice } from './sound-choice'
 import { TerminalSettings } from './terminal-settings'
 import { Block } from '@/ui/rows/block'
 import { Connected } from '@/ui/connected'
+import { LineButton } from '@/ui/line-button'
 import { useAppStore } from '@shared/ui/app/app-store'
 import { useAppUpdateStore } from '@shared/ui/app/app-update-store'
 import { themeChoices } from '@shared/ui/settings/settings-choices'
@@ -34,6 +35,7 @@ const chosenOf = <T extends { value: string }>(choices: T[], chosen: string) =>
 export function AppSettings() {
   const { settings, setTheme, setCopiedLinks, setNotifications, setSounds, setWhenClosed } =
     useAppStore()
+  const openPage = useAppStore((state) => state.openPage)
   const { status } = useAppUpdateStore()
   if (!settings) return null
   const { theme, copiedLinks, whenClosed } = settings
@@ -102,6 +104,7 @@ export function AppSettings() {
           <AppVersion />
           <EngineVersions />
         </SettingLine>
+        <LineButton name={FUNCTIONS.appsPage.name} onClick={() => openPage('apps')} />
       </Block>
     </>
   )
