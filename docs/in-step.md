@@ -78,6 +78,7 @@ is not there yet.
 | -           | Help, About and licences                          | yes     | yes    | yes, the help          | no (b)                         | yes     |
 | F43         | WhatsApp statuses                                 | no (g)  | yes    | no (g)                 | no (g)                         | yes     |
 | F59         | Three pages from the icon of the app              | no (h)  | yes    | no (h)                 | no (h)                         | no (d)  |
+| F70         | A button over other apps                          | no (n)  | yes    | no (n)                 | no (n)                         | GM-266  |
 | F48         | The command for the terminal                      | yes     | no (c) | yes                    | use the same program           | GM-266  |
 | F49         | AI apps                                           | yes     | no (c) | starts the server      | yes                            | GM-266  |
 
@@ -101,6 +102,8 @@ is not there yet.
 - **(l)** Android makes about sixty colours from the wallpaper, dark ones and bright ones, and gives them to every app. Windows gives
   one accent colour, which says nothing about grounds and text.
 - **(m)** On a phone, the size of words is set in Android for all apps, and Grabmux follows it. More contrast is set there too.
+- **(n)** The button presses Share in another app of the phone. On Windows videos are watched on websites, where a link is copied and
+  a notification offers it.
 
 A swipe between Saved, Statuses and Downloading (GM-303) and a swipe back from the pages above them (GM-304) are on the
 phone only, and so is a pull down that closes a panel (GM-305). The same holds for the line of the player, which is pulled up

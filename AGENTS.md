@@ -177,6 +177,16 @@ far each ticket is.
 - Only the owner makes and keeps the signing key, publishes a version and answers for legal
   questions. No key or password is ever put into this repository, which is public.
 
+### The button over other apps
+
+The owner wanted this on 2026-12-31 (GM-577). [docs/android/button.md](docs/android/button.md) explains it.
+
+- It is off at first, and presses only Share and Copy link, only after a tap on it, and only in an app that the user picked.
+- It never sends, likes, follows or posts, and keeps nothing of the screen. Nothing is saved before a press on Download.
+- It stays a part of its own. If somebody cannot install or update Grabmux because of it, or it fails on the owner's phone, it is
+  taken out completely.
+- Never ask anybody to switch Play Protect off.
+
 ## The website
 
 Approved by the owner on 2026-12-24 (GM-075). It is in `website/`, with its own `package.json`,

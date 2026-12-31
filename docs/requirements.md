@@ -105,6 +105,7 @@ is left out.
 | F66 | Choose several saved videos at once, and share, sort, send, remove or delete all of them                      | GM-308                                     |
 | F67 | Drag waiting videos and whole lists into another order                                                        | GM-311                                     |
 | F68 | Find words that are said in the saved videos, and play the video from there                                   | GM-331                                     |
+| F70 | A button over the apps that the user picks, which finds the link of the open video, on Android                | GM-577                                     |
 
 These rules hold for all of them:
 

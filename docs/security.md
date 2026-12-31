@@ -431,7 +431,8 @@ here too, because the same code in `shared/` does it. This is different:
 - **Permissions:** the internet, a notification, a service while a video is being saved and one while saved
   sound is played, and asking
   Android to install a new version. No access to photos, videos, contacts, the place or other files.
-  `mobile/scripts/release/check-app.sh` stops a release that asks for anything else.
+  `mobile/scripts/release/check-app.sh` stops a release that asks for anything else. The access for the button over other apps
+  is not among them, because Android gives it only by hand, see below.
 - **Files:** it writes to Downloads through Android's media store and to a chosen folder through
   Android's picker, so it never sees other files. Work files, logs and the database are in the app's own
   folders. Android's backup is off, so they do not leave the phone.
@@ -448,6 +449,14 @@ here too, because the same code in `shared/` does it. This is different:
   letters and the address of a file, and nothing else that came along. The panel itself opens only from there. It shows the video
   and waits for a press. A shared text file (GM-204) is read only from the other app, so nobody can make Grabmux open a file of
   its own.
+- **The button over other apps** (GM-577) needs the access called accessibility, the strongest one that an app can get: whoever has it
+  can read the screen and press buttons in every app. So it is off at first, only the user can turn it on in Android, and
+  Settings says all this before. Grabmux limits itself: Android tells it each time a window opens, and it reads only the name
+  of the app from that. The screen is looked at in one file, `Screen.kt`, only after a tap, and only in windows of the app under the
+  button. It presses nothing but Share and Copy link, and nothing where somebody writes. `CopiedLink.kt` reads only what was copied after the tap, and
+  only a link to a site of that app goes on, to the same check as every shared link. Nothing of the screen is kept, logged or sent.
+  It cannot take screenshots, make gestures or see keys, because it does not ask Android for that. A test watches these limits.
+  Passwords in other apps are out of its way only because the code does not look, so a fault in this part would weigh more than elsewhere.
 - **The optional sign-in** is encrypted with a key that never leaves Android's Keystore. The copy of
   the chosen file is deleted straight after reading. The file itself goes only when the user says so, and if Android does not allow
   that, Grabmux says where it is.

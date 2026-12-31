@@ -1,0 +1,20 @@
+<!-- The sign of Grabmux on its yellow, with a dark edge, so that it is seen on every video. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+  android:width="48dp"
+  android:height="48dp"
+  android:viewportWidth="48"
+  android:viewportHeight="48">
+  <path
+    android:fillColor="#FFC629"
+    android:pathData="M24,3a21,21 0,1 1,0 42a21,21 0,1 1,0 -42z"
+    android:strokeColor="#121512"
+    android:strokeWidth="2" />
+  <group
+    android:translateX="8"
+    android:translateY="8">
+    <path
+      android:pathData="M9,6v6l7,6 7,-6V6M16,18v8"
+      android:strokeColor="#121512"
+      android:strokeWidth="4" />
+  </group>
+</vector>

@@ -45,6 +45,8 @@ arrangement of its device.
 - One field takes a link, several links and words. Words look through the saved videos at once. YouTube
   is asked only after a press.
 - The best quality is chosen already. Pasting a link and pressing Download is enough.
+- The button over other apps (GM-577) is the logo on its yellow with a dark edge, 48 wide, so that it is seen on every video and a finger
+  finds it. It is half as strong while it works. What it says stands on a dark ground at the bottom, for six seconds.
 - A link that another app shares opens a smaller panel above that app on the phone (GM-332). One line runs from the sound to the
   best picture, and a finger stops only where the video has something. After Download the same button fills up.
 - The panel of a video shows its picture, its title, the qualities as a list with their sizes, and the

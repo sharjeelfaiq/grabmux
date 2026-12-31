@@ -157,6 +157,7 @@ export const OPEN: OpenFiles = {
       'permission-notice',
       'place-store',
     ],
+    button: ['button-line'],
     downloads: ['travelling-picture'],
     engines: ['engine-versions'],
     files: ['name-form', 'save-folder', 'song-form'],
