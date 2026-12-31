@@ -23,6 +23,7 @@ class ShareActivity : ReactActivity() {
   private val order = ++starts
   private var isInFront = false
   private var whenInFront: ((Boolean) -> Unit)? = null
+  private var whenAppIsInFront: (() -> Unit)? = null
 
   private val others = object : ActivityLifecycleCallbacks {
     override fun onActivityResumed(activity: Activity) {
@@ -31,6 +32,7 @@ class ShareActivity : ReactActivity() {
       // panels on this one, which is closing, so nobody would see them.
       reactActivityDelegate.onPause()
       finish()
+      tellOfApp()
     }
     override fun onActivityCreated(activity: Activity, state: Bundle?) = Unit
     override fun onActivityStarted(activity: Activity) = Unit
@@ -84,11 +86,18 @@ class ShareActivity : ReactActivity() {
     whenInFront = null
   }
 
+  private fun tellOfApp() {
+    whenAppIsInFront?.invoke()
+    whenAppIsInFront = null
+  }
+
   // The usual way would ask the page of the whole app, which nobody sees now.
   @Deprecated("Android calls it")
   override fun onBackPressed() = finish()
 
   override fun onDestroy() {
+    // Android did not open the app. Nobody may wait for it for ever.
+    tellOfApp()
     cover?.end()
     application.unregisterActivityLifecycleCallbacks(others)
     if (now?.get() === this) now = null
@@ -130,11 +139,12 @@ class ShareActivity : ReactActivity() {
       now?.get()?.takeIf { it.order == order }?.finish()
     }
 
-    /** Goes on in the whole app, with this text if the app has not read it yet. */
-    fun goOn(context: Context, text: String?) {
+    /** Goes on in the whole app, with this text if the app has not read it yet. Answers once the app is in front. */
+    fun goOn(context: Context, text: String?, answer: () -> Unit) {
       val open = now?.get()
+      open?.whenAppIsInFront = answer
       (open ?: context).startActivity(ShareEntry.wholeApp(context, text, null))
-      open?.finish()
+      open?.finish() ?: answer()
     }
   }
 }

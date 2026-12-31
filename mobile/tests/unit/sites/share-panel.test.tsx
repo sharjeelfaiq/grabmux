@@ -11,6 +11,9 @@ const { ShareApp } =
   jest.requireActual<typeof import('@/pages/share/share-app')>('@/pages/share/share-app')
 const { VideoPanel } =
   jest.requireActual<typeof import('@/pages/video-panel')>('@/pages/video-panel')
+const { useShareStore } = jest.requireActual<typeof import('@/pages/share/share-store')>(
+  '@/pages/share/share-store',
+)
 const { useAppStore } = jest.requireActual<typeof import('@shared/ui/app/app-store')>(
   '@shared/ui/app/app-store',
 )
@@ -55,6 +58,7 @@ const readingTime = jest.spyOn(AccessibilityInfo, 'getRecommendedTimeoutMillis')
 beforeAll(() => useAppStore.getState().confirmNotice())
 beforeEach(() => {
   phone.openedFromShare = null
+  phone.untilAppIsInFront = Promise.resolve()
   readingTime.mockImplementation((ms) => Promise.resolve(ms))
   read.mockReset()
   start.mockReset().mockResolvedValue({ ok: true, jobId: 'job', warnings: [] } as never)
@@ -144,6 +148,22 @@ it.each([
   expect(phone.openedFromShare).toBe('as it is')
   // Nothing of it is lost on the way.
   expect(useVideoStore.getState().state).toEqual(state)
+})
+
+it('shows it in the whole app only once the app is in front', async () => {
+  const list = { status: 'list', list: { kind: 'playlist', id: 'PL1', url: LINK } }
+  let bringToFront = () => {}
+  phone.untilAppIsInFront = new Promise((resolve) => (bringToFront = resolve))
+  const panel = await open()
+  await screen.findByText('Red kites')
+  await act(async () => useVideoStore.setState({ state: list as never }))
+  await press('Open Grabmux')
+  // A panel of the app would hang on this screen and go away with it.
+  expect(useShareStore.getState().isOpen).toBe(true)
+  await act(async () => bringToFront())
+  expect(useShareStore.getState().isOpen).toBe(false)
+  await panel.unmount()
+  expect(useVideoStore.getState().state).toEqual(list)
 })
 
 it('says when there is no connection, and tries again', async () => {

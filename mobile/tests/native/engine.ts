@@ -80,6 +80,8 @@ export const phone = {
   /** The number of the panel that was opened last. */
   shareOrder: 1,
   openedFromShare: null as string | null,
+  /** Android takes a moment to bring the whole app to the front. */
+  untilAppIsInFront: Promise.resolve(),
   wantsSharePanel: true,
   downloadsFromWeb: new Map<string, Buffer>(),
   installed: [] as string[],
@@ -407,8 +409,11 @@ const engine = {
   shareReady: async (order: number) => order === phone.shareOrder,
   shareShown: async () => undefined,
   closeShare: async () => void (phone.share = null),
-  openFromShare: async (text: string | null) =>
-    void ((phone.share = null), (phone.openedFromShare = text ?? 'as it is')),
+  openFromShare: async (text: string | null) => {
+    phone.openedFromShare = text ?? 'as it is'
+    await phone.untilAppIsInFront
+    phone.share = null
+  },
   feel: (moment: string) => void phone.felt.push(moment),
   install: async (file: string) => void phone.installed.push(file),
 }

@@ -73,9 +73,8 @@ function Saved({ jobId, file, onClose }: SavedProps) {
     setProblem(problem)
     if (!problem) onClose()
   }
-  const openHere = () => {
-    openWholeApp()
-    way?.run()
+  const openHere = async () => {
+    if (await openWholeApp()) way?.run()
   }
   return (
     <Row note={problem ? <Alert>{problem}</Alert> : 'Saved and checked'}>
@@ -83,7 +82,7 @@ function Saved({ jobId, file, onClose }: SavedProps) {
         variant="default"
         isLarge
         style={{ flex: 1 }}
-        onPress={way ? openHere : () => void openFile()}
+        onPress={() => void (way ? openHere() : openFile())}
       >
         {way?.name ?? 'Open file'}
       </Button>
@@ -116,7 +115,7 @@ function Waiting({ videoId, onClose }: { videoId: string | null; onClose: () => 
 }
 
 export const OpenGrabmux = () => (
-  <Button variant="default" isLarge style={{ flex: 1 }} onPress={openWholeApp}>
+  <Button variant="default" isLarge style={{ flex: 1 }} onPress={() => void openWholeApp()}>
     Open Grabmux
   </Button>
 )
