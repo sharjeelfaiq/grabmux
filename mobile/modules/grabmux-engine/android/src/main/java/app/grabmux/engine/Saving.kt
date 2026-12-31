@@ -148,8 +148,18 @@ internal class Saving(private val context: Context) {
   /** Such as "Download/Grabmux/". */
   fun folderInDownloads(uri: Uri): String? = ask(uri, MediaStore.Downloads.RELATIVE_PATH) { getString(0) }
 
-  /** Null if the file is not there any more. */
-  fun bytes(uri: String): Double? = ask(Uri.parse(uri), OpenableColumns.SIZE) { getLong(0).toDouble() }
+  /** Null if the file is not there any more. The list of Android 10 can say 0 for a file that is not empty. */
+  fun bytes(uri: String): Double? {
+    val file = Uri.parse(uri)
+    val listed = ask(file, OpenableColumns.SIZE) { getLong(0).toDouble() }
+    return if (listed == 0.0) bytesIn(file) ?: listed else listed
+  }
+
+  private fun bytesIn(file: Uri): Double? = try {
+    resolver.openFileDescriptor(file, "r")?.use { it.statSize }?.takeIf { it >= 0 }?.toDouble()
+  } catch (_: Exception) {
+    null
+  }
 
   /**
    * An app may change the date only of its own files in Downloads, by their path. The list of files that
