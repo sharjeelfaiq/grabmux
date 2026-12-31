@@ -74,7 +74,10 @@ export function pinch(from, to) {
   shell(touching(both.flatMap((places) => [places, 0.03])))
 }
 
-/** Events as the kernel of a 64-bit phone reads them: 16 bytes for the time, which it sets itself, and 8 for the event. */
+/**
+ * Events as the kernel of a 64-bit phone reads them: 16 bytes for the time, which it sets itself, and 8 for the event.
+ * Each byte is in the form that "print" of Android's shell understands.
+ */
 function bytesOf(events) {
   const bytes = Buffer.alloc(events.length * 24)
   events.forEach(([type, code, value], at) => {
@@ -82,66 +85,70 @@ function bytesOf(events) {
     bytes.writeUInt16LE(code, at * 24 + 18)
     bytes.writeUInt32LE(value, at * 24 + 20)
   })
-  return bytes.toString('base64')
+  return [...bytes].map((byte) => `\\0${byte.toString(8).padStart(3, '0')}`).join('')
 }
 
-/**
- * What writes a finger to the glass that is down, at each of these places and up again, each in one piece. Android's own
- * command waits until the app has drawn each step, and one command for each event takes long too. A finger does neither.
- */
-function pieces(places) {
-  const { path, x, y, press } = glass()
+/** What the glass hears of one finger: that it comes to a place, that it is at another one, and that it goes. */
+function oneFinger() {
+  const { x, y, press } = glass()
   const { width, height } = size()
+  const say = (...events) => `print -nu3 "${bytesOf([...events, [SYNC, 0, 0]])}"`
   const at = (place) => [
     [PLACE, X, Math.round((place.x / width) * x)],
     [PLACE, Y, Math.round((place.y / height) * y)],
   ]
-  const [first, ...others] = places
-  const down = [
-    [PLACE, SLOT, 0],
-    [PLACE, FINGER, 70],
-    ...at(first),
-    ...(press > 0 ? [[PLACE, PRESSURE, press >> 1]] : []),
-    [KEY, TOUCH, 1],
-  ]
-  const up = [
-    [PLACE, SLOT, 0],
-    [PLACE, FINGER, GONE],
-    [KEY, TOUCH, 0],
-  ]
-  const all = [down, ...others.map(at), up].map((events) => bytesOf([...events, [SYNC, 0, 0]]))
-  const files = all.map((_, index) => `finger-${index}`)
-  const ready = all.map((bytes, index) => `echo ${bytes} | base64 -d > ${files[index]}`)
   return {
-    ready: ['cd /data/local/tmp', ...ready].join('; '),
-    write: files.map((file) => `cat ${file} > ${path}`),
+    down: (place) =>
+      say(
+        [PLACE, SLOT, 0],
+        [PLACE, FINGER, 70],
+        ...at(place),
+        ...(press > 0 ? [[PLACE, PRESSURE, press >> 1]] : []),
+        [KEY, TOUCH, 1],
+      ),
+    at: (place) => bytesOf([...at(place), [SYNC, 0, 0]]),
+    up: say([PLACE, SLOT, 0], [PLACE, FINGER, GONE], [KEY, TOUCH, 0]),
   }
 }
+/**
+ * Android's shell does all of this itself and looks at its own clock, because each program that it starts, also "sleep",
+ * takes up to 130 ms on a virtual phone, and then no finger is quick.
+ */
+const CLOCK = [
+  'begin() { a=1${EPOCHREALTIME#*.}; }',
+  'passed() { b=1${EPOCHREALTIME#*.}; p=$(( ((b - a + 1000000) % 1000000) / 1000 )); }',
+  'rest() { begin; passed; while [ $p -lt $1 ]; do passed; done; }',
+].join('; ')
+const write = (commands) =>
+  shell(`su 0 sh -c 'exec 3>${glass().path}; ${CLOCK}; ${commands.join('; ')}'`)
 
 /** Two quick taps at one place. Between them the app waits a quarter of a second only. */
 export function tapTwiceAt(place) {
-  const { ready, write } = pieces([place])
-  const tap = write.join('; sleep 0.02; ')
-  shell(`su 0 sh -c '${ready}; ${tap}; sleep 0.04; ${tap}'`)
+  const { down, up } = oneFinger()
+  const tap = [down(place), 'rest 40', up, 'rest 40']
+  write([...tap, ...tap])
 }
 
 /**
- * Rests for 12 ms. The shell looks at its own clock, because a busy phone needs longer than that to start "sleep". Its
- * "cat" starts nothing either, so without a rest the whole way would take no time, and Android would see no speed.
- * The name must not be "r", with which this shell repeats the last command.
+ * A quick finger that is lifted while it still moves. Where it is follows from the clock, so that it stays as quick when
+ * the computer below the virtual phone stops for a moment.
  */
-const REST =
-  'rest() { a=1${EPOCHREALTIME#*.}; b=$a; while [ $(( (b - a + 1000000) % 1000000 )) -lt 12000 ]; do b=1${EPOCHREALTIME#*.}; done; }'
-
-/** A quick finger that is lifted while it still moves. After 40 ms without a step, Android would say that it stood still. */
 export function flick(from, to) {
-  const steps = 8
-  const places = Array.from({ length: steps + 1 }, (_, step) => ({
-    x: from.x + ((to.x - from.x) * step) / steps,
-    y: from.y + ((to.y - from.y) * step) / steps,
+  const { down, at, up } = oneFinger()
+  const [parts, ms] = [24, 4]
+  const places = Array.from({ length: parts + 1 }, (_, part) => ({
+    x: from.x + ((to.x - from.x) * part) / parts,
+    y: from.y + ((to.y - from.y) * part) / parts,
   }))
-  const { ready, write } = pieces(places)
-  shell(`su 0 sh -c '${ready}; ${REST}; ${write.join('; rest; ')}'`)
+  write([
+    `set -A way -- ${places.map((place) => `"${at(place)}"`).join(' ')}`,
+    down(from),
+    'begin; last=0',
+    // A glass tells of a finger about every 8 ms.
+    `while [ $last -lt ${parts} ]; do passed; now=$(( p / ${ms} )); [ $now -gt ${parts} ] && now=${parts}; ` +
+      `[ $now -lt $(( last + 2 )) ] && [ $now -lt ${parts} ] && continue; print -nu3 "\${way[now]}"; last=$now; done`,
+    up,
+  ])
 }
 
 /** The light taps that Android gave for Grabmux and did not leave out. It keeps a list only since Android 12. */
