@@ -332,11 +332,11 @@ Who shares a link to Grabmux stays in the other app. A panel comes up from the b
 
 - It has the picture, the title, the usual quality with a line to change it, Download and Later. Download works before the details
   are read. Subtitles, a part and everything else open inside the panel.
-- After Download the panel says how far it is, can take the download back, and leaves by itself after four seconds. For people who
-  asked Android for more time, it stays longer.
+- After Download the panel says how far it is and can take the download back. When the video is saved, it says so and offers to
+  watch and to share it. It never closes by itself (GM-561). Who closes it before leaves the download running, and the panel says so.
 - Lists, posts with several videos, streams and what needs more room go on in the whole app. The panel says so first, and
   everything that was chosen goes along.
-- A pull, the way back, a press beside it and Close end it, and nothing is saved then. Nothing ever starts by itself.
+- A pull, the way back, a press beside it and Close end it. Before Download nothing is saved then. Nothing ever starts by itself.
 - It is a second screen of the same app, `ShareActivity.kt`, with the same downloads, queue and database. The whole app stays
   as the user left it, and the panel is not in the list of open apps. A newer link closes the panel of an older one.
 - `ShareEntry.kt` is what other apps see. It opens the whole app instead if the user switched the panel off in Settings, App,

@@ -13,8 +13,10 @@ interface ShareStore {
   video: Video | null
   /** What the link itself says. Null when it does not name one video. */
   videoId: string | null
+  /** When it was shared. What was saved before that is not this one. */
+  since: number
 }
-const NOTHING: ShareStore = { isOpen: false, video: null, videoId: null }
+const NOTHING: ShareStore = { isOpen: false, video: null, videoId: null, since: 0 }
 export const useShareStore = create<ShareStore>(() => NOTHING)
 export const useIsShared = () => useShareStore(({ isOpen }) => isOpen)
 
@@ -54,7 +56,8 @@ export function beginShare(link: string | undefined): () => void {
   const mine = ++newest
   kept ??= keep()
   const check = checkVideoLink(link ?? '')
-  useShareStore.setState({ isOpen: true, video: null, videoId: check.ok ? check.id : null })
+  const videoId = check.ok ? check.id : null
+  useShareStore.setState({ isOpen: true, video: null, videoId, since: Date.now() })
   useVideoStore.getState().changeLink('', true)
   if (link) useVideoStore.getState().changeLink(link, true)
   else useVideoStore.setState({ state: { status: 'rejected', message: NO_LINK } })

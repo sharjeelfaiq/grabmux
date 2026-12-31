@@ -68,9 +68,52 @@ test('saves a link above the other app while Grabmux was closed', async () => {
   await waitFor(/^(Saving|Saved)/, 60)
   picture('share-saving')
   await until(() => saved().length === before + 1, 'the saved video', 120)
-  // It leaves by itself, unless Android gives people more time.
-  if (inFront().includes(PANEL)) await touch('Close')
+  await waitFor('Saved and checked', 20)
+  await touch('Close')
   await isBack()
+})
+
+/** Longer than somebody needs to read what it says. */
+const LONG_MS = 12_000
+const staysOpen = async (when) => {
+  await sleep(LONG_MS)
+  check(inFront().includes(PANEL), `The panel has closed by itself ${when}`)
+}
+
+test('stays after Download until the user closes it, with a small and a slow video', async () => {
+  // As on most phones. The other tests ask Android for more time to act.
+  shell('settings put secure accessibility_interactive_ui_timeout_ms 0')
+  try {
+    let before = saved().length
+    await shareFrom()
+    await pressDownload()
+    await until(() => saved().length === before + 1, 'the small video', 120)
+    await staysOpen('after a small video')
+    await waitFor('Saved and checked', 20)
+    await touch('Close')
+    await isBack()
+
+    before = saved().length
+    await shareFrom()
+    await control('slow=900')
+    await pressDownload()
+    await waitFor(/^Saving/, 60)
+    await staysOpen('during a slow video')
+    check(saved().length === before, 'The video was not slow')
+    picture('share-slow')
+    // The screen goes off and on again, and the panel still knows how far it is.
+    shell('input keyevent KEYCODE_SLEEP')
+    await sleep(2000)
+    shell('input keyevent KEYCODE_WAKEUP')
+    shell('wm dismiss-keyguard')
+    await waitFor(/^(Saving|Saved)/, 60)
+    await touch('Close')
+    await isBack()
+    await until(() => saved().length === before + 1, 'the slow video after the panel closed', 180)
+  } finally {
+    await control('')
+    shell('settings put secure accessibility_interactive_ui_timeout_ms 600000')
+  }
 })
 
 test('leaves nothing behind when it is closed', async () => {
