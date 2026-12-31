@@ -96,7 +96,7 @@ it('has the parts at the bottom of a phone, and at the left edge of a wide windo
   expect(screen.getByRole('tab', { selected: true }).props.accessibilityLabel).toBe('Downloading')
 })
 
-it('joins the bar to the edges, with Paste between the parts and all of them as wide', async () => {
+it('joins the bar to the edges, with Paste after the parts and all of them as wide', async () => {
   await start(UPRIGHT)
   // Behind Android's own line or buttons, and below the page.
   const [behind, bar] = screen.getAllByTestId('bar-ground').map(styleOf)
@@ -113,7 +113,7 @@ it('joins the bar to the edges, with Paste between the parts and all of them as 
       .getAllByRole(/^(tab|button)$/)
       .map((one) => [one.props['accessibilityLabel'] as string, styleOf(one).flex])
   const all = (...names: string[]) => names.map((name) => [name, 1])
-  expect(inBar()).toEqual(all('Saved', 'WhatsApp Status', 'Paste', 'Downloading'))
+  expect(inBar()).toEqual(all('Saved', 'WhatsApp Status', 'Downloading', 'Paste'))
   await show(SIDEWAYS)
   expect(inBar()).toHaveLength(4)
   await show(TABLET)
