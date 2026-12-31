@@ -4,6 +4,7 @@ import type { DeviceStore } from '@shared/backend/database/devices'
 import type { HistoryStore } from '@shared/backend/database/history'
 import type { PictureStore } from '@shared/backend/database/pictures'
 import type { SettingsStore } from '@shared/backend/database/settings'
+import type { TextStore } from '@shared/backend/database/texts'
 import { Inbox } from './inbox'
 import { Outbox } from './outbox'
 import type { Offered } from './wire'
@@ -12,6 +13,8 @@ export interface SendOptions {
   history: HistoryStore
   pictures: PictureStore
   settings: SettingsStore
+  /** The words below the videos go with them. */
+  texts: Pick<TextStore, 'description' | 'putDescription'>
   devices: DeviceStore
   ownFolders: readonly string[]
   /** How this device is called on the other one. */

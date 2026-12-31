@@ -3,7 +3,7 @@ import { dirname } from 'node:path'
 import SqliteDatabase, { type Database } from 'better-sqlite3'
 import type { DatabaseFiles } from '@shared/backend/database/good-copies'
 import { openSafely } from '@shared/backend/database/open-safely'
-import type { TextFile } from '@shared/backend/database/texts'
+import type { TextFile } from '@shared/backend/database/text-file'
 import type { Migration } from '@shared/backend/database/migrations'
 
 export const databaseFiles: DatabaseFiles<Database> = {

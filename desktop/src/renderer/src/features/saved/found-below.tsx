@@ -2,7 +2,7 @@ import type { ComponentProps, ReactNode } from 'react'
 import { SavedPicture } from '@/ui/picture'
 import { SMALL_PICTURE } from '@/ui/rows/video-parts'
 import { Icon } from '@/ui/icon'
-import { TextMatches } from '@/features/text/text-matches'
+import { BelowMatches, TextMatches } from '@/features/text/text-matches'
 import { wordsIn } from '@shared/facts/search/search'
 import { useAppStore } from '@shared/ui/app/app-store'
 import {
@@ -83,6 +83,7 @@ export function FoundBelow({ className, onDone }: { className: string; onDone: (
           </Line>
         )}
         <TextMatches key={words} onDone={onDone} />
+        <BelowMatches key={`${words} below`} onDone={onDone} />
       </div>
       <div role="group" aria-label="Search" className={cn(GROUP, '[:empty+&]:rounded-t-lg')}>
         <Line aria-label="Search YouTube" onClick={search ?? undefined}>

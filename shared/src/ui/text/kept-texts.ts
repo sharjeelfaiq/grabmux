@@ -7,7 +7,7 @@ import { useAppStore } from '@shared/ui/app/app-store'
 
 export const KEEP_TEXTS = 'Keep the text of saved videos'
 export const KEEP_TEXTS_NOTE =
-  'The search then also finds what is said in your saved videos, if they have subtitles. The texts stay on this device. If you do not save the subtitles too, Grabmux asks the site once more for each video.'
+  'The search then also finds what is said in your saved videos, if they have subtitles, and the words below them. Both stay on this device. If you do not save the subtitles too, Grabmux asks the site once more for each video.'
 
 const useKeptTexts = create<{ state: KeptTextsState | null }>(() => ({ state: null }))
 
@@ -53,7 +53,7 @@ export function useKeptTextLine({ keepTexts }: Pick<Settings, 'keepTexts'>) {
     older:
       keepTexts && missing > 0 && !adding
         ? {
-            text: `${countVideos(missing)} saved before ${missing === 1 ? 'has' : 'have'} no text here. To add ${missing === 1 ? 'it' : 'them'}, Grabmux asks the sites up to ${requests} times, one video after the other with pauses. You can stop at any time.`,
+            text: `${countVideos(missing)} saved before ${missing === 1 ? 'has' : 'have'} no text here, or only a part of it. To add ${missing === 1 ? 'it' : 'them'}, Grabmux asks the sites up to ${requests} times, one video after the other with pauses. You can stop at any time.`,
             name: `Add the text of ${countVideos(missing)}`,
             add: () => void take(grabmux.addTexts()),
           }

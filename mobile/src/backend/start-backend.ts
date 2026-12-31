@@ -51,6 +51,7 @@ import { Events } from './events'
 import { openFile, showInFolder } from './open-file'
 import { linkIn } from './opened-link'
 import { engineInfo, LICENCES } from './own-programs'
+import { askToOpen } from './ask-to-open'
 import { createPhoneSending } from './phone-sending'
 import { PlannedNotice } from './planned-notice'
 import { QueueAlarm } from './queue-alarm'
@@ -152,6 +153,7 @@ export function startBackend(options: StartOptions) {
   followWallpaper(() => settings.get())
 
   const history = new HistoryStore(database)
+  const texts = new TextStore(textsIn(`${files}/texts-of-${name}`))
   const failed = new FailedStore(database)
   const pictures = new PictureStore(database, (id, address) =>
     isStatus(id) ? statusPicture(address) : fetchPicture(id, address, request),
@@ -189,11 +191,11 @@ export function startBackend(options: StartOptions) {
     queue: new QueueStore(database),
     unfinished: new UnfinishedStore(database),
     history,
-    texts: new TextStore(textsIn(`${files}/texts-of-${name}`)),
+    texts,
     failed,
     kept: new KeptListStore(database),
     pictures,
-    sending: createPhoneSending({ history, pictures, settings }, database, events),
+    sending: createPhoneSending({ history, pictures, settings, texts }, database, events),
     sponsorBlock: new SponsorBlock({ fetch: request }),
     fetchCover: (id, addresses) => fetchCover(id, addresses, request),
     openFile,
@@ -202,6 +204,7 @@ export function startBackend(options: StartOptions) {
     filesBeside,
     readBeside,
     openPage: async (address) => void (await Linking.openURL(address)),
+    askToOpen,
     showInFolder,
     takeLink: () => {
       const link = waitingLink ?? null

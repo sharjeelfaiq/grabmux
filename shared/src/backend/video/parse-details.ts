@@ -146,7 +146,7 @@ function withOwnNames(value: unknown, site: Site): unknown {
 
 /** A post can have several parts. Those with a video are videos, and the others are photos. */
 function parsePost(
-  { id, entries, availability, playlist_count: all }: z.infer<typeof postSchema>,
+  { id, entries, availability, description, playlist_count: all }: z.infer<typeof postSchema>,
   site: Site,
 ): DetailsResult {
   if (availability === 'private') return { status: 'not-supported', reason: 'private' }
@@ -157,7 +157,9 @@ function parsePost(
   const read = entries.flatMap((entry, index) => {
     // Of a post, only the whole has an address of its own.
     const name = isOfStory ? entry?.id : count === 1 ? id : partFor(id, index + 1)
-    return entry ? [parseVideo({ ...entry, id: name }, undefined, site)] : []
+    // Its words stand below all of them.
+    const words = entry?.['description'] || description
+    return entry ? [parseVideo({ ...entry, id: name, description: words }, undefined, site)] : []
   })
   const videos = read.flatMap((result) => (result.status === 'ok' ? [result] : []))
   const [first] = videos

@@ -16,6 +16,7 @@ const fromWindows = async () => {
     ...{ madeAt: 1e12, system: 'Windows', settings, remembered: [], collections: ['Study'] },
     endedHints: [],
     texts: [],
+    descriptions: [],
     history: [
       { ...entry, videoId: 'kites_00001', title: 'Kites', place: 'YouTube/Kites.mp4' },
       {

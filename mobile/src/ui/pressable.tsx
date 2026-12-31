@@ -11,6 +11,7 @@ import {
 } from 'react-native'
 import { ON_PICTURE, PRESSED_PICTURE, RADIUS, TAG, useColours } from './colours'
 import { hasMotion, timing, useSprung } from './motion'
+import { Text } from './text'
 
 /** As much of the colour of the words lies over what is pressed. */
 const SHARE = 0.1
@@ -92,6 +93,29 @@ export function Pressable(props: Props) {
         </PressState>
       )}
     </Native>
+  )
+}
+
+/**
+ * A link among other words. It stays a part of their text, so that all of it can be selected. No layer can lie over
+ * it there, so it gets a ground while a finger is on it.
+ */
+export function TextLink({ onPress, children }: { onPress: () => void; children: ReactNode }) {
+  const colours = useColours()
+  const [isPressed, setIsPressed] = useState(false)
+  return (
+    <Text
+      accessibilityRole="link"
+      onPress={onPress}
+      onPressIn={() => setIsPressed(true)}
+      onPressOut={() => setIsPressed(false)}
+      style={{
+        textDecorationLine: 'underline',
+        ...(isPressed && { backgroundColor: colours.chosen }),
+      }}
+    >
+      {children}
+    </Text>
   )
 }
 

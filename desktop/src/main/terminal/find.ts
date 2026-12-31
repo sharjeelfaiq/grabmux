@@ -6,7 +6,7 @@ import type { FoundVideo } from '@shared/backend/text/search-texts'
 import { plain, toJson } from '../outside/plain'
 import { SAVED } from './refuse'
 
-/** Lists the saved videos with these words, in the title or in what is said. It only reads. */
+/** Lists the saved videos with these words: in the title, in what is said or below the video. It only reads. */
 export function findFor(
   terminal: Terminal,
   { around }: Outside,
@@ -21,11 +21,12 @@ export function findFor(
   return SAVED
 }
 
-function textOf({ title, file, places, more }: FoundVideo): string {
+function textOf({ title, file, places, more, below }: FoundVideo): string {
   return [
     plain(title),
     `  ${file}`,
     ...places.map(({ seconds, text }) => `  ${timeOf(seconds)}  ${plain(text)}`),
     ...(more > 0 ? [`  and ${more} more ${more === 1 ? 'place' : 'places'}`] : []),
+    ...(below === null ? [] : [`  Below it: ${plain(below)}`]),
   ].join('\n')
 }

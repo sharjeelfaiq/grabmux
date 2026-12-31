@@ -28,6 +28,8 @@ export interface Behaviour {
   sample?: string
   /** Streams with at least this many lines are copy-protected and left out. */
   protectedFrom?: number
+  /** The words below it. */
+  description?: string
   /** By language, or null for one that cannot be downloaded. Words, or a whole SRT. */
   subtitles?: Record<string, string | null>
   automaticCaptions?: Record<string, string | null>
@@ -135,7 +137,7 @@ if (args.at(-1).includes('/results?')) {
   const { by } = videos[id] ?? {}
   if (by) Object.assign(details, { channel: by, channel_url: 'https://www.youtube.com/@' + by })
   if (videos[id]?.publishedOn) details.upload_date = videos[id].publishedOn
-  const { title = details.title, subtitles, automaticCaptions, protectedFrom, translations } = videos[id] ?? {}
+  const { title = details.title, subtitles, automaticCaptions, protectedFrom, translations, description = details.description } = videos[id] ?? {}
   const { heldBackAbove } = videos[id] ?? {}
   if (heldBackAbove && args.includes('--cookies')) {
     details.formats = details.formats.filter(({ height }) => !(height > heldBackAbove))
@@ -153,7 +155,7 @@ if (args.at(-1).includes('/results?')) {
     details.formats = [...details.formats.filter((format) => format.vcodec !== 'none'), ...Object.entries(sounds).map(inLanguage)]
   }
   const isPost = details._type === 'playlist'
-  console.log(JSON.stringify(isPost ? details : { ...details, id: clip?.id ?? id, grabmux_clip: clip, title, chapters, subtitles: list(subtitles), automatic_captions: { ...list(automaticCaptions), ...list(translations, 'https://example.com/?tlang=x') } }))
+  console.log(JSON.stringify(isPost ? details : { ...details, id: clip?.id ?? id, grabmux_clip: clip, title, description, chapters, subtitles: list(subtitles), automatic_captions: { ...list(automaticCaptions), ...list(translations, 'https://example.com/?tlang=x') } }))
 } else if (args.includes('--skip-download')) {
   const { id } = JSON.parse(readFileSync('info.json', 'utf8'))
   const type = args[args.indexOf('--convert-subs') + 1]

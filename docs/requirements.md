@@ -91,7 +91,7 @@ is left out.
 | F51 | Keep working in the background, on Windows with an icon beside the clock and a question when closing          | GM-273 to GM-275                           |
 | F53 | Save the new videos of a kept playlist or channel by itself, once a day or once a week                        | GM-282                                     |
 | F54 | Send saved videos between the phone and the PC, in both directions                                            | GM-283                                     |
-| F55 | Read what is said in a video, search it, copy it and save it as a text                                        | GM-284                                     |
+| F55 | Read the words below a video and what is said in it, search them, copy them and save them as a text           | GM-284, GM-580                             |
 | F56 | Sort saved videos into collections of one's own, and see, search and watch only one of them                   | GM-285                                     |
 | F57 | Play saved sound inside Grabmux, also with the screen off                                                     | GM-286                                     |
 | F58 | Give a video a name of its own, before it is saved and afterwards                                             | GM-334                                     |
@@ -104,7 +104,7 @@ is left out.
 | F65 | Go on where a long video was stopped, also when it is only listened to                                        | GM-341                                     |
 | F66 | Choose several saved videos at once, and share, sort, send, remove or delete all of them                      | GM-308                                     |
 | F67 | Drag waiting videos and whole lists into another order                                                        | GM-311                                     |
-| F68 | Find words that are said in the saved videos, and play the video from there                                   | GM-331                                     |
+| F68 | Find words that are said in the saved videos, and play the video from there. Find those below them too        | GM-331, GM-580                             |
 | F69 | Show what can be installed on one page: both apps, and the terminal and the AI apps that come with Windows    | GM-575                                     |
 
 These rules hold for all of them:
@@ -193,6 +193,22 @@ and have a switch of their own (GM-333). Settings shows what AI apps did last, a
   AI app.
 - The terminal prints it with `--text`, and AI apps have the tool `read_text`.
 
+#### The words below a video
+
+- Most posts say in the words below them what they are about, like a recipe or the names of things. These words come with
+  everything else that a site says about a video, so nothing more is asked for them (GM-580).
+- When a video, a sound or a photo is saved, Grabmux keeps them as they stand, with their lines: at most 10,000 letters. A later
+  download of a post that lost its words does not delete the ones that are here.
+- A video or photo of a post without words of its own has those of the post.
+- Read the text shows them first, under "The words below it", and "What is said" below them. The line in the menu of a saved video
+  leads to them also if the video has no subtitles, and nothing is asked for the text of a photo.
+  A site that had no subtitles is not asked again, except YouTube, which can make its captions later.
+- Each line begins on the side where its own language does. The words can be selected.
+- A link in them is only text until somebody presses it. Then Windows or Android asks, with the whole address. Only `http` and `https` addresses without a user name in them open, and only in the browser.
+- Words that say no more than the title, apart from spaces and capital letters, are not shown or found a second time.
+- A WhatsApp status has none.
+- Nothing in them is carried out. On every way they are text from strangers.
+
 ### Search in what is said
 
 - When a video with subtitles is saved, Grabmux keeps its text. It takes a language from Settings, or else the one that is spoken,
@@ -212,16 +228,23 @@ and have a switch of their own (GM-333). Settings shows what AI apps did last, a
   Urdu and Hindi. Words in quotation marks have to stand like this. A sentence may go on in the next paragraph.
 - A press plays the video 3 seconds before the sentence. If the file is missing, or does not say how it was cut, the text opens
   with these words. "More places" opens it too.
-- Removing a video from the list removes its text, as soon as that cannot be undone any more, and at the latest after the next
+- Below that stands "In the words below it": the videos with the words below them, with the sentence and the words marked. They come
+  last, because many of these words are only advertising. A press opens them with Read the text.
+- "Keep the text of saved videos" is one switch for both, and the room that both take up is counted there.
+- For older videos the same button brings the words below them too. A video whose text is here already needs one request, and any
+  other up to two.
+- Removing a video from the list removes both, as soon as that cannot be undone any more, and at the latest after the next
   start of Grabmux.
 - The copy for another device takes the texts along only if the user ticks that. The line says how many and how large they are, at
-  most 24 MB of the newest ones.
+  most 24 MB of the newest ones. The words below the videos go first, because they are short and their post may be gone.
+- Sending a video to the other device takes the words below it along, if they are kept there too. What is said does not go with it.
 - The texts have a file of their own, `texts.db` (`texts-of-grabmux.db` on Android). The database with the settings and the list is checked at each start and copied
   each week, and would become many times as large. A damaged index is made again from the texts. A damaged file is begun again,
-  and the button for older videos fills it.
+  and the button for older videos fills it. Only the words of posts that are gone from their site are lost then.
 - The terminal prints what it finds with `--find`. AI apps have the tool `search_saved`, if the user
-  allows it (GM-333).
-- Left out: texts made from the sound, a search by meaning, and texts of videos that are not saved.
+  allows it (GM-333). Only this tool gives them the words below a video, with a mark that says so.
+- Left out: texts made from the sound, a search by meaning, texts of videos that are not saved, comments, and sorting videos by
+  their words.
 
 ### Collections
 

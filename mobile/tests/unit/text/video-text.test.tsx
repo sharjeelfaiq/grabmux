@@ -13,6 +13,8 @@ const ok = (track = english, paragraphs = PARAGRAPHS): VideoTextReply => ({
   text: { title: 'Kites', tracks: [english, spoken], track, paragraphs },
 })
 const getText = jest.fn<Promise<VideoTextReply>, [{ language?: string }]>()
+const getWordsBelow = jest.fn(() => Promise.resolve(''))
+const openLinkBelow = jest.fn<Promise<string | null>, [{ address: string }]>()
 const copyText = jest.fn(() => Promise.resolve('done'))
 const saveText = jest.fn(() => Promise.resolve('closed'))
 const stopText = jest.fn(() => Promise.resolve(null))
@@ -21,7 +23,7 @@ Object.assign(globalThis, {
     onDownloadEvent: () => () => undefined,
     onQueueChange: () => () => undefined,
     getCollections: () => Promise.resolve([]),
-    ...{ getText, copyText, saveText, stopText },
+    ...{ getText, getWordsBelow, openLinkBelow, copyText, saveText, stopText },
   },
 })
 // The stores listen to it as soon as they are loaded.
@@ -54,6 +56,7 @@ async function open(one = item) {
 }
 beforeEach(() => {
   jest.clearAllMocks()
+  getWordsBelow.mockResolvedValue('')
   getText.mockImplementation(({ language }) =>
     Promise.resolve(language === 'en-orig' ? ok(spoken, [{ seconds: 0, text: 'hello' }]) : ok()),
   )
@@ -124,4 +127,43 @@ it('says why there is no text', async () => {
   getText.mockResolvedValue(ok())
   await press('Try again')
   await waitFor(() => expect(screen.getByText('A kite needs wind.')).toBeOnTheScreen())
+})
+
+const RECIPE = 'Two cups of flour\nhttps://example.org/bread\nدو کپ آٹا'
+
+it('shows the words below it first, and asks before a link opens', async () => {
+  getWordsBelow.mockResolvedValue(RECIPE)
+  await open()
+  await screen.findByText('The red kites are back.')
+  expect(screen.getByRole('header', { name: 'The words below it' })).toBeOnTheScreen()
+  expect(screen.getByRole('header', { name: 'What is said' })).toBeOnTheScreen()
+  // Urdu begins at the right, so it is a text of its own.
+  expect(screen.getByText('دو کپ آٹا', { exact: true })).toBeOnTheScreen()
+  openLinkBelow.mockResolvedValue('Android could not open your browser.')
+  await fireEvent.press(screen.getByRole('link', { name: 'https://example.org/bread' }))
+  expect(openLinkBelow).toHaveBeenCalledWith({ address: 'https://example.org/bread' })
+  expect(await screen.findByText('Android could not open your browser.')).toBeOnTheScreen()
+
+  await type('flour')
+  expect(screen.queryByText('The red kites are back.')).toBeNull()
+  await press('Copy 1 place')
+  expect(copyText).toHaveBeenLastCalledWith({
+    ...{ videoId: 'kites_00001', language: 'en', words: 'flour' },
+  })
+  await type('wind')
+  expect(screen.queryByRole('header', { name: 'The words below it' })).toBeNull()
+})
+
+it('shows the words below a video without subtitles, and asks for no text of a photo', async () => {
+  getWordsBelow.mockResolvedValue(RECIPE)
+  getText.mockResolvedValue({ status: 'none' })
+  await open()
+  await screen.findByText('This video has no subtitles.')
+  await press('Copy text')
+  expect(copyText).toHaveBeenLastCalledWith({ videoId: 'kites_00001', words: '' })
+  getText.mockClear()
+  await act(() => showTextOf({ ...item, quality: { kind: 'photo' } }))
+  await screen.findByText(/Two cups of flour/)
+  expect(getText).not.toHaveBeenCalled()
+  expect(screen.queryByRole('header', { name: 'What is said' })).toBeNull()
 })

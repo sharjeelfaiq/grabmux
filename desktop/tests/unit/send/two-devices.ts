@@ -10,11 +10,12 @@ import { DeviceStore } from '@shared/backend/database/devices'
 import { HistoryStore } from '@shared/backend/database/history'
 import { PictureStore } from '@shared/backend/database/pictures'
 import { SettingsStore } from '@shared/backend/database/settings'
+import { TextStore } from '@shared/backend/database/texts'
 import { LineError, type Line, type Place } from '@shared/backend/send/line'
 import { PhoneSide } from '@shared/backend/send/phone-side'
 import { PcSide } from '@shared/backend/send/pc-side'
 import type { SendOptions } from '@shared/backend/send/sending'
-import { openDatabase } from '../../../src/main/database/open-database'
+import { openDatabase, textsIn } from '../../../src/main/database/open-database'
 import { sha256 } from '../../../src/main/engines/record'
 import { fingerprintOf, newIdentity, type Identity } from '../../../src/main/send/certificate'
 import { openDoor } from '../../../src/main/send/door'
@@ -34,6 +35,7 @@ export function device(name: string) {
     history,
     pictures: new PictureStore(database, () => Promise.resolve(null)),
     settings: new SettingsStore(database, saveFolder),
+    texts: new TextStore(textsIn(':memory:')),
     devices: new DeviceStore(database),
     ownFolders: [],
     name,

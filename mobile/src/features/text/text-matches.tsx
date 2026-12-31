@@ -1,4 +1,4 @@
-import { useTextMatches } from '@shared/ui/text/text-search'
+import type { ShownMatch } from '@shared/ui/text/text-search'
 import { Stack } from '../../ui/layout'
 import { ROW_PICTURE, SavedPicture } from '../../ui/picture'
 import { RowBox, RowButton, Rows } from '../../ui/rows/group'
@@ -6,10 +6,8 @@ import { PictureRow } from '../../ui/rows/picture-row'
 import { Text } from '../../ui/text'
 import { marked } from './marked'
 
-type Match = ReturnType<typeof useTextMatches>[number]
-
-/** The videos in which the words of the field are said. */
-export const TextMatches = ({ matches }: { matches: Match[] }) => (
+/** The videos in which the words of the field are said, or below which they stand. */
+export const TextMatches = ({ matches }: { matches: ShownMatch[] }) => (
   <Stack gap={12}>
     {matches.map(({ item, note, places, more, showAll }) => (
       <Rows key={item.id}>
@@ -23,21 +21,25 @@ export const TextMatches = ({ matches }: { matches: Match[] }) => (
             <Text isBold numberOfLines={2}>
               {item.title}
             </Text>
-            <Text size="small" tone="muted">
-              {note}
-            </Text>
+            {note && (
+              <Text size="small" tone="muted">
+                {note}
+              </Text>
+            )}
           </PictureRow>
         </RowBox>
-        {places.map(({ seconds, time, label, parts, open }) => (
+        {places.map(({ time, label, parts, open }) => (
           <RowButton
-            key={seconds}
+            key={label}
             accessibilityRole="button"
             accessibilityLabel={label}
             onPress={open}
           >
-            <Text isBold size="small" style={{ minWidth: 48, textDecorationLine: 'underline' }}>
-              {time}
-            </Text>
+            {time && (
+              <Text isBold size="small" style={{ minWidth: 48, textDecorationLine: 'underline' }}>
+                {time}
+              </Text>
+            )}
             <Text numberOfLines={4} style={{ flex: 1 }}>
               {marked(parts)}
             </Text>

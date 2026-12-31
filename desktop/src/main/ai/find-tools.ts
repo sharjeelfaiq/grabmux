@@ -16,8 +16,11 @@ const list = z.object({ name: z.string(), videos: z.array(listed) })
 const place = z.object({
   title: z.string(),
   link: z.string(),
-  seconds: z.number().nullable().describe('The time in the video. Null if only the title fits'),
-  text: z.string().nullable().describe('What is said there'),
+  where: z
+    .enum(['title', 'said', 'below'])
+    .describe('In the title, in what is said, or in the words that were posted below the video'),
+  seconds: z.number().nullable().describe('The time in the video, where something is said'),
+  text: z.string().nullable().describe('What stands there. Null if only the title fits'),
   isAutomatic: z.boolean().describe('Made by speech recognition, so it can have mistakes'),
 })
 
@@ -57,7 +60,7 @@ export function addFindTools(server: McpServer, { rules, lists, saved }: Finders
     'search_saved',
     {
       title: 'Search the saved videos',
-      description: `Finds videos that the user has saved, by their title and by what is said in them. Gives up to 20 places. Works only if the user allows it in Grabmux. ${STRANGERS}`,
+      description: `Finds videos that the user has saved, by their title, by what is said in them and by the words below them. Gives up to 20 places. Works only if the user allows it in Grabmux. ${STRANGERS}`,
       inputSchema: z.strictObject({
         words: words.describe('All of them must fit. Quotation marks keep words together'),
       }),

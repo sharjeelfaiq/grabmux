@@ -45,7 +45,7 @@ const line: Line = {
 
 /** Sending as the phone does it: it asks, and the PC answers. */
 export function createPhoneSending(
-  options: Pick<SendOptions, 'history' | 'pictures' | 'settings'>,
+  options: Pick<SendOptions, 'history' | 'pictures' | 'settings' | 'texts'>,
   database: Database,
   events: Events,
 ): PhoneSide {

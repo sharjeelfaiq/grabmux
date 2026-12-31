@@ -54,7 +54,7 @@ export class Backups {
       ...{ madeAt, system: SYSTEM, settings, history, remembered },
       collections: collections.map(({ name }) => name),
       endedHints: store.guide.ended,
-      texts: withTexts ? textsForCopy(this.options.texts) : [],
+      ...(withTexts ? textsForCopy(this.options.texts) : { texts: [], descriptions: [] }),
     })
     const day = new Date(madeAt).toISOString().slice(0, 10)
     try {
@@ -86,7 +86,7 @@ export class Backups {
     return {
       ...{ status: 'ok', madeAt, system, videos: history.length, known, settings },
       collections: collections.length,
-      texts: newTexts(this.options.texts, backup.texts, listed).length,
+      texts: newTexts(this.options.texts, backup, listed).videos,
     }
   }
 
@@ -113,7 +113,7 @@ export class Backups {
     const isMissing = ({ place, files }: Backup['history'][number]) =>
       !(files ?? [{ place }]).some((one) => isThere(one.place))
     const saved = new Set(history.list().map(({ videoId }) => videoId))
-    const texts = await addTexts(this.options.texts, opened.texts, saved)
+    const texts = await addTexts(this.options.texts, opened, saved)
     return { added: fresh.length, missing: fresh.filter(isMissing).length, texts }
   }
 

@@ -3,7 +3,15 @@ import { subtitleTrackSchema, type SubtitleTrack } from '@shared/facts/text/subt
 import { INTO_NEXT } from '@shared/facts/search/find-words'
 import { linesText, readLines, type TimedParagraph } from '@shared/backend/text/paragraphs'
 import type { Database } from './database'
-import { addToIndex, createIndex, dropIndex, isWhole, partsOf, takeFromIndex } from './text-index'
+import {
+  descriptionOf,
+  descriptionsWith,
+  putDescription,
+  removeDescription,
+  type DescriptionRow,
+} from './descriptions'
+import { OpenTexts } from './text-file'
+import { addToIndex, partsOf, SAID, takeFromIndex } from './text-index'
 
 /** What is said in one saved video. */
 export interface KeptText {
@@ -22,37 +30,9 @@ export interface TextRow {
   next: string
 }
 
-/** What the app does with the file of the texts. */
-export interface TextFile {
-  open: () => Database & { close: () => unknown }
-  /** Also what SQLite keeps beside it. */
-  remove: () => void
-}
-
-const TABLES = `
-  CREATE TABLE IF NOT EXISTS texts (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    video_id TEXT NOT NULL UNIQUE,
-    title TEXT NOT NULL,
-    track TEXT,
-    tracks TEXT NOT NULL,
-    -- About so many bytes in a copy for another device.
-    size INTEGER NOT NULL DEFAULT 0
-  ) STRICT;
-  CREATE TABLE IF NOT EXISTS paragraphs (
-    id INTEGER PRIMARY KEY,
-    text_id INTEGER NOT NULL,
-    seconds REAL NOT NULL,
-    text TEXT NOT NULL,
-    lines TEXT NOT NULL
-  ) STRICT;
-  CREATE INDEX IF NOT EXISTS paragraphs_of_text ON paragraphs (text_id);
-`
 const PAGE = 300
 /** A phone has to hold the whole copy in its memory. */
 const MOST_IN_COPY = 24 * 1024 * 1024
-/** So many texts are written before something else gets a turn. */
-const AT_ONCE = 5
 
 const textRow = z.object({
   id: z.number(),
@@ -74,61 +54,10 @@ const paragraphOf = ({ seconds, text, lines }: Omit<ParagraphRow, 'id'>): TimedP
 })
 
 /**
- * What is said in the saved videos. It has a file of its own: the settings and the history are checked at
- * each start and copied each week, and these texts can be loaded again.
+ * What is said in the saved videos, and the words below them. It has a file of its own: the settings and the
+ * history are checked at each start and copied each week, and these texts can be loaded again.
  */
-export class TextStore {
-  private database: ReturnType<TextFile['open']> | undefined
-  /** The index is being made again, so not everything is found. */
-  private repairing: Promise<void> | undefined
-
-  constructor(private readonly file: TextFile) {}
-
-  /** Opened only when it is needed, so that it cannot slow the start down. */
-  private get open(): Database {
-    if (this.database) return this.database
-    try {
-      return this.prepare()
-    } catch (error) {
-      this.close()
-      if (!isDamage(error)) throw error
-      this.startAgain()
-      return this.prepare()
-    }
-  }
-
-  private prepare(): Database {
-    const database = this.file.open()
-    this.database = database
-    database.exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL')
-    database.exec(TABLES)
-    try {
-      createIndex(database)
-      if (!isWhole(database)) this.repair()
-    } catch (error) {
-      if (!isDamage(error)) throw error
-      this.repair()
-    }
-    // A file that nothing can repair was begun again.
-    return this.database ?? this.prepare()
-  }
-
-  close(): void {
-    const { database } = this
-    this.database = undefined
-    try {
-      database?.close()
-    } catch {
-      // There is nothing left to close in a damaged one.
-    }
-  }
-
-  /** Deletes all of them, and the room that they took up. */
-  startAgain(): void {
-    this.close()
-    this.file.remove()
-  }
-
+export class TextStore extends OpenTexts {
   /** The videos whose text is here, or that have none. */
   known(): Set<string> {
     return new Set(this.open.prepare('SELECT video_id FROM texts').pluck().all() as string[])
@@ -137,7 +66,10 @@ export class TextStore {
   /** How many videos have a text here, and how much room all of it takes up. */
   size(): { videos: number; bytes: number } {
     const read = (sql: string) => this.open.prepare(sql).pluck().get() as number
-    const videos = read('SELECT count(*) FROM texts WHERE track IS NOT NULL')
+    const videos = read(
+      `SELECT count(*) FROM (SELECT video_id FROM texts WHERE track IS NOT NULL
+       UNION SELECT video_id FROM descriptions WHERE text <> '')`,
+    )
     const pages = read('PRAGMA page_count') - read('PRAGMA freelist_count')
     return { videos, bytes: videos === 0 ? 0 : pages * read('PRAGMA page_size') }
   }
@@ -172,7 +104,7 @@ export class TextStore {
         id: add.run(lastInsertRowid, one.seconds, one.text, linesText(one.lines)).lastInsertRowid,
         text: one.text,
       }))
-      addToIndex(database, rows)
+      addToIndex(database, SAID, rows)
       database
         .prepare(
           `UPDATE texts SET size = 200 + (
@@ -184,40 +116,63 @@ export class TextStore {
     })
   }
 
-  /** Those that a copy for another device can take along: the newest, up to so many bytes. */
-  forCopy(): { videoIds: string[]; bytes: number } {
-    const rows = this.open
-      .prepare('SELECT video_id, size FROM texts WHERE track IS NOT NULL ORDER BY id DESC')
-      .all() as { video_id: string; size: number }[]
-    const videoIds: string[] = []
+  /** The words below this video. Without any it is '', and undefined if nobody has looked yet. */
+  description(videoId: string): string | undefined {
+    return descriptionOf(this.open, videoId)
+  }
+
+  putDescription(videoId: string, text: string): void {
+    this.safely((database) => putDescription(database, videoId, text))
+  }
+
+  /** The videos whose words are here, or that have none. */
+  described(): Set<string> {
+    return new Set(this.open.prepare('SELECT video_id FROM descriptions').pluck().all() as string[])
+  }
+
+  /**
+   * Those that a copy for another device can take along: the newest, up to so many bytes. The words below the
+   * videos come first, because they are short and may be gone from their site.
+   */
+  forCopy(): { described: string[]; said: string[]; videos: number; bytes: number } {
     let bytes = 0
-    for (const { video_id: videoId, size } of rows) {
-      if (bytes + size > MOST_IN_COPY) break
-      bytes += size
-      videoIds.push(videoId)
+    const newest = (from: string): string[] => {
+      const rows = this.open
+        .prepare(`SELECT video_id, size FROM ${from} ORDER BY id DESC`)
+        .all() as { video_id: string; size: number }[]
+      const end = rows.findIndex(({ size }) => (bytes += size) > MOST_IN_COPY)
+      if (end !== -1) bytes -= rows[end]!.size
+      return (end === -1 ? rows : rows.slice(0, end)).map(({ video_id: videoId }) => videoId)
     }
-    return { videoIds, bytes }
+    const described = newest("descriptions WHERE text <> ''")
+    const said = newest('texts WHERE track IS NOT NULL')
+    return { described, said, videos: new Set([...described, ...said]).size, bytes }
   }
 
   /** Lets go of the videos that are not wanted any more. */
   keepOnly(isWanted: (videoId: string) => boolean): void {
-    const gone = [...this.known()].filter((videoId) => !isWanted(videoId))
-    if (gone.length > 0) {
-      this.safely((database) => gone.forEach((videoId) => this.removeOne(database, videoId)))
-    }
+    const known = new Set([...this.known(), ...this.described()])
+    const gone = [...known].filter((videoId) => !isWanted(videoId))
+    if (gone.length === 0) return
+    this.safely((database) =>
+      gone.forEach((videoId) => {
+        this.removeOne(database, videoId)
+        removeDescription(database, videoId)
+      }),
+    )
   }
 
   private removeOne(database: Database, videoId: string): void {
     const id = database.prepare('SELECT id FROM texts WHERE video_id = ?').pluck().get(videoId)
     if (id === undefined) return
-    takeFromIndex(database, id)
+    takeFromIndex(database, SAID, 'SELECT id FROM paragraphs WHERE text_id = ?', id)
     database.prepare('DELETE FROM paragraphs WHERE text_id = ?').run(id)
     database.prepare('DELETE FROM texts WHERE id = ?').run(id)
   }
 
   /** The paragraphs that may have all of these words, those of the video that was saved last first. */
   *find(words: string): Generator<TextRow> {
-    const where = this.repaired(() => partsOf(this.open, words))
+    const where = this.repaired(() => partsOf(this.open, SAID, words))
     if (where === undefined) return
     let before = Number.MAX_SAFE_INTEGER
     for (;;) {
@@ -246,72 +201,15 @@ export class TextStore {
     }
   }
 
-  /** Changes the texts and the index together, or neither. */
-  private safely(work: (database: Database) => void): void {
-    const run = () => {
-      const database = this.open
-      database.transaction(() => work(database))()
+  /** The words below videos that have all of these, those of the video that was saved last first. */
+  *findBelow(words: string): Generator<DescriptionRow> {
+    const read = this.repaired(() => descriptionsWith(this.open, words))
+    let before = Number.MAX_SAFE_INTEGER
+    for (;;) {
+      const rows = read && this.repaired(() => read(before))
+      if (!rows?.length) return
+      yield* rows
+      before = rows.at(-1)!.id
     }
-    try {
-      run()
-    } catch (error) {
-      if (!isDamage(error)) throw error
-      this.repair()
-      run()
-    }
-  }
-
-  /** Reads something. If the index is damaged, nothing is found until it is made again. */
-  private repaired<T>(read: () => T): T | undefined {
-    try {
-      return read()
-    } catch (error) {
-      if (!isDamage(error)) throw error
-      this.repair()
-      return undefined
-    }
-  }
-
-  /** Makes the index again from the texts, a few at a time. A file that cannot be read is given up. */
-  private repair(): void {
-    const { database } = this
-    if (!database || this.repairing) return
-    try {
-      dropIndex(database)
-      createIndex(database)
-    } catch (error) {
-      if (!isDamage(error)) throw error
-      return this.startAgain()
-    }
-    this.repairing = this.fillIndex(database).finally(() => (this.repairing = undefined))
-  }
-
-  private async fillIndex(database: Database): Promise<void> {
-    const ids = database.prepare('SELECT id FROM texts ORDER BY id').pluck().all() as number[]
-    const read = database.prepare('SELECT id, text FROM paragraphs WHERE text_id = ? ORDER BY id')
-    try {
-      while (ids.length > 0) {
-        await new Promise((done) => setTimeout(done, 0))
-        if (this.database !== database) return
-        database.transaction(() => {
-          for (const id of ids.splice(0, AT_ONCE)) {
-            addToIndex(database, read.all(id) as { id: number; text: string }[])
-          }
-        })()
-      }
-    } catch (error) {
-      // On a full drive, the next start goes on with it.
-      if (this.database === database && isDamage(error)) this.startAgain()
-    }
-  }
-
-  /** For tests, and for a copy that has to be complete. */
-  async whenRepaired(): Promise<void> {
-    await this.repairing
   }
 }
-
-const isDamage = (error: unknown): boolean =>
-  /malformed|corrupt|not a database|no such table/i.test(
-    error instanceof Error ? error.message : String(error),
-  )

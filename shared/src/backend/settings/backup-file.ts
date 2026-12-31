@@ -8,7 +8,7 @@ import { hintIdSchema, type HintId } from '@shared/facts/guide/hints'
 import { qualityChoiceSchema } from '@shared/facts/video/quality'
 import { savedIdSchema } from '@shared/facts/saved/saved-id'
 import { fileCutsSchema } from '@shared/facts/parts/place-in-file'
-import { copiedTextSchema } from './copied-texts'
+import { copiedDescriptionSchema, copiedTextSchema, type CopiedTexts } from './copied-texts'
 
 /** Goes up when an older version of Grabmux could misunderstand the file. */
 const FORMAT = 1
@@ -47,6 +47,7 @@ const contentSchema = aboutSchema.extend({
   collections: z.array(z.unknown()).default([]),
   endedHints: z.array(z.unknown()).default([]).catch([]),
   texts: z.array(z.unknown()).default([]).catch([]),
+  descriptions: z.array(z.unknown()).default([]).catch([]),
 })
 const fileSchema = z.object({
   app: z.literal(APP_NAME),
@@ -56,7 +57,8 @@ const fileSchema = z.object({
   content: z.unknown(),
 })
 
-export interface Backup extends z.infer<typeof aboutSchema> {
+/** What is said in the videos and what stands below them is in it only if the user wanted that. */
+export interface Backup extends z.infer<typeof aboutSchema>, CopiedTexts {
   settings: MovedSettings
   history: z.infer<typeof videoSchema>[]
   /** Saved videos that the history does not show any more. */
@@ -65,8 +67,6 @@ export interface Backup extends z.infer<typeof aboutSchema> {
   collections: string[]
   /** Hints that the user has answered. */
   endedHints: HintId[]
-  /** What is said in the videos, if the user wanted that. */
-  texts: z.infer<typeof copiedTextSchema>[]
 }
 
 /** Sign-ins, logs and pictures are not in it, because nothing here reads them. */
@@ -89,15 +89,17 @@ export async function readBackup(text: string): Promise<Backup | string> {
   const content = contentSchema.safeParse(file.data.content)
   const sum = await sha256(JSON.stringify(file.data.content))
   if (!content.success || sum !== file.data.sha256) return DAMAGED
-  const { settings, history, remembered, collections, endedHints, texts, ...about } = content.data
+  const { settings, history, remembered, collections, endedHints, ...others } = content.data
+  const { madeAt, system, texts, descriptions } = others
   return {
-    ...about,
+    ...{ madeAt, system },
     settings: usableSettings(settings),
     history: usable(videoSchema, history),
     remembered: usable(memorySchema, remembered),
     collections: usable(collectionNameSchema, collections).slice(0, MOST_COLLECTIONS),
     endedHints: usable(hintIdSchema, endedHints),
     texts: usable(copiedTextSchema, texts),
+    descriptions: usable(copiedDescriptionSchema, descriptions),
   }
 }
 

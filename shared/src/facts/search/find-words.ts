@@ -29,7 +29,7 @@ export function textHas(words: string): (text: string) => boolean {
   }
 }
 
-interface Found {
+export interface Found {
   /** The word that was wanted. */
   word: string
   from: number
@@ -43,7 +43,8 @@ function placesOf(wanted: readonly string[], text: string): Found[] {
   const origins: number[] = []
   let at = 0
   for (const letter of text) {
-    const one = plain(letter)
+    // The end of a line is a space too.
+    const one = letter === '\n' ? ' ' : plain(letter)
     letters += one
     for (let i = 0; i < one.length; i++) origins.push(at)
     at += letter.length

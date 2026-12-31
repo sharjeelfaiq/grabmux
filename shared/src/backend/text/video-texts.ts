@@ -2,16 +2,19 @@ import { readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { RequestInput, TextOutcome, VideoTextReply } from '@shared/api'
 import { failureInWords } from '@shared/facts/problems/failures'
-import { isUntested } from '@shared/facts/sites/sites'
+import { isUntested, siteOf } from '@shared/facts/sites/sites'
 import { trackName, type SubtitleTrack } from '@shared/facts/text/subtitles'
 import { checkAnyLink } from '@shared/facts/sites/untested-link'
 import { checkVideoLink, linkTo } from '@shared/facts/sites/video-link'
 import type { Failure } from '@shared/facts/problems/failures'
+import { hasWords, saysMore } from '@shared/facts/text/description'
+import { shownTitle } from '@shared/facts/files/video-name'
 import { firstTrack, paragraphsWith, plainTextOf } from '@shared/facts/text/video-text'
 import type { KeptText } from '@shared/backend/database/texts'
 import { errorText } from '@shared/backend/common/error-text'
 import type { Logs } from '@shared/backend/problems/logs'
 import type { BackendOptions } from '@shared/backend/options'
+import { descriptionIn } from '@shared/backend/files/about-files'
 import { createTempFolder } from '@shared/backend/files/folders'
 import { INFO_FILE } from '@shared/backend/engines/yt-dlp'
 import { shortName } from '@shared/backend/files/file-name'
@@ -28,10 +31,13 @@ export const ASKED_TOO_OFTEN = 'The site was asked for subtitles too often. Try 
 
 type Options = Pick<
   BackendOptions,
-  'programs' | 'settings' | 'saveText' | 'writeClipboard' | 'texts'
+  'programs' | 'settings' | 'saveText' | 'writeClipboard' | 'texts' | 'history'
 >
 
-type LoadedText =
+type LoadedText = {
+  /** The words below the video, once it was read. */
+  description?: string
+} & (
   | { status: 'ok'; text: KeptText }
   | { status: 'none' | 'stopped' }
   | {
@@ -41,6 +47,7 @@ type LoadedText =
       failure?: Failure
       others?: Pick<KeptText, 'tracks' | 'track'>
     }
+)
 
 /** Reads what is said in a video: of a saved one from its kept text, and otherwise from its site. */
 export class VideoTexts {
@@ -52,15 +59,27 @@ export class VideoTexts {
     private readonly options: Options,
     private readonly logs: Logs,
     private readonly readings: Readings,
-    /** Hears the text that a video begins with. It may be a saved one. */
-    private readonly onLoaded: (videoId: string, text: KeptText) => void,
+    /** Hears the text that a video begins with, and the words below it. It may be a saved one. */
+    private readonly onLoaded: (
+      videoId: string,
+      loaded: { text?: KeptText; description?: string },
+    ) => void,
   ) {}
 
   /** The page shows one text, so a new wish replaces the one before. */
   getForPage(input: RequestInput<'text:get'>): Promise<VideoTextReply> {
     this.stop()
     this.forPage = new AbortController()
+    // The words below it are enough to read, and its site has said once that nothing else is there.
+    if (this.isWithoutText(input.videoId)) return Promise.resolve({ status: 'none' })
     return this.get(input, this.forPage.signal)
+  }
+
+  /** YouTube makes its captions some time after a video was posted, so it is asked again. */
+  private isWithoutText(videoId: string): boolean {
+    const { texts } = this.options
+    if (siteOf(videoId) === 'youtube') return false
+    return this.description(videoId) !== '' && texts.known().has(videoId) && !texts.get(videoId)
   }
 
   stop(): void {
@@ -70,13 +89,15 @@ export class VideoTexts {
   async get(input: RequestInput<'text:get'>, signal: AbortSignal): Promise<VideoTextReply> {
     const { videoId, language } = input
     const known = this.known(videoId, language)
-    const loaded = known ? { status: 'ok' as const, text: known } : await this.load(input, signal)
+    const loaded: LoadedText = known
+      ? { status: 'ok', text: known }
+      : await this.load(input, signal)
+    if (!known && !language) this.onLoaded(videoId, loaded)
     if (loaded.status === 'failed') {
       const { message, others } = loaded
       return { status: 'failed', message, others }
     }
     if (loaded.status !== 'ok') return { status: loaded.status }
-    if (!known && !language) this.onLoaded(videoId, loaded.text)
     const { text } = loaded
     const key = keyOf(videoId, text.track.id)
     this.shown.delete(key)
@@ -98,10 +119,24 @@ export class VideoTexts {
     return language ? this.shown.get(keyOf(videoId, language)) : undefined
   }
 
-  /** Asks the site for it. */
+  /** The words below it, if they say more than its title. No site is asked for them. */
+  description(videoId: string): string {
+    const text =
+      this.options.texts.description(videoId) ||
+      descriptionIn(this.readings.find(videoId)?.infoJson ?? '{}')
+    return saysMore(text, this.titleOf(videoId)) ? text : ''
+  }
+
+  private titleOf(videoId: string): string {
+    const saved = this.options.history.list().find((item) => item.videoId === videoId)
+    return saved ? shownTitle(saved) : (this.readings.find(videoId)?.details.title ?? '')
+  }
+
+  /** Asks the site for it, or only for the words below the video. */
   async load(
     { videoId, language }: RequestInput<'text:get'>,
     signal: AbortSignal,
+    isTextWanted = true,
   ): Promise<LoadedText> {
     // Only addresses that the user could paste as well.
     const { untestedSites, subtitleLanguages } = this.options.settings.get()
@@ -118,7 +153,9 @@ export class VideoTexts {
     const track = language
       ? tracks.find(({ id }) => id === language)
       : firstTrack(tracks, subtitleLanguages)
-    return track ? this.loadTrack(found, track, signal) : { status: 'none' }
+    const description = descriptionIn(found.infoJson)
+    if (!track || !isTextWanted) return { status: 'none', description }
+    return { ...(await this.loadTrack(found, track, signal)), description }
   }
 
   /** The same for a video that was just read. */
@@ -155,13 +192,16 @@ export class VideoTexts {
   }
 
   private wanted({ videoId, language, words }: RequestInput<'text:copy'>) {
-    const shown = this.shown.get(keyOf(videoId, language))
-    return (
-      shown && {
-        title: `${shown.title} (${trackName(shown.track)})`,
-        text: plainTextOf(paragraphsWith(shown.paragraphs, words)),
-      }
-    )
+    const said = language ? this.shown.get(keyOf(videoId, language)) : undefined
+    const description = this.description(videoId)
+    if (!said && !description) return undefined
+    const below = hasWords(description, words) ? `${description}\n` : ''
+    return {
+      title: said ? `${said.title} (${trackName(said.track)})` : this.titleOf(videoId),
+      text: [below, plainTextOf(paragraphsWith(said?.paragraphs ?? [], words))]
+        .filter(Boolean)
+        .join('\n'),
+    }
   }
 
   /** Answers with a message if that does not work. */

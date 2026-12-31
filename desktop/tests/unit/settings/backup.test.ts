@@ -261,6 +261,45 @@ it('takes the texts along when the user wants that, and says how many', async ()
   expect(third.texts.known().size).toBe(1)
 })
 
+it('takes the words below the videos along, and never replaces those that are here', async () => {
+  const old = device('below')
+  old.history.add(video('kites_00001', 'Kites'), best, join(old.saveFolder, NAME))
+  old.history.add(video('boats_00001', 'Boats'), best, join(old.saveFolder, 'Boats.mp4'))
+  old.texts.putDescription('kites_00001', 'دو کپ آٹا\nhttps://example.org')
+  old.texts.putDescription('boats_00001', '')
+  await old.backups.save({ withTexts: false })
+  expect(file).not.toContain('example.org')
+  await old.backups.save({ withTexts: true })
+
+  const fresh = device('below-too')
+  expect(await fresh.backups.open()).toMatchObject({ videos: 2, texts: 1 })
+  expect(await fresh.backups.addVideos()).toMatchObject({ added: 2, texts: 1 })
+  expect(fresh.texts.description('kites_00001')).toBe('دو کپ آٹا\nhttps://example.org')
+  // Nobody knows yet that the other one has none.
+  expect(fresh.texts.description('boats_00001')).toBeUndefined()
+  expect(await fresh.backups.open()).toMatchObject({ known: 2, texts: 0 })
+
+  forge((content) => {
+    content['descriptions'] = [
+      ...[
+        { videoId: '../x', text: 'a' },
+        { videoId: 'boats_00001', text: 'x'.repeat(10_001) },
+      ],
+      ...[null, { videoId: 'nobody_0001', text: 'a' }, { videoId: 'kites_00001', text: 'Other' }],
+    ]
+  })
+  const third = device('below-badly')
+  third.texts.putDescription('kites_00001', 'My own')
+  expect(await third.backups.open()).toMatchObject({ videos: 2, texts: 0 })
+  expect(await third.backups.addVideos()).toMatchObject({ added: 2, texts: 0 })
+  expect(third.texts.description('kites_00001')).toBe('My own')
+  expect(third.texts.described().size).toBe(1)
+
+  // One of a version that did not know them yet.
+  forge((content) => delete content['descriptions'])
+  expect(await device('below-before').backups.open()).toMatchObject({ videos: 2, texts: 0 })
+})
+
 it('puts the presets of two devices together', () => {
   const mine = { presets: [...FIRST_PRESETS], defaultPreset: null }
   const others = [

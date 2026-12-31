@@ -22,6 +22,7 @@ test.beforeAll(() => {
     broken_0001: { title: 'Broken video', download: { error: 'ERROR: nobody knows this one' } },
     says_000001: {
       title: 'Kites',
+      description: 'They nest in oaks.\u001b[2J\n#kites',
       subtitles: { de: 'Gr\u00fc\u00dfe\u001b[2J' },
       automaticCaptions: { 'en-orig': 'hello there' },
     },
@@ -78,9 +79,13 @@ test('finds words in the saved videos, and changes nothing', async () => {
         isAutomatic: false,
         places: [],
         more: 0,
+        below: 'They nest in oaks.[2J #kites',
       },
     ],
   })
+  // The words of a stranger cannot command the terminal.
+  const below = await run('--find', 'oaks').ended
+  expect(below.output).toBe(`Kites\n  ${file}\n  Below it: They nest in oaks.[2J #kites\n`)
   const nothing = await run('--find', 'owl').ended
   expect(nothing).toMatchObject({ code: 0, output: '' })
   expect(nothing.errors).toContain('None of your saved videos')

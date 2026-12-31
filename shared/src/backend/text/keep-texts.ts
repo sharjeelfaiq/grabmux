@@ -13,6 +13,7 @@ import { isWithoutStreams } from '@shared/facts/video/quality'
 import type { KeptText } from '@shared/backend/database/texts'
 import type { Job } from '@shared/backend/downloads/job'
 import type { BackendOptions } from '@shared/backend/options'
+import { descriptionIn } from '@shared/backend/files/about-files'
 import { earlierBotCheck } from '@shared/backend/sign-in/bot-checks'
 import { paragraphsIn } from './paragraphs'
 import type { SubtitleFile } from './subtitles'
@@ -27,7 +28,7 @@ const GROUP = 20
 /** A site is asked about the video, and then for its text. */
 const REQUESTS = 2
 
-/** Keeps what is said in the saved videos. Nothing that goes wrong here matters to a download. */
+/** Keeps what is said in the saved videos, and the words below them. Nothing that goes wrong here matters to a download. */
 export class KeepTexts {
   /** From the subtitles that are being saved. Null if the site did not give them out. */
   private readonly heard = new Map<string, KeptText | null>()
@@ -86,6 +87,7 @@ export class KeepTexts {
     const { id, subtitles } = details
     const heard = this.heard.get(id)
     this.heard.delete(id)
+    this.quietly(() => this.keepDescription(id, descriptionIn(infoJson)))
     // It is not asked for the same once more.
     if (heard === null || !this.isWanted(job)) return
     this.quietly(() => {
@@ -96,6 +98,13 @@ export class KeepTexts {
       this.waiting.push({ details, infoJson })
       if (!this.isLoading) this.loads = this.loadWaiting()
     })
+  }
+
+  /** The site has sent the words with everything else. A post that lost them must not cost the ones that are here. */
+  private keepDescription(videoId: string, text: string | undefined): void {
+    const { settings, texts } = this.options
+    if (text === undefined || !settings.get().keepTexts) return
+    if (text || texts.description(videoId) === undefined) texts.putDescription(videoId, text)
   }
 
   private async loadWaiting(): Promise<void> {
@@ -111,11 +120,12 @@ export class KeepTexts {
   }
 
   /** The user reads the text of a saved video that has none here yet. */
-  loaded(videoId: string, text: KeptText): void {
+  loaded(videoId: string, { text, description }: { text?: KeptText; description?: string }): void {
     const { history, settings, texts } = this.options
     if (!settings.get().keepTexts) return
     if (!history.list().some((item) => item.videoId === videoId)) return
-    this.quietly(() => texts.put(videoId, text))
+    this.quietly(() => this.keepDescription(videoId, description))
+    if (text) this.quietly(() => texts.put(videoId, text))
   }
 
   /** Lets go of the texts of videos that are not in the list any more. */
@@ -126,28 +136,31 @@ export class KeepTexts {
 
   state(): KeptTextsState {
     const { adding, problem } = this
-    const missing = this.missing().length
+    const missing = this.missing()
     const copy = this.quietly(() => this.options.texts.forCopy())
     return {
       ...(this.quietly(() => this.options.texts.size()) ?? { videos: 0, bytes: 0 }),
-      copy: { videos: copy?.videoIds.length ?? 0, bytes: copy?.bytes ?? 0 },
-      ...{ missing, requests: missing * REQUESTS, problem },
+      copy: { videos: copy?.videos ?? 0, bytes: copy?.bytes ?? 0 },
+      missing: missing.length,
+      requests: missing.reduce((sum, { hasText }) => sum + (hasText ? 1 : REQUESTS), 0),
+      problem,
       adding: adding && { done: adding.done, all: adding.all },
     }
   }
 
-  /** Saved videos about which nobody has asked yet. */
-  private missing(): string[] {
+  /** Saved videos whose text or description nobody has asked for yet. */
+  private missing(): { videoId: string; hasText: boolean }[] {
     const { history, settings, texts } = this.options
     const { untestedSites } = settings.get()
-    const known = this.quietly(() => texts.known())
+    const known = this.quietly(() => ({ said: texts.known(), below: texts.described() }))
     if (!known) return []
     const videos = history.list().flatMap(({ videoId, quality }) => {
       const isOther = isStatus(videoId) || isWithoutStreams(quality)
       const isRefused = isUntested(videoId) && !untestedSites
-      return isOther || isRefused || known.has(videoId) ? [] : videoId
+      const isKnown = known.said.has(videoId) && known.below.has(videoId)
+      return isOther || isRefused || isKnown ? [] : videoId
     })
-    return [...new Set(videos)]
+    return [...new Set(videos)].map((videoId) => ({ videoId, hasText: known.said.has(videoId) }))
   }
 
   /** Asks the sites for the texts of videos that were saved before. */
@@ -161,25 +174,29 @@ export class KeepTexts {
     this.adding?.stop.abort()
   }
 
-  private async addAll(videos: readonly string[]): Promise<void> {
+  private async addAll(videos: ReturnType<KeepTexts['missing']>): Promise<void> {
     const stop = new AbortController()
     const adding = { done: 0, all: videos.length, stop }
     this.adding = adding
-    for (const videoId of videos) {
+    for (const video of videos) {
       if (adding.done > 0) await this.pause(adding.done, stop.signal)
-      if (stop.signal.aborted || !(await this.addOne(videoId, stop.signal))) break
+      if (stop.signal.aborted || !(await this.addOne(video, stop.signal))) break
       adding.done++
     }
     this.adding = null
   }
 
   /** Answers whether it can go on with the next one. */
-  private async addOne(videoId: string, signal: AbortSignal): Promise<boolean> {
+  private async addOne(
+    { videoId, hasText }: { videoId: string; hasText: boolean },
+    signal: AbortSignal,
+  ): Promise<boolean> {
     const { texts } = this.options
-    const loaded = await this.loader().load({ videoId }, signal)
+    const loaded = await this.loader().load({ videoId }, signal, !hasText)
     if (loaded.status === 'stopped') return false
+    this.quietly(() => this.keepDescription(videoId, loaded.description))
     if (loaded.status === 'ok') this.quietly(() => texts.put(videoId, loaded.text))
-    if (loaded.status === 'none') this.quietly(() => texts.put(videoId))
+    if (loaded.status === 'none' && !hasText) this.quietly(() => texts.put(videoId))
     if (loaded.status !== 'failed') return true
     const { failure, message } = loaded
     if (
@@ -191,7 +208,10 @@ export class KeepTexts {
       return false
     }
     // The video is gone or private now, and that stays so.
-    if (failure && !canTryAgain(failure.kind)) this.quietly(() => texts.put(videoId))
+    if (failure && !canTryAgain(failure.kind)) {
+      this.quietly(() => this.keepDescription(videoId, ''))
+      if (!hasText) this.quietly(() => texts.put(videoId))
+    }
     return true
   }
 

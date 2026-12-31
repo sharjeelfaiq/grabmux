@@ -9,6 +9,7 @@ import type {
   QueueState,
   SettingsReply,
   SponsorReply,
+  BelowMatch,
   TextMatch,
   KeptTextsState,
   VideoTextReply,
@@ -510,6 +511,9 @@ answers.getText = is('none')
         paragraphs: said.map((text, index) => ({ seconds: index * 47.3, text })),
       },
     } satisfies VideoTextReply)
+answers.getWordsBelow = is('below')
+  ? 'The next large telescope of the world, and how it was folded.\n\nMore: https://example.org/telescopes\n\nدنیا کی سب سے بڑی دوربین\nاور اس کی کہانی'
+  : ''
 const place = (id: number, seconds: number, text: string) => ({
   ...{ id, seconds, text },
   at: { index: 0, seconds },
@@ -531,6 +535,11 @@ answers.findInTexts = is('said')
         ],
       },
     ] satisfies TextMatch[])
+  : []
+answers.findBelowVideos = is('said')
+  ? ([
+      { id: history[2]!.id, text: 'My telescope, and where I bought it. #stars #night' },
+    ] satisfies BelowMatch[])
   : []
 answers.getKeptTexts = {
   ...(is('no-texts') ? { videos: 0, bytes: 0 } : { videos: 312, bytes: 8.7e6 }),

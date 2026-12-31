@@ -234,6 +234,16 @@ text:
 | A search, from one letter to two words | 3 to 71 ms, also the first one       |
 | Adding a text, behind the download     | 11 ms on average, 660 ms at the most |
 
+The words below the videos were measured on 2026-12-31 for GM-580 on the owner's PC, with made-up words below 2,000 videos, every
+tenth with the most that is kept (10,000 letters) and the others with about 900 letters:
+
+| What                            | Result                                     |
+| ------------------------------- | ------------------------------------------ |
+| Size in `texts.db`              | 13 MB, so about 7 KB for each video        |
+| A search, from one to two words | 6 to 68 ms in two runs, also the first one |
+
+- `desktop/tests/unit/text/descriptions.test.ts` checks that no search in them takes half a second. Nobody has measured them on a
+  phone yet.
 - The ticket allows half a second for a search. `desktop/tests/unit/text/kept-texts.test.ts` checks this with 2,000 videos, and
   `mobile/tests/device/texts.ts` does it on virtual phones.
 - The app looks 150 ms after the last letter, so somebody who types fast causes one search.

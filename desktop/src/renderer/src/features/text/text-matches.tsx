@@ -1,5 +1,11 @@
 import { useState, type ReactNode } from 'react'
-import { IN_THE_TEXT, useTextMatches } from '@shared/ui/text/text-search'
+import {
+  BELOW_THE_VIDEO,
+  IN_THE_TEXT,
+  useBelowMatches,
+  useTextMatches,
+  type ShownMatch,
+} from '@shared/ui/text/text-search'
 import { SavedPicture } from '@/ui/picture'
 import { SMALL_PICTURE } from '@/ui/rows/video-parts'
 import { Marked } from './marked'
@@ -8,10 +14,27 @@ import { Title } from '@/ui/title'
 /** So many videos are shown at first. */
 const SHOWN = 4
 
-/** Where the words of the field are said in the saved videos. */
-export function TextMatches({ onDone }: { onDone: () => void }) {
+interface OnDone {
+  onDone: () => void
+}
+
+/** The saved videos in which the words of the field are said. */
+export const TextMatches = ({ onDone }: OnDone) => (
+  <Matches title={IN_THE_TEXT} matches={useTextMatches()} onDone={onDone} />
+)
+
+/** Those with the words of the field below them. */
+export const BelowMatches = ({ onDone }: OnDone) => (
+  <Matches title={BELOW_THE_VIDEO} matches={useBelowMatches()} onDone={onDone} />
+)
+
+interface MatchesProps extends OnDone {
+  title: string
+  matches: ShownMatch[]
+}
+
+function Matches({ title, matches, onDone }: MatchesProps) {
   const [isLong, setIsLong] = useState(false)
-  const matches = useTextMatches()
   if (matches.length === 0) return null
   const others = isLong ? 0 : matches.length - SHOWN
   const run = (action: () => void) => () => {
@@ -19,12 +42,8 @@ export function TextMatches({ onDone }: { onDone: () => void }) {
     action()
   }
   return (
-    <section
-      role="group"
-      aria-label={IN_THE_TEXT}
-      className="border-t border-border pt-2 first:border-0"
-    >
-      <h2 className="px-2 pb-1 text-sm font-semibold text-muted-foreground">{IN_THE_TEXT}</h2>
+    <section role="group" aria-label={title} className="border-t border-border pt-2 first:border-0">
+      <h2 className="px-2 pb-1 text-sm font-semibold text-muted-foreground">{title}</h2>
       <ul role="none">
         {matches
           .slice(0, isLong ? undefined : SHOWN)
@@ -43,8 +62,8 @@ export function TextMatches({ onDone }: { onDone: () => void }) {
                 {note && <p className="text-sm text-muted-foreground">{note}</p>}
                 <div className="-mx-2">
                   <ul role="none">
-                    {places.map(({ seconds, time, label, parts, open }) => (
-                      <li key={seconds} role="none">
+                    {places.map(({ time, label, parts, open }) => (
+                      <li key={label} role="none">
                         <button
                           type="button"
                           role="menuitem"
@@ -52,9 +71,11 @@ export function TextMatches({ onDone }: { onDone: () => void }) {
                           onClick={run(open)}
                           className="flex min-h-9 w-full items-baseline gap-3 rounded-md px-2 py-1.5 text-left hover:bg-muted"
                         >
-                          <span className="w-12 shrink-0 text-sm font-semibold tabular-nums underline underline-offset-4">
-                            {time}
-                          </span>
+                          {time && (
+                            <span className="w-12 shrink-0 text-sm font-semibold tabular-nums underline underline-offset-4">
+                              {time}
+                            </span>
+                          )}
                           <span className="line-clamp-3 min-w-0 flex-1 wrap-anywhere" dir="auto">
                             <Marked parts={parts} />
                           </span>

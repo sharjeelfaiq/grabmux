@@ -44,6 +44,7 @@ beforeAll(async () => {
       history: theirs,
       pictures: new PictureStore(database, () => Promise.resolve(null)),
       settings: new SettingsStore(database, DOWNLOADS),
+      texts: { description: () => 'Boats in the harbour', putDescription: () => undefined },
       devices: new DeviceStore(database),
       ...{ ownFolders: [], name: 'Desk', sumOf: native.sum },
       ...{ keepAwake: () => undefined, changed: () => undefined },

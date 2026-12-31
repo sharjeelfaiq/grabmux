@@ -9,13 +9,18 @@ import { forgetBotCheck } from '@shared/backend/sign-in/bot-checks'
 import { Guide } from '@shared/backend/guide/guide'
 import { getHealth, healthReport } from '@shared/backend/problems/health'
 import { openLinkFile, saveLinks, takeLinkFile } from '@shared/backend/saved/link-files'
-import { openPage } from '@shared/backend/app/open-page'
+import { openLink, openPage } from '@shared/backend/app/open-page'
 import type { BackendOptions, ChosenFile } from './options'
 import { pictureAt } from '@shared/backend/saved/picture-at'
 import { renameSaved } from '@shared/backend/saved/rename-saved'
 import type { KeepTexts } from '@shared/backend/text/keep-texts'
 import { SavedSubtitles } from '@shared/backend/text/saved-subtitles'
-import { searchSaved, searchTexts, type FoundVideo } from '@shared/backend/text/search-texts'
+import {
+  searchBelow,
+  searchSaved,
+  searchTexts,
+  type FoundVideo,
+} from '@shared/backend/text/search-texts'
 import type { VideoTexts } from '@shared/backend/text/video-texts'
 import {
   addSession,
@@ -120,6 +125,8 @@ export abstract class AppRequests {
   'subtitles:saved': Answer<'subtitles:saved'> = (input) => this.subtitles.list(input)
   'subtitles:lines': Answer<'subtitles:lines'> = (input) => this.subtitles.lines(input)
   'text:get': Answer<'text:get'> = (input) => this.texts.getForPage(input)
+  'text:below': Answer<'text:below'> = async ({ videoId }) => this.texts.description(videoId)
+  'text:open-link': Answer<'text:open-link'> = ({ address }) => openLink(this.options, address)
   'text:stop': Answer<'text:stop'> = async () => {
     this.texts.stop()
     return null
@@ -129,6 +136,8 @@ export abstract class AppRequests {
   findSaved = (words: string, most?: number): FoundVideo[] => searchSaved(this.options, words, most)
   pictureAt = (videoId: string, seconds: number) => pictureAt(this.options, videoId, seconds)
   'texts:find': Answer<'texts:find'> = async ({ words }) => searchTexts(this.options, words)
+  'texts:find-below': Answer<'texts:find-below'> = async ({ words }) =>
+    searchBelow(this.options, words)
   'texts:state': Answer<'texts:state'> = async () => this.keeping.state()
   'texts:add': Answer<'texts:add'> = async () => {
     this.keeping.add()

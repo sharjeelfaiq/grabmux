@@ -1,6 +1,6 @@
 import type { Database, Statement } from '@shared/backend/database/database'
 import type { DatabaseFiles } from '@shared/backend/database/good-copies'
-import type { TextFile } from '@shared/backend/database/texts'
+import type { TextFile } from '@shared/backend/database/text-file'
 import { openSafely } from '@shared/backend/database/open-safely'
 import { openDatabaseSync, type SQLiteBindParams, type SQLiteDatabase } from 'expo-sqlite'
 import engine from '../../modules/grabmux-engine'

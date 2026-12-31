@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { nameOfSite, siteOf } from '@shared/facts/sites/sites'
 import { linkTo } from '@shared/facts/sites/video-link'
+import { tidyDescription } from '@shared/facts/text/description'
 import type { VideoDetails } from '@shared/backend/video/parse-details'
 
 const factsSchema = z.object({
@@ -41,6 +42,12 @@ export function factsOf(
     tags: facts?.tags ?? [],
     description: facts?.description?.replace(/\r\n?/g, '\n').trim() ?? '',
   }
+}
+
+/** Only the words below the video, to keep them. */
+export function descriptionIn(infoJson: string): string {
+  const facts = factsSchema.safeParse(JSON.parse(infoJson)).data
+  return tidyDescription(facts?.description ?? '')
 }
 
 /** Something to read, which also says where the video came from. */

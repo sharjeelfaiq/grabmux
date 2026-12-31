@@ -28,7 +28,7 @@ export class Inbox {
   constructor(
     private readonly options: Pick<
       SendOptions,
-      'history' | 'pictures' | 'settings' | 'ownFolders' | 'sumOf'
+      'history' | 'pictures' | 'settings' | 'texts' | 'ownFolders' | 'sumOf'
     >,
   ) {}
 
@@ -91,7 +91,7 @@ export class Inbox {
       }
     }
     const { saveFolder } = settings.get()
-    const { files, title, videoId, quality, durationSeconds, picture } = coming
+    const { files, title, videoId, quality, durationSeconds, picture, description } = coming
     try {
       const folder =
         files.length > 1
@@ -108,9 +108,21 @@ export class Inbox {
       const video = { id: videoId, title, durationSeconds }
       history.add(video, quality, saved[0]!.file, saved.length > 1 ? saved : undefined)
       if (picture) pictures.put(videoId, fromBase64(picture))
+      this.keep(videoId, description)
       return null
     } catch {
       return NOT_SAVED
+    }
+  }
+
+  /** What this device knows about the video stays. */
+  private keep(videoId: string, description: string | undefined): void {
+    const { settings, texts } = this.options
+    if (!description || !settings.get().keepTexts) return
+    try {
+      if (!texts.description(videoId)) texts.putDescription(videoId, description)
+    } catch {
+      // The video is here, and that matters more.
     }
   }
 

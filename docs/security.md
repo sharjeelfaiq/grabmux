@@ -21,6 +21,7 @@ gone through for everything that changed. `npm test` in `shared/` checks that th
 | The decisions of the user        | A website that opens a `grabmux://` address                     | It can only show one video. Saving always needs a press                                                            | `desktop/tests/window/open-link.spec.ts`, `shared/tests/sites/video-link.test.ts`                                                                                                   |
 | The decisions of the user        | A title that gives orders to an AI app                          | Off at first, nine small tools, limits for each hour, titles marked as words of strangers                          | `desktop/tests/unit/ai/ai-saves.test.ts`, `desktop/tests/window/ai.spec.ts`                                                                                                         |
 | The decisions of the user        | A video whose words give orders to an AI app                    | The words are marked as those of strangers, come in small parts, and the tools stay the same few                   | `desktop/tests/unit/ai/ai-texts.test.ts`, `desktop/tests/window/ai.spec.ts`                                                                                                         |
+| The decisions of the user        | A link in the words below a video                               | It is text, only web addresses open, and the system asks first with the whole address                              | `desktop/tests/unit/text/read-below.test.ts`, `desktop/tests/window/words-below.spec.ts`, `shared/tests/text/description.test.ts`                                                   |
 | The terminal                     | A title with characters that command it                         | They are taken out before a title is shown                                                                         | `desktop/tests/unit/terminal/terminal.test.ts`, `desktop/tests/window/terminal.spec.ts`                                                                                             |
 | The window                       | A page or text that wants more than it may                      | Sandbox, strict content policy, every message is checked, no raw HTML                                              | `desktop/tests/unit/window/security.test.ts`, `desktop/tests/unit/answer-request.test.ts`                                                                                           |
 | The disk and the connection      | A channel that is followed and publishes far too much           | 30 videos and 20 GB a day, no sign-in, only the lists that the user added                                          | `desktop/tests/engine/followed.test.ts`, `desktop/tests/unit/lists/followed-lists.test.ts`                                                                                          |
@@ -60,6 +61,15 @@ with a right checksum. Another program that already runs as the same Windows use
 - A last file lets yt-dlp open public addresses only, on sites that nobody tested. See
   [below](#pages-of-untested-websites).
 - `desktop/tests/unit/source-safety.test.ts` fails if any other file starts programs.
+
+## Links in the words below a video
+
+- Strangers write these words, and somebody can put a harmful link there (GM-580). They are shown as text, letter by letter, never
+  as HTML. A link opens nothing by itself, and nothing is loaded from it.
+- After a press the backend looks at the address again (`safeAddress` in `shared/src/facts/text/description.ts`): only `http` and `https`,
+  at most 2,000 letters, and no user name in it, which could hide the real website. Then Windows or Android asks, outside of the page,
+  and shows the whole address as the browser will read it, so letters that look like others are seen. On Windows, Enter means Cancel.
+- `desktop/tests/unit/text/read-below.test.ts` and `desktop/tests/window/words-below.spec.ts` check this.
 
 ## Messages from the window are checked
 
@@ -116,7 +126,7 @@ strangers (GM-268). [terminal.md](terminal.md) explains the command.
 - The options are a fixed list in `desktop/src/main/terminal/typed.ts`. Anything else is refused, and nothing is
   passed on to yt-dlp. A link goes through the same check as a pasted one.
 - The notices about permission and stories are shown in the window only. Without them nothing is saved.
-- Titles, and what is said in videos, come from strangers. Characters that command a terminal, or that turn the direction of a
+- Titles, what is said in videos and the words below them come from strangers. Characters that command a terminal, or that turn the direction of a
   text, are taken out before anything is shown. `--find` only reads (GM-331).
 - The installer adds the command to the user's own list of folders only after a yes. `grabmux.exe` does this itself,
   because an installer script would cut off a long list.
@@ -136,10 +146,13 @@ An AI app does what it reads, and a title on YouTube can be an order to it. So i
   a folder, is refused. None deletes a saved file, changes a setting, chooses a folder or says anything about sign-ins.
   An AI app can stop only what an AI app has started.
 - Titles and channel names are cut to 200 characters, without characters that hide or turn text. Each answer says that strangers
-  wrote them. Descriptions of videos are not passed on at all. This makes an order in a title less likely to work, but nobody can
+  wrote them. The words below a video are not passed on with it, only sentences of them by
+  `search_saved`, see below. This makes an order in a title less likely to work, but nobody can
   promise that an AI app ignores it. What it could reach here is another public video in the save folder, within the limits.
 - The text of a video is passed on in parts of 12,000 characters, only when the AI app asks for it (GM-284). It has the same note
   and no hidden characters. A long text gives more room for an order, so the tools allow nothing more because of it.
+- The words below a saved video (GM-580) can only be found with `search_saved`. Each place says that it is from them, is a few
+  sentences long and has the same note and no hidden characters. No tool gives all of them.
 - What the user has saved says much about a person. So the last two tools have a switch of their own, which is off at first,
   goes off with the first one, and is not in the copy for another device. The sentence beside it says that titles, sentences and
   pictures go to the AI app and its company. Without words that mean something nothing is found, so the whole list cannot be read
@@ -195,7 +208,8 @@ This is the only function that lets another device reach Grabmux (GM-283). The P
   and one with another checksum is deleted.
 - **Saving:** pieces go into the folder `.grabmux-received` first, which is in the save folder on Windows and in the app's own folder on
   Android. A finished file is moved from there without replacing another one. Only text and numbers of the entry are taken, never a place or a
-  setting. The small picture is kept as it came, at most 300 KB, and only ever shown as a picture. It never replaces one that is there.
+  setting. The words below a video come with it (GM-580). They are cut at 10,000 letters, stay text, never replace words that are
+  there, and are left out if the user keeps no texts. The small picture is kept as it came, at most 300 KB, and only ever shown as a picture. It never replaces one that is there.
 - **The code:** its address stands behind `#`, which no browser sends to a website. The page `/connect` may not contact anybody.
   Whoever sees the code can ask for pairing in the same network, and nothing more. Any website can open such an address with a false PC. So
   the phone first asks whether to connect to a PC that it does not know, and until then that PC hears nothing of the phone. Such an address
@@ -314,6 +328,8 @@ limits for size and time (`shared/src/backend/text/saved-subtitles.ts`).
 - What is said in a saved video is kept as text on the device, in `texts.db` (GM-331), and goes nowhere. It goes with the entry of the
   video, all of it can be deleted in Settings, and the copy for another device has it only if the user ticks that. The site of the
   video is asked for its subtitles once more, unless they are saved too. What was searched for is written nowhere.
+- The words below a saved video are kept beside that (GM-580), with the same switch, the same button to delete them and the same tick
+  for a copy. They came with the video, so no site is asked for them. For videos that were saved before, the site is asked only after a press.
 - What a hint needs is counted on the device and sent nowhere (GM-338): how many links were pasted, whether they were single
   ones within ten minutes, the last choices if they were the user's own, whether a saved video was watched, and the days on which a hint was shown
   (`shared/src/backend/guide/guide-state.ts`). No link, title or time of watching is in it. The history keeps the name and address of the
