@@ -109,8 +109,14 @@ is not there yet.
 
 Google Drive (F71) is in both apps, and does not work alike. Drive for Windows is a folder in which every program can write, so
 Grabmux saves and backs up there by itself. Android gives other apps no folder of Drive. So the phone hands its files to the app of
-Drive with a button beside Share, and a backup goes there in groups of 200 files. Android tells nobody what became of them, so
+Drive with a line below Share, and a backup goes there in groups of 200 files. Android tells nobody what became of them, so
 Grabmux asks the user after each group.
+
+The menu of a saved video has the line Send in both (GM-581), and what is behind it is not the same. Windows has only "Send to phone"
+and Copy link there: a PC has no Share menu for a file, its picture is dragged into another program instead, and Google Drive is a folder.
+Show in folder is no sending, so it stays in the menu. Two lines are few for a level of their own. It is there because the menu of Windows
+was at its limit of 14 lines too, and because the same word is then in the same place in both apps. Several chosen videos can only be sent
+to the phone on Windows, so "Send to phone" stands in the dark line there without Send. No app has Edit yet, because no tool for it exists.
 
 A swipe between Saved, Statuses and Downloading (GM-303) and a swipe back from the pages above them (GM-304) are on the
 phone only, and so is a pull down that closes a panel (GM-305). The same holds for the line of the player, which is pulled up

@@ -852,6 +852,9 @@ otherwise (GM-054). [maintenance.md](maintenance.md) has SignPath's conditions.
 - Only the files of an entry can be deleted, never a folder. A file that is newer than the download is another one with the
   same name and stays. Files beside the video, such as subtitles, stay too.
 - If a file was moved, is open in another program or belongs to another app, the message says so and the entry stays.
+- Every way to give a saved video, sound, photo or status to somebody is behind one line of its menu, Send (GM-581): Share and Google Drive
+  on the phone, the other device, and Copy link. If only one of them works, it stands in the menu itself. The rule for new lines is in
+  [docs/design/README.md](design/README.md#the-menu-of-a-saved-video).
 - Several can be chosen at once (F66). One question and one Undo then stand for all of them. How it works in both apps is in
   [docs/android/requirements.md](android/requirements.md#several-saved-videos-at-once-f66).
 
@@ -1039,7 +1042,7 @@ folder like any other one, needs no sign-in for it and sends nothing itself.
 
 ### Sending between the phone and the PC
 
-- "Send to phone" on Windows and "Send to PC" on the phone stand behind the three dots at the beginning of Saved and in the menu of each saved video. Up to
+- "Send to phone" on Windows and "Send to PC" on the phone stand behind the three dots at the beginning of Saved, and behind Send in the menu of each saved video. Up to
   100 videos go together, and both devices can send at the same time. "Only receive" sends nothing.
 - The videos go straight from one device to the other in the home network. No server and no account is involved, and no
   other video of the user is offered.

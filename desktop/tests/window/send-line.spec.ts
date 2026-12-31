@@ -111,6 +111,24 @@ test('is used with the mouse, also at the mouse and with its button for back', a
   await pressBack()
   await expect(menu('More: Kites')).toBeHidden()
 
+  // The step is short, so it lies right at its button, also where the long menu had to begin above it.
+  const size = (height: number) =>
+    app.evaluate(
+      ({ BrowserWindow }, height) => BrowserWindow.getAllWindows()[0]!.setContentSize(900, height),
+      height,
+    )
+  await size(700)
+  await button(page, 'More: Song').click()
+  const box = page.locator('.menu:popover-open')
+  const dots = (await button(page, 'More: Song').boundingBox())!
+  expect((await box.boundingBox())!.y).toBeLessThan(dots.y)
+  await menuLine(page, 'Send: Song').click()
+  expect((await box.boundingBox())!.y - dots.y - dots.height).toBeLessThan(6)
+  await page.keyboard.press('Escape')
+  expect((await box.boundingBox())!.y).toBeLessThan(dots.y)
+  await page.keyboard.press('Escape')
+  await size(440)
+
   // Closed one level deep, it begins with the menu again.
   await button(page, 'More: Kites').click()
   await menuLine(page, 'Send: Kites').click()

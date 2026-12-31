@@ -5,7 +5,7 @@ import { expect, it } from 'vitest'
 /** Of a menu that somebody still reads (GM-581). */
 const MOST = 14
 const TOO_LONG =
-  'The menu of a saved video has no room for another line. What gives it to somebody belongs in Send, and what makes a new file out of it in Edit. See "Menus of a saved video" in docs/design/README.md.'
+  'The menu of a saved video has no room for another line. What gives it to somebody belongs in Send, and what makes a new file out of it in Edit. See "The menu of a saved video" in docs/design/README.md.'
 
 it.each(['desktop/src/renderer/src', 'mobile/src'])(
   'has at most 14 lines for a saved video in %s, whatever it is',
