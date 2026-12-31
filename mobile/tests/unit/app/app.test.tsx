@@ -310,7 +310,7 @@ it('goes back one step at a time, and leaves the app only from the first page', 
   expect(screen.getByRole('button', { name: 'Paste a link' })).toBeOnTheScreen()
   await act(async () => void goBack())
   await press('Search')
-  await press('Which sites work: 17')
+  await press('Which sites work: 18')
   await act(async () => void goBack())
   expect(screen.getByLabelText('Video link')).toBeOnTheScreen()
   await act(async () => void goBack())

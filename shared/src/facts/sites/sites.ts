@@ -13,6 +13,7 @@ export const SITES = {
   pinterest: 'Pinterest',
   snapchat: 'Snapchat',
   linkedin: 'LinkedIn',
+  threads: 'Threads',
   bluesky: 'Bluesky',
   soundcloud: 'SoundCloud',
   bandcamp: 'Bandcamp',

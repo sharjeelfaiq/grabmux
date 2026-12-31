@@ -121,6 +121,12 @@ export const SITE_FACTS: Record<KnownSite, SiteFacts> = {
     signIn: 'Not offered. Grabmux saves what LinkedIn shows to everyone.',
     tried: { windows: '2026-12-26', android: null },
   },
+  threads: {
+    works: ['Videos in public posts', 'All videos of one post', SOUND],
+    not: ['Accounts and feeds', 'Photos', 'Accounts that want a sign-in'],
+    signIn: 'Not offered. Grabmux saves what Threads shows to everyone.',
+    tried: { windows: '2026-12-31', android: null },
+  },
   bluesky: {
     works: ['Videos in public posts', 'All videos of one post', SOUND],
     not: ['Accounts and feeds', 'Photos', 'Accounts that want a sign-in'],

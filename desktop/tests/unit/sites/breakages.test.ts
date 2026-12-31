@@ -140,7 +140,7 @@ it.each<[string, Partial<Breakage>]>([
 
 it('has a valid list, in order and with nobody in it', () => {
   const list = readList(text)
-  expect(SITE_IDS).toHaveLength(17)
+  expect(SITE_IDS).toHaveLength(18)
   expect(list.breakages.map(startOf)).toEqual(list.breakages.map(startOf).toSorted((a, b) => a - b))
   const links = text.match(/https?:[^"\s]+/g) ?? []
   expect(links.filter((link) => !link.startsWith('https://github.com/yt-dlp/'))).toEqual([])

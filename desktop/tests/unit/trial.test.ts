@@ -56,6 +56,7 @@ Kick         not tried
 Pinterest    not tried
 Snapchat     not tried
 LinkedIn     not tried
+Threads      not tried
 Bluesky      not tried
 SoundCloud   not tried
 Bandcamp     not tried

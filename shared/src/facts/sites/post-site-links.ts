@@ -58,6 +58,14 @@ function readBluesky(_url: URL, [first = '', account = '', part, post]: string[]
   return problem(part ? 'list' : 'channel')
 }
 
+const THREADS_POST = /^[\w-]{8,20}$/
+
+function readThreads(_url: URL, [first = '', part, post]: string[]): Target {
+  if (first === 't') return video(part, THREADS_POST)
+  if (!first.startsWith('@')) return problem('no-video')
+  return part === 'post' ? video(post, THREADS_POST) : problem('channel')
+}
+
 /** Sites with posts, whose videos are short. */
 export const POST_SITE_LINKS = {
   pinterest: {
@@ -82,6 +90,11 @@ export const POST_SITE_LINKS = {
       id.startsWith('lnkd.in/')
         ? `https://${id}`
         : `https://www.linkedin.com/feed/update/urn:li:${id.replace('/', ':')}`,
+  },
+  threads: {
+    hosts: /^(www\.)?threads\.(com|net)$/,
+    read: readThreads,
+    link: (id) => `https://www.threads.com/t/${id}`,
   },
   bluesky: {
     hosts: /^bsky\.app$/,

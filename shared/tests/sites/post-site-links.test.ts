@@ -13,6 +13,7 @@ const onBluesky = (account: string) => [
   `bluesky:${account}/3kitered00001`,
   `https://bsky.app/profile/${account}/post/3kitered00001`,
 ]
+const onThreads = ['threads:DkItE-red_1', 'https://www.threads.com/t/DkItE-red_1']
 
 it.each([
   ['https://www.pinterest.com/pin/900000001/', ...pin],
@@ -47,6 +48,9 @@ it.each([
   ['https://lnkd.in/kItE12', 'linkedin:lnkd.in/kItE12', 'https://lnkd.in/kItE12'],
   ['https://bsky.app/profile/Kites.example/post/3kitered00001', ...onBluesky('kites.example')],
   ['https://bsky.app/profile/did:plc:kite1/post/3kitered00001', ...onBluesky('did:plc:kite1')],
+  ['https://www.threads.com/@kite.club/post/DkItE-red_1?xmt=AQGz&slof=1', ...onThreads],
+  ['https://threads.net/@kite.club/post/DkItE-red_1/media', ...onThreads],
+  ['https://www.threads.net/t/DkItE-red_1/', ...onThreads],
 ])('accepts %s', (link, id, url) => {
   expect(checkVideoLink(link)).toEqual({ ok: true, id, url })
   expect(linkTo(id!)).toBe(url)
@@ -70,6 +74,10 @@ it.each([
   ['https://bsky.app/profile/kites.example/feed/kites', 'list', 'Bluesky'],
   ['https://bsky.app/profile/kites.example/post/--exec', 'no-video', 'Bluesky'],
   ['https://bsky.app/search?q=kites', 'no-video', 'Bluesky'],
+  ['https://www.threads.com/@kite.club', 'channel', 'Threads'],
+  ['https://www.threads.com/@kite.club/post/--exec=rm', 'no-video', 'Threads'],
+  ['https://www.threads.com/search?q=kites', 'no-video', 'Threads'],
+  ['https://www.threads.com.example.org/t/DkItE-red_1', 'other-site', 'another site'],
   ['https://kites.tumblr.com/post/900000001', 'other-site', 'from Tumblr yet'],
 ])('explains %s', (link, problem, text) => {
   const check = checkVideoLink(link)

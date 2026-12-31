@@ -11,6 +11,8 @@ import { countDownloads, totalOf } from './downloads.ts'
 const SITES_SINCE = '1.6.0'
 export const isSinceSites = (version: string) => compareVersions(version, SITES_SINCE) >= 0
 
+export const isFrom = (version: string, since: string) => compareVersions(version, since) >= 0
+
 /**
  * The first Android version with more sites than TikTok, Facebook, Instagram and YouTube. Windows
  * gets them with SITES_SINCE.

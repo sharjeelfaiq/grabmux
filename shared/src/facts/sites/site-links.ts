@@ -237,9 +237,6 @@ export function readSiteLink(url: URL): { site: KnownSite; target: Target } | un
 export const linkOnSite = (site: KnownSite, id: string): string => LINKS[site].link(id)
 
 /** Sites that many people ask for. Their links get an answer of their own. */
-const LATER: [name: string, hosts: RegExp][] = [
-  ['Threads', /(^|\.)threads\.(net|com)$/],
-  ['Tumblr', /(^|\.)tumblr\.com$/],
-]
+const LATER: [name: string, hosts: RegExp][] = [['Tumblr', /(^|\.)tumblr\.com$/]]
 export const laterSite = (url: URL): string | undefined =>
   LATER.find(([, hosts]) => hosts.test(url.hostname.toLowerCase()))?.[0]

@@ -89,7 +89,7 @@ const PATTERNS: [FailureKind, RegExp][] = [
   ['unavailable', /\[vimeo\S*\] .*(HTTP Error 40[34]|embed-only)/i],
   [
     'unavailable',
-    /\[(generic|pinterest|snapchat|linkedin|bluesky|soundcloud|bandcamp)\S*\] .*HTTP Error 40[04]/i,
+    /\[(generic|pinterest|snapchat|linkedin|threads|bluesky|soundcloud|bandcamp)\S*\] .*HTTP Error 40[04]/i,
   ],
   // A clip that was deleted. YouTube then answers with a page about nothing.
   ['unavailable', /\[youtube:clip\] .*(Unable to find video ID|NoneType)/],

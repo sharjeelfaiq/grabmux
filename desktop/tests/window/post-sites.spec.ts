@@ -17,6 +17,8 @@ test.beforeEach(async () => {
     '7000000000000000003': {
       readError: 'ERROR: [linkedin:post] 7000000000000000003: There is no video in this post',
     },
+    DkItEone_01: { sample: 'threads.json', title: 'A red kite over the hill' },
+    DkItEgone01: { readError: 'ERROR: [threads:post] DkItEgone01: This video is not available' },
     '3kitered00002': { sample: 'bluesky.json', title: 'A red kite over the hill' },
     '3kiteshy00001': {
       readError: 'ERROR: [Bluesky] 3kiteshy00001: This is shown only to people who are logged in',
@@ -27,7 +29,7 @@ test.beforeEach(async () => {
 })
 test.afterEach(() => app.close())
 
-test('saves a video of LinkedIn and one of Bluesky under names that Windows accepts', async () => {
+test('saves videos of LinkedIn, Bluesky and Threads under names that Windows accepts', async () => {
   const folder = newProfile()
   await saveTo(app, page, folder)
   await pasteLink(
@@ -41,7 +43,12 @@ test('saves a video of LinkedIn and one of Bluesky under names that Windows acce
   await expect(panel(page)).toContainText('Kite Club on Bluesky')
   await downloadButton(page).click()
   await expect(await savedTiles(page)).toHaveCount(2)
+  await pasteLink(page, 'https://www.threads.com/@kite.club/post/DkItEone_01?xmt=AQGz')
+  await expect(panel(page)).toContainText('Kite Club on Threads')
+  await downloadButton(page).click()
+  await expect(await savedTiles(page)).toHaveCount(3)
   expect(readdirSync(folder).sort()).toEqual([
+    'A red kite over the hill [DkItEone_01].mp4',
     'A red kite over the hill [kites.example-3kitered00002].mp4',
     'How a kite is made [activity-7000000000000000001].mp4',
   ])
@@ -54,6 +61,7 @@ test('explains what cannot be saved', async () => {
       'https://www.linkedin.com/feed/update/urn:li:activity:7000000000000000003',
       'There is no video in this post',
     ],
+    ['https://www.threads.net/t/DkItEgone01', 'Threads says this video is not available'],
     ['https://bsky.app/profile/kites.example/post/3kiteshy00001', 'Bluesky asks for a sign-in'],
   ] as const
   for (const [link, title] of cases) {

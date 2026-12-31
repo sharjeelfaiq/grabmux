@@ -17,6 +17,7 @@ const READERS: Record<KnownSite, string> = {
   // The first ones are Grabmux's own, see additions/post-sites.ts.
   snapchat: 'snapchat:spotlight,snapchatspotlight',
   linkedin: 'linkedin:post,linkedin',
+  threads: 'threads:post',
   bluesky: 'bluesky',
   soundcloud: 'soundcloud',
   bandcamp: 'bandcamp',

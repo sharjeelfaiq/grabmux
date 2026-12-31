@@ -122,7 +122,7 @@ phone runs the same shared code, but nobody has tried it on a phone. That counts
 
 ### Sites that lie, stall and break off
 
-`desktop/tests/engine/faulty-sites.test.ts` saves a video from a stand-in for each of the 17 sites that Grabmux knows
+`desktop/tests/engine/faulty-sites.test.ts` saves a video from a stand-in for each of the 18 sites that Grabmux knows
 and for one that nobody tested. The real yt-dlp and FFmpeg do the work, and a server on the same computer plays the
 site. It says what the samples in `desktop/tests/samples` say and has every kind of file that the sites have. Then it
 does one of the 21 things in `site-faults.ts`: it states a wrong length or size, breaks off, goes silent, is busy,
