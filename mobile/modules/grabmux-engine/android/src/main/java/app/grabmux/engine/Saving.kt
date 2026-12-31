@@ -22,20 +22,19 @@ import java.io.InputStream
  */
 internal class Saving(private val context: Context) {
   private val resolver get() = context.contentResolver
+  private val names = FreeNames(context.contentResolver)
 
   /** Android itself changes the name if there is such a file already. */
   fun toDownloads(source: () -> InputStream, inside: String?, name: String, type: String): Map<String, String> {
     val folder = listOfNotNull(Environment.DIRECTORY_DOWNLOADS, FOLDER, inside).joinToString("/")
-    val uri = namesFrom(folder, name).firstNotNullOfOrNull { placeInDownloads(folder, it, type) }
+    val uri = names.inDownloads(folder, name, from = 1).firstNotNullOfOrNull { placeInDownloads(folder, it, type) }
       ?: throw IOException("EIO: Android gave no place in Downloads")
-    return fill(uri, source, name) {
-      resolver.update(uri, ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }, null, null)
-    }
+    return fill(uri, source, name) { publish(uri, folder, name) }
   }
 
   /**
-   * Null when Android refuses the name. Android 10 does so for a file that was deleted without its
-   * media store, for example before Grabmux was installed again, and newer versions after 32 copies.
+   * Null when Android refuses the name. Android 10 looks for a free one here. It refuses after 32 files with this name,
+   * and for a file that was deleted without its media store, for example before Grabmux was installed again.
    */
   private fun placeInDownloads(folder: String, name: String, type: String): Uri? {
     val values = ContentValues().apply {
@@ -51,24 +50,27 @@ internal class Saving(private val context: Context) {
     }
   }
 
-  private fun isInDownloads(folder: String, name: String): Boolean =
-    resolver.query(
-      MediaStore.Downloads.EXTERNAL_CONTENT_URI,
-      arrayOf(MediaStore.Downloads._ID),
-      "${MediaStore.Downloads.DISPLAY_NAME} = ? AND ${MediaStore.Downloads.RELATIVE_PATH} = ?",
-      arrayOf(name, "$folder/"),
-      null,
-    )?.use { it.count > 0 } ?: false
-
-  /** The name itself, then "name (1).mp4" and so on, without those that Grabmux used already. */
-  private fun namesFrom(folder: String, name: String): Sequence<String> {
-    val stem = name.substringBeforeLast('.')
-    val ending = name.removePrefix(stem)
-    return sequenceOf(name) +
-      (1..MOST_COPIES).asSequence().map { "$stem ($it)$ending" }.filterNot { isInDownloads(folder, it) }
+  /**
+   * Shows the finished file to everybody. Until then, newer versions of Android keep it under a name of their own, so
+   * they look for a free one only here and refuse after 32. The file is there already, and only its name changes.
+   */
+  private fun publish(uri: Uri, folder: String, name: String) {
+    val isPublished = names.inDownloads(folder, name).any { free ->
+      set(uri) {
+        put(MediaStore.Downloads.IS_PENDING, 0)
+        if (free != name) put(MediaStore.Downloads.DISPLAY_NAME, free)
+      } != null
+    }
+    if (!isPublished) throw IOException("EACCES: Downloads has no free name for this file")
   }
 
-  /** The app that manages the folder also changes the name if there is such a file already. */
+  /** How many files it changed, or null when Android has no free name. */
+  private fun set(uri: Uri, values: ContentValues.() -> Unit): Int? = try {
+    resolver.update(uri, ContentValues().apply(values), null, null)
+  } catch (_: IllegalStateException) {
+    null
+  }
+
   fun toFolder(
     source: () -> InputStream,
     tree: String,
@@ -76,14 +78,8 @@ internal class Saving(private val context: Context) {
     name: String,
     type: String,
   ): Map<String, String> {
-    // Each app that manages folders has its own errors for one that is gone.
-    val uri = try {
-      val root = rootOf(Uri.parse(tree))
-      val folder = inside?.split("/")?.fold(root, ::folderIn) ?: root
-      DocumentsContract.createDocument(resolver, folder, type, name)
-    } catch (_: Exception) {
-      null
-    } ?: throw IOException("EACCES: the folder accepted no new file")
+    val uri = NewDocuments(resolver).make(rootOf(Uri.parse(tree)), inside, name, type)
+      ?: throw IOException("EACCES: the folder accepted no new file")
     return fill(uri, source, name) {}
   }
 
@@ -121,27 +117,6 @@ internal class Saving(private val context: Context) {
     return mapOf("uri" to uri.toString(), "name" to (nameOf(uri) ?: name))
   }
 
-  /** The folder with this name in another one. It is made if it is not there. */
-  private fun folderIn(root: Uri, name: String): Uri {
-    val children =
-      DocumentsContract.buildChildDocumentsUriUsingTree(root, DocumentsContract.getDocumentId(root))
-    val columns = arrayOf(
-      DocumentsContract.Document.COLUMN_DOCUMENT_ID,
-      DocumentsContract.Document.COLUMN_DISPLAY_NAME,
-      DocumentsContract.Document.COLUMN_MIME_TYPE,
-    )
-    resolver.query(children, columns, null, null, null)?.use {
-      while (it.moveToNext()) {
-        val isFolder = it.getString(2) == DocumentsContract.Document.MIME_TYPE_DIR
-        if (isFolder && it.getString(1) == name) {
-          return DocumentsContract.buildDocumentUriUsingTree(root, it.getString(0))
-        }
-      }
-    }
-    return DocumentsContract.createDocument(resolver, root, DocumentsContract.Document.MIME_TYPE_DIR, name)
-      ?: throw IOException("EACCES: the folder accepted no new folder")
-  }
-
   /** Takes back a file that was just saved. False if it is still there. */
   fun takeBack(uri: String) = delete(Uri.parse(uri))
 
@@ -154,15 +129,16 @@ internal class Saving(private val context: Context) {
 
   /** The file itself moves too, and Android gives it a number if there is one with this name already. */
   fun renameInDownloads(uri: Uri, name: String): Boolean {
-    if (!setName(uri, name)) return false
+    val folder = folderInDownloads(uri)?.removeSuffix("/") ?: return false
+    val changed = names.inDownloads(folder, name).firstNotNullOfOrNull { setName(uri, it) }
+    if (changed != 1) return false
     // Android 10 forgets the number in its own list.
     val real = fileInDownloads(uri)?.name
     if (real != null && real != nameOf(uri)) setName(uri, real)
     return true
   }
 
-  private fun setName(uri: Uri, name: String) =
-    resolver.update(uri, ContentValues().apply { put(MediaStore.Downloads.DISPLAY_NAME, name) }, null, null) > 0
+  private fun setName(uri: Uri, name: String) = set(uri) { put(MediaStore.Downloads.DISPLAY_NAME, name) }
 
   private fun fileInDownloads(uri: Uri): File? =
     ask(uri, MediaStore.MediaColumns.DATA) { getString(0) }?.let(::File)
@@ -255,7 +231,6 @@ internal class Saving(private val context: Context) {
 
   companion object {
     private const val FOLDER = "Grabmux"
-    private const val MOST_COPIES = 500
     private const val STORAGE = "com.android.externalstorage.documents"
     private const val BUFFER = 1024 * 1024
 

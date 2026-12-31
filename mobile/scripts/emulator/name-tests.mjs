@@ -99,6 +99,29 @@ test('gives a video in a folder of the user another name, and does not take one 
   await touchInMenu('Local: clip three', 'Delete file: Local: clip three')
   await touch('Delete the file')
   await until(() => inFolder().length === 1, 'the deletion', 20)
+})
+
+// The same in Downloads is in tests/device/saved-files.ts.
+test('saves and renames in a folder of the user also when 32 files have the name', async () => {
+  shell(`rm -rf ${FOLDER}; mkdir -p ${FOLDER}`)
+  await saveToFolder('Kites')
+  // The kind of file is the one that an earlier test has chosen.
+  const fill = (name) => {
+    const number = 'i=1; while [ $i -lt 32 ]; do echo mine > "$n ($i).$e"; i=$((i+1)); done'
+    const both = `for e in mp4 mkv; do echo mine > "$n.$e"; ${number}; done`
+    shell(`cd ${FOLDER}; n='${name} [localvid_01]'; ${both}`)
+  }
+  const isThere = (name) => () => inFolder().some((file) => file.startsWith(`${name}.`))
+  fill('Local clip')
+  check(inFolder().length === 64, `There is: ${inFolder().join(', ')}`)
+  await showClip()
+  await pressDownload()
+  await waitFor('Saved and checked', 90)
+  await until(isThere('Local clip [localvid_01] (32)'), 'the 33rd file', 20)
+  fill('Local clip four')
+  await rename('Local: clip', ' four', () => touchButton(SAVE))
+  await until(isThere('Local clip four [localvid_01] (32)'), 'its new name', 20)
+  check(inFolder().length === 129, `There is: ${inFolder().join(', ')}`)
   // The next tests save in Downloads.
   await openSettings(/^Save to/)
   await touch('Use Downloads')
