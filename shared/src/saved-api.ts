@@ -30,6 +30,8 @@ export interface SavedApi {
   clearRemembered(): Promise<RememberedList>
   getFailed(): Promise<FailedList>
   removeFailed(input: RequestInput<'failed:remove'>): Promise<FailedList>
+  countFailedAgain(): Promise<number>
+  tryFailedAgain(input: RequestInput<'failed:try-again'>): Promise<null>
   retryFailed(input: RequestInput<'failed:retry'>): Promise<boolean>
   restoreHistory(): Promise<HistoryList>
   forgetRemoved(input: RequestInput<'removed:forget'>): Promise<null>

@@ -1,21 +1,27 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import type { Hint } from '@shared/facts/guide/hints'
 import { useGuideStore } from '@shared/ui/guide/guide-store'
+import { againLine } from '@shared/ui/engines/failed-again'
 import { offerText, useOfferStore } from '@shared/ui/engines/renewal-offer'
-import { hintLine, hintNow, isOfferNow, useNews } from '@shared/ui/hint'
+import { hintLine, lineNow, lookAhead, useNews } from '@shared/ui/hint'
 import { Button } from '@/ui/button'
 import { Notice } from '@/ui/notice'
 
 /** What came with a new version, one question or one hint. They stand quietly above the saved videos. */
 export function GuideLine() {
   const news = useNews()
-  const [isOffer, setIsOffer] = useState(isOfferNow)
-  const [hint, setHint] = useState(isOffer ? null : hintNow)
-  const look = useOfferStore((state) => state.look)
-  useEffect(() => void look(), [look])
+  const [line, setLine] = useState(lineNow)
+  const leave = () => setLine(null)
+  useEffect(lookAhead, [])
   if (news) return <NewsLine {...news} />
-  if (isOffer) return <OfferLine leave={() => setIsOffer(false)} />
-  return hint && <HintLine hint={hint} leave={() => setHint(null)} />
+  switch (line?.id) {
+    case 'offer':
+      return <OfferLine leave={leave} />
+    case 'again':
+      return <Line label="Failed videos" {...againLine(line.count, leave)} />
+    case 'hint':
+      return <HintLine hint={line.hint} leave={leave} />
+  }
 }
 
 function NewsLine(news: LineProps) {

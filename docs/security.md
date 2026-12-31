@@ -393,6 +393,11 @@ video that it could not read, but only if the user allowed it to renew the engin
 video. Grabmux remembers on the device with which version of yt-dlp each known site worked last. This is read from the code
 and tested in `desktop/tests/unit/engines/renewal.test.ts`.
 
+Since GM-579, a newer yt-dlp also tries videos once more that failed because their site had changed. By itself it does so only
+if the user allowed that renewal, and then never with a sign-in. Each video is asked for once with each version, at most 20 of
+them, one after the other. A site that asks for proof or sets a limit is left alone. This is read from the code and tested in
+`desktop/tests/unit/queue/after-repair.test.ts`.
+
 Since GM-229, Grabmux also asks `raw.githubusercontent.com` for the notice, at startup and after a
 failed download. This is read from the code and was not measured again.
 

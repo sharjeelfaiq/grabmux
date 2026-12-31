@@ -7,10 +7,11 @@ import type { Job } from './downloads/job'
 import { deleteUnfinished, listUnfinished } from './downloads/unfinished-files'
 import { Logs } from '@shared/backend/problems/logs'
 import { FailedVideos } from '@shared/backend/saved/failed-videos'
-import { installWhenIdle } from '@shared/backend/app/app-updates'
-import { downloadNotice, holdNotice, queueNotice } from '@shared/backend/app/notices'
+import { installWhenIdle } from './app/app-updates'
+import { downloadNotice, holdNotice, queueNotice } from './app/notices'
 import type { BackendOptions } from './options'
 import type { QueueRun } from './queue/queue-parts'
+import { AfterRepair } from './queue/after-repair'
 import { QueueRequests } from './queue/queue-requests'
 import { VideoQueue } from './queue/video-queue'
 import { FollowedLists } from '@shared/backend/lists/followed-lists'
@@ -48,6 +49,7 @@ export class Backend extends QueueRequests implements Handlers {
   readonly running: RunningWork
   private readonly saved: SavedVideos
   private readonly failed: FailedVideos
+  protected readonly again: AfterRepair
   private readonly teller: Teller
 
   constructor(options: BackendOptions) {
@@ -58,9 +60,14 @@ export class Backend extends QueueRequests implements Handlers {
     this.logs = new Logs(options, (log) => this.failed.logFile(log))
     this.awake = new StayAwake(options.keepAwake)
     this.guard = new ConnectionGuard(options, () => void this.connectionChanged())
-    options.renewal.watch({
+    const around = {
       running: () => this.logs.running,
       mayDownload: () => this.guard.mayDownload(),
+    }
+    options.renewal.watch({
+      ...around,
+      isTryingAgain: () => this.again.isRunning,
+      looked: () => void this.again.look(),
     })
     this.readings = new Readings(options, this.logs, signal)
     this.keeping = new KeepTexts(options, () => this.texts, signal)
@@ -95,9 +102,10 @@ export class Backend extends QueueRequests implements Handlers {
       signal,
       (state) => this.queueChanged(state),
       (run) => this.queueEnded(run),
-      () => this.teller.tell(holdNotice(this.guard)),
+      () => !this.again.isRunning && this.teller.tell(holdNotice(this.guard)),
       this.teller.tell,
     )
+    this.again = new AfterRepair(options, this.failed, () => this.queue, around, this.teller.tell)
     this.running = new RunningWork(this.downloads, this.queue)
     this.saved = new SavedVideos(options, this.failed, this.keeping, signal)
     options.pictures.prune()
@@ -227,6 +235,7 @@ export class Backend extends QueueRequests implements Handlers {
     this.closing.abort()
     this.guard.close()
     this.options.renewal.close()
+    this.again.close()
     this.queue.close()
     this.followed.close()
     this.texts.stop()
@@ -267,8 +276,9 @@ export class Backend extends QueueRequests implements Handlers {
     this.options.sendQueue({ ...state, follow: this.followed.state })
   }
 
-  private queueEnded(run: QueueRun): void {
-    this.teller.tell(this.followed.notice(run) ?? queueNotice(run), run.isQuiet)
+  private queueEnded(ended: QueueRun): void {
+    const run = this.again.ended(ended)
+    if (run) this.teller.tell(this.followed.notice(run) ?? queueNotice(run), run.isQuiet)
   }
 
   private downloadEnded(video: { id: string; title: string }, event: DownloadEvent): void {

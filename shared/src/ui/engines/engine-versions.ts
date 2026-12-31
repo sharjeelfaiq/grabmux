@@ -73,7 +73,7 @@ export function renewalNote(status: EngineStatus | null): string {
     ? 'yt-dlp and Deno, the programs that download,'
     : 'yt-dlp, the program that downloads,'
   const size = status?.bytes ? ` This loads up to ${formatBytes(status.bytes)} each time.` : ''
-  return `Grabmux then renews ${names} without asking.${size} Grabmux itself still asks before each update.`
+  return `Grabmux then renews ${names} without asking, and tries failed videos once more.${size} Grabmux itself still asks before each update.`
 }
 
 /** What happened without the user. */

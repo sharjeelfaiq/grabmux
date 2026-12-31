@@ -83,7 +83,7 @@ export const OPEN: OpenFiles = {
       'speed-choice',
       'unfinished-store',
     ],
-    engines: ['renewal-offer'],
+    engines: ['failed-again', 'renewal-offer'],
     guide: ['function-list', 'guide-store'],
     files: ['name-choices', 'naming-choices', 'song-choices'],
     internet: ['proxy-form'],

@@ -1,6 +1,7 @@
 import type { AppName } from '@shared/facts/app/function-parts'
 import { hintText, type Hint } from '@shared/facts/guide/hints'
 import { newsText, useGuideStore } from '@shared/ui/guide/guide-store'
+import { useAgainStore } from '@shared/ui/engines/failed-again'
 import { useOfferStore } from '@shared/ui/engines/renewal-offer'
 import { useCollectionStore } from '@shared/ui/saved/collection-store'
 import { useKeptStore } from '@shared/ui/lists/kept-store'
@@ -33,14 +34,27 @@ function follow(hint: Hint): void {
   }
 }
 
-/**
- * The one hint for the page Saved, or null. Ask only when the page opens, so that a hint never moves
- * what the user is about to press.
- */
-export const hintNow = (): Hint | null => (isCalm() ? useGuideStore.getState().hint : null)
+/** What the page Saved can say above the videos, beside the news of a version. */
+type GuideLine = { id: 'offer' } | { id: 'again'; count: number } | { id: 'hint'; hint: Hint }
 
-/** Whether the page Saved asks now, once, how the download engine is renewed. */
-export const isOfferNow = (): boolean => isCalm() && useOfferStore.getState().isOffered
+/**
+ * The one line for the page Saved, or null: how the download engine is renewed, whether failed videos are tried again, or a
+ * hint. Ask only when the page opens, so that a line never moves what the user is about to press.
+ */
+export function lineNow(): GuideLine | null {
+  if (!isCalm()) return null
+  if (useOfferStore.getState().isOffered) return { id: 'offer' }
+  const { count } = useAgainStore.getState()
+  if (count > 0) return { id: 'again', count }
+  const { hint } = useGuideStore.getState()
+  return hint && { id: 'hint', hint }
+}
+
+/** Finds out whether there is something to ask when the page opens the next time. */
+export function lookAhead(): void {
+  void useOfferStore.getState().look()
+  void useAgainStore.getState().look()
+}
 
 /** What the line says, and what its two buttons do. */
 export function hintLine(hint: Hint, app: AppName) {

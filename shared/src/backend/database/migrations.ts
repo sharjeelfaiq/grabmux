@@ -217,4 +217,9 @@ export const migrations: readonly Migration[] = [
     version: 20,
     sql: 'ALTER TABLE downloads ADD COLUMN cuts TEXT;',
   },
+  {
+    // The version of yt-dlp with which a video failed, so that only a newer one tries it again. Older rows have none.
+    version: 21,
+    sql: 'ALTER TABLE failed_downloads ADD COLUMN engine TEXT;',
+  },
 ]
