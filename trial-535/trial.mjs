@@ -112,7 +112,6 @@ const CMD = 'C:\\Windows\\System32\\cmd.exe'
 for (const [what, options, file, args] of [
   ['given as run-1, inherited', [], probe, ['env']],
   ['given as run-1, in a block of its own', ['--environment'], probe, ['env']],
-  ['set by a cmd.exe in the room', [], CMD, ['/d', '/c', `set TEMP=${temp}&& set TMP=${temp}&& ${probe} env`]],
 ]) {
   const result = await start(options, file, args)
   row('2c', `TEMP in the room, ${what}`, 'room', result.code === 0 ? 'works' : `fails ${hex(result.code)}`, short(result.out))
@@ -126,6 +125,14 @@ cpSync(join(source, 'media', 'out-of-order.mp4'), clip)
 tool('grant', NAME, job, 'write')
 tool('grant', NAME, temp, 'write')
 row('2d', 'give the right to write into the job folder', 'outside', tool('rights', NAME, job), `the clip in it: ${tool('rights', NAME, clip)}`)
+
+for (const [what, file, args] of [
+  ['env', probe, ['env']],
+  ['yt-dlp --version', ytDlp, ['--version']],
+]) {
+  const result = await start([], CMD, ['/d', '/c', `set TEMP=${temp}&& set TMP=${temp}&& ${file} ${args.join(' ')}`])
+  row('2c', `TEMP set by a cmd.exe in the room: ${what}`, 'room', result.code === 0 ? 'works' : `fails ${hex(result.code)}`, short(result.out))
+}
 
 // 1. FFprobe and FFmpeg.
 const asks = ['-v', 'error', '-show_entries', 'stream=codec_name,width:format=duration', '-of', 'csv=p=0']
@@ -191,6 +198,25 @@ const cmd = 'C:\\Windows\\System32\\cmd.exe'
 await both('3d', 'start another program (cmd.exe)', [[], QUIET], probe, ['start', cmd, '/c exit 0'], { lines: 2 })
 await both('3d', 'a child reads Documents', [], probe, ['start', probe, `read "${secret}"`], { lines: 3 })
 
+await both('3a', 'read a file of a folder beside Windows (C:\\Trial)', [], probe, ['read', join(source, 'trial.mjs')])
+{
+  // Additions of Grabmux for yt-dlp, and its cache, in the folder for the data of the app.
+  const data = join(process.env.APPDATA, 'GrabmuxTrial')
+  const place = join(data, 'plugins', 'trial', 'yt_dlp_plugins', 'extractor')
+  mkdirSync(place, { recursive: true })
+  mkdirSync(join(data, 'cache'), { recursive: true })
+  writeFileSync(join(place, 'trial.py'), `import os
+folder = os.path.join(${JSON.stringify(join(data, 'cache'))}, 'part')
+os.makedirs(folder, exist_ok=True)
+open(os.path.join(folder, 'kept.json'), 'w').write('1')
+print('[trial] the addition ran and kept a file')
+`)
+  tool('grant', NAME, join(data, 'plugins'), 'read')
+  tool('grant', NAME, join(data, 'cache'), 'write')
+  await both('2j', 'yt-dlp loads an addition and writes into the cache', NET, ytDlp, [...YT.filter((arg) => arg !== '--no-cache-dir'), '--plugin-dirs', join(data, 'plugins'), '--cache-dir', join(data, 'cache'), '--simulate', 'https://github.com/sharjeelfaiq/grabmux/releases/download/1.6.0/licences.zip'], { check: ({ out }) => out.split('\n').filter((line) => /trial\]/.test(line)).join() || 'the addition did not run' })
+  rmSync(data, { recursive: true, force: true })
+}
+
 // 2. The internet and this PC.
 await both('2e', 'yt-dlp fetches the licences of release 1.6.0', [[], NET], ytDlp, [...YT, '--retries', '1', '--force-overwrites', '-o', 'public.%(ext)s', 'https://github.com/sharjeelfaiq/grabmux/releases/download/1.6.0/licences.zip'], { check: () => readdirSync(job).filter((name) => name.startsWith('public')).map((name) => `${name} ${statSync(join(job, name)).size} bytes`).join(), lines: 2 })
 await both('2e', 'yt-dlp finds Deno and FFmpeg', NET, ytDlp, [...YT, '--verbose', '--simulate', 'https://github.com/sharjeelfaiq/grabmux/releases/download/1.6.0/licences.zip'], { check: ({ out }) => out.split('\n').filter((line) => /JS runtimes|exe versions|Request Handlers/.test(line)).join(' / ') })
@@ -199,10 +225,15 @@ for (const [name, host] of [['127.0.0.1', '127.0.0.1'], ['the own address in the
   await both('2f', `connect to ${name}`, [NET, LOCAL], probe, ['connect', host, String(port)])
 }
 await both('2f', 'yt-dlp fetches and joins from this PC', NET, ytDlp, [...YT, ...info(`127.0.0.1:${port}`)], loaded)
+{
+  const { code, out } = await run('C:\\Windows\\System32\\net.exe', ['session'])
+  row('2g', 'net session, which only an administrator may ask', 'outside', code === 0 ? 'works' : `fails ${hex(code)}`, out)
+}
 const exempt = (...args) => run('C:\\Windows\\System32\\CheckNetIsolation.exe', ['LoopbackExempt', ...args])
 {
   const { code, out } = await exempt('-a', `-n=${NAME}`)
   row('2g', 'CheckNetIsolation LoopbackExempt -a', 'outside', code === 0 ? 'works' : `fails ${hex(code)}`, out)
+  row('2g', 'CheckNetIsolation LoopbackExempt -s', 'outside', (await exempt('-s')).out)
   await both('2g', 'yt-dlp fetches and joins from this PC, after it', NET, ytDlp, [...YT, ...info(`127.0.0.1:${port}`)], loaded)
   tool('look', NAME, saves)
   await both('2g', 'the same with the whole path of the new file', NET, ytDlp, [...YT, ...info(`127.0.0.1:${port}`, join(job, 'loaded.%(ext)s'))], loaded)

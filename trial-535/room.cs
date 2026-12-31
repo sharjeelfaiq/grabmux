@@ -79,6 +79,7 @@ static class Room
 
     static int Main(string[] args)
     {
+        since = Stopwatch.StartNew();
         try
         {
             switch (args[0])
@@ -105,11 +106,11 @@ static class Room
         }
     }
 
-    static readonly Stopwatch Since = Stopwatch.StartNew();
+    static Stopwatch since;
 
     static int Say(int result)
     {
-        Console.WriteLine("0x" + result.ToString("X8") + " after " + Since.ElapsedMilliseconds + " ms");
+        Console.WriteLine("0x" + result.ToString("X8") + " after " + since.ElapsedMilliseconds + " ms");
         return result == 0 ? 0 : 1;
     }
 
