@@ -61,7 +61,8 @@ createServer((request, response) => {
   }
   if (pathname === '/next.apk') return response.end(readFileSync(next))
   if (pathname === '/requests') return response.end(JSON.stringify(requests))
-  if (!/^\/[a-z0-9]+\.(m4a|webm|mp4|srt|webp)$/.test(pathname)) return response.writeHead(404).end()
+  if (!/^\/[a-z0-9-]+\.(m4a|webm|mp4|srt|webp)$/.test(pathname))
+    return response.writeHead(404).end()
   requests.push(`${pathname} ${request.headers.range ?? ''}`)
   const file = readFileSync(join(media, pathname))
   const start = Number(/bytes=(\d+)-/.exec(request.headers.range ?? '')?.[1] ?? 0)

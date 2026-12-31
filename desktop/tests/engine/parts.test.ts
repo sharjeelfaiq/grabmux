@@ -203,13 +203,14 @@ describe.concurrent('a part of a video', () => {
 
   it.each([
     [false, 'mkv', 'mkv'],
-    [true, 'webm', 'mkv'],
+    [true, 'webm', 'webm'],
     [false, 'mp4', 'mp4'],
   ] as const)('cuts exactly (whole first: %s, %s)', async (isWhole, container, ending) => {
     const quality = { kind: 'best', container, part: exactly(13, 22) } as const
     const saved = await save(`exact-${container}-${isWhole}`, quality, { isWhole })
     expect(saved).toMatchObject({ notes: [], seconds: 9, firstPicture: 13, silence: 0 })
-    expect(saved.codecs).toEqual(['h264', 'opus'])
+    // Only the pictures up to the next full one were made again, so it is still the format of the video.
+    expect(saved.codecs).toEqual(['vp9', 'opus'])
     expect(saved.names[0]).toMatch(new RegExp(`${ending}$`))
     expect(saved.chapters).toEqual([
       ['Dark', 0],

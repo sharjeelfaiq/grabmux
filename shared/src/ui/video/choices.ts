@@ -47,7 +47,7 @@ export interface Choices {
   /** The parts that are saved, as the user types them. Empty for the whole video. */
   pieces: Piece[]
   choosePieces: (pieces: Piece[]) => void
-  /** They begin exactly at the start, and the picture is converted for that. */
+  /** They begin exactly at the start, and the beginning of the picture is converted for that. */
   isExact: boolean
   chooseExact: (isExact: boolean) => void
   /** One file for each chapter, or null for a single file. */
