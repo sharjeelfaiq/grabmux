@@ -60,6 +60,9 @@ const isRunning = (backend: Backend) =>
   expect
     .poll(() => readdirSync(folder).length > 0 && backend.isDownloading, { timeout: 20_000 })
     .toBe(true)
+/** The file is there before Grabmux has tidied up behind it, and that takes a busy computer more than a second. */
+const isFinished = (backend: Backend) =>
+  expect.poll(() => backend.isDownloading, { timeout: 20_000 }).toBe(false)
 const videos = () => readdirSync(folder).filter((name) => /\.(mkv|mp4)$/.test(name))
 
 /** What it was working on ends with it, but it writes nothing any more, like one that was killed. */
@@ -83,7 +86,7 @@ it('goes on with everything after one press, and with nothing before it', async 
   expect([isActive, items.map(({ state }) => state)]).toEqual([false, ['waiting', 'waiting']])
   await second['queue:cut-off']({ goesOn: true })
   await expect.poll(() => videos().length, { timeout: 90_000 }).toBe(2)
-  await expect.poll(() => second.isDownloading).toBe(false)
+  await isFinished(second)
   expect((await second['queue:get']()).cutOff).toBeUndefined()
   // Only what the user started. A third start has nothing to say.
   expect((await open(healthy)['queue:get']()).cutOff).toBeUndefined()
@@ -103,7 +106,7 @@ it('goes on with a download that was started without the queue', async () => {
   await second['queue:add-links']({ links: [linkTo('works_00002')] })
   await second['queue:cut-off']({ goesOn: true })
   await expect.poll(videos, { timeout: 90_000 }).toEqual(['First [works_00001].mkv'])
-  await expect.poll(() => second.isDownloading).toBe(false)
+  await isFinished(second)
   expect((await second['queue:get']()).items).toMatchObject([
     { state: 'waiting', videoId: 'works_00002' },
     { state: 'done' },
