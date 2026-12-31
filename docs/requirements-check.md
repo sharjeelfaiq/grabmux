@@ -127,14 +127,14 @@ error in the real window and checks its message, next step and log.
 
 ## Risks
 
-| Risk                            | Tickets        | Code or document                                                                        | Tests                                                                 |
-| ------------------------------- | -------------- | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| YouTube's terms and copyright   | GM-040, GM-053 | `renderer/src/features/app/permission-notice.tsx`, `README.md`                          | `window/about.spec.ts`. The legal review is GM-053                    |
-| Copy-protected video            | GM-031, GM-060 | `shared/backend/video/read-details.ts`                                                  | `engine/protected.test.ts`                                            |
-| A banned YouTube account        | GM-059         | `renderer/src/features/sign-in/sign-in-dialog.tsx`                                      | `window/sign-in.spec.ts`                                              |
-| yt-dlp's licence                | GM-040, GM-055 | `desktop/scripts/licences.ts`, `desktop/scripts/release-sources.ts`, `docs/licences.md` | `unit/app/licences.test.ts`, `packaged/packaged-app.spec.ts`          |
-| FFmpeg's licence                | GM-005, GM-040 | `desktop/scripts/engines.ts`, `desktop/scripts/release-sources.ts`                      | `unit/engines/engines-script.test.ts`: a GPL build is refused         |
-| YouTube changes break downloads | GM-027, GM-035 | `shared/backend/engines/updates.ts`                                                     | `unit/engines/engine-updates.test.ts`, `window/engine-update.spec.ts` |
+| Risk                            | Tickets                | Code or document                                                                                           | Tests                                                                                                   |
+| ------------------------------- | ---------------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| YouTube's terms and copyright   | GM-040, GM-053         | `renderer/src/features/app/permission-notice.tsx`, `README.md`                                             | `window/about.spec.ts`. The legal review is GM-053                                                      |
+| Copy-protected video            | GM-031, GM-060         | `shared/backend/video/read-details.ts`                                                                     | `engine/protected.test.ts`                                                                              |
+| A banned YouTube account        | GM-059                 | `renderer/src/features/sign-in/sign-in-dialog.tsx`                                                         | `window/sign-in.spec.ts`                                                                                |
+| yt-dlp's licence                | GM-040, GM-055         | `desktop/scripts/licences.ts`, `desktop/scripts/release-sources.ts`, `docs/licences.md`                    | `unit/app/licences.test.ts`, `packaged/packaged-app.spec.ts`                                            |
+| FFmpeg's licence                | GM-005, GM-040, GM-527 | `desktop/scripts/engines.ts`, `desktop/scripts/release-sources.ts`, `desktop/scripts/release-libraries.ts` | `unit/engines/engines-script.test.ts`: a GPL build is refused, `unit/engines/release-libraries.test.ts` |
+| YouTube changes break downloads | GM-027, GM-035         | `shared/backend/engines/updates.ts`                                                                        | `unit/engines/engine-updates.test.ts`, `window/engine-update.spec.ts`                                   |
 
 ## Acceptance tests
 

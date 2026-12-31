@@ -133,6 +133,8 @@ of Grabmux". It names the failed tests and the run.
    never gets a second one.
 2. If "The program could not be fetched, checked or built" stands there, look at the log of the run. A
    wrong checksum is serious: do not use the file, and look at the page of the program.
+   "Not in ffmpeg-libraries.json" or "fetches something in a new way" means that FFmpeg has a new library or build step:
+   [licences.md](licences.md#when-ffmpeg-changes-in-desktopenginesjson).
 3. yt-dlp and Deno reach users inside the app as soon as they are out, also when they fail here. So look
    at yt-dlp first and soon:
    - Try the new version in Grabmux with a real video.
@@ -317,6 +319,9 @@ Take it only from [BtbN's builds](https://github.com/BtbN/FFmpeg-Builds/releases
   in `files` change with a new main version of FFmpeg.
 - Then run `npm run ffmpeg-licences` in `desktop/`, before `npm run engines`, and commit the texts with it.
   [licences.md](licences.md#when-ffmpeg-changes-in-desktopenginesjson) says what to do if a library is new or gone.
+- Run `npm run sources` once before the release. It collects the source code of every library, needs about 2 GB of free
+  space for some minutes, and stops if it cannot find one. If it fails for the first time in the release job, the tag
+  has to be made again. [licences.md](licences.md#with-every-release) says what it does.
 - `source` needs the full commit. The letters after `-g` in the version are its beginning:
 
   ```

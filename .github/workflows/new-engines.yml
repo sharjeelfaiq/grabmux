@@ -115,6 +115,13 @@ jobs:
           if ($LASTEXITCODE -ne 0) {
             npm run test:engine -- --reporter=default --reporter=json --outputFile.json=report.json
           }
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          # Every release brings the source code of what is inside FFmpeg and yt-dlp. This only looks whether all of it
+          # can still be found, and stops at a new library or a new way of fetching one.
+          if ($env:ENGINE -in 'ffmpeg', 'yt-dlp') {
+            npm run sources -- --plan
+            if ($LASTEXITCODE -ne 0) { Start-Sleep 60; npm run sources -- --plan }
+          }
           exit $LASTEXITCODE
       - if: always() && steps.tests.outcome != 'skipped' && steps.tests.outcome != 'cancelled'
         run: >
