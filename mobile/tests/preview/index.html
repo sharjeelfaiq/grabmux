@@ -27,9 +27,7 @@
     outline: none;
   }
   /* Android draws a shadow for "elevation", and a browser does not know it. */
-  [data-testid='bar'],
-  [data-testid='menu'],
-  [aria-label='Paste'] > div {
+  [data-testid='menu'] {
     box-shadow: 0 2px 6px rgb(0 0 0 / 22%);
   }
   /* A browser puts a box of its own around each part. On a phone they are as high as the room for them. */

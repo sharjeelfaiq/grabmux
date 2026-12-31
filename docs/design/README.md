@@ -25,7 +25,7 @@ arrangement of its device.
 - Saved, Statuses and Downloading are parts beside each other. On a phone they are in a bar at the
   bottom, and Statuses is there only with WhatsApp. The app opens with Saved. What the user starts
   opens Downloading.
-- The yellow Paste button stands beside the bar, where a thumb reaches it. It reads the copied link at
+- The yellow Paste button stands in the bar after the parts, where a thumb reaches it. It reads the copied link at
   once. Without one it opens the field for links and words, as Search does.
 - The newest video is large, from edge to edge. The others are two beside each other, or more where
   there is room. Below a picture stand the title and one line with the day and the size.
@@ -120,25 +120,25 @@ user wants that, and Windows does it with its zoom.
 
 Grabmux follows the light or dark setting of the device. Settings can choose one of them.
 
-| Name        | Light     | Dark      | Used for                                 |
-| ----------- | --------- | --------- | ---------------------------------------- |
-| Foreground  | `#121512` | `#f4f6f2` | Text, and the ground of what is chosen   |
-| Muted text  | `#565e58` | `#a9b1ab` | Secondary text                           |
-| Background  | `#ffffff` | `#0e100f` | The page                                 |
-| Card        | `#ffffff` | `#181b19` | Panels above the page                    |
-| Muted       | `#eff1ed` | `#262a27` | What can be pressed                      |
-| Ground      | `#eff1ed` | `#181b19` | Behind groups of rows                    |
-| Row         | `#ffffff` | `#262a27` | A row of a group                         |
-| Row pressed | `#e6e9e4` | `#343935` | The same while pointed at, and titles    |
-| Chosen      | `#ffe7a3` | `#4d3d0a` | What is chosen in a group or a bar       |
-| Border      | `#dfe3dc` | `#2f3431` | Lines between parts                      |
-| Track       | `#6b736c` | `#565e58` | What is still missing on a progress line |
-| Input       | `#7a827b` | `#737c76` | Borders of fields                        |
-| Primary     | `#ffc629` | `#ffc629` | The main button, progress and the logo   |
-| Mark        | `#121512` | `#ffc629` | A switch, tick or radio mark that is on  |
-| Destructive | `#a3261b` | `#ff9d90` | Problems                                 |
-| Success     | `#1e6b43` | `#84d6a8` | A finished download                      |
-| Ring        | `#0a5bd3` | `#8bbcff` | Outline of the control in keyboard use   |
+| Name        | Light     | Dark      | Used for                                   |
+| ----------- | --------- | --------- | ------------------------------------------ |
+| Foreground  | `#121512` | `#f4f6f2` | Text, and the ground of what is chosen     |
+| Muted text  | `#565e58` | `#a9b1ab` | Secondary text                             |
+| Background  | `#ffffff` | `#0e100f` | The page                                   |
+| Card        | `#ffffff` | `#181b19` | Panels above the page                      |
+| Muted       | `#eff1ed` | `#262a27` | What can be pressed                        |
+| Ground      | `#eff1ed` | `#181b19` | Behind groups of rows, and the phone's bar |
+| Row         | `#ffffff` | `#262a27` | A row of a group                           |
+| Row pressed | `#e6e9e4` | `#343935` | The same while pointed at, and titles      |
+| Chosen      | `#ffe7a3` | `#4d3d0a` | What is chosen in a group or a bar         |
+| Border      | `#dfe3dc` | `#2f3431` | Lines between parts                        |
+| Track       | `#6b736c` | `#565e58` | What is still missing on a progress line   |
+| Input       | `#7a827b` | `#737c76` | Borders of fields                          |
+| Primary     | `#ffc629` | `#ffc629` | The main button, progress and the logo     |
+| Mark        | `#121512` | `#ffc629` | A switch, tick or radio mark that is on    |
+| Destructive | `#a3261b` | `#ff9d90` | Problems                                   |
+| Success     | `#1e6b43` | `#84d6a8` | A finished download                        |
+| Ring        | `#0a5bd3` | `#8bbcff` | Outline of the control in keyboard use     |
 
 - The colours are in `desktop/src/renderer/src/styles.css`. The ones that Windows needs for the title
   bar are also in `desktop/src/main/window/window-colours.ts`, and those of the phone in
@@ -421,9 +421,14 @@ without a border. It follows the light or dark setting of the visitor.
 
 ### The bar of the phone
 
-- The bar and Paste lie above the page: they have a ground of their own and a soft shadow, and the page fades into its own
-  colour below them, so no half line of it stands beside them. The bar has round ends, and Paste has corners of 16 like
-  [Google's button for the main action](https://m3.material.io/components/floating-action-button/specs).
+- The bar is joined to the left, the right and the lower edge of the screen, like the bars that people know from other apps
+  (GM-569, the owner's wish of 2026-12-31). It has the colour Ground and a line of 1 in Border at its top, and no round ends and
+  no shadow. The same ground lies behind Android's own line or buttons and beside a camera at the edge.
+- The page ends at the bar, so nothing of it shines through. Only the lines for what was removed, chosen or heard lie on the page,
+  8 above the bar.
+- Saved, Statuses, Downloading and Paste are equally wide. Paste is a button and no part of the app, so it is a yellow block with
+  corners of 16 and never has the mark. It is always the last one. From Android 13 on, the system shows what was just copied at
+  the beginning of the lower edge for some seconds, over the bar. In the middle, a press on Paste opened Quick Share instead.
 - A mark of 56 by 32 in Chosen lies behind the sign of the open part. Android moves it with the finger that swipes, however busy
   the app is. After a press it goes there with the spring Page.
 - While a video is downloaded, the other parts show the percentage in place of the arrow, with a line below it. Downloading
@@ -439,7 +444,7 @@ widths are [those of Google's apps](https://developer.android.com/develop/ui/com
 | Window                                | What changes                                                                                   |
 | ------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | Less than 600 wide                    | Nothing. This is an upright phone                                                              |
-| From 600 wide                         | The parts stand in a column of 96 at the left edge, with Paste at its top, and nothing floats  |
+| From 600 wide                         | The parts stand in a column of 96 at the left edge, with Paste at its top, and there is no bar |
 | From 840 wide                         | Settings has its groups at the left. Downloading has what runs at the left and the rest beside |
 | From 600 wide, but less than 480 high | A phone on its side: the low bar in place of the column, and one column                        |
 
@@ -462,7 +467,7 @@ widths are [those of Google's apps](https://developer.android.com/develop/ui/com
 ### Large text and other languages on the phone
 
 - Android can make all text twice as large. Every text of the app follows, also the one on a picture. Only the names in the bar
-  stop at 125%, because three of them stand beside each other. Held by a finger, a name is shown in full size above the bar. A
+  stop at 125%, because four of them stand beside each other. Held by a finger, a name is shown in full size above the bar. A
   heading grows until its longest word fills a line, so no word is broken.
 - What stands beside words goes above or below them as soon as they would have less than 95 of the usual width. This holds for the
   picture of a row, a button beside a title and the size of a file. Saved then has one column.

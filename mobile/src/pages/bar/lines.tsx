@@ -12,25 +12,18 @@ import { useWindowShape } from '../../ui/room'
 import { HeldName } from './held-name'
 
 export const GAP = 8
-/** How high the bar is and how far from the lower edge. */
-export const BAR = { height: 64, edge: 12 }
-export const LOW_BAR = { height: 48, edge: 8 }
-
-/** So much of the end of a page is behind the bar. */
-export function useBarRoom(): number {
-  const { hasRail, isLow } = useWindowShape()
-  if (hasRail) return 0
-  const { height, edge } = isLow ? LOW_BAR : BAR
-  return height + edge + 28
-}
+/** How high the bar is. On a phone on its side every bit of height counts. */
+export const BAR_HEIGHT = 64
+export const LOW_BAR_HEIGHT = 48
+/** So much is free at the end of a page. */
+const FREE = 28
 
 /** How high the lines above the bar are together: what was removed, what is chosen, what is heard. */
 const useLinesHeight = create(() => 0)
-/** So much room the pages leave at their end, so that the bar and such lines cover nothing. */
+/** So much room the pages leave at their end, so that such lines cover nothing. The bar itself lies below the page. */
 export const useBarSpace = (): number => {
-  const bar = useBarRoom()
   const lines = useLinesHeight()
-  return Math.max(bar, 28) + (lines > 0 ? lines + GAP : 0)
+  return FREE + (lines > 0 ? lines + GAP : 0)
 }
 
 /** What stands above the bar, or at the end of a page without one. A phone on its side has room for one of them. */

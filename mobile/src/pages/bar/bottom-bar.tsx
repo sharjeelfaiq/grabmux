@@ -1,54 +1,72 @@
-import { View } from 'react-native'
+import type { ReactNode } from 'react'
+import { View, type ViewStyle } from 'react-native'
 import type { BarPlace } from '../../features/app/place-store'
 import { useColours } from '../../ui/colours'
-import { Fade } from '../../ui/fade'
 import { RAIL_WIDTH, useRoom, useWindowShape } from '../../ui/room'
-import { BAR, GAP, Lines, LOW_BAR, useBarRoom } from './lines'
-import { ABOVE, PasteButton, Tabs } from './tabs'
+import { BAR_HEIGHT, GAP, Lines, LOW_BAR_HEIGHT } from './lines'
+import { PasteButton, Tabs } from './tabs'
 
-/** What lies above the end of a part: the bar, and the lines above it. Beside a rail there are only such lines. */
+/** The thin line at its top. */
+const LINE = 1
+
+/** The end of a part: the bar, and the lines that lie above it on the page. Beside a rail there are only such lines. */
 export function BottomBar({ place }: { place: BarPlace }) {
-  const colours = useColours()
   const { width } = useRoom()
-  const isNarrow = width < 380
   const { isLow, hasRail } = useWindowShape()
-  const { height, edge } = isLow ? LOW_BAR : BAR
-  const barRoom = useBarRoom()
   return (
-    <>
-      {!hasRail && <Fade height={barRoom} solidAt="40%" />}
+    <View>
       <View
         pointerEvents="box-none"
         style={{
-          ...{ position: 'absolute', left: 0, right: 0, bottom: edge },
-          ...{ alignItems: 'center', paddingHorizontal: width < 340 ? 6 : isNarrow ? 12 : 16 },
+          ...{ position: 'absolute', left: 0, right: 0, bottom: '100%', paddingBottom: GAP },
+          ...{ alignItems: 'center', paddingHorizontal: width < 340 ? 6 : width < 380 ? 12 : 16 },
         }}
       >
         <View pointerEvents="box-none" style={{ width: '100%', maxWidth: 560, gap: GAP }}>
           <Lines place={place} />
-          {!hasRail && (
-            <View style={{ flexDirection: 'row', height, gap: GAP }}>
-              <View
-                testID="bar"
-                accessibilityRole="tablist"
-                style={{
-                  ...{ flex: 1, flexDirection: 'row' },
-                  ...(!isLow && { paddingHorizontal: isNarrow ? 4 : 8 }),
-                  ...{ borderRadius: height / 2, backgroundColor: colours.ground, ...ABOVE },
-                }}
-              >
-                <Tabs place={place} shape={isLow ? 'low' : 'bar'} />
-              </View>
-              <PasteButton shape={isLow ? 'low' : 'bar'} />
-            </View>
-          )}
         </View>
       </View>
-    </>
+      {!hasRail && (
+        <BarGround>
+          <View
+            testID="bar"
+            accessibilityRole="tablist"
+            style={{
+              ...{ flexDirection: 'row', height: isLow ? LOW_BAR_HEIGHT : BAR_HEIGHT },
+              ...{ width: '100%', maxWidth: 600, alignSelf: 'center' },
+            }}
+          >
+            <Tabs place={place} shape={isLow ? 'low' : 'bar'} />
+          </View>
+        </BarGround>
+      )}
+    </View>
   )
 }
 
-/** The same at the left edge of a wide window, where it takes no height. */
+/** One ground from edge to edge, with a thin line between it and the page. */
+function BarGround({ style, children }: { style?: ViewStyle; children?: ReactNode }) {
+  const { ground, border } = useColours()
+  return (
+    <View
+      testID="bar-ground"
+      pointerEvents="box-none"
+      style={{ backgroundColor: ground, borderTopWidth: LINE, borderTopColor: border, ...style }}
+    >
+      {children}
+    </View>
+  )
+}
+
+/** The same below Android's own line or buttons, and beside a camera at the edge, where no page reaches. */
+export function BehindBar({ below }: { below: number }) {
+  const { isLow, hasRail } = useWindowShape()
+  if (hasRail) return null
+  const height = (isLow ? LOW_BAR_HEIGHT : BAR_HEIGHT) + LINE + below
+  return <BarGround style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height }} />
+}
+
+/** The same parts at the left edge of a wide window, where they take no height. */
 export const Rail = ({ place }: { place: BarPlace }) => (
   <View testID="rail" style={{ width: RAIL_WIDTH, alignItems: 'center', paddingTop: 12, gap: 28 }}>
     <PasteButton shape="rail" />
