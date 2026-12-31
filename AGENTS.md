@@ -10,7 +10,7 @@ Read this file before doing anything in this repository. The tickets live in the
 | `desktop/` | The Windows app with its tests, scripts and settings. Run its commands there                                                                     |
 | `shared/`  | Code that both apps use: `src/backend/` does all the work behind the screens, and the rest of `src/` is also used by the screens and the website |
 | `mobile/`  | The Android app with its tests, scripts and settings. Run its commands there                                                                     |
-| `website/` | https://grabmux.app. It is live, and a change on `main` rebuilds it                                                                              |
+| `website/` | https://grabmux.app. It is live, but goes online only when the owner asks, see docs/website.md                                                   |
 | `docs/`    | Documents about everything. `docs/android/` is about the Android app                                                                             |
 
 Each folder has its own `package.json`. The one at the top has only commands for all of them:

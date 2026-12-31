@@ -147,6 +147,23 @@ At the top of the repository, `npm run setup -- website` installs it, `npm run w
 
 ## How it goes online
 
+**Since 2026-12-31 nothing goes online by itself.** The owner decided it, because the builds used up what the plan of
+Vercel pays for. The website is published only when the owner asks for it.
+
+- The project on Vercel is no longer connected to GitHub, so Vercel does not hear of a merge at all. Should somebody
+  connect it again, `git.deploymentEnabled` and `ignoreCommand` in `website/vercel.json` still stop each build.
+- The workflow `website-release.yml` is switched off on GitHub, so neither a new release nor the daily look asks for a
+  build. After a release, the website shows the version before it until the owner asks.
+- To publish, build on the PC and send only the finished files, in `website/`: `npx vercel pull --environment=production`,
+  `npx vercel build --prod`, then `npx vercel deploy --prebuilt --prod`. This should use almost no build time of the
+  plan. It was not tried yet.
+- To go back to the way below: take `git` out of `vercel.json`, set `ignoreCommand` to
+  `node scripts/needs-build.ts`, and connect the project again with `npx vercel git connect`. The address that starts a
+  build went away with the connection. Make a new one in Vercel (Settings, Git, Deploy Hooks, for `main`), put it into the
+  GitHub secret `WEBSITE_BUILD_HOOK`, and switch the workflow on with `gh workflow enable website-release.yml`.
+
+The way before that day:
+
 1. Vercel builds every change on `main` with `npm run deploy`, which runs the checks first. If a
    check fails, or GitHub gives a wrong answer, the website that is online stays as it was. The daily
    build of point 4 then tries that change again.

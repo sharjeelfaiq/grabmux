@@ -706,10 +706,14 @@ back to an earlier version.
    After a change of the privacy, terms or licence page, also change `LEGAL_CHANGED` in
    `website/src/lib/site.ts`. The owner approves these three pages.
 3. Run the checks for the website in [AGENTS.md](../AGENTS.md) and push the branch.
-4. When "Website checks" is green on GitHub, bring the change to `main`. Vercel then puts it online.
+4. When "Website checks" is green on GitHub, bring the change to `main`. It goes online only when the owner asks for it,
+   see [website.md](website.md#how-it-goes-online).
 5. Open the page on https://grabmux.app and read it once.
 
 ### After each release
+
+For now, the website is published only [when the owner asks for it](website.md#how-it-goes-online). What follows holds once
+the automatic way is switched on again.
 
 "Show the new version on the website" under Actions on GitHub must be green. It is only green when
 the download page offers the new version. If it failed, open the project in Vercel, read why the
