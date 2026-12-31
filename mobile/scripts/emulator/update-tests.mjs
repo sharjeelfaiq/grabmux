@@ -1,7 +1,6 @@
 // Practises updates of the app on the running emulator, with content like that of a person. It starts
 // from the published versions in dist/earlier, which android-checks.yml builds from their source, or
 // from this version while there is none. The new one is this version with a higher number.
-import { execFileSync } from 'node:child_process'
 import { existsSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
@@ -21,6 +20,7 @@ import {
   openDownloads,
   picture,
   pressDownload,
+  readBytes,
   restart,
   runTests,
   saved,
@@ -68,8 +68,7 @@ function readDatabase(name = 'grabmux.db') {
   for (const end of ['', '-wal']) {
     const path = `${files}/${name}${end}`
     if (asRoot(`[ -f ${path} ] && echo yes || true`).trim() !== 'yes') continue
-    const content = execFileSync('adb', ['exec-out', `su 0 cat ${path}`], { maxBuffer: 64e6 })
-    writeFileSync(target + end, content)
+    writeFileSync(target + end, readBytes(`su 0 cat ${path}`))
   }
   return new DatabaseSync(target)
 }
