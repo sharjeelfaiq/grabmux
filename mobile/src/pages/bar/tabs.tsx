@@ -61,9 +61,9 @@ export function Tabs({ place, shape }: TabsProps) {
           {...about('statuses')}
         />
       )}
-      {/* Beside each other it stands between them, where a thumb reaches it. In a column it is at the top. */}
-      {shape !== 'rail' && <PasteButton shape={shape} />}
       <DownloadingTab {...about('downloading')} />
+      {/* Android shows what was just copied over the other end of the bar for some seconds. In a column it is at the top. */}
+      {shape !== 'rail' && <PasteButton shape={shape} />}
     </>
   )
 }
