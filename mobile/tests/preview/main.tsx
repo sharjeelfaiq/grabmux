@@ -1,5 +1,6 @@
 import { FIRST_PRESETS } from '@shared/facts/video/preset'
 import type {
+  DeviceSounds,
   GrabmuxApi,
   HistoryList,
   KeptList,
@@ -72,6 +73,7 @@ const settings: SettingsReply = {
   wallpaperColours: location.hash.includes('wallpaper-'),
   notifications: true,
   sounds: true,
+  notificationSound: is('device') ? 'device/Argon' : 'two-lines',
   statusBar: true,
   sharePanel: true,
   copiedLinks: 'fill',
@@ -316,6 +318,11 @@ const answers: Partial<Record<keyof GrabmuxApi, unknown>> = {
     { id: 'inside:0', name: 'English' },
     { id: 'beside:ur', name: 'Urdu' },
   ],
+  lookAtSounds: {
+    device: ['Ariel', 'Argon', 'Carbon', 'Helium', 'Krypton', 'Neon', 'Radon', 'Titanium'],
+    outside: is('outside') ? [{ sound: 'saved', name: 'Argon' }] : [],
+    silence: is('silent') ? 'do-not-disturb' : null,
+  } satisfies DeviceSounds,
   getSubtitleLines: [{ from: 0, to: 9999, text: SAID }],
   getNews: is('news') ? ['follow', 'statuses', 'collections'] : [],
   getHint: { id: 'follow', channel: 'NASA', link: 'https://a.b', videos: 3 },

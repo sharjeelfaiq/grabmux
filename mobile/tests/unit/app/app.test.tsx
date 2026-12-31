@@ -8,9 +8,10 @@ import { REPORT_PAGE } from '@shared/app-info'
 import { reportWords } from '@shared/facts/problems/reports'
 import { SITES } from '@shared/facts/sites/sites'
 import { useOutageStore } from '@shared/ui/problems/outage-store'
+import { useAppStore } from '@shared/ui/app/app-store'
 import { useVideoStore } from '@shared/ui/video/video-store'
 import { startBackend } from '@/backend/start-backend'
-import { phone, savedPath } from '../../native/engine'
+import { NO_SOUNDS, phone, savedPath } from '../../native/engine'
 import { serveVideo, type LocalVideo } from '../helpers'
 import { linkField } from '../screens'
 
@@ -147,18 +148,90 @@ it('fills in a video link that was copied, once, and does not download it', asyn
   phone.copied = null
 })
 
-it('plays both sounds in Settings, leads to those of Android, and can be without them', async () => {
-  phone.sounds = []
-  await openSettings(/^What it means: Sounds/)
-  await press('Play "Saved"')
-  await press('Play "Needs you"')
-  expect(phone.sounds).toEqual(['saved', 'needs-you'])
-  await press('Choose others in Android')
-  expect(phone.isInNoticeSettings).toBe(true)
-  await press('Close')
+it('can be without sounds', async () => {
+  await openSettings()
   await press('Sounds', 'switch')
   await waitFor(async () => expect(await grabmux.getSettings()).toMatchObject({ sounds: false }))
   await act(async () => void (await grabmux.setSettings({ sounds: true })))
+})
+
+describe('the list of sounds', () => {
+  const LINE = /^Notification sound/
+  beforeEach(() => {
+    phone.sounds = []
+    phone.appliedSound = null
+    phone.deviceSounds = { ...NO_SOUNDS, device: ['Argon', 'Neon'] }
+  })
+  afterEach(async () => {
+    phone.deviceSounds = NO_SOUNDS
+    await act(async () => void (await grabmux.setSettings({ notificationSound: 'two-lines' })))
+  })
+  const isChosen = (name: string) =>
+    expect(screen.getByRole('radio', { name })).toHaveProp('accessibilityState', { checked: true })
+
+  it('has our own ones, the usual one first, and those of the phone below', async () => {
+    await openSettings(LINE)
+    await waitFor(() => screen.getByRole('radio', { name: 'Neon' }))
+    const names = screen.getAllByRole('radio').map((row) => String(row.props.accessibilityLabel))
+    expect(names).toEqual([
+      ...['Two lines, one note, default', 'Grab-mux', 'The catch', 'The play button'],
+      ...['In the pocket', 'Argon', 'Neon'],
+    ])
+    isChosen('Two lines, one note, default')
+    await press('Play "Completed"')
+    await press('Play "Failed"')
+    expect(phone.sounds).toEqual(['saved of two-lines', 'needs-you of two-lines'])
+    await press('Choose others in Android')
+    expect(phone.isInNoticeSettings).toBe(true)
+  })
+
+  it('plays and keeps what is pressed, also a sound of the phone', async () => {
+    await openSettings(LINE)
+    await press('Grab-mux', 'radio')
+    await waitFor(() => expect(phone.appliedSound).toBe('grab-mux'))
+    await press('Neon', 'radio')
+    await waitFor(() => isChosen('Neon'))
+    expect(phone.sounds).toEqual(['saved of grab-mux', 'saved of device/Neon'])
+    expect(phone.appliedSound).toBe('device/Neon')
+    expect(await grabmux.getSettings()).toMatchObject({ notificationSound: 'device/Neon' })
+    screen.getByText('This is one sound, so it is heard for both.')
+    await press('Close')
+    screen.getByText('Neon')
+  })
+
+  it('keeps what was set in Android until a sound is pressed here', async () => {
+    phone.deviceSounds.outside = [
+      { sound: 'saved', name: 'Rain' },
+      { sound: 'needs-you', name: null },
+    ]
+    await openSettings(LINE)
+    await waitFor(() => screen.getByText(/^For Completed, you chose "Rain" in Android/))
+    screen.getByText(/^Failed is silent in Android's settings/)
+    await press('The catch', 'radio')
+    await waitFor(() => expect(screen.queryByText(/"Rain"/)).toBeNull())
+  })
+
+  it('says why nothing is heard, and plays nothing then', async () => {
+    phone.deviceSounds.silence = 'ringer'
+    await openSettings(LINE)
+    await waitFor(() => screen.getByText(/^This phone is on silent or vibrate/))
+    await press('The catch', 'radio')
+    await waitFor(() => isChosen('The catch'))
+    expect(phone.sounds).toEqual([])
+  })
+
+  it('uses the usual one where the sound of a copy is missing, and says so', async () => {
+    const copy = { notificationSound: 'device/Windows Notify' }
+    await openSettings()
+    await act(async () => void (await useAppStore.getState().useCopy(copy)))
+    expect(phone.appliedSound).toBe('device/Windows Notify')
+    await press(LINE)
+    await waitFor(() =>
+      screen.getByText(
+        '"Windows Notify" is not on this device, so "Two lines, one note" is heard.',
+      ),
+    )
+  })
 })
 
 it('does not even look at what was copied when that is switched off', async () => {

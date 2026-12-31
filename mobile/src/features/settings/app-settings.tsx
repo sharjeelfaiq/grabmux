@@ -49,7 +49,7 @@ export function AppSettings() {
       />
       <Notifications isOn={settings.notifications} />
       <StatusBarSetting isOn={settings.statusBar} />
-      <SoundSettings isOn={settings.sounds} />
+      <SoundSettings settings={settings} />
       <SignInSettings />
       <SettingLine
         name={FUNCTIONS.versions.name}

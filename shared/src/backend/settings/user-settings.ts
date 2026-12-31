@@ -1,6 +1,7 @@
 import type { RequestInput, SettingsReply } from '@shared/api'
 import { checkVideoLink, cleanLink, linkTo } from '@shared/facts/sites/video-link'
 import { checkSaveFolder, saveFolderExists } from '@platform/saving'
+import { applySound } from '@platform/sounds'
 import type { SettingsStore } from '@shared/backend/database/settings'
 import type { BackendOptions } from '@shared/backend/options'
 
@@ -28,9 +29,19 @@ export async function changeSettings(
   const settings = store.set(input)
   applyTheme(settings)
   applyCopiedLinks?.(settings.copiedLinks)
+  if (input.notificationSound) await applySound(settings.notificationSound, false)
   await connection.apply()
   // A proxy that cannot be used is not kept as the choice.
   return withFolderState(store)
+}
+
+export async function chooseSound(
+  { settings }: Pick<SettingsOptions, 'settings'>,
+  notificationSound: string,
+): Promise<SettingsReply> {
+  settings.set({ notificationSound })
+  await applySound(notificationSound, true)
+  return withFolderState(settings)
 }
 
 export async function chooseSaveFolder({

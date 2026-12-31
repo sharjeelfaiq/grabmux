@@ -6,6 +6,7 @@ import { presetsSchema } from '@shared/facts/video/preset'
 import { proxyModeSchema } from '@shared/facts/internet/proxy'
 import { speedLimitSchema } from '@shared/facts/downloads/speed-limit'
 import { themeSchema } from '@shared/facts/app/theme'
+import { deviceSoundsSchema, soundChoiceSchema } from './sounds'
 
 /** Room for a long list of links. */
 export const MAX_CLIPBOARD = 20_000
@@ -56,8 +57,9 @@ export const settingsSchema = z.object({
   wallpaperColours: z.boolean(),
   /** Windows notifications when a download or the queue ends. */
   notifications: z.boolean(),
-  /** The two sounds of Grabmux, see sounds.ts. */
+  /** Whether something is heard with them, and what, see sounds.ts. */
   sounds: z.boolean(),
+  notificationSound: soundChoiceSchema,
   /** How far a download is, in the status bar of Android 16. Windows has the taskbar for it. */
   statusBar: z.boolean(),
   /** A link that another app shares opens a panel above that app. On Windows, links are copied and not shared. */
@@ -132,6 +134,9 @@ export const settingsRequests = {
     input: settingsSchema.omit({ saveFolder: true }).partial().strict(),
     output: settingsReply,
   },
+  'sounds:look': { input: z.undefined(), output: deviceSoundsSchema },
+  /** The user has pressed it. So it also replaces a sound that they had set in Android. */
+  'sounds:choose': { input: z.object({ choice: soundChoiceSchema }), output: settingsReply },
   /** Opens the Windows folder picker. The page never names a folder itself. */
   'folder:choose': { input: z.undefined(), output: settingsReply },
   /** Goes back to Downloads, which Android's picker does not offer. */

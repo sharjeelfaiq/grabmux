@@ -68,6 +68,7 @@ is not there yet.
 | F15         | Everything larger or smaller                      | yes     | no (m) | no (e)                 | no (e)                         | no (d)  |
 | F15         | Colors of the wallpaper                           | no (l)  | yes    | no (e)                 | no (e)                         | no (d)  |
 | F17         | Notifications and sounds                          | yes     | yes    | no (f)                 | no (f)                         | GM-266  |
+| F17         | Choose the notification sound                     | yes     | yes    | no (f)                 | no (f)                         | no (d)  |
 | F17         | Progress in the status bar                        | no (k)  | yes    | no (f)                 | no (f)                         | no (d)  |
 | F16, F51    | Keep working in the background                    | yes     | yes    | ends by itself         | ends by itself                 | GM-266  |
 | F44         | Which sites work, and a fault for everyone        | yes     | yes    | no (a)                 | no (b)                         | yes     |
@@ -172,6 +173,7 @@ A new action, setting, option or tool needs a place here.
 | Light and dark theme                             | `theme`                                                                                                                                                            |
 | Everything larger or smaller                     | `windowZoom`                                                                                                                                                       |
 | Notifications and sounds                         | `notifications`, `sounds`, `onSound`                                                                                                                               |
+| Choose the notification sound                    | `notificationSound`, `lookAtSounds`, `chooseSound`                                                                                                                 |
 | Progress in the status bar                       | `statusBar`                                                                                                                                                        |
 | Keep working in the background                   | `hiddenNoticeRead`, `whenClosed`                                                                                                                                   |
 | Which sites work, and a fault for everyone       | `getOutage`, `closeOutage`                                                                                                                                         |
