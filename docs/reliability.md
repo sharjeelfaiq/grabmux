@@ -120,6 +120,34 @@ phone runs the same shared code, but nobody has tried it on a phone. That counts
 | 3,000 videos wait and 5,000 are saved                              | large.spec: opens quickly                                                              | many-videos: reads a queue of 3,000                          |
 | Eight hours with an accident every few minutes                     | long-run.test: loses no video in eight hours                                           | long-run.test: loses no video in eight hours                 |
 
+### Sites that lie, stall and break off
+
+`desktop/tests/engine/faulty-sites.test.ts` saves a video from a stand-in for each of the 17 sites that Grabmux knows
+and for one that nobody tested. The real yt-dlp and FFmpeg do the work, and a server on the same computer plays the
+site. It says what the samples in `desktop/tests/samples` say and has every kind of file that the sites have. Then it
+does one of the 21 things in `site-faults.ts`: it states a wrong length or size, breaks off, goes silent, is busy,
+refuses, ends early, sends a web page, or has another video after a break.
+
+Each time there are only two true ends. Either the file has every picture of the video from start to end, or Grabmux
+says the true reason and leaves nothing that looks finished.
+
+- Before a change, every site has three of the faults. Each night the workflow "Faulty sites" tries all of them. A
+  failure names the site and the fault, and GitHub sends an email.
+- `GRABMUX_ALL_FAULTS=1 npm run test:engine -- faulty-sites` in `desktop/` tries all of them at once, and
+  `GRABMUX_SEED=1` takes three others.
+- `untested-names.test.ts` sends every name of the sites that nobody tested once through the check of the link and
+  through the reasons for a failure.
+
+What these tests do not show:
+
+- That a real site works. A site that changes tomorrow is found by [the 50-video test](maintenance.md#run-the-50-video-test)
+  and by people, not here. The answers come from samples, and those of TikTok, Facebook, Instagram, X and Reddit were
+  made up.
+- That the names of untested sites work. Only the way through Grabmux is tried.
+- That it is the same on a phone. The phone runs the same shared code, but the stand-ins are played on a PC only.
+- Two faults of a video in small pieces: half of one piece is missing although the site never said how large it is,
+  and one piece belongs to another video. Grabmux does not notice either of them.
+
 ### In the terminal and for AI apps
 
 | Fault                                         | Test                                                  |

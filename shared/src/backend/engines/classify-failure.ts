@@ -84,7 +84,7 @@ const PATTERNS: [FailureKind, RegExp][] = [
     'network',
     /more expected|bytes, expected \d+ bytes|transfer closed|closed connection without|Empty reply/i,
   ],
-  ['server', /HTTP Error 5\d\d/i],
+  ['server', /HTTP Error 5\d\d|The site changed this file/i],
   // Vimeo says no more about a video that may be shown only on some pages, or that is not there.
   ['unavailable', /\[vimeo\S*\] .*(HTTP Error 40[34]|embed-only)/i],
   [
@@ -95,8 +95,12 @@ const PATTERNS: [FailureKind, RegExp][] = [
   ['unavailable', /\[youtube:clip\] .*(Unable to find video ID|NoneType)/],
   ['unavailable', /\[mixcloud\] .*(Track not found|is restricted|play limit)/i],
   ['unavailable', /\[(twitch|kick)\S*\] .*(does not exist|not.found)/i],
-  // The last one is from save-files.ts.
-  ['refused', /HTTP Error 403|did not send the photo/],
+  // An address of a file works for some hours, and then some sites say that there is nothing. The last one is
+  // from save-files.ts.
+  [
+    'refused',
+    /HTTP Error 403|download video data: HTTP Error 4(04|10)|fragment \d+ not found|did not send the photo/,
+  ],
   [
     'extraction',
     /Requested format is not available|Unable to extract|Failed to extract|No video formats found|please report this issue|(unexpected|readable) video details/i,

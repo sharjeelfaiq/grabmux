@@ -68,7 +68,7 @@ it('names a video that could not be downloaded, after a second try', async () =>
   const { wanted, starts } = request('downloading', { ytDlp })
   const result = await downloadVideo(wanted).result
   if (result.status !== 'failed') throw new Error(JSON.stringify(result))
-  expect([await failureKind(result), starts()]).toEqual(['stuck', 2])
+  expect([await failureKind(result, 'youtube'), starts()]).toEqual(['stuck', 2])
 })
 
 it('keeps the streams that could not be joined, and joins them later', async () => {
@@ -85,7 +85,7 @@ it('keeps the streams that could not be joined, and joins them later', async () 
   const stuck = { ...joining, programs: { ...local.programs, ffmpeg: hanging } }
   const result = await downloadVideo(stuck).result
   if (result.status !== 'failed') throw new Error(JSON.stringify(result))
-  expect([await failureKind(result), first.starts()]).toEqual(['merge', 2])
+  expect([await failureKind(result, 'youtube'), first.starts()]).toEqual(['merge', 2])
   expect(await downloadVideo(joining).result).toMatchObject({ status: 'saved' })
   expect(readdirSync(first.saveFolder)).toEqual(['Local clip [localvid_01].mkv'])
 })
