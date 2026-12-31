@@ -16,6 +16,8 @@ message for paid videos is YouTube's own text, put in the form that yt-dlp uses.
 The files of TikTok, Facebook, Instagram, X and Reddit are what yt-dlp's own code makes of made-up pages of these
 sites, recorded on 2026-12-25 without contacting them. Their errors are copied from that code.
 
+The file of Threads is what our own reader and yt-dlp make of made-up pages, recorded on 2026-12-31.
+
 `desktop/tests/unit/sites/sample-files.test.ts` checks that no sample holds anything of a real person or device.
 
 The files of Vimeo, Dailymotion, Twitch, Kick, Pinterest, Snapchat, LinkedIn, Bluesky, SoundCloud, Bandcamp and Mixcloud are real answers for public videos, recorded on 2026-12-25. Every title, name,

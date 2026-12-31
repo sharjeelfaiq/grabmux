@@ -42,7 +42,6 @@ describe('checkVideoLink', () => {
     ['--exec=calc.exe', 'not-a-link'],
     ['javascript:alert(1)', 'not-a-link'],
     ['file:///C:/video.mp4', 'not-a-link'],
-    ['https://www.threads.com/@kites/post/Red', 'other-site'],
     ['https://youtube.com.example.org/watch?v=aqz-KE-bpKQ', 'other-site'],
     ['https://example.org/?u=youtube.com/watch?v=aqz-KE-bpKQ', 'other-site'],
     ['https://www.youtube.com@example.org/watch?v=aqz-KE-bpKQ', 'other-site'],
@@ -263,7 +262,6 @@ describe('links of other sites', () => {
     ['https://kick.com/kiteclub/videos/900000001', 'no-video', 'Kick'],
     ['https://kick.com/kiteclub?clip=--exec', 'no-video', 'Kick'],
     ['https://dai.ly/--exec', 'no-video', 'Dailymotion'],
-    ['https://www.threads.com/@kites/post/Red', 'other-site', 'Threads yet'],
     [
       'https://tiktok.com.example.org/@maker/video/7300000000000000001',
       'other-site',

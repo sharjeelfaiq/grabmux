@@ -1,7 +1,7 @@
 # Sites
 
 Grabmux saves videos from YouTube, TikTok, Facebook, Instagram, X, Reddit, Vimeo, Dailymotion, Twitch,
-Kick, Pinterest, Snapchat, LinkedIn, Bluesky, SoundCloud, Bandcamp and Mixcloud. `shared/src/facts/sites/sites.ts` names the sites.
+Kick, Pinterest, Snapchat, LinkedIn, Threads, Bluesky, SoundCloud, Bandcamp and Mixcloud. `shared/src/facts/sites/sites.ts` names the sites.
 `shared/src/facts/sites/site-links.ts`, `video-site-links.ts`, `stream-site-links.ts` and `post-site-links.ts` beside it know the forms of their links. yt-dlp does the reading, as
 it does for YouTube.
 
@@ -20,6 +20,7 @@ it does for YouTube.
 | Pinterest   | pins, and pin.it                                                         | A pin can show a video of another site.                                                                  |
 | Snapchat    | Spotlight, and the short links of the Share button                       | One file of 540 by 960. Stories do not work.                                                             |
 | LinkedIn    | posts, feed/update, and lnkd.in                                          | One post has up to three numbers. Only the address of a file names its size.                             |
+| Threads     | posts on threads.com and threads.net                                     | One post can hold photos and several videos, and quote another post.                                     |
 | Bluesky     | posts on bsky.app                                                        | Has the file that was uploaded, beside copies in fixed sizes. A post can quote another one with a video. |
 | SoundCloud  | tracks, sets, profiles, the player, and on.soundcloud.com                | Many tracks play for guests only for 30 seconds.                                                         |
 | Bandcamp    | tracks and albums at the address of an artist                            | What is given away is offered in many files. The others play as MP3.                                     |
@@ -32,7 +33,7 @@ it does for YouTube.
 - The sound of a video whose picture and sound are one file is taken out of it without converting it.
 - The YouTube sign-in is used only for YouTube.
 - No automatic test contacts any of these sites. The samples in `desktop/tests/samples` were made with
-  yt-dlp's own code from made-up pages. Those of Vimeo, Dailymotion, Twitch, Kick, Pinterest, Snapchat, LinkedIn, Bluesky, SoundCloud, Bandcamp and Mixcloud are real answers with every name and
+  yt-dlp's own code from made-up pages, and so was that of Threads with our own reader. Those of Vimeo, Dailymotion, Twitch, Kick, Pinterest, Snapchat, LinkedIn, Bluesky, SoundCloud, Bandcamp and Mixcloud are real answers with every name and
   address replaced.
 
 ## Sign-in
@@ -113,13 +114,17 @@ Running streams are for GM-196.
   are chosen by it, so the count stays.
 - Kick accepts only requests like those of a normal browser. yt-dlp makes them, and the videos are public (GM-135).
 
-## Pinterest, Snapchat, LinkedIn and Bluesky
+## Pinterest, Snapchat, LinkedIn, Threads and Bluesky
 
 They work without a sign-in, and Grabmux offers none. Only single posts are saved, no boards, accounts or feeds.
 
 - `additions/post-sites.ts` is a file of Grabmux for yt-dlp. On 2026-12-25 yt-dlp found nothing on the pages of
   Snapchat, which had changed. The file reads what these pages tell search engines about their video. For LinkedIn it
   adds the size, the account, the day and the length, and the numbers of a post that yt-dlp does not know.
+- **Threads** is not known to yt-dlp (looked at on 2026-12-31), so `additions/post-sites.ts` reads the post itself (GM-563). The
+  page of a post has its facts as data, together with other posts that Threads recommends, so only the one with the ID of
+  the link is taken. If that post has no video but quotes one that has, the quoted video is saved. Threads needs requests like
+  those of a normal browser, which yt-dlp makes, and never gets a sign-in.
 - **Bluesky** lets people ask that only those with an account see their posts. The public answer has such posts anyway.
   Grabmux refuses them and says that a sign-in is needed.
 - A copy of Bluesky that is larger than the uploaded file was only stretched, so it is not offered.

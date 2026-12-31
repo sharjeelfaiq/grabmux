@@ -1,17 +1,19 @@
 /**
  * Reads the pages of Snapchat and LinkedIn, whose facts yt-dlp does not find or leaves out: Snapchat changed
  * its pages, and LinkedIn has several addresses for one post. Both pages tell search engines about
- * their video, which is read here. It also leaves out what people on Bluesky show only to those with
- * an account.
+ * their video, which is read here. yt-dlp does not know Threads, whose posts are read here too. It also
+ * leaves out what people on Bluesky show only to those with an account.
  */
 export const POST_SITES = String.raw`
 import contextlib
+import re
 
 from yt_dlp.extractor.common import InfoExtractor
 from yt_dlp.utils import ExtractorError, extract_attributes, float_or_none, int_or_none, url_or_none
 
 NO_VIDEO = 'There is no video in this post'
 FOR_ACCOUNTS = 'This is shown only to people who are logged in'
+GONE = 'This video is not available'
 
 
 def facts_in(self, webpage, video_id):
@@ -76,6 +78,60 @@ class GrabmuxLinkedInIE(InfoExtractor):
             'formats': list(self._formats(player, facts)),
             'subtitles': {'en': [{'url': captions, 'ext': 'vtt'}]} if captions else {},
         }
+
+
+class GrabmuxThreadsIE(InfoExtractor):
+    IE_NAME = 'threads:post'
+    _VALID_URL = r'https?://(?:www\.)?threads\.(?:com|net)/(?:@[\w.-]+/post|t)/(?P<id>[\w-]+)'
+
+    def _find(self, webpage, code):
+        """The post stands somewhere in the data of its page, which also has other posts that Threads recommends."""
+        for block in re.findall(r'(?s)<script type="application/json"[^>]*>(.+?)</script>', webpage):
+            rest = [self._parse_json(block, code, fatal=False)] if f'"{code}"' in block else []
+            while rest:
+                one = rest.pop()
+                if isinstance(one, dict):
+                    if one.get('code') == code and 'media_type' in one:
+                        return one
+                    rest.extend(one.values())
+                elif isinstance(one, list):
+                    rest.extend(one)
+
+    def _part(self, part, name):
+        pictures = (part.get('image_versions2') or {}).get('candidates') or []
+        return {
+            'id': name,
+            'formats': [
+                {'format_id': str(file.get('type')), 'ext': 'mp4', **{key: file.get(key) for key in ('url', 'width', 'height')}}
+                for file in part.get('video_versions') or []
+            ],
+            'thumbnails': [{key: one.get(key) for key in ('url', 'width', 'height')} for one in pictures],
+        }
+
+    def _real_extract(self, url):
+        code = self._match_id(url)
+        # Only an address with an account says that a post is gone. Threads puts the right account into it.
+        webpage, answer = self._download_webpage_handle(f'https://www.threads.com/@_/post/{code}', code)
+        post = self._find(webpage, code)
+        if not post:
+            raise ExtractorError(GONE if 'error=invalid_post' in answer.url else FOR_ACCOUNTS, expected=True)
+        quoted = ((post.get('text_post_app_info') or {}).get('share_info') or {}).get('quoted_post')
+        for one in (post, quoted or {}):
+            parts = one.get('carousel_media') or [one]
+            if not any(part.get('video_versions') for part in parts):
+                continue
+            user = one.get('user') or {}
+            facts = {
+                'description': (one.get('caption') or {}).get('text'),
+                'uploader': user.get('full_name') or user.get('username'),
+                'timestamp': int_or_none(one.get('taken_at')),
+                'webpage_url': f'https://www.threads.com/t/{code}',
+            }
+            if len(parts) == 1:
+                return {**self._part(parts[0], code), **facts}
+            entries = [{**self._part(part, f'{code}-{place}'), **facts} for place, part in enumerate(parts, 1)]
+            return {**self.playlist_result(entries, code), **facts}
+        raise ExtractorError(NO_VIDEO, expected=True)
 
 
 def bluesky():
