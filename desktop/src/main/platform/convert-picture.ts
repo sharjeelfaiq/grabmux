@@ -1,13 +1,17 @@
 type Convert = (codec: string | undefined) => { decode: string[]; encode: string[] }
 
-/** The FFmpeg of Grabmux has this encoder for H.264, which needs no graphics chip. */
+/**
+ * Windows brings this encoder for H.264, and it needs no graphics chip. The one inside FFmpeg is left alone, because the
+ * licence of its patents holds only for the file that Cisco hands out itself. An edition of Windows without media functions
+ * (N) has none, so the normal cut is kept there.
+ */
 export const exactPicture: Convert = () => ({
   decode: [],
-  encode: ['-c:v', 'libopenh264', '-pix_fmt', 'yuv420p'],
+  encode: ['-c:v', 'h264_mf', '-pix_fmt', 'yuv420p'],
 })
 
 const ENCODERS: Record<string, string[]> = {
-  h264: ['-c:v', 'libopenh264', '-bf', '0'],
+  h264: ['-c:v', 'h264_mf', '-bf', '0'],
   vp9: ['-c:v', 'libvpx-vp9', '-deadline', 'good', '-cpu-used', '4', '-row-mt', '1'],
   av1: ['-c:v', 'libsvtav1', '-preset', '8'],
 }

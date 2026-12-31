@@ -15,6 +15,10 @@ export interface Library {
   files: string[]
   /** A folder with the source code of somebody else. */
   inside?: string
+  /** The folder of its source code, when only the licence texts are in the main project. */
+  sourceFolder?: string
+  /** The name of a file in the folder `subprojects` that names an archive with it. */
+  wrap?: string
   /** The licence stands only in the first comment of a source file. */
   onlyFirstComment?: boolean
   /** It is made with Rust, and Cargo.lock lists what else is in it. */

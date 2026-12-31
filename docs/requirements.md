@@ -303,6 +303,8 @@ and have a switch of their own (GM-333). Settings shows what AI apps did last, a
   H.264 in the same resolution: when there is no full picture inside the part or none in the first minute, for H.264 in an
   MKV or WebM whose pictures are stored out of order, and for formats that the device cannot make. Videos with HDR are
   still saved without it. If the part happens to begin with a full picture, nothing is converted.
+  H.264 is made with the encoder of Windows or of the phone (GM-527). Where there is none, as in an edition N of Windows
+  without its media functions, the normal cut is kept.
 - The sizes, the free space and the check of the finished file use the length of the part.
 - The file name has the times, and the name of the chapter: `Title (Chapter, 0m13s to 0m22s) [id].mp4`. The history and
   the queue show the times too. Chapters and subtitles in the file count from its beginning.

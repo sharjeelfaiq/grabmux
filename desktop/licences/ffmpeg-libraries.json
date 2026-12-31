@@ -212,13 +212,15 @@
     "name": "glslang",
     "part": "47-vulkan/50-shaderc.sh",
     "licence": "BSD-3-Clause and others",
-    "files": ["third_party/LICENSE.glslang"]
+    "files": ["third_party/LICENSE.glslang"],
+    "sourceFolder": "third_party/glslang"
   },
   {
     "name": "SPIRV-Tools",
     "part": "47-vulkan/50-shaderc.sh",
     "licence": "Apache-2.0",
-    "files": ["third_party/LICENSE.spirv-tools"]
+    "files": ["third_party/LICENSE.spirv-tools"],
+    "sourceFolder": "third_party/spirv-tools"
   },
   {
     "name": "SPIRV-Cross",
@@ -334,7 +336,7 @@
     "name": "libpsl",
     "part": "50-libcurl/40-libpsl.sh",
     "licence": "MIT",
-    "files": ["COPYING", "LICENSE"],
+    "files": ["LICENSE"],
     "repo": 1
   },
   {
@@ -419,10 +421,24 @@
     "inside": "3rdparty/fast_float"
   },
   {
+    "name": "glad",
+    "part": "50-libplacebo.sh",
+    "licence": "(WTFPL or CC0-1.0) and Apache-2.0",
+    "files": ["LICENSE"],
+    "inside": "3rdparty/glad"
+  },
+  {
     "name": "Mbed TLS",
     "part": "50-librist/40-mbedtls.sh",
     "licence": "Apache-2.0 or GPL-2.0-or-later",
     "files": ["LICENSE"]
+  },
+  {
+    "name": "TF-PSA-Crypto",
+    "part": "50-librist/40-mbedtls.sh",
+    "licence": "Apache-2.0 or GPL-2.0-or-later",
+    "files": ["LICENSE"],
+    "inside": "tf-psa-crypto"
   },
   {
     "name": "librist",
@@ -435,7 +451,21 @@
     "name": "GLib",
     "part": "50-librsvg/10-glib.sh",
     "licence": "LGPL-2.1-or-later",
-    "files": ["COPYING"]
+    "files": ["LICENSES/LGPL-2.1-or-later.txt"]
+  },
+  {
+    "name": "GVDB",
+    "part": "50-librsvg/10-glib.sh",
+    "licence": "LGPL-2.1-or-later",
+    "files": ["COPYING"],
+    "inside": "subprojects/gvdb"
+  },
+  {
+    "name": "proxy-libintl",
+    "part": "50-librsvg/10-glib.sh",
+    "licence": "LGPL-2.0-or-later",
+    "files": ["COPYING"],
+    "wrap": "proxy-libintl"
   },
   {
     "name": "cairo",
