@@ -126,6 +126,24 @@ const makeBusy = () =>
 const busyPrograms = () => shell("pgrep -f 'whil[e] :;' || true").trim()
 const endBusy = () => shell("pkill -f 'whil[e] :;' || true")
 
+/**
+ * The openings in which React Native began to draw before the app was in front. Android gives the window its size only after
+ * that. So MeasuredDelegate.kt is missing or does nothing.
+ */
+function startedTooEarly(log) {
+  const openings = log.split(/ I reopen +: Opening /).slice(1)
+  const known = openings.flatMap((text) => {
+    const [begun, inFront] = [
+      text.search(/startSurface\(surfaceId = \d+\): Schedule/),
+      text.search(/\.onHostResume\(activity\)/),
+    ]
+    // Android can leave out lines of a long log.
+    return begun < 0 || inFront < 0 ? [] : [{ number: parseInt(text), isEarly: begun < inFront }]
+  })
+  check(known.length > 0, 'The log does not say when React Native began to draw')
+  return known.filter(({ isEarly }) => isEarly).map(({ number }) => number)
+}
+
 test('is drawn whole each time it is opened again', async () => {
   // The usual log is too short for all openings.
   adb('logcat', '-G', '4M')
@@ -144,9 +162,13 @@ test('is drawn whole each time it is opened again', async () => {
     await control('')
     shell(usual === 'null' ? `settings delete ${setting}` : `settings put ${setting} ${usual}`)
   }
-  const lost = (await readLog()).split('Emitting update for unallocated view').length - 1
+  const log = await readLog()
+  const lost = log.split('Emitting update for unallocated view').length - 1
   console.log(`     The app started anew ${newStarts} times. Lost changes in the log: ${lost}`)
+  const early = startedTooEarly(log)
+  console.log(`     Openings in which React Native began too early: ${early.join(', ') || 'none'}`)
   check(allWrong === 0, `${allWrong} of ${allOpened} openings were half drawn`)
+  check(early.length === 0, 'React Native began before the window had its size')
   check(allOpened >= LEAST_OPENINGS, `There were only ${allOpened} openings`)
 })
 

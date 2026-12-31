@@ -8,7 +8,6 @@ import android.os.Bundle
 import androidx.core.view.WindowCompat
 import com.facebook.react.ReactActivity
 import com.facebook.react.ReactActivityDelegate
-import com.facebook.react.defaults.DefaultReactActivityDelegate
 import java.lang.ref.WeakReference
 
 /**
@@ -43,7 +42,7 @@ class ShareActivity : ReactActivity() {
   }
 
   override fun createReactActivityDelegate(): ReactActivityDelegate =
-    object : DefaultReactActivityDelegate(this, "share") {
+    object : MeasuredDelegate(this, "share") {
       override fun getLaunchOptions() = Bundle().apply {
         putString("text", intent.getStringExtra(TEXT).orEmpty())
         putInt("order", order)

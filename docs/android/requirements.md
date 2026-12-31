@@ -427,3 +427,4 @@ The owner asked on 2026-12-25 to use the recommended answer whenever a question 
 | Ready-made engine library or own programs? | Own ones. The library `youtubedl-android` has not changed since November 2025, its FFmpeg has GPL parts and its updates have no checksum. The desktop app allows none of this |
 | JavaScript program for yt-dlp              | QuickJS instead of Deno, because Deno has no version for Android                                                                                                              |
 | Where does the backend run?                | In the app's own JavaScript, with the code of the desktop app. A foreground service keeps it running                                                                          |
+| When is the app drawn?                     | Only once Android has given its window a size. React Native 0.88 begins earlier, and then lost half of the page now and then (`MeasuredDelegate.kt`, GM-590)                  |

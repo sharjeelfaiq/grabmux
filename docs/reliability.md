@@ -92,6 +92,7 @@ phone runs the same shared code, but nobody has tried it on a phone. That counts
 | Grabmux is ended while it records a stream                         | live-streams.test: keeps a recording that was cut off                                  | live.test: saves a recording that Android ended              |
 | Grabmux is ended again and again while it starts                   | updates.spec: a new version that is ended again and again                              | update-tests: loses nothing                                  |
 | The app is swiped away or its window is closed                     | hidden.spec: the close button asks                                                     | app-tests: goes on after the app was swiped away             |
+| The app is opened again while it still works                       | cannot happen                                                                          | reopen-tests: is drawn whole each time it is opened again    |
 | The window or a page has an error                                  | crash.spec: shows a calm page                                                          | crash.test: shows a calm page                                |
 | The window crashes                                                 | crash.spec: brings a crashed window back                                               | cannot happen                                                |
 | The code behind the page has an error                              | crash.spec: asks once after an error                                                   | crash.test: stays open after an error                        |
@@ -173,7 +174,7 @@ comes out only when no number got worse. The versions before this table were not
 
 | Version | Windows  | Android  | Terminal and AI apps |
 | ------- | -------- | -------- | -------------------- |
-| next    | 39 of 39 | 39 of 39 | 13 of 13             |
+| next    | 39 of 39 | 40 of 40 | 13 of 13             |
 
 ## Videos
 
