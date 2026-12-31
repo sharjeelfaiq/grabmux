@@ -5,9 +5,6 @@ import { useCopyStore } from '@shared/ui/saved/copy-store'
 import { useSendStore } from './send-store'
 import { sendName } from './send-view'
 
-/** The line that leads to every way of giving a saved file or its link to somebody. */
-export const SEND = 'Send'
-
 export type SendWay = MenuStep['lines'][number]
 
 export const toOtherDevice = (ids: readonly number[]): SendWay => ({
@@ -27,6 +24,6 @@ export function sendWays(item: HistoryList[number], own: readonly SendWay[] = []
   ]
 }
 
-/** Without it, the only way stands in the menu itself, so that nobody opens a page with a single line. */
+/** The line that leads to every way. Without it, the only way stands in the menu itself, so that nobody opens a page with a single line. */
 export const sendStep = (ways: readonly SendWay[]): MenuStep | null =>
-  ways.length > 1 ? { name: SEND, group: 'Open and share', lines: ways } : null
+  ways.length > 1 ? { name: 'Send', group: 'Open and share', lines: ways } : null

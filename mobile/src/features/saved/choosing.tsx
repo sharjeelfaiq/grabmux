@@ -6,7 +6,7 @@ import {
   useIsChoosing,
   useIsChosen,
 } from '@shared/ui/saved/choice-store'
-import { SEND, toOtherDevice } from '@shared/ui/send/send-ways'
+import { sendStep, toOtherDevice } from '@shared/ui/send/send-ways'
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
 import { PictureMark } from '../../ui/choice'
@@ -89,6 +89,7 @@ export function ChoiceBar() {
   const ways = useAndroidWays(files)
   if (!choice) return null
   const { text, note, problem, saved, there, ids, askToDelete, removeAll, all, end } = choice
+  const step = sendStep(there.length > 0 ? [...ways, toOtherDevice(ids)] : [])
   const words = (
     <View style={{ flex: 1, paddingVertical: 6 }}>
       <Text isBold tone="onChosen">
@@ -114,20 +115,18 @@ export function ChoiceBar() {
   )
   const deeds = (
     <>
-      {there.length > 0 && (
-        <>
-          <MoreMenu word={SEND} title={text}>
-            <MenuGroup name="Open and share">
-              {[...ways, toOtherDevice(ids)].map(({ name, run }) => (
-                <MenuButton key={name} onPress={run}>
-                  {name}
-                </MenuButton>
-              ))}
-            </MenuGroup>
-          </MoreMenu>
-          <DarkButton onPress={askToDelete}>Delete files</DarkButton>
-        </>
+      {step && (
+        <MoreMenu word={step.name} title={text}>
+          <MenuGroup name={step.group}>
+            {step.lines.map(({ name, run }) => (
+              <MenuButton key={name} onPress={run}>
+                {name}
+              </MenuButton>
+            ))}
+          </MenuGroup>
+        </MoreMenu>
       )}
+      {there.length > 0 && <DarkButton onPress={askToDelete}>Delete files</DarkButton>}
       {saved.length === 0 ? (
         <DarkButton onPress={removeAll}>{REMOVE}</DarkButton>
       ) : (
