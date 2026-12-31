@@ -140,7 +140,7 @@ export const SAVED: Guide[] = [
             </p>
             <Table
               name="The menu of a saved video"
-              head={['', 'What it does']}
+              head={['Choice', 'What it does']}
               rows={MENU.map(([name, does]) => [<Press key={name}>{name!}</Press>, does])}
             />
           </>
@@ -203,7 +203,11 @@ export const SAVED: Guide[] = [
         heading: 'Touches and keys',
         content: (
           <>
-            <Table name="Touches and keys" head={['', 'On a phone', 'On a PC']} rows={TOUCHES} />
+            <Table
+              name="Touches and keys"
+              head={['What happens', 'On a phone', 'On a PC']}
+              rows={TOUCHES}
+            />
             <p>Title and buttons fade out while the video plays. A pause brings them back.</p>
             <If has="doubleTapFavourite">
               <p>
@@ -220,7 +224,11 @@ export const SAVED: Guide[] = [
         needs: 'threeButtons',
         content: (
           <>
-            <Table name="The buttons at the side" head={['', 'What it does']} rows={AT_THE_SIDE} />
+            <Table
+              name="The buttons at the side"
+              head={['Button', 'What it does']}
+              rows={AT_THE_SIDE}
+            />
             <p>
               All the rest, also <Press>Collections</Press>, is behind the three dots at the top. A
               photo has the same buttons. A WhatsApp status shows <Press>Save</Press> first, and
@@ -437,7 +445,11 @@ export const SAVED: Guide[] = [
         heading: 'Choose them',
         content: (
           <>
-            <Table name="How to choose" head={['', 'On a phone', 'On a PC']} rows={CHOOSING} />
+            <Table
+              name="How to choose"
+              head={['What you want', 'On a phone', 'On a PC']}
+              rows={CHOOSING}
+            />
             <p>
               <Press>Select</Press> in the menu of a video begins it too.
             </p>

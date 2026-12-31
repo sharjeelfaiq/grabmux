@@ -26,6 +26,22 @@ const hasVisits = files.includes('visits.js')
 /** What the camera of a phone reads. Without it, the button of that page is hidden. */
 const CODE = `192.168.0.5,10.0.0.5/47653/${'0a'.repeat(32)}`
 
+test('the words are in the typeface of the apps, from one file', async ({ page }) => {
+  const files: string[] = []
+  page.on('request', (request) => {
+    if (request.resourceType() === 'font') files.push(new URL(request.url()).pathname)
+  })
+  await page.goto('/docs')
+  const { isLoaded, first } = await page.evaluate(async () => {
+    await document.fonts.ready
+    const [first = ''] = getComputedStyle(document.querySelector('h1')!).fontFamily.split(',')
+    return { first, isLoaded: document.fonts.check(`700 20px ${first}`) }
+  })
+  expect(first).toMatch(/letters/)
+  expect(isLoaded).toBe(true)
+  expect([...new Set(files)]).toEqual([expect.stringMatching(/google_sans_latin.*\.woff2$/)])
+})
+
 for (const address of pages) {
   const opened = address === '/connect' ? `${address}#${CODE}` : address
   test(`${address} is complete, accessible and loads only its own files`, async ({

@@ -3,7 +3,7 @@
 
 /* The type and shape of the apps, see docs/design/README.md. */
 @theme {
-  --font-sans: var(--font-figtree), 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+  --font-sans: var(--font-letters), 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
   /* What can be pressed, pictures and groups, and large panels. */
   --radius-*: initial;
   --radius-md: 8px;

@@ -54,8 +54,8 @@ await writeFile(path.join(generated, 'colours.css'), `@theme static {\n${colours
 // ---- Licence of the typeface
 
 await copyFile(
-  path.join(website, 'fonts/Figtree-licence.txt'),
-  path.join(website, 'public/Figtree-licence.txt'),
+  path.join(project, 'shared/fonts/google-sans-licence.txt'),
+  path.join(website, 'public/google-sans-licence.txt'),
 )
 
 // ---- What tells search engines that a message about changed pages comes from us

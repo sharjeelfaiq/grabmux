@@ -4,10 +4,11 @@ import type { ReactNode } from 'react'
 import { ADDRESS } from '@/lib/site'
 import './app.css'
 
-const figtree = localFont({
-  src: '../../fonts/figtree-latin-wght-normal.woff2',
-  weight: '300 900',
-  variable: '--font-figtree',
+/** The typeface of both apps, from their own file. All words of the website are in Latin letters. */
+const letters = localFont({
+  src: '../../../shared/fonts/google-sans-latin.woff2',
+  weight: '400 700',
+  variable: '--font-letters',
 })
 
 export const metadata: Metadata = {
@@ -25,7 +26,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={figtree.variable}>
+    <html lang="en" className={letters.variable}>
       <body>{children}</body>
     </html>
   )

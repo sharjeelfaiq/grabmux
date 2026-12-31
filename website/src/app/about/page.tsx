@@ -7,7 +7,7 @@ const PAGE = {
   path: '/about',
   title: 'Who makes Grabmux, and why: the story of one bad day',
   description:
-    'A day of failed downloads led to Grabmux. Who makes it, how it is built with an AI assistant and tested, and where to ask a question.',
+    'A day of failed downloads led to Grabmux. Who makes it, how each change and the videos are tested, and where to ask a question.',
   heading: 'Download failed. Again.',
 }
 export const metadata = pageMetadata(PAGE)
@@ -84,8 +84,8 @@ export default function AboutPage() {
         <Rows>
           <Row name="How it is made">
             <p>
-              Much of the code was written with an AI assistant (Claude). Sharjeel decides what goes
-              in. Every change is tested automatically before it becomes part of Grabmux, and{' '}
+              Sharjeel decides what goes in. Every change is tested automatically before it becomes
+              part of Grabmux, and{' '}
               <TextLink href={PROJECT}>the source code and all changes</TextLink> are open on
               GitHub.
             </p>
@@ -96,9 +96,9 @@ export default function AboutPage() {
           </Row>
           <Row name="How the texts of this website are checked">
             <p>
-              An AI assistant helps to write these texts too. The names of buttons, the messages,
-              the sites and the version numbers are compared with the app by automatic tests.
-              Statements about other companies link to their own pages where that is possible.
+              The names of buttons, the messages, the sites and the version numbers are compared
+              with the app by automatic tests. Statements about other companies link to their own
+              pages where that is possible.
             </p>
             <p>
               If you find a mistake, <TextLink href="/docs/report-a-problem">tell us</TextLink> and

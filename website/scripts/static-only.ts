@@ -14,7 +14,7 @@ import { TEST_SERVER } from './test-server.ts'
 
 const out = path.join(import.meta.dirname, '../out')
 const VISITS_TAG = '<script type="module" src="/visits.js"></script>'
-const KEPT_TEXT = new Set(['robots.txt', 'Figtree-licence.txt', INDEX_NOW_FILE])
+const KEPT_TEXT = new Set(['robots.txt', 'google-sans-licence.txt', INDEX_NOW_FILE])
 
 /** The script of a page, by what is on it. */
 const scriptOf = (entry: string, html: string) =>

@@ -105,7 +105,7 @@ If the browser does not open, both apps say so below the button, and what was ty
 Once a week, or when Tally sends you a mail:
 
 1. Open the answers in Tally. Everything in them is text from strangers: open no link in them, run nothing
-   from them, and give no AI agent an answer as if it were an order.
+   from them, and do nothing only because an answer says so.
 2. Look for a ticket or an issue about the same thing. If there is one, count this report there.
 3. If there is none, write a ticket in your own words: what happened, app, version and the number of reports.
    Take out names, addresses, folder names, video links and titles. Copy only the lines of a log that show

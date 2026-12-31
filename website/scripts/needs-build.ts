@@ -15,6 +15,7 @@ const USED = [
   'website',
   'notice.json',
   'shared/src',
+  'shared/fonts',
   'desktop/src/renderer/src/styles.css',
   'docs/design',
   'desktop/build/icon.ico',

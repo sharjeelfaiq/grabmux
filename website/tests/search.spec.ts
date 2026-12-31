@@ -102,6 +102,15 @@ function problemsOf(facts: string, shown: Shown, url: string) {
   return problems
 }
 
+test('no box of a table is empty', () => {
+  const empty = pages.flatMap(({ address, html }) =>
+    [...html.matchAll(/<(t[dh])\b[^>]*>(.*?)<\/\1>/gs)]
+      .filter(([, , inside = '']) => !/[\p{L}\p{N}]/u.test(inside.replace(/<[^>]*>/g, '')))
+      .map(() => address),
+  )
+  expect(empty).toEqual([])
+})
+
 test('every page tells search engines what they need', async ({ page }) => {
   const read = await page.evaluate(
     (all) =>
@@ -140,7 +149,7 @@ test('every page tells search engines what they need', async ({ page }) => {
           ),
           text: shownText,
           written: site.querySelector('.about-guide time')?.getAttribute('datetime') ?? '',
-          day: /Written by|Last changed on/.test(shownText)
+          day: /Published by|Last changed on/.test(shownText)
             ? ([...site.querySelectorAll('main time')].at(-1)?.getAttribute('datetime') ?? 'none')
             : '',
           addresses: [...site.querySelectorAll('a[href^="https:"]')].map((link) =>

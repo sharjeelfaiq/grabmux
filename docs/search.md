@@ -169,7 +169,7 @@ answer stands today. "New" is a page that is planned.
 
 ## What search shows for the main questions
 
-Looked up on 2026-12-27 for GM-374, once each, without signing in, with the web search of the AI agent.
+Looked up on 2026-12-27 for GM-374, once each, without signing in, with a web search.
 It shows results for the USA and does not say which search engine is behind it or in which order they
 stand. So this says what kind of pages people get, and not who is first. Google's own page and Bing refuse
 programs, and nobody went around that. The owner can look at them by hand.

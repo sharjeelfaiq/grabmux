@@ -747,7 +747,7 @@ export const START: Guide[] = [
           <>
             <Table
               name="Windows and Android compared"
-              head={['', 'Windows', 'Android']}
+              head={['What differs', 'Windows', 'Android']}
               rows={COMPARED}
             />
             <Know>

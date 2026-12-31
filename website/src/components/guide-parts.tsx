@@ -112,15 +112,11 @@ export function Table({
       <table>
         <thead>
           <tr>
-            {head.map((cell, place) =>
-              cell ? (
-                <th key={cell} scope="col">
-                  {cell}
-                </th>
-              ) : (
-                <td key={place} />
-              ),
-            )}
+            {head.map((cell) => (
+              <th key={cell} scope="col">
+                {cell}
+              </th>
+            ))}
           </tr>
         </thead>
         <tbody>

@@ -46,7 +46,7 @@ export function GuidePage({ guide, children }: { guide: Guide; children?: ReactN
         <SeeAlso pages={relatedOf(guide)} />
         <footer className="about-guide">
           <p>
-            Written by <a href="/about">{MAKER.name}</a> on{' '}
+            Published by <a href="/about">{MAKER.name}</a> on{' '}
             <time dateTime={written}>{dayText(written)}</time>.
             {changed && (
               <>

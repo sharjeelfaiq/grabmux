@@ -85,7 +85,7 @@ close to Figtree, the one before, which drew some Vietnamese letters wrongly. Ja
 system.
 
 - It has the [SIL Open Font License](https://github.com/google/fonts/tree/main/ofl/googlesans) and is part of the apps, so it looks
-  the same on every device. Nothing is loaded from Google.
+  the same on every device. The website brings it too. Nothing is loaded from Google.
 - Its name is a [trademark of Google](https://github.com/google/fonts/blob/main/ofl/googlesans/TRADEMARKS.md). So it is named only
   where the licences are, and never in advertising.
 - `shared/scripts/make-fonts.py` makes all files from version 14.000: one file for each weight in `mobile/assets/fonts`, and one
@@ -354,7 +354,8 @@ without a border. It follows the light or dark setting of the visitor.
   LocalSend's website was the model for the first and the docs of LM Studio for the second.
 - Both apps have the same place everywhere: both in the scene and in the three steps, and one half each on the
   download page. Getting one app or the other is the same action, so both buttons are yellow.
-- Figtree is stored in `website/fonts` with its SIL Open Font License. Titles are large and bold.
+- Google Sans as in the apps, from the file with the Latin letters in `shared/fonts` (GM-522). The website has no other
+  letters. The browser gets it with the page and shows a typeface of the same width until then. Titles are large and bold.
 - The layout changes at 600, 840 and 1200, the start page at 900. A line of text has about 73 letters, and tables, pictures
   and code have more room. What stands alone and can be pressed is at least 40 high, and 48 with a finger. `app.css` has
   these as `--side`, `--line` and `--press`, and `tests/finger.spec.ts` measures them.

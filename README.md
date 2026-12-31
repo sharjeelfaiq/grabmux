@@ -150,7 +150,7 @@ It is in `mobile/`. Its programs are built from source with `mobile/scripts/engi
 Linux and the Android NDK, so GitHub does this for every change. Some of its tests use the real yt-dlp and
 FFmpeg. They run only on Linux, after `scripts/engine/build.sh host` in `mobile/`.
 
-Contributors and AI agents should read [AGENTS.md](AGENTS.md) first. What Grabmux has to
+Contributors should read [AGENTS.md](AGENTS.md) first. What Grabmux has to
 do is in [docs/requirements.md](docs/requirements.md). How to update it and make a release is
 in [docs/maintenance.md](docs/maintenance.md). The website is explained in
 [docs/website.md](docs/website.md), and which file does what is in [docs/code.md](docs/code.md).

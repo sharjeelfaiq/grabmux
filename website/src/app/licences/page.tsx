@@ -75,8 +75,10 @@ export default function LicencesPage() {
       </Row>
       <Row name="Typeface of this website">
         <p>
-          Figtree by the Figtree Project Authors, under the SIL Open Font License 1.1:{' '}
-          <TextLink href="/Figtree-licence.txt">licence of Figtree</TextLink>.
+          Google Sans by the Google Sans Project Authors, under the SIL Open Font License 1.1:{' '}
+          <TextLink href="/google-sans-licence.txt">licence of Google Sans</TextLink>. The name is a
+          trademark of Google LLC. Grabmux does not belong to Google or YouTube, and neither of them
+          has approved it.
         </p>
       </Row>
       <Row name="Pictures">

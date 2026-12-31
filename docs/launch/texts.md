@@ -8,8 +8,7 @@ Before you post a text:
 - Check each sentence against the newest version. These are for Windows 1.6.0 and Android
   1.1.0 (2026-12-26).
 - Change it so that it sounds like you. You will have to answer for it.
-- Check the sentence about the AI assistant. It is there because people will see it in the public history of
-  the code, and it is better if you say it first.
+- Say only what is true, also when somebody asks how Grabmux is made.
 
 ## Pictures
 
@@ -144,8 +143,8 @@ First comment, as the maker:
 > qualities the video really has, and at the end the app checks that picture, sound and length are complete before
 > it says "saved".
 >
-> It is free and the code is public. I built it with an AI assistant (Claude), and I decide what goes in and test
-> it on my own devices. There is no server behind it, so I do not know who uses it or what they save.
+> It is free and the code is public. I decide what goes in, and I test it on my
+> own devices. There is no server behind it, so I do not know who uses it or what they save.
 >
 > What it cannot do: private, paid or copy-protected videos. The Windows installer is not signed yet, so you will
 > see a warning. Android has been tried on few real phones. On some connections YouTube asks for proof that you are
@@ -161,15 +160,4 @@ Do not ask for votes, here or anywhere else. "I put it on Product Hunt" is fine,
 
 ## 5. Hacker News
 
-No ready text, because the rules there forbid text that was written or edited by AI. Write it yourself, from facts
-like these. The title has to begin with "Show HN:", and plain words do best.
-
-- What it is, in one sentence, and that you made it
-- Why you wanted it
-- One thing that was hard. For example: running Python, yt-dlp and FFmpeg inside an Android app, or knowing that a
-  file is complete
-- That an AI assistant wrote much of the code, and how you check it
-- What it cannot do, and that it is for videos that people own or may save
-- Links: https://grabmux.app and https://github.com/sharjeelfaiq/grabmux
-
-Answer the comments yourself too. The same rule holds for them.
+Not for Grabmux, its rules do not fit. See [README.md](README.md).

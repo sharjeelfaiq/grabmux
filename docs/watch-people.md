@@ -76,8 +76,8 @@ It counts as found without help when:
 
 1. Write down the notes on the same day, one line for each trouble: the task, what happened, the device
    and the person's number. Nothing that shows who it was.
-2. Give the lines to an AI agent with this order: "Put the same troubles together, count how many of the five
-   people had each one, and sort them. Do not guess at reasons."
+2. Put the same troubles together, count how many of the five people had each one, and sort them. Do not guess at
+   reasons.
 3. Everything that stopped two or more people becomes a ticket, and is done before GM-226. What one person
    had goes on a list for later.
 4. If something large was changed, let two new people try it again.

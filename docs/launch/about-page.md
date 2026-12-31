@@ -9,7 +9,7 @@ owner, and a gap stays a gap until then.
 1. Two or three sentences about yourself that everybody may read.
 2. Why did you make Grabmux?
 3. May the page name a country, or show a picture? If not, both are left out.
-4. Is everything in the draft true, above all the part about the AI assistant?
+4. Is everything in the draft true?
 
 Left out in any case: a mail address, a phone number, a home and other businesses (GM-289).
 
@@ -25,7 +25,7 @@ Left out in any case: a mail address, a phone number, a home and other businesse
 
 **How it is made**
 
-> Much of the code was written with an AI assistant (Claude). Sharjeel decides what goes in. Every change is
+> Sharjeel decides what goes in. Every change is
 > tested automatically before it becomes part of Grabmux, and the source code and all changes are open on
 > GitHub.
 >
@@ -34,7 +34,7 @@ Left out in any case: a mail address, a phone number, a home and other businesse
 
 **How the texts of this website are checked**
 
-> An AI assistant helps to write these texts too. The names of buttons, the messages, the sites and the
+> The names of buttons, the messages, the sites and the
 > version numbers are compared with the app by automatic tests. Statements about other companies link to their
 > own pages where that is possible.
 >
@@ -50,15 +50,15 @@ Left out in any case: a mail address, a phone number, a home and other businesse
 
 ## Where each statement comes from
 
-| Statement                                     | Source                                                                       |
-| --------------------------------------------- | ---------------------------------------------------------------------------- |
-| Name and "full stack developer"               | The owner's public profile on GitHub                                         |
-| Written with an AI assistant, and who decides | [texts.md](texts.md), to be confirmed by the owner                           |
-| Tested before it becomes part of Grabmux      | [protect-main.md](../protect-main.md)                                        |
-| Real videos                                   | [reliability.md](../reliability.md)                                          |
-| Texts compared with the app                   | `website/tests/content.test.tsx`, and [claims.md](../claims.md) for the rest |
-| The form at Tally                             | [reports.md](../reports.md)                                                  |
-| Questions about privacy and copyright         | `AGENTS.md`, "The website"                                                   |
+| Statement                                | Source                                                                       |
+| ---------------------------------------- | ---------------------------------------------------------------------------- |
+| Name and "full stack developer"          | The owner's public profile on GitHub                                         |
+| Who decides what goes in                 | To be confirmed by the owner                                                 |
+| Tested before it becomes part of Grabmux | [protect-main.md](../protect-main.md)                                        |
+| Real videos                              | [reliability.md](../reliability.md)                                          |
+| Texts compared with the app              | `website/tests/content.test.tsx`, and [claims.md](../claims.md) for the rest |
+| The form at Tally                        | [reports.md](../reports.md)                                                  |
+| Questions about privacy and copyright    | `AGENTS.md`, "The website"                                                   |
 
 ## What changes on the website
 

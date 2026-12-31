@@ -61,6 +61,13 @@ test('each change is tested where it matters', () => {
     'mobile',
     'website',
   ])
+  assert.deepEqual(parts('shared/fonts/google-sans-latin.woff2'), [
+    'repository',
+    'shared',
+    'desktop',
+    'mobile',
+    'website',
+  ])
   assert.deepEqual(parts('desktop/build/icon.ico'), [
     'repository',
     'desktop',
