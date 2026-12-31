@@ -4,11 +4,16 @@ import type { ReactNode } from 'react'
 import { ADDRESS } from '@/lib/site'
 import './app.css'
 
-/** The typeface of both apps, from their own file. All words of the website are in Latin letters. */
+/**
+ * The typeface of both apps, from their own file. All words of the website are in Latin letters. It does
+ * not hold up the first view: asked for first of all, it made the start page 0.4 seconds slower on a slow
+ * phone (GM-522). Until it is there, Arial or Roboto stand in its place, made as wide as it.
+ */
 const letters = localFont({
   src: '../../../shared/fonts/google-sans-latin.woff2',
   weight: '400 700',
   variable: '--font-letters',
+  preload: false,
 })
 
 export const metadata: Metadata = {

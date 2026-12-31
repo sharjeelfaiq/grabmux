@@ -663,8 +663,67 @@ export const DOWNLOADING: Guide[] = [
         ),
       },
     ],
-    related: ['keep-running', 'save-several-videos', '/docs/messages'],
+    related: ['choose-your-sound', 'keep-running', 'save-several-videos', '/docs/messages'],
     written: '2026-12-30',
+  },
+  {
+    id: 'choose-your-sound',
+    group: 'downloading',
+    name: 'Choose your notification sound',
+    short: 'Your own sound',
+    title: 'Choose the notification sound of Grabmux',
+    description:
+      'Pick the sound that Grabmux plays when a video is saved or needs you, from a list in Settings, or use the sound of your own phone or PC.',
+    lead: 'Pick the sound that you like from a list. It works the same way on a phone and on a PC.',
+    functions: ['chooseSound'],
+    words:
+      'notification sound tone ringtone change pick default list own system alert saved finished',
+    sections: [
+      {
+        heading: 'Choose one',
+        content: (
+          <Steps>
+            <li>
+              Open Settings and press <Press>Notification sound</Press>. It shows the name of the
+              sound that you have now.
+            </li>
+            <li>Press a name in the list. You hear it, and it is chosen.</li>
+          </Steps>
+        ),
+      },
+      {
+        heading: 'What is in the list',
+        content: (
+          <Bullets>
+            <li>
+              Each choice is a pair that belongs together: one sound for a saved video, and one for
+              when Grabmux needs you.
+            </li>
+            <li>The first one is the sound that Grabmux has from the start.</li>
+            <li>The last one is the notification sound of your own device.</li>
+          </Bullets>
+        ),
+      },
+      {
+        heading: 'Good to know',
+        content: (
+          <Bullets>
+            <li>The next notification has the new sound, also while Grabmux is closed.</li>
+            <li>An update keeps your choice, and so does a move to a new device.</li>
+            <li>
+              If you chose another sound in the settings of Android, Grabmux keeps it until you
+              press one here.
+            </li>
+            <li>
+              Nothing is heard on Do not disturb or on a muted device. The list then says why you
+              hear nothing.
+            </li>
+          </Bullets>
+        ),
+      },
+    ],
+    related: ['notifications-and-sounds', 'move-to-a-new-device', 'keep-running'],
+    written: '2026-12-31',
   },
   {
     id: 'data-and-speed',

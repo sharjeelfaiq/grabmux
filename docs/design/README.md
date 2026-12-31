@@ -355,7 +355,8 @@ without a border. It follows the light or dark setting of the visitor.
 - Both apps have the same place everywhere: both in the scene and in the three steps, and one half each on the
   download page. Getting one app or the other is the same action, so both buttons are yellow.
 - Google Sans as in the apps, from the file with the Latin letters in `shared/fonts` (GM-522). The website has no other
-  letters. The browser gets it with the page and shows a typeface of the same width until then. Titles are large and bold.
+  letters. It does not hold up the page: until it is there, the browser shows a typeface
+  made as wide as it. Titles are large and bold.
 - The layout changes at 600, 840 and 1200, the start page at 900. A line of text has about 73 letters, and tables, pictures
   and code have more room. What stands alone and can be pressed is at least 40 high, and 48 with a finger. `app.css` has
   these as `--side`, `--line` and `--press`, and `tests/finger.spec.ts` measures them.

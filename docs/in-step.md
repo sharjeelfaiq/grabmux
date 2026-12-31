@@ -230,6 +230,7 @@ The words are those of the website: a guide in the docs (`website/src/content/gu
 | Docs       | free-space                  | Cancel, and keep or delete the unfinished files   |
 | Docs       | keep-running                | Keep working in the background                    |
 | Docs       | notifications-and-sounds    | Notifications and sounds                          |
+| Docs       | choose-your-sound           | planned: GM-573                                   |
 | Docs       | data-and-speed              | Only on Wi-Fi or without a data limit             |
 | Docs       | use-a-proxy                 | Speed limit, several pieces, proxy, IPv4          |
 | Docs       | find-your-files             | Saved videos: open, search, remove, delete        |
@@ -279,6 +280,7 @@ What stands on the website before the apps have it. When a ticket is finished, t
 
 | Function           | Ticket | Where                                      | What to look at                                                                                      |
 | ------------------ | ------ | ------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| chooseSound        | GM-573 | choose-your-sound                          | The names of the sounds, how many there are, and which one is the first                              |
 | doubleTapFavourite | GM-565 | watch, collections                         | The jump of 10 seconds is gone everywhere, also under Options                                        |
 | panelStays         | GM-561 | panel-for-a-shared-link                    | What the panel offers at the end                                                                     |
 | threads            | GM-563 | threads-videos                             | The trial. The number and the list of sites, also on the first page                                  |

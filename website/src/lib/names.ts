@@ -125,6 +125,8 @@ export const NAMES_TO_COME: readonly string[] = [
   'In the picture',
   // GM-335
   'Save two at once from different sites',
+  // GM-573
+  'Notification sound',
 ]
 /** Names that only the versions before the new look have. The apps in this repository are newer. */
 export const NAMES_BEFORE: readonly string[] = [

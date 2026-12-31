@@ -1,9 +1,19 @@
 @import 'tailwindcss';
 @import '../generated/colours.css';
 
+/* Next.js makes Arial as wide as the typeface until that is there. A phone with Android has no Arial. */
+@font-face {
+  font-family: 'Letters on Android';
+  src: local('Roboto'), local('Roboto-Regular');
+  ascent-override: 94.9%;
+  descent-override: 28.1%;
+  line-gap-override: 0%;
+  size-adjust: 101.8%;
+}
+
 /* The type and shape of the apps, see docs/design/README.md. */
 @theme {
-  --font-sans: var(--font-letters), 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+  --font-sans: var(--font-letters), 'Letters on Android', 'Segoe UI', system-ui, sans-serif;
   /* What can be pressed, pictures and groups, and large panels. */
   --radius-*: initial;
   --radius-md: 8px;
