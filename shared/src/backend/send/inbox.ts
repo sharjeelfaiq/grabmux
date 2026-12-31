@@ -1,8 +1,15 @@
 import { mkdir, rm, stat } from 'node:fs/promises'
 import { join } from 'node:path'
-import { checkSaveFolder, folderInside, takesLargeFiles, workBase } from '@platform/saving'
+import {
+  checkSaveFolder,
+  folderInside,
+  freeBytesFor,
+  takesLargeFiles,
+  workBase,
+} from '@platform/saving'
 import { checkFileSize } from '@shared/backend/downloads/space'
 import { fromBase64 } from '@shared/backend/common/base64'
+import { freeBytesIn } from '@shared/backend/files/folders'
 import { safeFolderName } from '@shared/backend/files/file-name'
 import { placeFiles } from '@shared/backend/files/place-files'
 import type { SendOptions } from './sending'
@@ -12,10 +19,20 @@ import { shownTitle } from '@shared/facts/files/video-name'
 const DAMAGED = 'The file arrived damaged. Send it again.'
 const NOT_SAVED = 'The file could not be saved. Check the save folder in Settings.'
 
+/** The device itself needs room too, also when the save folder is somewhere else, like on a memory card. */
+export async function roomFor(saveFolder: string): Promise<number | null> {
+  const own = freeBytesIn(workBase(saveFolder)).catch(() => null)
+  const known = (await Promise.all([freeBytesFor(saveFolder), own])).filter((one) => one !== null)
+  return known.length > 0 ? Math.min(...known) : null
+}
+
 /** What this device gets. Files wait in a folder of their own until they are complete and checked. */
 export class Inbox {
   items: Offered[] = []
+  /** So many bytes were free when it was opened, or null if that is not known. */
+  room: number | null = null
   private folder = ''
+  private opening: Promise<unknown> = Promise.resolve()
 
   constructor(
     private readonly options: Pick<
@@ -24,8 +41,14 @@ export class Inbox {
     >,
   ) {}
 
-  /** Before any of it comes. Answers with a problem if there is no place for it. */
-  async open(items: Offered[]): Promise<string | null> {
+  /** Before any of it comes. Answers with a problem if there is no place for it. The last one counts. */
+  open(items: Offered[]): Promise<string | null> {
+    const opened = this.opening.then(() => this.openNow(items))
+    this.opening = opened.catch(() => undefined)
+    return opened
+  }
+
+  private async openNow(items: Offered[]): Promise<string | null> {
     const { saveFolder } = this.options.settings.get()
     const bytes = items.flatMap(({ files }) => files).reduce((sum, file) => sum + file.bytes, 0)
     // For a moment, a file can be there twice.
@@ -34,11 +57,12 @@ export class Inbox {
     if (!check.ok) return check.message
     const fits = await checkFileSize(largest, () => takesLargeFiles(saveFolder))
     if (!fits.ok) return fits.message
-    await this.clean()
+    await this.empty()
     this.folder = join(workBase(saveFolder), '.grabmux-received')
     // Left behind if Grabmux ended while something came.
     await rm(this.folder, { recursive: true, force: true })
     await mkdir(this.folder, { recursive: true })
+    this.room = await roomFor(saveFolder)
     this.items = items
     return null
   }
@@ -113,7 +137,13 @@ export class Inbox {
     }
   }
 
+  /** Whoever comes next has the same folder, so nothing may be made there any more after this. */
   async clean(): Promise<void> {
+    await this.opening
+    await this.empty()
+  }
+
+  private async empty(): Promise<void> {
     this.items = []
     if (this.folder) await rm(this.folder, { recursive: true, force: true }).catch(() => undefined)
     this.folder = ''

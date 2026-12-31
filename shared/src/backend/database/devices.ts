@@ -26,13 +26,14 @@ export class DeviceStore {
     return this.rows().flatMap(({ address }) => address ?? [])
   }
 
-  /** Adds it, or notes that it was used again. */
+  /** Adds it, or notes that it was used again. Without an address, it keeps the one it had. */
   use({ id, name, address }: { id: string; name: string; address?: string }): void {
     this.database
       .prepare(
         `INSERT INTO paired_devices (id, name, address, added_at, used_at) VALUES (?, ?, ?, ?, ?)
          ON CONFLICT (id) DO UPDATE SET
-           name = excluded.name, address = excluded.address, used_at = excluded.used_at`,
+           name = excluded.name, used_at = excluded.used_at,
+           address = COALESCE(excluded.address, paired_devices.address)`,
       )
       .run(id, name, address ?? null, Date.now(), Date.now())
   }

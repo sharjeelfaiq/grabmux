@@ -1,4 +1,4 @@
-import type { RequestInput, SendDevices, SendItem, SendState } from '@shared/api'
+import type { DeviceKind, RequestInput, SendDevices, SendItem, SendState } from '@shared/api'
 import { shownTitle } from '@shared/facts/files/video-name'
 import type { DeviceStore } from '@shared/backend/database/devices'
 import type { HistoryStore } from '@shared/backend/database/history'
@@ -19,8 +19,9 @@ export interface SendOptions {
   ownFolders: readonly string[]
   /** How this device is called on the other one. */
   name: string
-  /** Hears whether the device must not go to sleep. */
-  keepAwake: (hasWork: boolean) => void
+  kind: DeviceKind
+  /** Hears each step, because the device must not go to sleep in some of them. */
+  keepAwake: (step: SendState['step']) => void
   /** The SHA-256 of a file in small hexadecimal letters. */
   sumOf: (file: string) => Promise<string>
   /** Hears each change. */
@@ -28,8 +29,9 @@ export interface SendOptions {
 }
 
 const CLOSED: SendState = {
-  ...{ step: 'closed', address: null, digits: null, device: null, going: [], coming: [] },
-  ...{ moving: null, sent: 0, received: 0, problem: null, question: 0 },
+  ...{ step: 'closed', address: null, digits: null, device: null, other: null },
+  ...{ going: [], coming: [], room: null, moving: null, sent: 0, received: 0 },
+  ...{ problem: null, note: null, question: 0 },
 }
 
 export const itemsOf = (items: readonly Offered[]): SendItem[] =>
@@ -41,15 +43,24 @@ export const itemsOf = (items: readonly Offered[]): SendItem[] =>
 /** How often the window hears about a file that moves. */
 const EVERY_MS = 250
 
+/** What the app needs of sending. A PC has one side of it. */
+export type SendingSides = Pick<
+  Sending,
+  'open' | 'answer' | 'close' | 'forget' | 'devices' | 'isMoving'
+>
+
+/** So that no number belongs to two questions, also when the other side has taken over. */
+let questions = 0
+
 /** What sending is like on both devices. Only while the user has it open, anything is sent or heard. */
 export abstract class Sending {
   state: SendState = CLOSED
   protected readonly outbox: Outbox
   protected readonly inbox: Inbox
   private asked: ((yes: boolean) => void) | undefined
-  private questions = 0
   /** Opening and closing wait for each other, so nothing stays open that was closed meanwhile. */
   private last: Promise<unknown> = Promise.resolve()
+  private opening = new AbortController()
   private toldAt = 0
 
   constructor(protected readonly options: SendOptions) {
@@ -57,8 +68,8 @@ export abstract class Sending {
     this.inbox = new Inbox(options)
   }
 
-  /** Listens on the PC, and looks for the PC on the phone. */
-  protected abstract begin(address: string | undefined): Promise<void>
+  /** Listens, or looks for the device that does. If the signal comes, nobody waits for it any more. */
+  protected abstract begin(address: string | undefined, signal: AbortSignal): Promise<void>
   protected abstract stop(): Promise<void>
 
   get devices(): DeviceStore {
@@ -76,12 +87,40 @@ export abstract class Sending {
     return this.state.step === 'moving'
   }
 
+  /** True while a file is moving, and not while the connection is lost. */
+  get isBusy(): boolean {
+    return this.isMoving && !this.state.problem
+  }
+
   open(input: RequestInput<'send:open'>): Promise<SendState> {
-    return this.inTurn(() => this.openNow(input))
+    const signal = this.giveUp()
+    return this.inTurn(() => this.openNow(input, signal))
   }
 
   close(): Promise<void> {
+    this.giveUp()
     return this.inTurn(() => this.closeNow())
+  }
+
+  /**
+   * The phone has closed its door because it was put away. Whoever comes back gets a new code for the same videos.
+   * It does nothing once the two devices are connected.
+   */
+  renew(): Promise<void> {
+    const { signal } = this.opening
+    return this.inTurn(async () => {
+      if (signal.aborted || !['code', 'compare'].includes(this.state.step)) return
+      await this.stop()
+      this.change({ address: null, digits: null, device: null, other: null, note: null })
+      await this.begin(undefined, signal)
+    })
+  }
+
+  /** Ends what is still being opened, because making a code can take a while. The next one has a new signal. */
+  private giveUp(): AbortSignal {
+    this.opening.abort()
+    this.opening = new AbortController()
+    return this.opening.signal
   }
 
   private inTurn<T>(work: () => Promise<T>): Promise<T> {
@@ -90,14 +129,19 @@ export abstract class Sending {
     return done
   }
 
-  private async openNow({ ids, address }: RequestInput<'send:open'>): Promise<SendState> {
+  private async openNow(
+    { ids, address }: RequestInput<'send:open'>,
+    signal: AbortSignal,
+  ): Promise<SendState> {
     // Any website can open an address, and must not end what is running.
-    if (address !== undefined && this.isMoving && !this.state.problem) return this.state
+    if (address !== undefined && this.isBusy) return this.state
     await this.closeNow()
+    if (signal.aborted) return this.state
     const problem = await this.outbox.load(ids)
+    if (signal.aborted) return this.state
     this.state = { ...CLOSED, going: itemsOf(this.outbox.items.map(({ offered }) => offered)) }
     if (problem) this.fail(problem)
-    else await this.begin(address)
+    else await this.begin(address, signal)
     return this.state
   }
 
@@ -121,7 +165,7 @@ export abstract class Sending {
   protected question(change: Partial<SendState>): Promise<boolean> {
     return new Promise((done) => {
       this.asked = done
-      this.change({ ...change, question: ++this.questions })
+      this.change({ ...change, question: ++questions })
     })
   }
 
@@ -133,11 +177,11 @@ export abstract class Sending {
 
   protected fail(problem: string): void {
     this.asked = undefined
-    this.change({ step: 'failed', moving: null, digits: null, problem })
+    this.change({ step: 'failed', moving: null, digits: null, note: null, problem })
   }
 
   private tell(): void {
-    this.options.keepAwake(this.isMoving)
+    this.options.keepAwake(this.state.step)
     this.options.changed(this.state)
   }
 

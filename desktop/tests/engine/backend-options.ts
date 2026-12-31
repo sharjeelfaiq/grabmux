@@ -16,7 +16,7 @@ import { PictureStore } from '@shared/backend/database/pictures'
 import { OutageNotice } from '@shared/backend/problems/outage-notice'
 import { SponsorBlock } from '@shared/backend/parts/sponsor-block'
 import { UnfinishedStore } from '@shared/backend/database/unfinished'
-import { PcSide } from '@shared/backend/send/pc-side'
+import { ListeningSide } from '@shared/backend/send/listening-side'
 import { QueueStore } from '@shared/backend/queue/queue-store'
 import { engineInfo } from '../../src/main/engines/info'
 import { UPDATABLE_ENGINES } from '../../src/main/engines/store'
@@ -87,14 +87,14 @@ export const testOptions = {
   // Nobody has switched it on.
   renewal: new Renewal({ updates, settings: new SettingsStore(nothing, 'C:\\Videos') }),
   sessions: new Sessions(join(tmpdir(), 'grabmux-no-session'), { write: unused, read: unused }),
-  sending: new PcSide(
+  sending: new ListeningSide(
     {
       history: new HistoryStore(nothing),
       pictures: new PictureStore(nothing, unused),
       settings: new SettingsStore(nothing, 'C:\\Videos'),
       texts: new TextStore(textsIn(':memory:')),
       devices: new DeviceStore(nothing),
-      ...{ ownFolders: [], name: 'PC', sumOf: unused },
+      ...{ ownFolders: [], name: 'PC', kind: 'pc', sumOf: unused },
       ...{ keepAwake: () => undefined, changed: () => undefined },
     },
     unused,

@@ -696,13 +696,16 @@ if (is('channel')) {
 if (is('send')) {
   const { useSendStore } = await import('@shared/ui/send/send-store')
   const { words } = await import('@shared/ui/common/words')
-  Object.assign(words, { otherDevice: 'PC', thisDevice: 'phone' })
+  Object.assign(words, { thisDevice: 'phone' })
   const state = {
     ...{
       step: 'code',
       address: null,
       digits: '482 913',
-      device: 'Desk',
+      device: is('connect') ? '192.168.1.20' : 'Desk',
+      other: is('connect') ? null : 'pc',
+      room: 12e9,
+      note: null,
       sent: 1,
       received: 2,
       question: 1,
@@ -714,12 +717,22 @@ if (is('send')) {
     ],
     moving: { title: 'A year on Mars', bytes: 22e6, total: 61e6, isComing: true },
     problem: is('failed')
-      ? 'The PC does not answer. Use the same home network on both, not a guest network, and allow Grabmux in the Windows firewall.'
+      ? 'The other device does not answer. Use the same Wi-Fi on both, and allow Grabmux in the firewall of a PC.'
       : null,
   }
-  const step = ['code', 'connect', 'compare', 'ask', 'wait', 'moving', 'done', 'failed'].find(is)
+  const step = [
+    'making',
+    'code',
+    'connect',
+    'compare',
+    'ask',
+    'wait',
+    'moving',
+    'done',
+    'failed',
+  ].find(is)
   setTimeout(() => {
-    useSendStore.getState().show([1])
+    useSendStore.getState().show([1], 'pc')
     if (step) useSendStore.setState({ state: { ...state, step } as never })
   }, 300)
 }

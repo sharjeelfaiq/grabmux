@@ -29,7 +29,7 @@ export function DevicesLine() {
       ))}
       {problem && <Alert>{problem}</Alert>}
       <Buttons>
-        <Button onClick={() => show()}>{sendName()}</Button>
+        <Button onClick={() => show([], 'phone')}>{sendName('phone')}</Button>
       </Buttons>
     </SettingLine>
   )

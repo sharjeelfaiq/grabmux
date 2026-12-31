@@ -2,28 +2,44 @@ package app.grabmux.engine
 
 import android.os.Build
 import android.view.WindowManager
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
 import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.functions.Coroutine
 import expo.modules.kotlin.functions.Queues
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import kotlin.concurrent.thread
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** Sending saved videos to a PC in the same home network, and getting some from there. */
+/** Sending saved videos to a PC or another phone in the same home network, and getting some from there. */
 class GrabmuxSendingModule : Module() {
-  private val sending by lazy {
-    Sending(appContext.reactContext ?: throw Exceptions.ReactContextLost())
-  }
+  private val context get() = appContext.reactContext ?: throw Exceptions.ReactContextLost()
+  private val files by lazy { MovingFiles(context) }
+  private val home by lazy { HomeNetwork(context) }
+  private val link by lazy { DirectLink(context) }
+  private val sending by lazy { Sending(files) { host -> if (link.leadsTo(host)) null else home.leadingTo(host) } }
+
+  /** Only while the user has sending open on the phone that shows the code. */
+  @Volatile private var door: Door? = null
 
   private suspend fun <T> inBackground(work: () -> T): T = withContext(Dispatchers.IO) { work() }
 
   override fun definition() = ModuleDefinition {
     Name("GrabmuxSending")
-    Events("onMoved")
+    Events("onMoved", "onAsked", "onShut")
 
     Function("name") { Build.MODEL }
-    AsyncFunction("me") Coroutine { -> inBackground { sending.me() } }
+    AsyncFunction("me") Coroutine { -> inBackground { SendKey.me() } }
+
+    // The app may have ended while its network was still there.
+    OnCreate {
+      val link = link
+      thread(name = "grabmux-direct") { link.clean() }
+    }
+
+    // The side that calls
     AsyncFunction("call") Coroutine { host: String, port: Int, pin: String, name: String, text: String ->
       inBackground { sending.call(Pc(host, port, pin), name, text) }
     }
@@ -33,8 +49,43 @@ class GrabmuxSendingModule : Module() {
     AsyncFunction("put") Coroutine { host: String, port: Int, pin: String, path: String, file: String, from: Double, total: Double ->
       inBackground { sending.put(Pc(host, port, pin), path, file, from.toLong(), total.toLong(), hear(path)) }
     }
-    AsyncFunction("sum") Coroutine { file: String -> inBackground { sending.sum(file) } }
+    AsyncFunction("sum") Coroutine { file: String -> inBackground { files.sum(file) } }
     AsyncFunction("stop") Coroutine { -> inBackground { sending.stop() } }
+
+    // The side that listens. Each request comes as an event, and JavaScript answers it by its number.
+    AsyncFunction("wifiHosts") Coroutine { -> inBackground { home.addresses() } }
+    AsyncFunction("listen") Coroutine { hosts: List<String>, port: Int, limits: DoorLimits ->
+      inBackground { openDoor(hosts, port, limits) }
+    }
+    AsyncFunction("readAsked") Coroutine { id: Int, most: Int, patienceMs: Int ->
+      inBackground { asked(id).read(most, patienceMs) }
+    }
+    AsyncFunction("giveFile") Coroutine { id: Int, file: String, from: Double, total: Double ->
+      inBackground { asked(id).give(file, from.toLong(), total.toLong(), hear("asked/$id")) }
+    }
+    AsyncFunction("takeFile") Coroutine { id: Int, file: String, from: Double, total: Double ->
+      inBackground { asked(id).take(file, from.toLong(), total.toLong(), hear("asked/$id")) }
+    }
+    AsyncFunction("reply") Coroutine { id: Int, status: Int, text: String ->
+      inBackground { asked(id).reply(status, text) }
+    }
+    AsyncFunction("cutAsked") Coroutine { id: Int -> inBackground { asked(id).line.cut() } }
+    AsyncFunction("keepOpen") { isWanted: Boolean ->
+      door?.isKept = isWanted
+      Unit
+    }
+    AsyncFunction("stopListening") Coroutine { -> inBackground { closeDoor() } }
+    OnActivityEntersForeground { tellIfShut() }
+
+    // The network of its own that a phone makes, or joins
+    Function("newNetwork") { DirectLink.newNetwork() }
+    AsyncFunction("openDirect") Coroutine { number: Int, name: String, password: String, isFast: Boolean ->
+      inBackground { link.open(number, name, password, isFast) }
+    }
+    AsyncFunction("joinDirect") Coroutine { number: Int, name: String, password: String ->
+      inBackground { link.join(number, name, password) }
+    }
+    AsyncFunction("closeDirect") Coroutine { number: Int -> inBackground { link.close(number) } }
 
     // Android stops the connection soon after the screen goes dark.
     AsyncFunction("keepScreenOn") { isOn: Boolean ->
@@ -45,7 +96,71 @@ class GrabmuxSendingModule : Module() {
       Unit
     }.runOnQueue(Queues.MAIN)
 
-    OnDestroy { sending.stop() }
+    OnDestroy {
+      closeDoor()
+      sending.stop()
+      thread(name = "grabmux-direct") { link.close(link.newest) }
+    }
+  }
+
+  /** There is one at most. The one before has ended when the next one opens, so its port is free again. */
+  @Synchronized
+  private fun openDoor(hosts: List<String>, port: Int, limits: DoorLimits): Int {
+    door?.close()
+    val network = link.newest
+    val next = Door(limits, files, ::isInView, { hasShut(network) }) { call ->
+      sendEvent(
+        "onAsked",
+        mapOf(
+          "id" to call.id,
+          "connection" to call.line.number,
+          "device" to call.device,
+          "method" to call.method,
+          "url" to call.url,
+          "length" to call.length.toDouble(),
+        ),
+      )
+    }
+    door = next
+    try {
+      return next.open(hosts, port)
+    } catch (error: Exception) {
+      closeDoor()
+      throw error
+    }
+  }
+
+  @Synchronized
+  private fun closeDoor() {
+    door?.close()
+    door = null
+  }
+
+  /** A phone that was put away does not keep its network either. */
+  private fun hasShut(network: Int) {
+    link.close(network)
+    tellIfShut()
+  }
+
+  /**
+   * Whoever comes back gets a new code, because the old one leads nowhere any more. Asked at both ends: the door can close in
+   * the same moment in which the user is back.
+   */
+  @Synchronized
+  private fun tellIfShut() {
+    if (door?.hasShut != true || !isInView()) return
+    door = null
+    sendEvent("onShut")
+  }
+
+  private fun asked(id: Int): DoorCall = door?.call(id) ?: throw LineException(null)
+
+  /** A question of Android above the app only pauses it. With a dark screen or behind another app, it is stopped. */
+  private fun isInView(): Boolean {
+    // The app can be gone while its door still opens. Then this has to answer too, so that the door closes.
+    val activity = runCatching { appContext.currentActivity }.getOrNull() as? LifecycleOwner ?: return false
+    // The panel for a shared link shows no code.
+    return activity !is ShareActivity && activity.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
   }
 
   /** Tells how much of the file there is, a few times each second. */

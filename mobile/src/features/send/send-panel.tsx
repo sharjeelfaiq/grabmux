@@ -1,7 +1,7 @@
 import type { SendState } from '@shared/api'
 import { formatBytes } from '@shared/common/format-bytes'
 import { useSendStore } from '@shared/ui/send/send-store'
-import { sendName, sendView, useSendChoice } from '@shared/ui/send/send-view'
+import { sendView, useSendChoice } from '@shared/ui/send/send-view'
 import { Button } from '../../ui/button'
 import { Choice } from '../../ui/choice'
 import { Wrap } from '../../ui/layout'
@@ -23,10 +23,10 @@ export function SendPanel() {
 
 function Choose() {
   const close = useSendStore((store) => store.close)
-  const { items, chosen, choose, note, size, action, start } = useSendChoice()
+  const { name, items, chosen, choose, note, size, action, start } = useSendChoice()
   return (
     <Sheet
-      label={sendName()}
+      label={name}
       onClose={close}
       footer={
         <>
@@ -41,7 +41,7 @@ function Choose() {
         </>
       }
     >
-      <SheetTitle title={sendName()} onClose={close} />
+      <SheetTitle title={name} onClose={close} />
       <Text size="small" tone="muted">
         {note}
       </Text>
@@ -98,7 +98,7 @@ function Code() {
 function Step({ state }: { state: SendState }) {
   const { close, again, answer } = useSendStore()
   const view = sendView(state)
-  const { title, text, list, percent, yes, no } = view
+  const { title, text, list, room, percent, yes, no } = view
   const hasEnded = state.step === 'done' || state.step === 'failed'
   return (
     <Sheet
@@ -141,6 +141,11 @@ function Step({ state }: { state: SendState }) {
           <Text tone="muted">{size}</Text>
         </Wrap>
       ))}
+      {room && (
+        <Text size="small" tone="muted">
+          {room}
+        </Text>
+      )}
       {state.step === 'moving' && (
         <Text size="small" tone="muted">
           Keep Grabmux open on both devices.

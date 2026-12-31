@@ -1,5 +1,5 @@
 import { setClock } from '@shared/ui/common/date-text'
-import { targetIn } from '@shared/facts/send/send-address'
+import { isCode } from '@shared/facts/send/send-address'
 import { useAppStore } from '@shared/ui/app/app-store'
 import { offerCopiedLink } from '@shared/ui/sites/copied-link'
 import { onStarted, partWithNews } from '@shared/ui/home'
@@ -111,7 +111,7 @@ function useConnections(): void {
         return
       }
       endShare()
-      if (targetIn(link)) return void useSendStore.getState().start(link)
+      if (isCode(link)) return void useSendStore.getState().start(link)
       showHome()
       useVideoStore.getState().changeLink(link, true)
     }

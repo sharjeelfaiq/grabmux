@@ -132,8 +132,8 @@ export function ChoiceBar() {
         <MoreMenu title={text} colour="background">
           <MenuGroup name="Open and share">
             {there.length > 0 && (
-              <MenuButton onPress={() => useSendStore.getState().show(ids)}>
-                {sendName()}
+              <MenuButton onPress={() => useSendStore.getState().show(ids, 'pc')}>
+                {sendName('pc')}
               </MenuButton>
             )}
           </MenuGroup>

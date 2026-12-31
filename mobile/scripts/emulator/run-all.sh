@@ -6,7 +6,7 @@
 #   run-all.sh touches     lists, motion and what a finger can do
 #   run-all.sh others      choosing, another order, a long list, watching, listening, the connection, the statuses of WhatsApp and Google Drive
 #   run-all.sh drive       only Google Drive, for a phone without it: an app with its name takes the files
-#   run-all.sh updates     updates from earlier versions, then sending between the phone and a PC
+#   run-all.sh updates     updates from earlier versions, then sending between the phone and a PC, and strangers at its door
 #   run-all.sh             all of them except this last part, one after the other
 failed=0
 part="${1:-all}"
@@ -30,6 +30,7 @@ if [ "$part" = updates ]; then
   node scripts/emulator/update-tests.mjs || failed=1
   node scripts/emulator/first-start.mjs || exit 1
   node scripts/emulator/send-tests.mjs || failed=1
+  node scripts/emulator/stranger-tests.mjs || failed=1
   exit $failed
 fi
 if has app; then

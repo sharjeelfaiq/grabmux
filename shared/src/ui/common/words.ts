@@ -2,8 +2,6 @@
 export const words = {
   /** Where the files of an unfinished download are. */
   unfinishedPlace: 'in the save folder',
-  /** What videos are sent to, and what they are sent from. */
-  otherDevice: 'phone',
   thisDevice: 'PC',
   /** The end of the sentence about a new version that was downloaded. */
   updateReady: ' to install.',

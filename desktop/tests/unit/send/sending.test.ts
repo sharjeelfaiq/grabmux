@@ -122,6 +122,28 @@ test('finds a paired PC again without the code, and never replaces a file', asyn
   expect(readFileSync(join(pc.saveFolder, 'b (2).mp4'), 'utf8')).toBe('from the phone')
 })
 
+test('keeps the address of a PC, never the one of a phone, and nothing of a network', async () => {
+  for (const name of ['PC', 'Other phone']) {
+    const [other, phone] = [device(name), device('Phone')]
+    const [there, here] = [keep(pcOf(other)), keep(phoneOf(phone))]
+    const { address } = await there.open({ ids: [] })
+    const password = 'k'.repeat(16)
+    await readCode(here, `${address!}/DIRECT-g7-Kites123/${password}`)
+    await pair(there, here)
+    await until(() => here.state.step === 'done')
+    expect(phone.options.devices.addresses()).toEqual(name === 'PC' ? [address] : [])
+    expect(phone.options.devices.list()).toMatchObject([{ name }])
+    // Said again without an address, like by a device that calls.
+    phone.options.devices.use(phone.options.devices.list()[0]!)
+    expect(phone.options.devices.addresses()).toEqual(name === 'PC' ? [address] : [])
+    for (const { stored } of [phone, other]) {
+      expect(stored()).toContain('paired_devices')
+      expect(stored()).not.toContain(password)
+      expect(stored()).not.toContain('DIRECT-')
+    }
+  }
+})
+
 test('asks for the digits again after one side has removed the other', async () => {
   const [pc, phone] = [device('PC'), device('Phone')]
   const [there, here] = [keep(pcOf(pc)), keep(phoneOf(phone))]
@@ -160,7 +182,7 @@ test('saves nothing when the user does not want it, and tells the other side', a
   await until(() => there.state.step === 'ask')
   there.answer(false)
   await until(() => here.state.step === 'failed')
-  expect(here.state.problem).toBe('The PC did not take it.')
+  expect(here.state.problem).toBe('The other device did not take it.')
   expect(pc.options.history.list()).toEqual([])
   expect(there.state.step).toBe('done')
 })
@@ -185,12 +207,14 @@ test('says when a code is none of Grabmux, and when nobody answers', async () =>
     `https://grabmux.app/connect#8.8.8.8/47653/${pin}`,
     `https://grabmux.app.example.com/connect#192.168.0.1/47653/${pin}`,
     `https://grabmux.app/connect#192.168.0.1/80/${pin}`,
+    `https://grabmux.app/connect#v2/${pin}`,
   ]) {
     expect(await here.open({ ids: [], address }), address).toMatchObject({ step: 'failed' })
+    expect(here.state.problem).toContain('Update Grabmux on both devices')
   }
   await readCode(here, `grabmux://connect/192.168.0.1/1024/${pin}`)
   await until(() => here.state.step === 'failed')
-  expect(here.state.problem).toContain('home network')
+  expect(here.state.problem).toContain('Use the same Wi-Fi on both')
 })
 
 test('listens only while sending is open', async () => {

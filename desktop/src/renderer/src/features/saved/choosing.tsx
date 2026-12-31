@@ -155,7 +155,11 @@ function actionsFor(choice: NonNullable<ReturnType<typeof useChoice>>): ChoiceAc
     ...(there.length > 0
       ? [
           { name: 'Show in folder', group: OPEN, run: choice.showInFolder },
-          { name: sendName(), group: OPEN, run: () => useSendStore.getState().show(ids) },
+          {
+            name: sendName('phone'),
+            group: OPEN,
+            run: () => useSendStore.getState().show(ids, 'phone'),
+          },
         ]
       : []),
     ...(saved.length > 0

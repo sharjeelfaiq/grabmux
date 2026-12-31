@@ -8,19 +8,12 @@ import { networkInterfaces } from 'node:os'
 import { pipeline } from 'node:stream/promises'
 import type { TLSSocket } from 'node:tls'
 import { Refused, type Door } from '@shared/backend/send/door'
-import type { PcSide } from '@shared/backend/send/pc-side'
+import { answersOf, LIMITS, USUAL_PORT, type Asked } from '@shared/backend/send/door-answers'
+import type { ListeningSide } from '@shared/backend/send/listening-side'
 import { isAtHome } from '@shared/facts/send/send-address'
 import { fingerprintOf, type Identity } from './certificate'
 
-/** The same one each time if it is free, so a paired phone finds the PC without the code. */
-const USUAL_PORT = 47_653
-const MOST_CONNECTIONS = 24
-const MOST_OF_ONE = 6
-const QUIET_MS = 30_000
-const HANDSHAKE_MS = 5000
-/** For a whole message of a paired phone, which has some megabytes at most. */
-const MESSAGE_MS = 60_000
-const FULL = 507
+const JSON_TEXT = { 'Content-Type': 'application/json' }
 
 /** Networks of programs on this PC, where no phone is. */
 const VIRTUAL = /vethernet|virtual|vmware|wsl|hyper-v|docker|tap|tun|vpn|bluetooth/i
@@ -44,27 +37,28 @@ interface DoorOptions {
 }
 
 /** Lets phones in while the user has sending open. Everything they ask is answered by the given side. */
-export async function openDoor(side: PcSide, options: DoorOptions): Promise<Door> {
+export async function openDoor(side: ListeningSide, options: DoorOptions): Promise<Door> {
   const { key, cert } = await options.identity()
   const { test } = options
-  const quietMs = test?.patienceMs ?? QUIET_MS
+  const quietMs = test?.patienceMs ?? LIMITS.quietMs
+  const answer = answersOf(side)
   const isAllowed = (address = '') => isAtHome(address) || (test && address === test.host)
   const server = createServer(
     {
-      ...{ key, cert, minVersion: 'TLSv1.3', handshakeTimeout: HANDSHAKE_MS },
+      ...{ key, cert, minVersion: 'TLSv1.3', handshakeTimeout: LIMITS.handshakeMs },
       // Any certificate is let in here, because the side knows its phones by their fingerprints.
       ...{ requestCert: true, rejectUnauthorized: false },
-      ...{ headersTimeout: HANDSHAKE_MS, requestTimeout: 0, keepAliveTimeout: quietMs },
-      ...{ maxHeaderSize: 4096, connectionsCheckingInterval: 1000 },
+      ...{ headersTimeout: LIMITS.handshakeMs, requestTimeout: 0, keepAliveTimeout: quietMs },
+      ...{ maxHeaderSize: LIMITS.headers, connectionsCheckingInterval: 1000 },
     },
-    (request, response) => void answer(request, response),
+    (request, response) => void answer(askedBy(request, response)),
   )
-  server.maxConnections = MOST_CONNECTIONS
+  server.maxConnections = LIMITS.connections
   const sockets = new Map<Socket, string>()
   server.on('connection', (socket: Socket) => {
     const address = socket.remoteAddress ?? ''
     const others = [...sockets.values()].filter((other) => other === address)
-    if (!isAllowed(address) || others.length >= MOST_OF_ONE) return socket.destroy()
+    if (!isAllowed(address) || others.length >= LIMITS.ofOne) return socket.destroy()
     sockets.set(socket, address)
     socket.once('close', () => sockets.delete(socket))
     socket.setTimeout(quietMs, () => socket.destroy())
@@ -79,66 +73,44 @@ export async function openDoor(side: PcSide, options: DoorOptions): Promise<Door
     }
   })
   server.on('tlsClientError', (_error, socket) => socket.destroy())
-  const files = new OneFile()
 
-  async function answer(request: IncomingMessage, response: ServerResponse): Promise<void> {
+  function askedBy(request: IncomingMessage, response: ServerResponse): Asked {
     // Later it is null if the phone has gone.
     const socket = request.socket as TLSSocket
-    try {
-      const raw = socket.getPeerCertificate().raw as Buffer | undefined
-      if (!raw) throw new Refused(403)
-      const device = fingerprintOf(raw)
-      const { pathname, searchParams } = new URL(request.url ?? '', 'https://127.0.0.1')
-      const [, call] = /^\/call\/([a-z-]{1,20})$/.exec(pathname) ?? []
-      if (call && request.method === 'POST') {
+    const certificate = socket.getPeerCertificate() as { raw?: Buffer } | null
+    const length = request.headers['content-length']
+    return {
+      device: certificate?.raw ? fingerprintOf(certificate.raw) : null,
+      connection: socket,
+      method: request.method ?? '',
+      url: request.url ?? '',
+      length: length === undefined ? null : Number(length),
+      read: async (most, patienceMs) => {
+        const text = await textOf(request, most, test?.patienceMs ?? patienceMs)
         // The answer to a large file takes longer than any network is quiet.
-        const limit = side.isPaired(device) ? MESSAGE_MS : HANDSHAKE_MS
-        const text = await textOf(request, side.mostOf(device), test?.patienceMs ?? limit)
-        const input = parse(text)
         socket.setTimeout(0)
-        const reply = JSON.stringify(await side.call(device, call, input))
+        return text
+      },
+      give: async (file, from, total, moved) => {
+        const { size } = await stat(file).catch(() => ({ size: -1 }))
+        if (size !== total) throw new Refused(404)
+        response.writeHead(200, { 'Content-Length': total - from })
+        const count = counting(from, total, moved)
+        await pipeline(createReadStream(file, { start: from }), count, response)
+      },
+      take: async (file, from, total, moved) => {
+        const count = counting(from, total, moved)
+        await pipeline(request, count, createWriteStream(file, { flags: 'a' }))
+      },
+      reply: async (status, text) => {
+        if (response.headersSent) return void socket.destroy()
         socket.setTimeout(quietMs)
-        response.writeHead(200, { 'Content-Type': 'application/json' }).end(reply)
-        return
-      }
-      const [, item, file] = /^\/file\/(\d{1,3})\/(\d{1,4})$/.exec(pathname) ?? []
-      const from = Number(searchParams.get('from') ?? 0)
-      if (!side.isPaired(device)) throw new Refused(403)
-      if (!file || !Number.isSafeInteger(from) || from < 0) throw new Refused(404)
-      const place = [device, Number(item), Number(file)] as const
-      if (request.method === 'GET') await files.run(socket, () => give(place, from, response))
-      else if (request.method === 'PUT') {
-        await files.run(socket, () => take(place, from, request, response))
-      } else throw new Refused(404)
-    } catch (error) {
-      if (isFull(error)) side.noRoom()
-      const status = isFull(error) ? FULL : error instanceof Refused ? error.status : 409
-      // What is still on its way is not wanted.
-      if (response.headersSent) return void socket.destroy()
-      response.writeHead(status, { Connection: 'close' }).end()
+        // What is still on its way after an error is not wanted.
+        const headers = status === 200 ? JSON_TEXT : { Connection: 'close' }
+        response.writeHead(status, headers).end(text)
+      },
+      cut: () => socket.destroy(),
     }
-  }
-
-  async function give([device, item, file]: Place, from: number, response: ServerResponse) {
-    const { file: path, bytes, moved } = side.outgoing(device, item, file)
-    const { size } = await stat(path).catch(() => ({ size: -1 }))
-    if (size !== bytes || from >= bytes) throw new Refused(404)
-    response.writeHead(200, { 'Content-Length': bytes - from })
-    const count = counting(from, bytes, moved)
-    await pipeline(createReadStream(path, { start: from }), count, response)
-  }
-
-  async function take(
-    [device, item, file]: Place,
-    from: number,
-    request: IncomingMessage,
-    response: ServerResponse,
-  ) {
-    const { path, bytes, moved } = await side.incoming(device, item, file, from)
-    if (Number(request.headers['content-length']) !== bytes - from) throw new Refused(413)
-    const count = counting(from, bytes, moved)
-    await pipeline(request, count, createWriteStream(path, { flags: 'a' }))
-    response.writeHead(200).end('{}')
   }
 
   const port = await listen(server, test?.host ?? '0.0.0.0', test ? (test.port ?? 0) : USUAL_PORT)
@@ -154,10 +126,6 @@ export async function openDoor(side: PcSide, options: DoorOptions): Promise<Door
   }
 }
 
-type Place = readonly [device: string, item: number, file: number]
-
-const isFull = (error: unknown) => (error as NodeJS.ErrnoException | null)?.code === 'ENOSPC'
-
 /** Passes each piece on and tells how much there is now. More than announced ends it. */
 const counting = (from: number, most: number, moved: (bytes: number) => void) =>
   async function* (source: AsyncIterable<Buffer>) {
@@ -169,28 +137,6 @@ const counting = (from: number, most: number, moved: (bytes: number) => void) =>
       moved(bytes)
     }
   }
-
-/** After a lost connection, the phone asks again before Windows has noticed that the old one is over. */
-class OneFile {
-  private running: { socket: Socket; over: Promise<unknown> } | undefined
-
-  async run(socket: Socket, work: () => Promise<void>): Promise<void> {
-    const before = this.running
-    let finish = () => {}
-    const over = new Promise<void>((done) => (finish = done))
-    const now = { socket, over }
-    this.running = now
-    // The next file may come over the same connection.
-    if (before?.socket !== socket) before?.socket.destroy()
-    await before?.over
-    try {
-      await work()
-    } finally {
-      finish()
-      if (this.running === now) this.running = undefined
-    }
-  }
-}
 
 async function textOf(request: IncomingMessage, most: number, patienceMs: number) {
   const pieces: Buffer[] = []
@@ -207,14 +153,6 @@ async function textOf(request: IncomingMessage, most: number, patienceMs: number
     clearTimeout(timer)
   }
   return Buffer.concat(pieces).toString()
-}
-
-function parse(text: string): unknown {
-  try {
-    return JSON.parse(text)
-  } catch {
-    throw new Refused(400)
-  }
 }
 
 function listen(server: ReturnType<typeof createServer>, host: string, port: number) {

@@ -13,11 +13,38 @@
   <uses-permission android:name="android.permission.WAKE_LOCK" />
   <!-- Whether the connection costs data. Android grants it without asking. -->
   <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+  <!-- The network of its own that a phone makes for another one. Android grants the first two without asking. -->
+  <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+  <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
+  <!-- Android asks the user for this one. Before Android 13 it wants the exact location instead, which Grabmux never reads. -->
+  <uses-permission
+    android:name="android.permission.NEARBY_WIFI_DEVICES"
+    android:usesPermissionFlags="neverForLocation" />
+  <uses-permission
+    android:name="android.permission.ACCESS_COARSE_LOCATION"
+    android:maxSdkVersion="32" />
+  <uses-permission
+    android:name="android.permission.ACCESS_FINE_LOCATION"
+    android:maxSdkVersion="32" />
   <!-- Android itself asks the user before each new version of Grabmux. -->
   <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
   <!-- The queue at a chosen time. Newer versions of Android ask the user. -->
   <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+
+  <!-- Everything else works on a device without them, too. -->
+  <uses-feature
+    android:name="android.hardware.wifi"
+    android:required="false" />
+  <uses-feature
+    android:name="android.hardware.wifi.direct"
+    android:required="false" />
+  <uses-feature
+    android:name="android.hardware.location"
+    android:required="false" />
+  <uses-feature
+    android:name="android.hardware.location.gps"
+    android:required="false" />
 
   <!-- Whether WhatsApp and Google Drive are there. Without this, Android says that they are not. -->
   <queries>

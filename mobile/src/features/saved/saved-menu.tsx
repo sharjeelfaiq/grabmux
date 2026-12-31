@@ -67,7 +67,7 @@ export function SavedMenu({ item, canSelect }: { item: HistoryList[number]; canS
           (canListen(item) || isPhoto(item)) &&
           entry('Open in another app', () => void open(item, 'open'))}
         {isThere && entry('Show in folder', () => void open(item, 'show'))}
-        {isThere && entry(sendName(), () => useSendStore.getState().show([id]))}
+        {isThere && entry(sendName('pc'), () => useSendStore.getState().show([id], 'pc'))}
         {isOnline && entry('Copy link', () => void copyLink(item))}
       </MenuGroup>
       <MenuGroup name="Change">

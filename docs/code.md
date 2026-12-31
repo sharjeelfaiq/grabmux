@@ -111,8 +111,9 @@ place in each app (GM-336). Both apps take their names from that list, and a tes
 - **Sounds:** `shared/src/facts/app/sounds.ts` says which moment has which sound, and `shared/src/backend/app/teller.ts` whether a
   message is heard. `shared/src/ui/settings/sound-choice.ts` is the list in Settings, and `@platform/sounds` what the
   device has. On Android a sound belongs to a category of notifications, which `Sounds.kt` makes anew for each choice. [design/README.md](design/README.md#sound) has the reasons.
-- **Sending:** `wire.ts` in `shared/src/backend/send/` is all that two devices can say to each other. `pc-side.ts` answers and
-  `phone-side.ts` asks. The network itself is in `desktop/src/main/send/` and `Sending.kt`. [security.md](security.md) says what
+- **Sending:** `wire.ts` in `shared/src/backend/send/` is all that two devices can say to each other. `listening-side.ts`
+  answers, like the PC, and `calling-side.ts` asks, like the phone. `door-answers.ts` has the rules for whoever comes to the
+  door. The network itself is in `desktop/src/main/send/` and `Sending.kt`. [security.md](security.md) says what
   stops strangers. `mobile/scripts/emulator/pc.mjs` is a PC without a window for the tests.
 - **Backups:** `shared/src/backend/settings/backup-work.ts` runs one backup or restore at a time. `folder-backup.ts` copies into the
   folder, `restore-plan.ts` compares a backup with this device, and `restore-run.ts` brings the files. `backup` in

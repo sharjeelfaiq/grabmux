@@ -28,7 +28,7 @@ import type { DriveFolder, Settings } from '@shared/messages/settings'
 import type { OutageNotice } from '@shared/backend/problems/outage-notice'
 import type { OwnConnection } from '@shared/backend/internet/own-connection'
 import type { QueueStore } from './queue/queue-store'
-import type { Sending } from './send/sending'
+import type { SendingSides } from './send/sending'
 import type { FoundFile } from '@shared/backend/settings/pair-files'
 import type { Sessions } from '@shared/backend/sign-in/sessions'
 import type { SponsorBlock } from '@shared/backend/parts/sponsor-block'
@@ -144,7 +144,7 @@ export interface BackendOptions {
   renewal: Renewal
   sessions: Sessions
   /** To and from another device. The PC and the phone have different sides of it. */
-  sending: Sending
+  sending: SendingSides
   outage: OutageNotice
   sponsorBlock: SponsorBlock
   /** Shows the file picker of the system for a cookie file. Null when the user closes it. */
