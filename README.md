@@ -9,6 +9,7 @@ the first four for now. The page [Which sites work](https://grabmux.app/sites) s
 from each one. What follows is about the app for Windows.
 
 It runs on your computer. There is no Grabmux server and no account.
+Grabmux sends nothing about how you use it unless you say yes.
 
 **[Download Grabmux for Windows 11 or Android](https://grabmux.app/download)**
 
@@ -88,7 +89,6 @@ YouTube, Google or any other site.
   Grabmux offers the others. It does not try to get around the protection.
 - Photos
 - Editing videos
-- Telemetry
 - macOS, Linux, iPhone and web versions.
 
 YouTube may ask to confirm that you are not a bot. Grabmux cannot prevent this. It

@@ -40,6 +40,10 @@ Corrected on 2026-12-27:
 Left as it is: the message "could not be reached" mentions the proxy in Settings. That is the text of the
 app for Windows, and Android 1.0.0 has no such setting.
 
+Added on 2026-12-31 (GM-586), and not on the website yet: "Grabmux sends nothing about how you use it unless you say yes."
+`README.md` and the texts in `docs/launch/` say it. Nothing in the code of both tags sends such a thing.
+`desktop/tests/unit/source-safety.test.ts` and `mobile/tests/unit/rules.test.ts` list the web addresses in the code and fail when another one is added.
+
 ## About others
 
 | Statement                                                         | Page                       | First source                                                                                                          | On the page                    |

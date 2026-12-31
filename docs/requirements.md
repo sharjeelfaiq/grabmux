@@ -116,8 +116,9 @@ These rules hold for all of them:
 - **Untested sites:** allowed with a clear notice.
 
 What stays out: copy-protected (DRM), private, members-only, rented and purchased videos, ways around
-a bot check or a country block, cookies read from browsers, passwords of accounts, telemetry and
-accounts of Grabmux, free command lines and plugins of yt-dlp, and photos, except those of stories (GM-324).
+a bot check or a country block, cookies read from browsers, passwords of accounts, accounts of Grabmux,
+sending anything about the use of Grabmux without a yes, free command lines and plugins of yt-dlp, and
+photos, except those of stories (GM-324).
 
 ### The terminal
 
@@ -647,7 +648,7 @@ replaced whenever YouTube changes.
 | Reliability    | At least 95% of a 50-video test set downloads correctly on a home connection                                                                                      |
 | Disk space     | Free space is checked before starting, for the streams and the merged file together                                                                               |
 | Security       | Links never go through a shell. Engine updates come only from official releases and must match their checksum                                                     |
-| Privacy        | No telemetry and no Grabmux account. History stays on the PC. The YouTube sign-in is optional, see `AGENTS.md`                                                    |
+| Privacy        | Grabmux sends nothing about how you use it unless you say yes. No Grabmux account. History stays on the PC. The YouTube sign-in is optional, see `AGENTS.md`      |
 | Cost           | Free to use, with no server to run                                                                                                                                |
 | Recovery       | If a new engine fails its self-test, the previous version stays in use                                                                                            |
 
