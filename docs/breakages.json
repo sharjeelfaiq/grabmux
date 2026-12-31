@@ -1,0 +1,1153 @@
+{
+  "from": "2024-12-30",
+  "to": "2026-12-30",
+  "stable": {
+    "2025.01.12": "2025-01-12T23:35Z",
+    "2025.01.15": "2025-01-15T23:50Z",
+    "2025.01.26": "2025-01-26T03:54Z",
+    "2025.02.19": "2025-02-19T02:42Z",
+    "2025.03.21": "2025-03-21T23:49Z",
+    "2025.03.25": "2025-03-25T00:07Z",
+    "2025.03.26": "2025-03-26T00:04Z",
+    "2025.03.27": "2025-03-27T23:45Z",
+    "2025.03.31": "2025-03-31T21:54Z",
+    "2025.04.30": "2025-04-30T23:24Z",
+    "2025.05.22": "2025-05-22T09:49Z",
+    "2025.06.09": "2025-06-09T23:41Z",
+    "2025.06.25": "2025-06-25T23:53Z",
+    "2025.06.30": "2025-06-30T23:47Z",
+    "2025.07.21": "2025-07-21T23:47Z",
+    "2025.08.11": "2025-08-11T03:54Z",
+    "2025.08.20": "2025-08-20T02:51Z",
+    "2025.08.22": "2025-08-22T23:59Z",
+    "2025.08.27": "2025-08-27T23:56Z",
+    "2025.09.05": "2025-09-05T22:46Z",
+    "2025.09.23": "2025-09-23T06:45Z",
+    "2025.09.26": "2025-09-26T22:13Z",
+    "2025.10.14": "2025-10-14T23:29Z",
+    "2025.10.22": "2025-10-22T19:42Z",
+    "2025.11.12": "2025-11-12T00:51Z",
+    "2025.12.08": "2025-12-08T00:06Z",
+    "2026.01.29": "2026-01-29T17:00Z",
+    "2026.01.31": "2026-01-31T23:52Z",
+    "2026.02.04": "2026-02-04T00:31Z",
+    "2026.02.21": "2026-02-21T20:22Z",
+    "2026.03.03": "2026-03-03T16:36Z",
+    "2026.03.13": "2026-03-13T08:45Z",
+    "2026.03.17": "2026-03-17T23:25Z",
+    "2026.06.09": "2026-06-09T23:08Z",
+    "2026.07.04": "2026-07-04T22:23Z",
+    "2026.08.19": "2026-08-19T23:31Z",
+    "2026.10.21": "2026-10-21T21:36Z",
+    "2026.10.26": "2026-10-26T22:07Z",
+    "2026.11.23": "2026-11-23T23:32Z",
+    "2026.12.06": "2026-12-06T00:51Z",
+    "2026.12.12": "2026-12-12T23:58Z"
+  },
+  "breakages": [
+    {
+      "site": "vimeo",
+      "function": "subtitles",
+      "partial": true,
+      "note": "Subtitles of some videos were refused with a check page",
+      "unsure": ["scope"],
+      "reports": ["https://github.com/yt-dlp/yt-dlp/issues/12198"],
+      "reported": "2025-01-26",
+      "noticed": null,
+      "repairs": [
+        {
+          "link": "https://github.com/yt-dlp/yt-dlp/pull/13350",
+          "ready": "2025-05-30T23:30Z",
+          "approved": "2025-06-01T23:20Z",
+          "preview": "2025.06.01.232947",
+          "stable": "2025.06.09"
+        }
+      ]
+    },
+    {
+      "site": "youtube",
+      "function": "videos",
+      "partial": false,
+      "note": "A new player for everybody, only pictures were left",
+      "reports": ["https://github.com/yt-dlp/yt-dlp/issues/12398"],
+      "reported": "2025-02-18",
+      "noticed": null,
+      "repairs": [
+        {
+          "link": "https://github.com/yt-dlp/yt-dlp/pull/12401",
+          "ready": "2025-02-18T22:43Z",
+          "approved": "2025-02-19T00:24Z",
+          "preview": "2025.02.19.023542",
+          "stable": "2025.02.19"
+        }
+      ]
+    },
+    {
+      "site": "pinterest",
+      "function": "videos",
+      "partial": false,
+      "note": "The address for reading a pin was closed",
+      "reports": ["https://github.com/yt-dlp/yt-dlp/issues/12529"],
+      "reported": "2025-03-04",
+      "noticed": null,
+      "repairs": [
+        {
+          "link": "https://github.com/yt-dlp/yt-dlp/pull/12538",
+          "ready": "2025-03-05T06:25Z",
+          "approved": "2025-03-05T06:38Z",
+          "preview": "2025.03.05.232947",
+          "stable": "2025.03.21"
+        }
+      ]
+    },
+    {
+      "site": "youtube",
+      "function": "videos",
+      "partial": false,
+      "note": "A new player, all links failed",
+      "reports": [
+        "https://github.com/yt-dlp/yt-dlp/issues/12677",
+        "https://github.com/yt-dlp/yt-dlp/issues/12682"
+      ],
+      "reported": "2025-03-20",
+      "noticed": null,
+      "repairs": [
+        {
+          "link": "https://github.com/yt-dlp/yt-dlp/pull/12684",
+          "ready": "2025-03-21T09:45Z",
+          "approved": "2025-03-21T20:58Z",
+          "preview": "2025.03.21.232842",
+          "stable": "2025.03.21"
+        }
+      ]
+    },
+    {
+      "site": "youtube",
+      "function": "videos",
+      "partial": false,
+      "note": "A new player, all links failed",
+      "reports": ["https://github.com/yt-dlp/yt-dlp/issues/12724"],
+      "reported": "2025-03-24",
+      "noticed": null,
+      "repairs": [
+        {
+          "link": "https://github.com/yt-dlp/yt-dlp/pull/12725",
+          "ready": "2025-03-24T16:57Z",
+          "approved": "2025-03-24T21:18Z",
+          "preview": "2025.03.25.000703",
+          "stable": "2025.03.25"
+        }
+      ]
+    },
+    {
+      "site": "youtube",
+      "function": "videos",
+      "partial": true,
+      "note": "A new player that came only now and then",
+      "reports": ["https://github.com/yt-dlp/yt-dlp/issues/12746"],
+      "reported": "2025-03-25",
+      "noticed": null,
+      "repairs": [
+        {
+          "link": "https://github.com/yt-dlp/yt-dlp/pull/12748",
+          "ready": "2025-03-25T19:03Z",
+          "approved": "2025-03-25T23:40Z",
+          "preview": "2025.03.26.000420",
+          "stable": "2025.03.26"
+        }
+      ]
+    },
+    {
+      "site": "youtube",
+      "function": "lists",
+      "partial": true,
+      "note": "Long playlists ended after 100 to 200 videos for some people",
+      "reports": ["https://github.com/yt-dlp/yt-dlp/issues/12759"],
+      "reported": "2025-03-27",
+      "noticed": null,
+      "repairs": [
+        {
+          "link": "https://github.com/yt-dlp/yt-dlp/pull/12777",
+          "ready": "2025-03-28T21:29Z",
+          "approved": "2025-03-28T22:13Z",
+          "preview": "2025.03.28.232920",
+          "stable": "2025.03.31"
+        }
+      ]
+    },
+    {
+      "site": "youtube",
+      "function": "lists",
+      "partial": true,
+      "note": "The streams of some channels were missing",
+      "reports": ["https://github.com/yt-dlp/yt-dlp/issues/12933"],
+      "reported": "2025-04-17",
+      "noticed": null,
+      "repairs": [
+        {
+          "link": "https://github.com/yt-dlp/yt-dlp/pull/12938",
+          "ready": "2025-04-17T22:42Z",
+          "approved": "2025-04-17T23:34Z",
+          "preview": "2025.04.18.232954",
+          "stable": "2025.04.30"
+        }
+      ]
+    },
+    {
+      "site": "vimeo",
+      "function": "videos",
+      "partial": true,
+      "note": "Some videos, mostly new ones, could not be read",
+      "reports": ["https://github.com/yt-dlp/yt-dlp/issues/12974"],
+      "reported": "2025-04-22",
+      "noticed": null,
+      "repairs": [
+        {
+          "link": "https://github.com/yt-dlp/yt-dlp/pull/12976",
+          "ready": "2025-04-22T19:44Z",
+          "approved": "2025-04-22T23:47Z",
+          "preview": "2025.04.23.001659",
+          "stable": "2025.04.30"
+        },
+        {
+          "link": "https://github.com/yt-dlp/yt-dlp/pull/13034",
+          "ready": "2025-04-26T21:28Z",
+          "approved": "2025-04-29T16:45Z",
+          "preview": "2025.04.29.232920",
+          "stable": "2025.04.30"
+        }
+      ]
+    },
+    {
+      "site": "youtube",
+      "function": "subtitles",
+      "partial": true,
+      "note": "Some subtitles were empty, later some automatic ones were missing",
+      "reports": ["https://github.com/yt-dlp/yt-dlp/issues/13075"],
+      "reported": "2025-05-02",
+      "noticed": null,
+      "repairs": [
+        {
+          "link": "https://github.com/yt-dlp/yt-dlp/pull/13234",
+          "ready": "2025-05-19T21:06Z",
+          "approved": "2025-05-22T09:13Z",
+          "preview": "2025.05.22.093922",
+          "stable": "2025.05.22"
+        },
+        {
+          "link": "https://github.com/yt-dlp/yt-dlp/pull/13268",
+          "ready": "2025-05-22T19:43Z",
+          "approved": "2025-05-22T22:41Z",
+          "preview": "2025.05.22.232956",
+          "stable": "2025.06.09"
+        }
+      ]
+    },
+    {
+      "site": "youtube",
+      "function": "videos",
+      "partial": false,
+      "note": "A new player, all videos failed",
+      "reports": ["https://github.com/yt-dlp/yt-dlp/issues/13401"],
+      "reported": "2025-06-05",
+      "noticed": null,
+      "repairs": [
+        {
+          "link": "https://github.com/yt-dlp/yt-dlp/pull/13403",
+          "ready": "2025-06-05T20:59Z",
+          "approved": "2025-06-05T21:50Z",
+          "preview": "2025.06.05.233116",
+          "stable": "2025.06.09"
+        }
+      ]
+    },
+    {
+      "site": "youtube",
+      "function": "videos",
+      "partial": true,
+      "note": "One kind of stream was refused for some people",
+      "reports": ["https://github.com/yt-dlp/yt-dlp/issues/13511"],
+      "reported": "2025-06-20",
+      "noticed": null,
+      "repairs": [
+        {
+          "link": "https://github.com/yt-dlp/yt-dlp/pull/13524",
+          "ready": "2025-06-22T12:06Z",
+          "approved": "2025-06-25T18:32Z",
+          "preview": "2025.06.25.235247",
+          "stable": "2025.06.25"
+        }
+      ]
+    },
+    {
+      "site": "vimeo",
+      "function": "videos",
+      "partial": false,
+      "note": "The key that every video needs was refused",
+      "unsure": ["scope"],
+      "reports": ["https://github.com/yt-dlp/yt-dlp/issues/13689"],
+      "reported": "2025-07-10",
+      "noticed": null,
+      "repairs": [
+        {
+          "link": "https://github.com/yt-dlp/yt-dlp/pull/13692",
+          "ready": "2025-07-11T05:41Z",
+          "approved": "2025-07-12T19:23Z",
+          "preview": "2025.07.12.233122",
+          "stable": "2025.07.21"
+        }
+      ]
+    },
+    {
+      "site": "vimeo",
+      "function": "videos",
+      "partial": true,
+      "note": "Videos with a password failed in Europe",
+      "reports": ["https://github.com/yt-dlp/yt-dlp/issues/13716"],
+      "reported": "2025-07-13",
+      "noticed": null,
+      "repairs": [
+        {
+          "link": "https://github.com/yt-dlp/yt-dlp/pull/13719",
+          "ready": "2025-07-13T20:49Z",
+          "approved": "2025-07-13T21:09Z",
+          "preview": "2025.07.13.233101",
+          "stable": "2025.07.21"
+        }
+      ]
+    },
+    {
+      "site": "youtube",
+      "function": "subtitles",
+      "partial": true,
+      "note": "Subtitles were refused now and then",
+      "reports": ["https://github.com/yt-dlp/yt-dlp/issues/13770"],
+      "reported": "2025-07-19",
+      "noticed": null,
+      "repairs": [
+        {
+          "link": "https://github.com/yt-dlp/yt-dlp/pull/13786",
+          "ready": "2025-07-20T23:10Z",
+          "approved": "2025-07-20T23:22Z",
+          "preview": "2025.07.21.234438",
+          "stable": "2025.07.21"
+        }
+      ]
+    },
+    {
+      "site": "youtube",
+      "function": "videos",
+      "partial": true,
+      "note": "\"Not available on this app\", or refused, for some people",
+      "reports": ["https://github.com/yt-dlp/yt-dlp/issues/13930"],
+      "reported": "2025-08-05",
+      "noticed": null,
+      "repairs": [
+        {
+          "link": "https://github.com/yt-dlp/yt-dlp/pull/13979",
+          "ready": "2025-08-10T07:17Z",
+          "approved": "2025-08-10T07:33Z",
+          "preview": "2025.08.11.034503",
+          "stable": "2025.08.11"
+        },
+        {
+          "link": "https://github.com/yt-dlp/yt-dlp/pull/14081",
+          "ready": "2025-08-20T00:19Z",
+          "approved": "2025-08-20T01:06Z",
+          "preview": "2025.08.20.024358",
+          "stable": "2025.08.20"
+        }
+      ]
+    },
+    {
+      "site": "youtube",
+      "function": "lists",
+      "partial": true,
+      "note": "Only the first 30 playlists of a channel were found",
+      "reports": ["https://github.com/yt-dlp/yt-dlp/issues/14028"],
+      "reported": "2025-08-15",
+      "noticed": null,
+      "repairs": [
+        {
+          "link": "https://github.com/yt-dlp/yt-dlp/pull/14030",
+          "ready": "2025-08-15T17:09Z",
+          "approved": "2025-08-16T22:55Z",
+          "preview": "2025.08.16.232932",
+          "stable": "2025.08.20"
+        }
+      ]
+    },
+    {
+      "site": "tiktok",
+      "function": "lists",
+      "partial": true,
+      "note": "Some profiles were read without an end",
+      "reports": ["https://github.com/yt-dlp/yt-dlp/issues/14031"],
+      "reported": "2025-08-15",
+      "noticed": null,
+      "repairs": [
+        {
+          "link": "https://github.com/yt-dlp/yt-dlp/pull/14032",
+          "ready": "2025-08-15T21:44Z",
+          "approved": "2025-08-16T22:57Z",
+          "preview": "2025.08.16.232932",
+          "stable": "2025.08.20"
+        }
+      ]
+    },
+    {
+      "site": "youtube",
+      "function": "videos",
+      "partial": false,
+      "note": "Most downloads were cut off after a small part",
+      "reports": ["https://github.com/yt-dlp/yt-dlp/issues/14138"],
+      "reported": "2025-08-24",
+      "noticed": null,
+      "repairs": [
+        {
+          "link": "https://github.com/yt-dlp/yt-dlp/pull/14135",
+          "ready": "2025-08-23T23:38Z",
+          "approved": "2025-08-23T23:45Z",
+          "preview": "2025.08.23.234735",
+          "stable": "2025.08.27"
+        }
+      ]
+    },
+    {
+      "site": "twitch",
+      "function": "clips",
+      "partial": false,
+      "note": "Twitch no longer knew the question for a clip",
+      "unsure": ["scope"],
+      "reports": ["https://github.com/yt-dlp/yt-dlp/issues/14396"],
+      "reported": "2025-09-22",
+      "noticed": null,
+      "repairs": [
+        {
+          "link": "https://github.com/yt-dlp/yt-dlp/pull/14397",
+          "ready": "2025-09-22T19:29Z",
+          "approved": "2025-09-22T19:42Z",
+          "preview": "2025.09.22.232823",
+          "stable": "2025.09.23"
+        }
+      ]
+    },
+    {
+      "site": "youtube",
+      "function": "videos",
+      "partial": false,
+      "note": "A new player, its signature could not be solved",
+      "unsure": ["scope"],
+      "reports": ["https://github.com/yt-dlp/yt-dlp/issues/14400"],
+      "reported": "2025-09-22",
+      "noticed": null,
+      "repairs": [
+        {
+          "link": "https://github.com/yt-dlp/yt-dlp/pull/14398",
+          "ready": "2025-09-22T19:40Z",
+          "approved": "2025-09-23T05:07Z",
+          "preview": "2025.09.23.064003",
+          "stable": "2025.09.23"
+        }
+      ]
+    },
+    {
+      "site": "youtube",
+      "function": "videos",
+      "partial": false,
+      "note": "The streams that yt-dlp takes first were refused",
+      "unsure": ["scope"],
+      "reports": ["https://github.com/yt-dlp/yt-dlp/issues/14456"],
+      "reported": "2025-09-26",
+      "noticed": null,
+      "repairs": [
+        {
+          "link": "https://github.com/yt-dlp/yt-dlp/pull/14465",
+          "ready": "2025-09-26T21:29Z",
+          "approved": "2025-09-26T21:59Z",
+          "preview": "2025.09.26.220624",
+          "stable": "2025.09.26"
+        }
+      ]
+    },
+    {
+      "site": "youtube",
+      "function": "videos",
+      "partial": false,
+      "note": "Downloads were refused after the details were read",
+      "unsure": ["scope"],
+      "reports": ["https://github.com/yt-dlp/yt-dlp/issues/14680"],
+      "reported": "2025-10-21",
+      "noticed": null,
+      "repairs": [
+        {
+          "link": "https://github.com/yt-dlp/yt-dlp/pull/14693",
+          "ready": "2025-10-22T06:28Z",
+          "approved": "2025-10-22T19:08Z",
+          "preview": "2025.10.22.193525",
+          "stable": "2025.10.22"
+        }
+      ]
+    },
+    {
+      "site": "youtube",
+      "function": "videos",
+      "partial": true,
+      "note": "Some qualities were missing",
+      "reports": ["https://github.com/yt-dlp/yt-dlp/issues/14707"],
+      "reported": "2025-10-22",
+      "noticed": null,
+      "repairs": [
+        {
+          "link": "https://github.com/yt-dlp/yt-dlp/pull/14157",
+          "ready": null,
+          "approved": "2025-10-31T22:13Z",
+          "preview": "2025.10.31.222828",
+          "stable": "2025.11.12"
+        }
+      ]
+    },
+    {
+      "site": "twitch",
+      "function": "live",
+      "partial": false,
+      "note": "No live stream could be read",
+      "reports": ["https://github.com/yt-dlp/yt-dlp/issues/14987"],
+      "reported": "2025-11-10",
+      "noticed": null,
+      "repairs": [
+        {
+          "link": "https://github.com/yt-dlp/yt-dlp/pull/14988",
+          "ready": "2025-11-10T23:27Z",
+          "approved": "2025-11-10T23:40Z",
+          "preview": "2025.11.11.005312",
+          "stable": "2025.11.12"
+        }
+      ]
+    },
+    {
+      "site": "twitch",
+      "function": "lists",
+      "partial": false,
+      "note": "Every channel looked empty",
+      "reports": ["https://github.com/yt-dlp/yt-dlp/issues/15007"],
+      "reported": "2025-11-11",
+      "noticed": null,
+      "repairs": [
+        {
+          "link": "https://github.com/yt-dlp/yt-dlp/pull/15008",
+          "ready": "2025-11-11T20:21Z",
+          "approved": "2025-11-11T21:21Z",
+          "preview": "2025.11.12.005349",
+          "stable": "2025.11.12"
+        }
+      ]
+    },
+    {
+      "site": "youtube",
+      "function": "videos",
+      "partial": true,
+      "note": "Downloads were refused with one Preview version",
+      "onlyPreview": true,
+      "reports": ["https://github.com/yt-dlp/yt-dlp/issues/15212"],
+      "reported": "2025-12-01",
+      "noticed": null,
+      "repairs": [
+        {
+          "link": "https://github.com/yt-dlp/yt-dlp/pull/15214",
+          "ready": "2025-12-01T04:26Z",
+          "approved": "2025-12-01T05:01Z",
+          "preview": "2025.12.01.051642",
+          "stable": null
+        }
+      ]
+    },
+    {
+      "site": "tiktok",
+      "function": "videos",
+      "partial": true,
+      "note": "Some countries got a waiting page in place of the video",
+      "reports": ["https://github.com/yt-dlp/yt-dlp/issues/15418"],
+      "reported": "2025-12-27",
+      "noticed": null,
+      "repairs": [
+        {
+          "link": "https://github.com/yt-dlp/yt-dlp/pull/15672",
+          "ready": "2026-01-24T22:31Z",
+          "approved": "2026-01-25T23:16Z",
+          "preview": "2026.01.25.233128",
+          "stable": "2026.01.29"
+        }
+      ]
+    },
+    {
+      "site": "dailymotion",
+      "function": "videos",
+      "partial": true,
+      "note": "The list of qualities was refused now and then",
+      "reports": ["https://github.com/yt-dlp/yt-dlp/issues/15526"],
+      "reported": "2026-01-09",
+      "noticed": null,
+      "repairs": [
+        {
+          "link": "https://github.com/yt-dlp/yt-dlp/pull/15682",
+          "ready": "2026-01-25T21:22Z",
+          "approved": "2026-01-25T23:03Z",
+          "preview": "2026.01.25.233128",
+          "stable": "2026.01.29"
+        },
+        {
+          "link": "https://github.com/yt-dlp/yt-dlp/pull/15697",
+          "ready": "2026-01-27T11:22Z",
+          "approved": "2026-01-27T12:47Z",
+          "preview": "2026.01.27.233257",
+          "stable": "2026.01.29"
+        },
+        {
+          "link": "https://github.com/yt-dlp/yt-dlp/pull/15995",
+          "ready": "2026-02-19T01:45Z",
+          "approved": "2026-02-19T15:11Z",
+          "preview": "2026.02.19.233638",
+          "stable": "2026.02.21"
+        }
+      ]
+    },
+    {
+      "site": "youtube",
+      "function": "live",
+      "partial": true,
+      "note": "Streams that had just ended were refused",
+      "reports": ["https://github.com/yt-dlp/yt-dlp/issues/15586"],
+      "reported": "2026-01-16",
+      "noticed": null,
+      "repairs": [
+        {
+          "link": "https://github.com/yt-dlp/yt-dlp/pull/15602",
+          "ready": "2026-01-17T20:26Z",
+          "approved": "2026-01-18T16:34Z",
+          "preview": "2026.01.19.000359",
+          "stable": "2026.01.29"
+        }
+      ]
+    },
+    {
+      "site": "soundcloud",
+      "function": "lists",
+      "partial": true,
+      "note": "The list of the tracks of a person could not be read",
+      "unsure": ["scope"],
+      "reports": ["https://github.com/yt-dlp/yt-dlp/issues/15660"],
+      "reported": "2026-01-23",
+      "noticed": null,
+      "repairs": [
+        {
+          "link": "https://github.com/yt-dlp/yt-dlp/pull/16020",
+          "ready": "2026-02-21T00:30Z",
+          "approved": "2026-02-21T14:50Z",
+          "preview": "2026.02.21.202150",
+          "stable": "2026.02.21"
+        }
+      ]
+    },
+    {
+      "site": "youtube",
+      "function": "videos",
+      "partial": true,
+      "note": "Downloads were cut off now and then",
+      "reports": ["https://github.com/yt-dlp/yt-dlp/issues/15712"],
+      "reported": "2026-01-28",
+      "noticed": null,
+      "repairs": [
+        {
+          "link": "https://github.com/yt-dlp/yt-dlp/pull/15726",
+          "ready": "2026-01-28T03:41Z",
+          "approved": "2026-01-29T06:57Z",
+          "preview": "2026.01.29.165626",
+          "stable": "2026.01.29"
+        }
+      ]
+    },
+    {
+      "site": "youtube",
+      "function": "videos",
+      "partial": true,
+      "note": "Videos for children could not be read",
+      "reports": [
+        "https://github.com/yt-dlp/yt-dlp/issues/15751",
+        "https://github.com/yt-dlp/yt-dlp/issues/15780"
+      ],
+      "reported": "2026-01-29",
+      "noticed": null,
+      "repairs": [
+        {
+          "link": "https://github.com/yt-dlp/yt-dlp/pull/15785",
+          "ready": "2026-01-30T16:35Z",
+          "approved": "2026-01-31T22:48Z",
+          "preview": "2026.01.31.233334",
+          "stable": "2026.01.31"
+        }
+      ]
+    },
+    {
+      "site": "youtube",
+      "function": "videos",
+      "partial": true,
+      "note": "A new player, some qualities were missing",
+      "unsure": ["scope"],
+      "reports": ["https://github.com/yt-dlp/yt-dlp/issues/15814"],
+      "reported": "2026-02-03",
+      "noticed": null,
+      "repairs": [
+        {
+          "link": "https://github.com/yt-dlp/yt-dlp/pull/15818",
+          "ready": "2026-02-03T23:22Z",
+          "approved": "2026-02-03T23:26Z",
+          "preview": "2026.02.03.233612",
+          "stable": "2026.02.04"
+        }
+      ]
+    },
+    {
+      "site": "youtube",
+      "function": "lists",
+      "partial": true,
+      "note": "Albums of YouTube Music could not be read",
+      "unsure": ["scope"],
+      "reports": ["https://github.com/yt-dlp/yt-dlp/issues/16016"],
+      "reported": "2026-02-20",
+      "noticed": null,
+      "repairs": [
+        {
+          "link": "https://github.com/yt-dlp/yt-dlp/pull/16041",
+          "ready": "2026-02-22T22:01Z",
+          "approved": "2026-03-11T05:48Z",
+          "preview": "2026.03.11.233532",
+          "stable": "2026.03.13"
+        }
+      ]
+    },
+    {
+      "site": "youtube",
+      "function": "videos",
+      "partial": true,
+      "note": "Now and then only 360p was left",
+      "reports": ["https://github.com/yt-dlp/yt-dlp/issues/16150"],
+      "reported": "2026-03-07",
+      "noticed": null,
+      "repairs": [
+        {
+          "link": "https://github.com/yt-dlp/yt-dlp/pull/16168",
+          "ready": "2026-03-08T16:21Z",
+          "approved": "2026-03-10T22:08Z",
+          "preview": "2026.03.10.233607",
+          "stable": "2026.03.13"
+        }
+      ]
+    },
+    {
+      "site": "tiktok",
+      "function": "videos",
+      "partial": true,
+      "note": "Videos could not be read in some countries",
+      "reports": ["https://github.com/yt-dlp/yt-dlp/issues/16199"],
+      "reported": "2026-03-11",
+      "noticed": null,
+      "repairs": [
+        {
+          "link": "https://github.com/yt-dlp/yt-dlp/pull/16223",
+          "ready": "2026-03-12T14:08Z",
+          "approved": "2026-03-13T05:12Z",
+          "preview": "2026.03.13.083652",
+          "stable": "2026.03.13"
+        }
+      ]
+    },
+    {
+      "site": "youtube",
+      "function": "videos",
+      "partial": true,
+      "note": "A new player, some qualities were missing",
+      "unsure": ["scope"],
+      "reports": ["https://github.com/yt-dlp/yt-dlp/issues/16256"],
+      "reported": "2026-03-17",
+      "noticed": null,
+      "repairs": [
+        {
+          "link": "https://github.com/yt-dlp/yt-dlp/pull/16269",
+          "ready": "2026-03-17T22:50Z",
+          "approved": "2026-03-17T23:17Z",
+          "preview": "2026.03.17.232108",
+          "stable": "2026.03.17"
+        }
+      ]
+    },
+    {
+      "site": "twitch",
+      "function": "clips",
+      "partial": false,
+      "note": "Twitch no longer knew the question for a clip",
+      "unsure": ["scope"],
+      "reports": ["https://github.com/yt-dlp/yt-dlp/issues/16464"],
+      "reported": "2026-04-10",
+      "noticed": null,
+      "repairs": [
+        {
+          "link": "https://github.com/yt-dlp/yt-dlp/pull/16466",
+          "ready": "2026-04-10T21:45Z",
+          "approved": "2026-04-10T23:20Z",
+          "preview": "2026.04.10.235301",
+          "stable": "2026.06.09"
+        }
+      ]
+    },
+    {
+      "site": "tiktok",
+      "function": "videos",
+      "partial": true,
+      "note": "Some videos came without sound or not at all",
+      "reports": [
+        "https://github.com/yt-dlp/yt-dlp/issues/16622",
+        "https://github.com/yt-dlp/yt-dlp/issues/17372"
+      ],
+      "reported": "2026-05-03",
+      "noticed": null,
+      "repairs": [
+        {
+          "link": "https://github.com/yt-dlp/yt-dlp/pull/17460",
+          "ready": "2026-08-18T10:47Z",
+          "approved": "2026-08-18T11:41Z",
+          "preview": "2026.08.18.122307",
+          "stable": "2026.08.19"
+        }
+      ]
+    },
+    {
+      "site": "youtube",
+      "function": "lists",
+      "partial": true,
+      "note": "Playlists ended after about 100 videos for some people",
+      "reports": [
+        "https://github.com/yt-dlp/yt-dlp/issues/16692",
+        "https://github.com/yt-dlp/yt-dlp/issues/16943"
+      ],
+      "reported": "2026-05-11",
+      "noticed": null,
+      "repairs": [
+        {
+          "link": "https://github.com/yt-dlp/yt-dlp/pull/16948",
+          "ready": "2026-06-13T11:15Z",
+          "approved": "2026-06-13T23:06Z",
+          "preview": "2026.06.13.234541",
+          "stable": "2026.07.04"
+        }
+      ]
+    },
+    {
+      "site": "reddit",
+      "function": "videos",
+      "partial": false,
+      "note": "Reddit closed the way for everybody without an account",
+      "reports": ["https://github.com/yt-dlp/yt-dlp/issues/16877"],
+      "reported": "2026-06-05",
+      "noticed": null,
+      "repairs": [
+        {
+          "link": "https://github.com/yt-dlp/yt-dlp/pull/16839",
+          "ready": "2026-05-30T17:54Z",
+          "approved": "2026-06-09T06:18Z",
+          "preview": "2026.06.09.230517",
+          "stable": "2026.06.09"
+        }
+      ]
+    },
+    {
+      "site": "instagram",
+      "function": "videos",
+      "partial": false,
+      "note": "Instagram refused everything that did not look like a browser",
+      "reports": ["https://github.com/yt-dlp/yt-dlp/issues/17074"],
+      "reported": "2026-06-28",
+      "noticed": null,
+      "repairs": [
+        {
+          "link": "https://github.com/yt-dlp/yt-dlp/pull/17075",
+          "ready": "2026-06-28T03:50Z",
+          "approved": "2026-06-28T17:35Z",
+          "preview": "2026.06.28.234618",
+          "stable": "2026.07.04"
+        }
+      ]
+    },
+    {
+      "site": "youtube",
+      "function": "live",
+      "partial": true,
+      "note": "The sound of some streams that had just ended was empty",
+      "reports": ["https://github.com/yt-dlp/yt-dlp/issues/17208"],
+      "reported": "2026-07-12",
+      "noticed": null,
+      "repairs": [
+        {
+          "link": "https://github.com/yt-dlp/yt-dlp/pull/17262",
+          "ready": "2026-07-19T22:42Z",
+          "approved": "2026-07-20T23:24Z",
+          "preview": "2026.07.20.234742",
+          "stable": "2026.08.19"
+        }
+      ]
+    },
+    {
+      "site": "youtube",
+      "function": "videos",
+      "partial": true,
+      "note": "Videos for children that may not be shown on other sites failed",
+      "reports": ["https://github.com/yt-dlp/yt-dlp/issues/17252"],
+      "reported": "2026-07-18",
+      "noticed": null,
+      "repairs": [
+        {
+          "link": "https://github.com/yt-dlp/yt-dlp/pull/17261",
+          "ready": "2026-07-19T20:49Z",
+          "approved": "2026-07-20T23:36Z",
+          "preview": "2026.07.20.234742",
+          "stable": "2026.08.19"
+        }
+      ]
+    },
+    {
+      "site": "kick",
+      "function": "recordings",
+      "partial": false,
+      "note": "Kick changed its addresses, all recordings failed",
+      "reports": ["https://github.com/yt-dlp/yt-dlp/issues/17284"],
+      "reported": "2026-07-22",
+      "noticed": null,
+      "repairs": [
+        {
+          "link": "https://github.com/yt-dlp/yt-dlp/pull/17322",
+          "ready": "2026-07-28T06:01Z",
+          "approved": "2026-10-21T14:28Z",
+          "preview": "2026.10.21.202512",
+          "stable": "2026.10.21"
+        }
+      ]
+    },
+    {
+      "site": "bandcamp",
+      "function": "tracks",
+      "partial": true,
+      "note": "Some people got a check page in place of a track",
+      "reports": ["https://github.com/yt-dlp/yt-dlp/issues/17356"],
+      "reported": "2026-08-04",
+      "noticed": null,
+      "repairs": [
+        {
+          "link": "https://github.com/yt-dlp/yt-dlp/pull/17422",
+          "ready": "2026-08-12T22:00Z",
+          "approved": "2026-08-19T23:22Z",
+          "preview": "2026.08.19.233000",
+          "stable": "2026.08.19"
+        }
+      ]
+    },
+    {
+      "site": "tiktok",
+      "function": "videos",
+      "partial": false,
+      "note": "TikTok refused what yt-dlp usually looks like",
+      "unsure": ["scope"],
+      "reports": ["https://github.com/yt-dlp/yt-dlp/issues/17403"],
+      "reported": "2026-08-10",
+      "noticed": null,
+      "repairs": [
+        {
+          "link": "https://github.com/yt-dlp/yt-dlp/pull/17452",
+          "ready": "2026-08-15T13:27Z",
+          "approved": "2026-08-18T10:17Z",
+          "preview": "2026.08.18.122307",
+          "stable": "2026.08.19"
+        }
+      ]
+    },
+    {
+      "site": "youtube",
+      "function": "videos",
+      "partial": false,
+      "note": "The streams that yt-dlp takes first were refused",
+      "reports": ["https://github.com/yt-dlp/yt-dlp/issues/17456"],
+      "reported": "2026-08-18",
+      "noticed": null,
+      "repairs": [
+        {
+          "link": "https://github.com/yt-dlp/yt-dlp/pull/17461",
+          "ready": "2026-08-18T11:23Z",
+          "approved": "2026-08-18T11:38Z",
+          "preview": "2026.08.18.122307",
+          "stable": "2026.08.19"
+        }
+      ]
+    },
+    {
+      "site": "bandcamp",
+      "function": "lists",
+      "partial": true,
+      "note": "Albums failed for some people after the repair of 8/19",
+      "reports": ["https://github.com/yt-dlp/yt-dlp/issues/17506"],
+      "reported": "2026-08-21",
+      "noticed": null,
+      "repairs": [
+        {
+          "link": "https://github.com/yt-dlp/yt-dlp/pull/17546",
+          "ready": "2026-08-26T22:56Z",
+          "approved": "2026-08-26T23:27Z",
+          "preview": "2026.08.27.003630",
+          "stable": "2026.10.21"
+        }
+      ]
+    },
+    {
+      "site": "twitch",
+      "function": "clips",
+      "partial": false,
+      "note": "Twitch no longer knew the question for a clip",
+      "unsure": ["scope"],
+      "reports": ["https://github.com/yt-dlp/yt-dlp/issues/17553"],
+      "reported": "2026-08-27",
+      "noticed": null,
+      "repairs": [
+        {
+          "link": "https://github.com/yt-dlp/yt-dlp/pull/17554",
+          "ready": "2026-08-27T22:42Z",
+          "approved": "2026-08-27T22:52Z",
+          "preview": "2026.08.27.231323",
+          "stable": "2026.10.21"
+        }
+      ]
+    },
+    {
+      "site": "bandcamp",
+      "function": "lists",
+      "partial": true,
+      "note": "Some people get a check page in place of an album",
+      "reports": [
+        "https://github.com/yt-dlp/yt-dlp/issues/17618",
+        "https://github.com/yt-dlp/yt-dlp/issues/17822",
+        "https://github.com/yt-dlp/yt-dlp/issues/18029"
+      ],
+      "reported": "2026-09-04",
+      "noticed": null,
+      "repairs": []
+    },
+    {
+      "site": "instagram",
+      "function": "stories",
+      "partial": false,
+      "note": "Stories fail, also with a sign-in",
+      "reports": ["https://github.com/yt-dlp/yt-dlp/issues/17755"],
+      "reported": "2026-09-29",
+      "noticed": null,
+      "repairs": [
+        {
+          "link": "https://github.com/yt-dlp/yt-dlp/pull/17885",
+          "ready": "2026-10-04T05:56Z",
+          "approved": null,
+          "preview": null,
+          "stable": null
+        }
+      ]
+    },
+    {
+      "site": "facebook",
+      "function": "videos",
+      "partial": true,
+      "note": "Some connections get a page that cannot be read",
+      "unsure": ["repair"],
+      "reports": ["https://github.com/yt-dlp/yt-dlp/issues/17906"],
+      "reported": "2026-10-24",
+      "noticed": null,
+      "repairs": [
+        {
+          "link": "https://github.com/yt-dlp/yt-dlp/pull/18170",
+          "ready": "2026-12-02T04:50Z",
+          "approved": "2026-12-02T05:16Z",
+          "preview": "2026.12.02.154008",
+          "stable": "2026.12.06"
+        }
+      ]
+    },
+    {
+      "site": "youtube",
+      "function": "live",
+      "partial": true,
+      "note": "The sound of some streams that had just ended was empty",
+      "unsure": ["scope"],
+      "reports": ["https://github.com/yt-dlp/yt-dlp/issues/18031"],
+      "reported": "2026-11-11",
+      "noticed": null,
+      "repairs": [
+        {
+          "link": "https://github.com/yt-dlp/yt-dlp/pull/18058",
+          "ready": "2026-11-15T17:04Z",
+          "approved": "2026-11-15T20:31Z",
+          "preview": "2026.11.15.232800",
+          "stable": "2026.11.23"
+        }
+      ]
+    },
+    {
+      "site": "snapchat",
+      "function": "videos",
+      "partial": false,
+      "note": "No Spotlight video can be read",
+      "reports": ["https://github.com/yt-dlp/yt-dlp/issues/18052"],
+      "reported": "2026-11-14",
+      "noticed": "2026-12-25",
+      "repairs": [
+        {
+          "link": "https://github.com/yt-dlp/yt-dlp/pull/18233",
+          "ready": "2026-12-07T21:18Z",
+          "approved": null,
+          "preview": null,
+          "stable": null
+        }
+      ]
+    },
+    {
+      "site": "youtube",
+      "function": "videos",
+      "partial": true,
+      "note": "A new player, some qualities were missing",
+      "unsure": ["scope"],
+      "reports": ["https://github.com/yt-dlp/yt-dlp/issues/18123"],
+      "reported": "2026-11-23",
+      "noticed": null,
+      "repairs": [
+        {
+          "link": "https://github.com/yt-dlp/yt-dlp/pull/18124",
+          "ready": "2026-11-23T14:16Z",
+          "approved": "2026-11-23T15:18Z",
+          "preview": "2026.11.23.232705",
+          "stable": "2026.11.23"
+        }
+      ]
+    },
+    {
+      "site": "kick",
+      "function": "clips",
+      "partial": false,
+      "note": "No clip is found",
+      "reports": ["https://github.com/yt-dlp/yt-dlp/issues/18339"],
+      "reported": "2026-12-28",
+      "noticed": null,
+      "repairs": [
+        {
+          "link": "https://github.com/yt-dlp/yt-dlp/pull/18344",
+          "ready": "2026-12-28T10:47Z",
+          "approved": null,
+          "preview": null,
+          "stable": null
+        }
+      ]
+    }
+  ]
+}
