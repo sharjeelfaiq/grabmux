@@ -55,7 +55,8 @@ internal class Saving(private val context: Context) {
    * they look for a free one only here and refuse after 32. The file is there already, and only its name changes.
    */
   private fun publish(uri: Uri, folder: String, name: String) {
-    val isPublished = names.inDownloads(folder, name).any { free ->
+    val tries = if (FreeNames.IS_ANDROID_10) sequenceOf(name) else names.inDownloads(folder, name)
+    val isPublished = tries.any { free ->
       set(uri) {
         put(MediaStore.Downloads.IS_PENDING, 0)
         if (free != name) put(MediaStore.Downloads.DISPLAY_NAME, free)
