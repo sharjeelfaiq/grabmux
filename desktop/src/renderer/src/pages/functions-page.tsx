@@ -16,7 +16,8 @@ function goTo(place: Place): void {
       openList('kept')
       return openPart('downloading')
     case 'sites':
-      return openPage('sites')
+    case 'apps':
+      return openPage(place.to)
     case 'statuses':
     case 'search':
       // Windows has no statuses, and its search is always on top.

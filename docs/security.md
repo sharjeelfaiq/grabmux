@@ -321,6 +321,8 @@ limits for size and time (`shared/src/backend/text/saved-subtitles.ts`).
   is added to them.
 - "Send Grabmux to a friend" (GM-343) only copies a fixed sentence or hands it to the Share menu of Android. The address in it and in
   the code has no mark, so nobody learns who has passed it on. Grabmux sends nothing and counts nothing.
+- The page Apps (GM-575) copies one fixed address, draws it as a code on the PC, or hands it to the Share menu of Android. It loads
+  nothing, and its guides are fixed addresses too.
 - For a video that the user takes out of the history, Grabmux keeps its ID, quality, file and time, to
   mark it when it is seen again (GM-160). It keeps neither its title nor its picture. "Forget these
   videos" in Settings deletes them.

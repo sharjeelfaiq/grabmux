@@ -18,7 +18,7 @@ export type Place =
   | { to: 'setting'; group: SettingsGroup; line: string }
   | { to: 'part'; part: HomePart }
   /** Each app opens these in its own way. */
-  | { to: 'following' | 'statuses' | 'search' | 'sites' }
+  | { to: 'following' | 'statuses' | 'search' | 'sites' | 'apps' }
 
 interface Row {
   id: FunctionId
@@ -40,6 +40,7 @@ export function placeOf(id: FunctionId, app: AppName): Place | null {
   const [first, second, line] = aboutFunction(id)[app]?.steps ?? []
   if (id === 'follow') return { to: 'following' }
   if (id === 'sites') return { to: 'sites' }
+  if (id === 'appsPage') return { to: 'apps' }
   // These lines open something else at once: the browser, and on the phone the Share menu.
   if (id === 'help' || (id === 'friend' && app === 'phone')) return null
   if (first === 'Settings' && isGroup(second) && line) return { to: 'setting', group: second, line }
@@ -65,6 +66,8 @@ const buttonOf = (place: Place | null): string => {
       return 'Open Search'
     case 'sites':
       return 'Open the list'
+    case 'apps':
+      return 'Open Apps'
     default:
       return ''
   }

@@ -1,4 +1,11 @@
-import { FEEDBACK_PAGE, HELP_PAGE, REPORT_PAGE, WEBSITE } from '@shared/app-info'
+import {
+  AI_GUIDE,
+  FEEDBACK_PAGE,
+  HELP_PAGE,
+  REPORT_PAGE,
+  TERMINAL_GUIDE,
+  WEBSITE,
+} from '@shared/app-info'
 import type { FailureKind } from '@shared/facts/problems/failures'
 import { WITHOUT_PAGE } from '@shared/facts/problems/help-pages'
 import { SYSTEM } from '@platform/system'
@@ -10,6 +17,8 @@ const PAGES = {
   report: REPORT_PAGE,
   help: HELP_PAGE,
   home: WEBSITE,
+  terminal: TERMINAL_GUIDE,
+  aiApps: AI_GUIDE,
   ...EXTENSION_PAGES,
 }
 

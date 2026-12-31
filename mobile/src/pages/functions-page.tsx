@@ -29,7 +29,8 @@ function goTo(place: Place): void {
       openPage('home')
       return openSearch()
     case 'sites':
-      return openPage('sites')
+    case 'apps':
+      return openPage(place.to)
   }
 }
 

@@ -20,6 +20,7 @@ import { pulling } from '../ui/motion'
 import { IsCovered, MovingPage, PageName, useWay, WayContext } from '../ui/moving-page'
 import { useWindowShape } from '../ui/room'
 import { AboutPage } from './about-page'
+import { AppsPage } from './apps-page'
 import { BarParts } from './bar/bar-parts'
 import { BottomBar, Rail } from './bar/bottom-bar'
 import { ListsPage, PlannedPage, UnfinishedPage } from './extra-pages'
@@ -40,6 +41,7 @@ const PAGES: Record<Exclude<Place, BarPlace>, ComponentType> = {
   settings: SettingsPage,
   functions: FunctionsPage,
   sites: SitesPage,
+  apps: AppsPage,
   about: AboutPage,
   watch: WatchPage,
 }

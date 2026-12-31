@@ -208,6 +208,13 @@ export const AFTER_SAVING = {
     covers: ['AI apps'],
     ...onlyWindows(LOOK, 'Settings', 'App', 'AI apps'),
   },
+  appsPage: {
+    name: 'Apps',
+    text: 'See all apps of Grabmux, and get the other one.',
+    group: 'start',
+    covers: ['Both apps, the terminal and AI apps on one page'],
+    ...both(LOOK, ['Settings', 'App', 'Apps']),
+  },
   notSaved: {
     name: 'Videos that were not saved',
     text: 'See why a video failed, and try it again.',

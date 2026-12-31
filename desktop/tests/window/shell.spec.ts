@@ -38,6 +38,10 @@ async function expectToFit(page: Page) {
   await button(page, 'Which sites work').click()
   await check()
   await openAgain(page)
+  await openSettings(page, 'App')
+  await button(page, 'Apps').click()
+  await check()
+  await openAgain(page)
   await openPart(page, 'Saved')
 }
 const openAgain = (page: Page) => button(page, 'Back to Settings').click()

@@ -8,14 +8,14 @@ import { create } from 'zustand'
 import type { SettingsGroup } from '@shared/ui/settings/settings-choices'
 
 /** The downloads, what waits and what was saved are all on the page Home. */
-export type Page = 'home' | 'watch' | 'settings' | 'functions' | 'sites' | 'about'
+export type Page = 'home' | 'watch' | 'settings' | 'functions' | 'sites' | 'apps' | 'about'
 
 /** The parts of Home: what was saved, and what is being saved or waits. */
 export type HomePart = 'saved' | 'downloading'
 
 /** Some pages are a part of Settings. */
-export const pageAbove = (page: Page): Page =>
-  page === 'about' || page === 'sites' || page === 'functions' ? 'settings' : 'home'
+const BELOW_SETTINGS: readonly Page[] = ['functions', 'sites', 'apps', 'about']
+export const pageAbove = (page: Page): Page => (BELOW_SETTINGS.includes(page) ? 'settings' : 'home')
 
 /** The first page has 0, Settings 1, and the pages below Settings 2. */
 export const depthOf = (page: Page): number => (page === 'home' ? 0 : 1 + depthOf(pageAbove(page)))

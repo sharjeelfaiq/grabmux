@@ -6,6 +6,7 @@ const TONED: readonly string[] = [
   'settings',
   'functions',
   'sites',
+  'apps',
   'about',
   'planned',
   'unfinished',
