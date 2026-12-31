@@ -243,6 +243,7 @@ The words are those of the website: a guide in the docs (`website/src/content/gu
 | Docs       | send-between-phone-and-pc   | Send between phone and PC                         |
 | Docs       | send-to-another-phone       | planned: GM-523                                   |
 | Docs       | send-in-whatsapp            | planned: GM-329                                   |
+| Docs       | save-to-google-drive        | planned: GM-574                                   |
 | Docs       | move-to-a-new-device        | Move to another device                            |
 | Docs       | save-from-a-terminal        | The command for the terminal                      |
 | Docs       | all-options                 | The command for the terminal                      |
@@ -280,6 +281,7 @@ What stands on the website before the apps have it. When a ticket is finished, t
 
 | Function           | Ticket | Where                                      | What to look at                                                                                      |
 | ------------------ | ------ | ------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| googleDrive        | GM-574 | save-to-google-drive                       | Which ways passed the trial, and the names of the buttons                                            |
 | chooseSound        | GM-573 | choose-your-sound                          | The names of the sounds, how many there are, and which one is the first                              |
 | doubleTapFavourite | GM-565 | watch, collections                         | The jump of 10 seconds is gone everywhere, also under Options                                        |
 | panelStays         | GM-561 | panel-for-a-shared-link                    | What the panel offers at the end                                                                     |

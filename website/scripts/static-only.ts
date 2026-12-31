@@ -35,6 +35,9 @@ for (const entry of await readdir(out, { recursive: true })) {
       // The description for search engines is data and stays.
       .replace(/<script\b(?![^>]*application\/ld\+json)[^>]*>[\s\S]*?<\/script>/g, '')
       .replace(/<link\b[^>]*\bas="script"[^>]*>/g, '')
+    // On the start page, the typeface and the large picture would wait for each other: 0.4 seconds more until a
+    // slow phone shows it (GM-522). Its words may move a little instead. On a page full of text, that would jump.
+    if (entry === 'index.html') clean = clean.replace(/<link\b[^>]*\bas="font"[^>]*>/, '')
     if (/<script(?![^>]*application\/ld\+json)/.test(clean))
       throw new Error(`${entry} has a script`)
     // vercel.json forbids these too, so the browser would leave them out.

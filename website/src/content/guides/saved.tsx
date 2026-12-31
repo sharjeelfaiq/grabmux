@@ -1230,6 +1230,84 @@ export const SAVED: Guide[] = [
     written,
   },
   {
+    id: 'save-to-google-drive',
+    group: 'saved',
+    name: 'Save a video to Google Drive',
+    short: 'Google Drive',
+    title: 'Save your videos to Google Drive from a phone or a PC',
+    description:
+      'Send a saved video to your Google Drive with one button on a phone, or save straight into a Drive folder on a PC. No sign-in in Grabmux.',
+    lead: 'Your own Drive app uploads the file. Grabmux asks for no Google account and sees none.',
+    functions: ['googleDrive'],
+    words:
+      'google drive cloud upload backup back up photos storage online account sync onedrive dropbox folder',
+    sections: [
+      {
+        heading: 'On a phone',
+        content: (
+          <Steps>
+            <li>
+              Press <Press>Google Drive</Press> beside Share, at a saved video, sound or picture. It
+              is there if your phone has the Drive app. It also works for several files at once.
+            </li>
+            <li>The window of Drive opens. Choose the account and the folder.</li>
+            <li>Save it there. Drive uploads the file and shows how far it is.</li>
+          </Steps>
+        ),
+      },
+      {
+        heading: 'On a PC',
+        content: (
+          <>
+            <p>
+              Install Google Drive for desktop first. Grabmux then offers your Drive folder where
+              you choose the folder for your files. Each finished video goes there, and Drive
+              uploads it.
+            </p>
+            <p>
+              On the extra drive that Drive adds to Windows, a file can have at most 4 GB. Grabmux
+              says so before the download.
+            </p>
+          </>
+        ),
+      },
+      {
+        heading: 'Let a phone do it by itself',
+        content: (
+          <p>
+            Google Photos can back up the folder Grabmux of your phone. It takes videos and
+            pictures, but no sounds.
+          </p>
+        ),
+      },
+      {
+        heading: 'Good to know',
+        content: (
+          <Bullets>
+            <li>
+              Grabmux cannot see whether an upload has finished. Look in Drive before you delete a
+              file here.
+            </li>
+            <li>Drive has its own switch for uploads on Wi-Fi only.</li>
+            <li>
+              If Drive is full, it stops uploading. A free account has 15 GB, together with Gmail
+              and Google Photos.
+            </li>
+          </Bullets>
+        ),
+      },
+      {
+        content: (
+          <Know>
+            <p>Upload only what you may keep there. Grabmux does not belong to Google.</p>
+          </Know>
+        ),
+      },
+    ],
+    related: ['find-your-files', 'send-between-phone-and-pc', 'free-space'],
+    written: '2026-12-31',
+  },
+  {
     id: 'move-to-a-new-device',
     group: 'saved',
     name: 'Move to a new PC or phone',
