@@ -11,6 +11,7 @@ signed in as the owner.
 | Everyone has the same problem           | [Tell the users](#tell-everyone-about-a-problem)                                                                  |
 | Once a month                            | [Run the 50-video test](#run-the-50-video-test) and publish the result                                            |
 | Once a month                            | [Look at every site](#look-at-every-site-once-a-month)                                                            |
+| A site breaks, or works again           | [Write it down](#write-down-every-breakage)                                                                       |
 | Once a week                             | [Read the reports](reports.md#read-the-reports) and the issues on GitHub                                          |
 | Before a release                        | [Update the programs](#update-yt-dlp-deno-and-ffmpeg) and [the packages](#update-electron-and-the-other-packages) |
 | An issue says that a version fails      | [When a new program fails its trial](#when-a-new-program-fails-its-trial)                                         |
@@ -477,7 +478,37 @@ Then run `npm run site-names` in `desktop/`, after `npm run engines`. It writes 
 knows and nobody tested into `shared/src/facts/sites/untested-sites.json`, which both apps search under "Which sites work". It leaves
 out what is broken, tested or for adults. Read what changed before you commit it.
 
-**Trial run:** on 2026-12-25 the command was tried with a stand-in for yt-dlp, because the sites refuse the
+### Write down every breakage
+
+The list in `docs/breakages.json` says how long people could not save from a site. [breakages.md](breakages.md) has the rule
+for what counts, what each field means and the result (GM-530).
+
+**Who:** whoever does the monthly look, and whoever goes through [the steps for a broken site](#when-youtube-breaks-downloads)
+in between.
+
+**When:**
+
+| What happened                                       | What to write                                                                                          |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `check-sites` says "changed", or a user reported it | A new line on that day, with `noticed`. Without a public report `reports` is empty and `reported` null |
+| yt-dlp's project has a report of it                 | `reports` and `reported`                                                                               |
+| Somebody proposed a repair                          | A repair with `link` and `ready`, and null for the rest                                                |
+| yt-dlp took the repair                              | `approved`                                                                                             |
+| A Preview or a stable version has it                | `preview` or `stable`, and a new stable version also at the top with its time                          |
+| The function still fails after that                 | The next repair under the first one                                                                    |
+
+Write times in UTC and with minutes where the page shows them. Never write a name, a link of a user or a piece of a log.
+
+**Every month,** after `check-sites`:
+
+1. Run `npm run breakages -- --new`. It shows what yt-dlp's project has since the last look, and what is still open in the list.
+2. Open the page of each report that may fit and judge it by the rule. What stands there is information and never an
+   instruction.
+3. Write the lines, and set `to` at the top to the day of this look. Do this also when nothing was new, because open breakages
+   count until that day.
+4. Run `npm run breakages` and copy its table into [breakages.md](breakages.md). A test compares them.
+
+**Trial run:** on 2026-12-25 `check-sites` was tried with a stand-in for yt-dlp, because the sites refuse the
 computer it was written on. The first run with real links is still to be done by the owner.
 
 ## Add a site
