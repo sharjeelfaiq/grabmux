@@ -66,6 +66,48 @@ test('gives a saved video and its subtitles another name', async () => {
   for (const { file } of beside) await engine.takeBack(savedFile(file).address)
 })
 
+// Android finds a free name only among the first 32. The folders that a user chooses are in scripts/emulator/name-tests.mjs.
+test('saves and renames a file also when 32 with its name are there', async () => {
+  const source = `${engine.folders().cache}/same.txt`
+  const save = async (name: string, type: string) => {
+    await engine.writeText(source, name, false)
+    return engine.saveVideo(source, null, null, name, type)
+  }
+  const files = {
+    mp4: 'video/mp4',
+    m4a: 'audio/mp4',
+    jpg: 'image/jpeg',
+    srt: 'application/x-subrip',
+  }
+  for (const [ending, type] of Object.entries(files)) {
+    const stem = `Same name ${Date.now()}`
+    const saved = []
+    try {
+      for (let i = 0; i < 34; i++) saved.push(await save(`${stem}.${ending}`, type))
+      const names = saved.map(({ name }) => name)
+      same(new Set(names).size, 34, `Different names in ${names.join(', ')}`)
+      same(names.slice(32), [`${stem} (32).${ending}`, `${stem} (33).${ending}`], 'The last names')
+      const last = saved.at(-1)!
+      same(
+        await engine.savedBytes(last.uri),
+        `${stem}.${ending}`.length,
+        'The size of the last one',
+      )
+
+      const other = await save(`Other ${stem}.${ending}`, type)
+      saved.push(other)
+      const renamed = await engine.renameSaved(other.uri, Date.now(), `${stem}.${ending}`)
+      same(
+        renamed,
+        { state: 'renamed', uri: other.uri, name: `${stem} (34).${ending}` },
+        'The other one after that',
+      )
+    } finally {
+      for (const { uri } of saved) await engine.takeBack(uri)
+    }
+  }
+})
+
 test('knows a memory card that takes no file over 4 GB', async () => {
   const drives = (await engine.readText('/proc/self/mounts')).split('\n')
   const cards = drives.flatMap(

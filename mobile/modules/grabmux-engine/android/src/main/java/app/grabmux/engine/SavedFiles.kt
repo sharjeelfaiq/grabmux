@@ -21,7 +21,8 @@ internal class SavedFiles(private val context: Context, private val saving: Savi
       .mapValues { (list) -> list?.let(::sizesIn) }
     return files.map { file ->
       val sizes = lists[listWith(file)]
-      if (sizes == null) saving.bytes(file.toString()) else sizes[idOf(file)]
+      val listed = sizes?.get(idOf(file))
+      if (sizes == null || listed == 0.0) saving.bytes(file.toString()) else listed
     }
   }
 
@@ -102,12 +103,23 @@ internal class SavedFiles(private val context: Context, private val saving: Savi
     val renamed = try {
       // Its own file would be in the way, and it would get a number.
       if (saving.nameOf(file) == name) file
-      else if (DocumentsContract.isDocumentUri(context, file)) DocumentsContract.renameDocument(resolver, file, name)
+      else if (DocumentsContract.isDocumentUri(context, file)) renameInFolder(file, name)
       else file.takeIf { saving.renameInDownloads(it, name) }
     } catch (_: Exception) {
       null
     } ?: return mapOf("state" to "refused")
     return mapOf("state" to "renamed", "uri" to renamed.toString(), "name" to (saving.nameOf(renamed) ?: name))
+  }
+
+  private fun renameInFolder(file: Uri, name: String): Uri? {
+    val namesThere = { documentsWith(file).map { it.getValue("name") } }
+    return FreeNames(resolver).inFolder(name, namesThere) {
+      try {
+        DocumentsContract.renameDocument(resolver, file, it)
+      } catch (_: Exception) {
+        null
+      }
+    }
   }
 
   /** The other files in the same folder whose names begin like this. */
