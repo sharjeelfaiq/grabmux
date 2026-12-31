@@ -1,6 +1,5 @@
 import type { Video } from '@shared/api'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
-import { AccessibilityInfo } from 'react-native'
 import { startBackend } from '@/backend/start-backend'
 import { phone } from '../../native/engine'
 
@@ -19,6 +18,9 @@ const { useDownloadStore } = jest.requireActual<
 >('@shared/ui/downloads/download-store')
 const { useQueueStore } = jest.requireActual<typeof import('@shared/ui/queue/queue-store')>(
   '@shared/ui/queue/queue-store',
+)
+const { useHistoryStore } = jest.requireActual<typeof import('@shared/ui/saved/history-store')>(
+  '@shared/ui/saved/history-store',
 )
 const { useVideoStore } = jest.requireActual<typeof import('@shared/ui/video/video-store')>(
   '@shared/ui/video/video-store',
@@ -49,13 +51,9 @@ async function open(text = `Look at this ${LINK}?si=abc`, order = phone.shareOrd
   return shown
 }
 
-/** How long Android lets something stand that goes away by itself. */
-const readingTime = jest.spyOn(AccessibilityInfo, 'getRecommendedTimeoutMillis')
-
 beforeAll(() => useAppStore.getState().confirmNotice())
 beforeEach(() => {
   phone.openedFromShare = null
-  readingTime.mockImplementation((ms) => Promise.resolve(ms))
   read.mockReset()
   start.mockReset().mockResolvedValue({ ok: true, jobId: 'job', warnings: [] } as never)
   answer({ status: 'ok', video })
@@ -107,28 +105,63 @@ it('says after the press how far it is, and takes it back', async () => {
   await act(async () => useDownloadStore.setState({ download: { ...download, progress } as never }))
   // One in the colours of each half of the button.
   expect(screen.getAllByText('Saving, 38%')).toHaveLength(2)
-  expect(screen.getByText(/^You can go back to your app\./)).toBeOnTheScreen()
+  expect(screen.getByText(/^It goes on when you close this\./)).toBeOnTheScreen()
   const cancel = jest.spyOn(grabmux, 'cancelDownload').mockResolvedValue(undefined as never)
   await press('Undo')
   expect(cancel).toHaveBeenCalled()
 })
 
-it('leaves by itself after the press, and stays when somebody touches it', async () => {
-  readingTime.mockResolvedValue(300)
+it('stays after the press until the user closes it, and the download goes on', async () => {
   await open()
   await screen.findByText('Red kites')
   await press('Download')
-  await fireEvent(await screen.findByText(/^You can go back/), 'touchStart')
-  await act(() => new Promise((done) => setTimeout(done, 600)))
+  await waitFor(() => expect(useDownloadStore.getState().download.status).toBe('running'))
+  jest.useFakeTimers()
+  try {
+    await act(() => jest.advanceTimersByTimeAsync(5 * 60_000))
+    expect(screen.getByText(/^It goes on when you close this\./)).toBeOnTheScreen()
+    const { download } = useDownloadStore.getState()
+    const saved = { ...download, status: 'finished', file: 'kites.mp4', bytes: 9 }
+    await act(async () => useDownloadStore.setState({ download: saved as never }))
+    await act(() => jest.advanceTimersByTimeAsync(5 * 60_000))
+  } finally {
+    jest.useRealTimers()
+  }
+  expect(screen.getByText('Saved and checked')).toBeOnTheScreen()
   expect(phone.share).not.toBeNull()
-  await act(async () => useDownloadStore.setState({ download: { status: 'idle' } }))
-  await open()
-  await screen.findAllByText('Red kites')
-  await act(
-    async () =>
-      void (await fireEvent.press(screen.getAllByRole('button', { name: 'Download' }).at(-1)!)),
-  )
+  const cancel = jest.spyOn(grabmux, 'cancelDownload')
+  cancel.mockClear()
+  await press('Close')
   await waitFor(() => expect(phone.share).toBeNull())
+  expect(cancel).not.toHaveBeenCalled()
+})
+
+it('knows what became of a video that the queue saves, also after a long time', async () => {
+  read.mockReturnValue(new Promise(() => undefined))
+  useQueueStore.setState({ saveLink: async () => useVideoStore.getState().changeLink('', true) })
+  const inQueue = (item: object | null) =>
+    act(async () => {
+      const items = item ? [{ id: 1, videoId: video.id, isStarted: true, ...item }] : []
+      useQueueStore.setState({ queue: { items } as never })
+    })
+  const before = { id: 7, videoId: video.id, title: 'Red kites', quality: { kind: 'best' } }
+  const older = { ...before, file: 'older.mp4', bytes: 9, finishedAt: Date.now() - 60_000 }
+  useHistoryStore.setState({ items: [older] as never })
+  await open()
+  await press('Download')
+  await inQueue({ state: 'waiting' })
+  expect(screen.getByText(/^Added to the queue\./)).toBeOnTheScreen()
+  await inQueue({ state: 'failed' })
+  expect(screen.getByText(/^It was not saved\./)).toBeOnTheScreen()
+  await inQueue({ state: 'done' })
+  // The one of an hour ago is not the answer.
+  expect(screen.queryByText('Saved and checked')).toBeNull()
+  const saved = { ...older, id: 8, file: 'kites.mp4', finishedAt: Date.now() + 10 }
+  await act(async () => useHistoryStore.setState({ items: [saved, older] as never }))
+  // The queue forgets it when it starts again.
+  await inQueue(null)
+  expect(screen.getByText('Saved and checked')).toBeOnTheScreen()
+  expect(button('Watch')).toBeEnabled()
 })
 
 it.each([

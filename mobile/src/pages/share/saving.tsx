@@ -10,9 +10,9 @@ import { share } from '../../features/saved/share'
 import { Button } from '../../ui/button'
 import { Alert, Status } from '../../ui/text'
 import { FillingButton } from './filling-button'
-import { openWholeApp } from './share-store'
+import { openWholeApp, useShareStore } from './share-store'
 
-const BACK = 'You can go back to your app. Grabmux tells you when it is saved.'
+const GOES_ON = 'It goes on when you close this. Grabmux tells you when it is saved.'
 
 /** The same place after the press. The choices have gone, and the button fills up. */
 export function Saving({ videoId, onClose }: { videoId: string | null; onClose: () => void }) {
@@ -22,29 +22,27 @@ export function Saving({ videoId, onClose }: { videoId: string | null; onClose: 
     return <Running download={now.download} />
   }
   if ('video' in download && download.video.id === videoId) {
-    if (download.status === 'finished') return <Saved {...download} onClose={onClose} />
-    if (download.status === 'failed') {
-      return (
-        <Row note="It was not saved. Grabmux shows why, and what you can do.">
-          <OpenGrabmux />
-        </Row>
-      )
+    if (download.status === 'finished') {
+      const { jobId, file } = download
+      const open = () => grabmux.openDownload({ jobId, action: 'open' })
+      return <Saved {...{ file, open, onClose }} />
     }
+    if (download.status === 'failed') return <Failed />
   }
   if (now?.from === 'queue' && now.item.videoId === videoId) {
     return (
-      <Row note={BACK}>
+      <Row note={GOES_ON}>
         <FillingButton percent={percentOf(now.progress)} />
       </Row>
     )
   }
-  return <Waiting videoId={videoId} onClose={onClose} />
+  return <FromQueue videoId={videoId} onClose={onClose} />
 }
 
 function Running({ download }: { download: RunningDownload }) {
   const { cancel, goBack } = useDownloadStore()
   return (
-    <Row note={BACK}>
+    <Row note={GOES_ON}>
       <FillingButton percent={percentOf(download.progress)} />
       <Button
         variant="plain"
@@ -58,18 +56,25 @@ function Running({ download }: { download: RunningDownload }) {
   )
 }
 
+const Failed = () => (
+  <Row note="It was not saved. Grabmux shows why, and what you can do.">
+    <OpenGrabmux />
+  </Row>
+)
+
 interface SavedProps {
-  jobId: string
   file: string
+  /** In another app. Answers with a problem or null. */
+  open: () => Promise<string | null>
   onClose: () => void
 }
 
-function Saved({ jobId, file, onClose }: SavedProps) {
+function Saved({ file, open, onClose }: SavedProps) {
   const [problem, setProblem] = useState<string | null>(null)
   const item = useHistoryStore(({ items }) => items?.find((item) => item.file === file))
   const way = item?.bytes ? wayToOpen(item) : null
   const openFile = async () => {
-    const problem = await grabmux.openDownload({ jobId, action: 'open' })
+    const problem = await open()
     setProblem(problem)
     if (!problem) onClose()
   }
@@ -94,17 +99,26 @@ function Saved({ jobId, file, onClose }: SavedProps) {
   )
 }
 
-/** In the queue, or on its way there. */
-function Waiting({ videoId, onClose }: { videoId: string | null; onClose: () => void }) {
-  const queue = useQueueStore((state) => state.queue)
-  const item = queue?.items.find((item) => item.videoId === videoId)
+/** The queue saves it, or will. It forgets what it has saved, so only the history knows of that. */
+function FromQueue({ videoId, onClose }: { videoId: string | null; onClose: () => void }) {
+  const since = useShareStore((state) => state.since)
+  const item = useQueueStore(({ queue }) => queue?.items.findLast((one) => one.videoId === videoId))
+  const saved = useHistoryStore(({ items }) =>
+    items?.find((one) => one.videoId === videoId && one.finishedAt >= since),
+  )
+  if (item?.state === 'failed') return <Failed />
+  if (saved && item?.state !== 'waiting') {
+    const { id, file } = saved
+    const open = () => grabmux.openFromHistory({ id, action: 'open' })
+    return <Saved {...{ file, open, onClose }} />
+  }
   const waits = item?.state === 'waiting' && !item.isStarted
   return (
     <Row
       note={
         waits
           ? 'It waits in the queue until you start it in Grabmux.'
-          : `Added to the queue. ${BACK}`
+          : `Added to the queue. ${GOES_ON}`
       }
     >
       <Button isLarge style={{ flex: 1 }} onPress={onClose}>
