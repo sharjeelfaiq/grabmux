@@ -10,7 +10,8 @@ import {
   SUBTITLES,
   useSubtitleChoices,
 } from '@shared/ui/watch/subtitle-store'
-import { AFTER, SPEEDS, useWatchStore, type Watched } from '@shared/ui/watch/watch-store'
+import { AFTER } from '@shared/ui/watch/watch-order'
+import { SPEEDS, useWatchStore, type Watched } from '@shared/ui/watch/watch-store'
 import { FILL_SCREEN, KEYS_AND_MOUSE } from '@shared/ui/watch/watch-ways'
 import { Button } from '@/ui/button'
 import { IconButton } from '@/ui/icon'
@@ -82,7 +83,7 @@ export function WatchOptions({ now, time, className }: WatchOptionsProps) {
         aria-label="Options"
         onToggle={({ newState }) => change({ areOptionsOpen: newState === 'open' })}
         // The bar with its button is at the end of the window, so there is always enough room above it.
-        className="max-h-[calc(100%-0.5rem)] w-80 space-y-1 [position-area:block-start_span-inline-start] [position-try-fallbacks:none]"
+        className="max-h-[calc(100%-0.5rem)] w-96 max-w-[calc(100%-0.5rem)] space-y-1 [position-area:block-start_span-inline-start] [position-try-fallbacks:none]"
       >
         {isVideo && (
           <div className={cn(MENU_PART, 'space-y-3 px-3 pt-2 pb-3')}>

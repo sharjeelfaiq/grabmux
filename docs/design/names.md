@@ -25,6 +25,8 @@ for the same thing. So only these change.
 | Queue at a chosen time                       | Start the queue later                                          | Downloading, for screen readers on Windows | The window that opens is called that already                                                                      |
 | Show page for Firefox, for Chrome or Edge    | Open page for Firefox, for Chrome or Edge                      | Sign-in, on the phone                      | Windows says "Open"                                                                                               |
 
+Since GM-584, "Mixed" in the order of the player is called Shuffle, as it is while watching.
+
 ## Following in at most three presses
 
 Before, it took seven after the link is open: Keep this list, Close, Downloading, Lists you keep, Change, the switch, Save

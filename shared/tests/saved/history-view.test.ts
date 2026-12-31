@@ -70,6 +70,28 @@ it('shows one collection, in which nothing is that was not saved', () => {
   expect(inIt({ collection: 8 })).toEqual([])
 })
 
+it('begins with the oldest, in every filter, search and collection', () => {
+  const newest = titles({})
+  expect(newest.length).toBeGreaterThan(3)
+  expect(titles({ order: 'oldest' })).toEqual(newest.toReversed())
+  const both = (view: Partial<HistoryView>, filter: 'video' | 'failed' | 'all' = 'all') => {
+    const [down, up] = (['newest', 'oldest'] as const).map((order) =>
+      historyEntries(
+        items.map((item) => ({ ...item, collections: item.id > 1 ? [7] : [] })),
+        failed,
+        filter,
+        { ...WHOLE_HISTORY, ...view, order },
+      ).map(({ key }) => key),
+    )
+    expect(down!.length).toBeGreaterThan(0)
+    expect(up).toEqual(down!.toReversed())
+  }
+  both({ words: 'kites' })
+  both({ collection: 7 })
+  both({}, 'video')
+  both({}, 'failed')
+})
+
 it('sorts by size, with what has none at the end', () => {
   expect(titles({ order: 'largest' })).toEqual([
     'Red kites at dawn',

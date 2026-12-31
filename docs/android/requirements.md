@@ -137,6 +137,12 @@ instead. The others come once it is saved.
 
 - The list is the one of the page Saved, with its order and filter, so videos and photos follow each other. It ends after the last video, and
   nothing is suggested or noted.
+- Options, After the video, has Repeat, Next video, Shuffle and Stop. The choice stays until it is changed or Grabmux is closed.
+- With Shuffle (GM-584), the next one is any other of this list, by itself after the end and with every way to go on. The way back
+  leads to the one before. Each comes once, and the list ends after the last one. The parts of a video that was split stay
+  together. Any other choice brings the order of the page back, and the video that is open plays on. A list of photos alone
+  keeps its order, because a photo has no such choice. Grabmux does not know which videos were forgotten, because it does
+  not record what was watched.
 - Sound files are left out. A file that is gone or that the device cannot play is passed with a line
   that says so. If the user has pressed exactly this one, it opens in another app.
 - Playing stops when the app is left. On Android it also stops for a call, for another app that plays

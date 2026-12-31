@@ -46,6 +46,8 @@ export const OTHER_WORDS: Partial<Record<FunctionId, string>> = {
   statusBar: 'percentage lock screen live update chip',
   savedVideos: 'history delete remove find share open',
   watch: 'play player fullscreen fast swipe keys',
+  oldestFirst: 'sort order old forgotten reverse',
+  shuffle: 'random mixed order chance surprise forgotten',
   watchSubtitles: 'captions cc language translation size letters',
   watchOn: 'resume continue place position remember',
   listen: 'background music screen off player podcast',

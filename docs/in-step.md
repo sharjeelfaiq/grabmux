@@ -46,6 +46,8 @@ is not there yet.
 | F45         | Say what was saved before                         | yes     | yes    | no (a)                 | no (b)                         | yes     |
 | F47         | Failed downloads with their reason and log        | yes     | yes    | yes, the reason        | yes, the reason                | yes     |
 | F50         | Watch saved videos, see photos                    | yes     | yes    | no (a)                 | single pictures                | GM-266  |
+| F50, F57    | Shuffle the saved videos                          | yes     | yes    | no (a)                 | no (b)                         | no (d)  |
+| F42         | Oldest first in Saved                             | yes     | yes    | no (a)                 | no (b)                         | no (d)  |
 | F42         | Move to another device                            | yes     | yes    | no (a)                 | no (b)                         | no (d)  |
 | F54         | Send between phone and PC                         | yes     | yes    | no (a)                 | no (b)                         | GM-266  |
 | F55         | Read the text of a video                          | yes     | yes    | yes                    | yes                            | GM-266  |

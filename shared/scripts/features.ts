@@ -120,7 +120,7 @@ export const OPEN: OpenFiles = {
       'size-text',
       'video-store',
     ],
-    watch: ['watch-store'],
+    watch: ['watch-order', 'watch-store', 'watch-view'],
   },
   'desktop/src/main': {
     ai: ['ai-lists', 'ai-rules', 'ai-saved', 'ai-saves', 'ai-setup', 'ai-texts', 'serve-ai'],

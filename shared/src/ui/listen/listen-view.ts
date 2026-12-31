@@ -3,7 +3,8 @@ import { useAppStore } from '@shared/ui/app/app-store'
 import { useHistoryStore } from '@shared/ui/saved/history-store'
 import type { SavedVideo } from '@shared/ui/saved/history-view'
 import { canListen, useListenStore } from './listen-store'
-import { canWatch, isPhoto, isWatching, useWatchStore } from '@shared/ui/watch/watch-store'
+import { canWatch, isPhoto, useWatchStore } from '@shared/ui/watch/watch-store'
+import { isWatching } from '@shared/ui/watch/watch-view'
 
 /** What a press on the picture of a saved video or photo does. Other files open in the app that Windows or Android has. */
 export function wayToOpen(item: SavedVideo) {

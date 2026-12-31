@@ -1,3 +1,4 @@
+import { FUNCTIONS } from '@shared/facts/app/functions'
 import { kindOf } from '@shared/facts/saved/kind'
 import type { FailedList, HistoryList } from '@shared/api'
 import { textHas } from '@shared/facts/search/find-words'
@@ -12,7 +13,7 @@ type Place = 'all' | 'status' | 'other' | KnownSite
 export interface HistoryView {
   words: string
   place: Place
-  order: 'newest' | 'largest'
+  order: 'newest' | 'oldest' | 'largest'
   /** Only the videos of this one. Null for all. */
   collection: number | null
 }
@@ -25,6 +26,7 @@ export const WHOLE_HISTORY: HistoryView = {
 
 export const ORDERS: { value: HistoryView['order']; label: string }[] = [
   { value: 'newest', label: 'Newest first' },
+  { value: 'oldest', label: FUNCTIONS.oldestFirst.name },
   { value: 'largest', label: 'Largest first' },
 ]
 
@@ -93,6 +95,7 @@ export function historyEntries(
     if (!isWanted(item)) continue
     entries.push({ kind: 'failed', key: `failed-${item.id}`, time: item.failedAt, bytes: 0, item })
   }
+  if (order === 'oldest') return entries.sort((a, b) => a.time - b.time)
   const bySize = order === 'largest'
   return entries.sort((a, b) => (bySize ? b.bytes - a.bytes : 0) || b.time - a.time)
 }
