@@ -66,10 +66,15 @@ export function beginShare(link: string | undefined): () => void {
 /** The whole app has something of its own to show now. A panel that closes a moment later leaves that alone. */
 export const endShare = (): void => giveBack(false)
 
-/** Shows the same in the whole app, with everything that was chosen. */
-export function openWholeApp(): void {
-  giveBack(true)
+/** Shows the same in the whole app, with everything that was chosen. False when another link has come meanwhile. */
+export async function openWholeApp(): Promise<boolean> {
+  // The panel that closes now gives nothing back any more.
+  const mine = ++newest
   showHome()
-  useAppStore.getState().openPage('home')
-  void engine.openFromShare(null)
+  useAppStore.setState({ page: 'home', settingsLine: null })
+  // React Native hangs a panel on the screen that is in front. Drawn sooner, that of the app would go with this one.
+  await engine.openFromShare(null)
+  if (mine !== newest) return false
+  giveBack(true)
+  return true
 }

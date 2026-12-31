@@ -276,7 +276,9 @@ class GrabmuxEngineModule : Module() {
     }.runOnQueue(Queues.MAIN)
     AsyncFunction("shareShown") { ShareActivity.shown() }.runOnQueue(Queues.MAIN)
     AsyncFunction("closeShare") { order: Int -> ShareActivity.close(order) }.runOnQueue(Queues.MAIN)
-    AsyncFunction("openFromShare") { text: String? -> ShareActivity.goOn(context, text) }.runOnQueue(Queues.MAIN)
+    AsyncFunction("openFromShare") { text: String?, promise: Promise ->
+      ShareActivity.goOn(context, text) { promise.resolve(null) }
+    }.runOnQueue(Queues.MAIN)
 
     AsyncFunction("showShortcuts") { words: Map<String, String> -> Shortcuts.show(context, words) }
     AsyncFunction("takeShortcut") { Shortcuts.take() }.runOnQueue(Queues.MAIN)
