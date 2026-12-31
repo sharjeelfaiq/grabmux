@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The tests on the running emulator. A failure in one group does not hide the results of the next.
 # Each part has an emulator of its own on GitHub, so that they run side by side:
-#   run-all.sh app         the tests inside the app, then the app as a whole
+#   run-all.sh app         the tests inside the app, then the app as a whole, and opened again and again
 #   run-all.sh functions   its functions, one by one, the names of videos, the lines of the icon, the notifications and shared links
 #   run-all.sh touches     lists, motion and what a finger can do
 #   run-all.sh others      choosing, another order, a long list, watching, listening, the connection and the statuses of WhatsApp
@@ -34,7 +34,10 @@ fi
 if has app; then
   bash scripts/emulator/device-tests.sh || failed=1
   node scripts/emulator/app-tests.mjs || failed=1
-else
+  # It leaves the app as just installed, so it comes last.
+  node scripts/emulator/reopen-tests.mjs || failed=1
+fi
+if [ "$part" != app ]; then
   # Nothing after it could work.
   node scripts/emulator/first-start.mjs || exit 1
 fi

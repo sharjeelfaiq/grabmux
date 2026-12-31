@@ -49,6 +49,19 @@ export function screenPoints() {
   const [width, height] = [shot.readUInt32LE(0), shot.readUInt32LE(4)]
   return { width, height, points: shot.subarray(shot.length - width * height * 4) }
 }
+/** How many points have this colour, written as "ffc629". Left and top say as shares where to begin. */
+export function pointsIn(colour, { left = 0, top = 0 } = {}) {
+  const wanted = Buffer.from(colour, 'hex')
+  const { width, height, points } = screenPoints()
+  let count = 0
+  for (let y = Math.ceil(height * top); y < height; y++) {
+    for (let x = Math.ceil(width * left); x < width; x++) {
+      const at = (y * width + x) * 4
+      if (points.subarray(at, at + 3).equals(wanted)) count++
+    }
+  }
+  return count
+}
 export const picture = (name) =>
   writeFileSync(join(pictures, `${name}.png`), readBytes('screencap -p'))
 
@@ -110,9 +123,9 @@ export const press = ({ left, top, right, bottom }) =>
   shell(`input tap ${(left + right) >> 1} ${(top + bottom) >> 1}`)
 /**
  * Another app of the phone can crash or hang, for example Messages when the phone is full, and Android
- * then asks about it above everything. A crash of Grabmux itself stays and fails the test.
+ * then asks about it above everything. A crash of Grabmux itself stays and fails the test. Says whether it asked.
  */
-function closeOtherCrash(screen) {
+export function closeOtherCrash(screen) {
   const isAsked = screen.some(({ words }) =>
     words.some((text) =>
       /^(?!Grabmux\b).+ (keeps stopping|has stopped|isn['’]t responding)$/.test(text),
@@ -120,6 +133,7 @@ function closeOtherCrash(screen) {
   )
   const close = isAsked && screen.find(({ words }) => words.includes('Close app'))
   if (close) press(close.box)
+  return Boolean(close)
 }
 
 export async function waitFor(wanted, seconds = 30) {
@@ -181,6 +195,19 @@ export async function touchBelow(wanted) {
 export const size = () => {
   const [, width, height] = / cur=(\d+)x(\d+)/.exec(shell('dumpsys window displays')).map(Number)
   return { width, height }
+}
+const recentTask = () =>
+  shell('dumpsys activity recents').match(
+    new RegExp(`Recent #\\d+: Task\\S* #(\\d+) .*[=:]${APP}\\b.*`),
+  )
+/** The number of the app in the list of recent ones, as long as it is there. */
+export const taskId = () => recentTask()?.[1]
+/** Takes it out of that list and closes its window, as the launcher does after a swipe. */
+export function removeTask() {
+  const task = recentTask()
+  if (!task) return
+  // Android 10 wants the number of the stack around it. Since Android 11 both are the same.
+  shell(`am stack remove ${/ StackId=(\d+)/.exec(task[0])?.[1] ?? task[1]}`)
 }
 /** As a touch on its icon. */
 export const open = () => shell(`monkey -p ${APP} -c android.intent.category.LAUNCHER 1`)
@@ -448,7 +475,7 @@ export async function clearLog(triesLeft = 5) {
 }
 
 /** Android sometimes ends the answer early with an error, too. */
-async function readLog(triesLeft = 5) {
+export async function readLog(triesLeft = 5) {
   try {
     return adb('logcat', '-d')
   } catch (error) {
