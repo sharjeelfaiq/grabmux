@@ -49,11 +49,12 @@ export async function remakeStart(
   const zero = first.format.start_time
   const start = (first.pictures[0]?.shown ?? zero) + extra
   const end = seconds === null ? Infinity : start + seconds
+  // Without an end FFprobe sometimes stops after any number of pictures, and calls that a success.
   const last =
     seconds === null
       ? undefined
       : await list([
-          ...[...OF_PICTURE, '-read_intervals', `${Math.max(0, end - 1)}%`],
+          ...[...OF_PICTURE, '-read_intervals', `${Math.max(0, end - 1)}%+${LOOK_SECONDS}`],
           ...['-show_entries', TIMES],
         ])
   const seam = planSeam(first.pictures, last?.pictures, start, end)
