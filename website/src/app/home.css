@@ -859,10 +859,8 @@
     background: none;
     color: var(--color-primary);
   }
-  /* The link in it is one long word, which some browsers break only when they may do so anywhere. */
   .talk p {
     max-width: 38ch;
-    overflow-wrap: anywhere;
     font-size: 1.0625rem;
     line-height: 1.55;
   }
@@ -1038,8 +1036,9 @@
     font-weight: 600;
   }
   @media (max-width: 899px) {
+    /* Not as wide as the field for the link would like to be. */
     .end .two {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
   }
   /* Motion. Each one shows where something comes from or goes to. Without the wish for motion, all is in its last place. */
