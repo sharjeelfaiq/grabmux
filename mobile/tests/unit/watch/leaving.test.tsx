@@ -42,6 +42,11 @@ const picture = () => screen.getByRole('button', { name: /^(Pause|Play)$/ })
 const tap = (locationX: number, locationY: number) =>
   fireEvent.press(picture(), { nativeEvent: { locationX, locationY } })
 const pass = (ms: number) => act(async () => void (await jest.advanceTimersByTimeAsync(ms)))
+/** It counts when no second one has followed. */
+const tapOnce = async (x: number, y: number) => {
+  await tap(x, y)
+  await pass(250)
+}
 const parts = () => screen.getAllByTestId('leaves', { includeHiddenElements: true })
 /** All of them together. */
 const areShown = () => {
@@ -91,7 +96,7 @@ it('leaves after three seconds of playing, and comes back with a pause', async (
   await pass(200)
   expect(areShown()).toBe(false)
   // Everywhere else a tap pauses as before.
-  await tap(200, 400)
+  await tapOnce(200, 400)
   expect(watch().isPaused).toBe(true)
   expect(areShown()).toBe(true)
   await pass(10_000)
@@ -102,12 +107,8 @@ it('comes back with a touch where it was, and that touch does nothing else', asy
   await open()
   await begin()
   await pass(3100)
+  // It waits for a second tap first.
   await tap(200, TITLE.height - 10)
-  expect(areShown()).toBe(true)
-  expect(watch().isPaused).toBe(false)
-  await pass(3100)
-  // At the side, it waits for a second tap first.
-  await tap(20, 10)
   expect(areShown()).toBe(false)
   await pass(300)
   expect(areShown()).toBe(true)
@@ -115,7 +116,7 @@ it('comes back with a touch where it was, and that touch does nothing else', asy
   await pass(3100)
   await tap(20, 10)
   await tap(20, 10)
-  expect(screen.getByText('10 seconds back')).toBeOnTheScreen()
+  expect(screen.getByTestId('marked-heart')).toBeOnTheScreen()
   expect(areShown()).toBe(false)
   await pass(1000)
 })
@@ -155,7 +156,7 @@ it('stays while a finger or a keyboard is on it, and while the options are open'
     await fireEvent(title!, goes)
     await pass(3100)
     expect(areShown()).toBe(false)
-    await tap(200, 10)
+    await tapOnce(200, 10)
   }
   await act(() => watch().change({ areOptionsOpen: true }))
   await pass(5000)
@@ -199,14 +200,14 @@ it('shows play and pause with different shapes', async () => {
   const sign = () => screen.queryByTestId('play-sign', { includeHiddenElements: true })
   const corners = () => StyleSheet.flatten<ViewStyle>(sign()!.props['style'] as ViewStyle)
   expect(sign()).toBeNull()
-  await tap(200, 400)
+  await tapOnce(200, 400)
   expect(corners()).toMatchObject({ width: 72, borderRadius: 36 })
   // Without motion it goes at once.
-  await tap(200, 400)
+  await tapOnce(200, 400)
   expect(sign()).toBeNull()
   useMotionStore.setState({ hasMotion: true })
-  await tap(200, 400)
-  await tap(200, 400)
+  await tapOnce(200, 400)
+  await tapOnce(200, 400)
   expect(sign()).toBeTruthy()
   await pass(2000)
   expect(sign()).toBeNull()

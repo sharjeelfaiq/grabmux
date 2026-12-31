@@ -4,18 +4,19 @@ import { isEdge } from '@shared/ui/watch/watch-ways'
 import { useEventListener } from 'expo'
 import { useVideoPlayer, VideoView, type VideoPlayer } from 'expo-video'
 import { useEffect, useState } from 'react'
-import { Animated, View } from 'react-native'
+import { Animated } from 'react-native'
 import engine from '../../../modules/grabmux-engine'
 import { savedFile } from '../../platform/saving'
 import { HOLD_MS } from '../../ui/motion'
-import { FILL, Tag } from '../../ui/picture'
+import { FILL } from '../../ui/picture'
 import { Pressable } from '../../ui/pressable'
 import { useShownSize } from './fills'
+import { MarkedHeart } from './marked-heart'
 import { isDragged, isOwnDoing, noteOwnDoing } from './own-doing'
 import { PinchRoom, usePinch } from './pinch'
 import { PlaySign } from './play-sign'
 import type { Size } from './size'
-import { useTaps } from './taps'
+import { useFavouriteAction, useTaps } from './taps'
 
 /** The file is on this phone, so a little ahead is enough, and memory stays low. */
 const BUFFER = { preferredForwardBufferDuration: 10, maxBufferBytes: 32_000_000 }
@@ -45,7 +46,7 @@ export function SavedVideo({ one, screen, isShown, onPlayer, onSeen }: SavedVide
   const [isBroken, setIsBroken] = useState(false)
   const plays = isShown && !isPaused && !isHeld
   const { scale, touches } = usePinch(size, screen, isShown)
-  const { tap, rest, skipped } = useTaps(player, screen.width, isShown)
+  const { tap, rest, marked } = useTaps(one, isShown)
   useSetting(player, 'loop', after === 'repeat')
   useSetting(player, 'muted', isMuted)
   useSetting(player, 'playbackRate', isFast && isShown ? FAST : speed)
@@ -106,11 +107,12 @@ export function SavedVideo({ one, screen, isShown, onPlayer, onSeen }: SavedVide
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={isPaused ? 'Play' : 'Pause'}
+        {...useFavouriteAction(one)}
         accessibilityElementsHidden={!isShown}
         importantForAccessibility={isShown ? 'yes' : 'no-hide-descendants'}
         focusable={isShown}
         delayLongPress={HOLD_MS}
-        onPress={({ nativeEvent }) => tap(nativeEvent.locationX, nativeEvent.locationY)}
+        onPress={tap}
         onLongPress={({ nativeEvent }) => hold(nativeEvent.locationX)}
         onPressOut={() => change({ isFast: false })}
         ground="picture"
@@ -134,27 +136,11 @@ export function SavedVideo({ one, screen, isShown, onPlayer, onSeen }: SavedVide
           />
         </Animated.View>
         {isShown && <PlaySign isPaused={isPaused} />}
-        {isShown && skipped && <SkipNote {...skipped} width={screen.width} />}
+        {isShown && marked && <MarkedHeart key={marked.count} {...marked} />}
       </Pressable>
     </PinchRoom>
   )
 }
-
-/** Stands above the finger, on its side. */
-const SkipNote = ({ seconds, y, width }: { seconds: number; y: number; width: number }) => (
-  <View
-    pointerEvents="none"
-    accessibilityLiveRegion="polite"
-    style={[
-      FILL,
-      { top: Math.max(y - 96, 96), width: width / 2, left: seconds < 0 ? 0 : width / 2 },
-    ]}
-  >
-    <Tag isLarge style={{ alignSelf: 'center' }}>
-      {`${Math.abs(seconds)} seconds ${seconds < 0 ? 'back' : 'on'}`}
-    </Tag>
-  </View>
-)
 
 function useSetting<K extends 'loop' | 'muted' | 'playbackRate'>(
   player: VideoPlayer,

@@ -122,9 +122,8 @@ instead. The others come once it is saved.
 | Pause and play                 | Click, space bar, button                     | Tap, button of a headset or keyboard          |
 | Play at 2x                     | Hold the mouse at an edge, or Options        | Hold an edge, or Options                      |
 | Options                        | Right click, or the three dots               | Hold the middle, or the three dots            |
-| Mark a favourite               | The heart, or the key H                      | The heart                                     |
+| Mark a favourite               | The heart, the key H, or Options             | Tap twice, the heart, or Options              |
 | Move in the video              | The line, or arrows to the side              | The same                                      |
-| Go 10 seconds back or on       | Options                                      | Tap the left or right side twice, or Options  |
 | Fill the screen                | Options                                      | Two fingers, or Options                       |
 | Show it on the whole screen    | Double click, the keys F and F11, or Options | It is there already                           |
 | Bring the buttons back         | Right click, Escape                          | Hold the middle, Back                         |
@@ -137,8 +136,10 @@ instead. The others come once it is saved.
 - Playing stops when the app is left. On Android it also stops for a call, for another app that plays
   something and when headphones are pulled out. It goes on only when the user wants it.
 - Only the one in view and the next one are loaded, however long the list is.
-- A tap at the side waits a quarter of a second for a second one (GM-310). A tap in the middle pauses at once. Each further tap
-  goes 10 seconds further. At the beginning and at the end it stops, and no other video begins.
+- Two quick taps anywhere on a saved video or photo mark it as a favourite (GM-565), like on Instagram and TikTok. A heart
+  appears where the finger was and goes by itself, and the video plays on. Two more taps never take the mark back, because nobody
+  should lose one by mistake. So a single tap waits a quarter of a second before it pauses. A status that is not saved yet has
+  nothing to mark, so a tap pauses it at once. On Windows, a double click shows the whole screen as before.
 - While the line is dragged, the phone shows the picture of that place, or one that is at most a second away. The player of Android
   has a mode for this, in which nothing plays. It is on only while the finger is there.
 - On the whole screen of Windows (GM-314), the title bar is gone, and Escape or a way back leads to the window, which has its

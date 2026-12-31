@@ -6,6 +6,8 @@ import { expect, it } from 'vitest'
 // If the system of the other one does not allow it, add it below with the reason, and to the table
 // in docs/android/requirements-check.md.
 const ONLY_ONE: Record<string, string> = {
+  addFavourite:
+    'Android: two taps mark a favourite, and a double click on Windows shows the whole screen (GM-565)',
   drop: 'Windows: a file is dropped on the window. On Android it is shared to Grabmux',
   setAiApps: 'Windows: AI apps on a phone cannot start a program there (GM-269)',
   hiddenNoticeRead: 'Windows: the icon beside the clock, which a phone does not have (GM-273)',

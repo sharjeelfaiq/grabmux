@@ -6,6 +6,8 @@ interface Ways {
 }
 
 const NEXT = 'Next or previous one'
+/** The switch under Options that does the same as two fingers. */
+export const FILL_SCREEN = 'Fill the screen'
 
 /** The outer parts of the picture, where holding plays it fast. In the middle it opens the options. */
 export const isEdge = (x: number, width: number): boolean => x < width * 0.28 || x > width * 0.72
@@ -32,7 +34,7 @@ export const TOUCHES: Ways = {
   name: 'Touches',
   ways: [
     { how: 'Tap', does: 'Pause and play' },
-    { how: 'Tap the left or right side twice', does: '10 seconds back or on' },
+    { how: 'Tap twice', does: 'Add to favourites' },
     { how: 'Two fingers apart or together', does: 'Fill the screen, or the whole picture' },
     { how: 'Hold the left or right side', does: 'Twice as fast' },
     { how: 'Hold the middle', does: 'Options' },
