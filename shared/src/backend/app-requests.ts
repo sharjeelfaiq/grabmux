@@ -1,6 +1,7 @@
 import { FOR_A_FRIEND } from '@shared/facts/app/for-a-friend'
 import { MAX_CLIPBOARD } from '@shared/api'
 import { describeApp, openLicence } from '@shared/backend/app/about'
+import { lookAtSounds } from '@platform/sounds'
 import type { Handlers } from './answer-request'
 import { Backups } from '@shared/backend/settings/backups'
 import { forgetBotCheck } from '@shared/backend/sign-in/bot-checks'
@@ -23,6 +24,7 @@ import {
 } from '@shared/backend/sign-in/session-requests'
 import {
   chooseSaveFolder,
+  chooseSound,
   copyLink,
   spaceProblem,
   resetSaveFolder,
@@ -60,6 +62,8 @@ export abstract class AppRequests {
   'clipboard:read': Answer<'clipboard:read'> = async () =>
     (await this.options.readClipboard()).slice(0, MAX_CLIPBOARD)
   'settings:get': Answer<'settings:get'> = async () => withFolderState(this.options.settings)
+  'sounds:look': Answer<'sounds:look'> = () => lookAtSounds()
+  'sounds:choose': Answer<'sounds:choose'> = ({ choice }) => chooseSound(this.options, choice)
   'folder:choose': Answer<'folder:choose'> = () => chooseSaveFolder(this.options)
   'folder:reset': Answer<'folder:reset'> = () => resetSaveFolder(this.options)
   'list:space': Answer<'list:space'> = ({ bytes }) => spaceProblem(this.options, bytes)

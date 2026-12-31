@@ -11,6 +11,7 @@ import { FIRST_PRESETS } from '@shared/facts/video/preset'
 import { DEFAULT_CONTAINER } from '@shared/facts/video/quality'
 import { siteSchema } from '@shared/facts/sites/site-schema'
 import { USUAL_SPONSORS } from '@shared/facts/parts/sponsors'
+import { DEFAULT_SOUND } from '@shared/facts/app/sounds'
 import { DEFAULT_THEME } from '@shared/facts/app/theme'
 import { guideStateSchema, type GuideState } from '@shared/backend/guide/guide-state'
 import { renewalStateSchema, type RenewalState } from '@shared/backend/engines/renewal-state'
@@ -80,6 +81,7 @@ export class SettingsStore {
       wallpaperColours: false,
       notifications: true,
       sounds: true,
+      notificationSound: DEFAULT_SOUND,
       statusBar: true,
       sharePanel: true,
       copiedLinks: 'fill',

@@ -12,8 +12,16 @@ Electron's and Chromium's notices are beside `Grabmux.exe`. Notices for the npm 
 are made during the build from the packages that are really in it
 (`desktop/scripts/licences.ts`). The build stops when a package has no licence text.
 
-The two sounds in `shared/sounds/` are our own. `shared/scripts/make-sounds.ts` calculates them, and
-nothing in them comes from somebody else. They have the licence of Grabmux.
+The ten files in `shared/sounds/` were made for Grabmux. They are the pairs Two lines, one note, Grab-mux, The catch,
+The play button and In the pocket. They consist of recordings that are free under CC0 1.0, which asks for no credit:
+
+| What was recorded                                                    | By                                               | From                                                              |
+| -------------------------------------------------------------------- | ------------------------------------------------ | ----------------------------------------------------------------- |
+| Piano, harp, vibraphone, marimba, kalimba, hand chimes, a wine glass | Versilian Studios                                | [VCSL](https://github.com/sgossner/VCSL)                          |
+| Plucked violins and violas                                           | Sam Gossner and Simon Dalzell, Versilian Studios | [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) |
+| The echo of the Nordea hall in Estonia                               | johnnyguitar01                                   | [Freesound](https://freesound.org/s/423803)                       |
+
+The notification sounds of the phone or of Windows are played from there. None of them is in Grabmux.
 
 ### The libraries inside the FFmpeg for Windows
 

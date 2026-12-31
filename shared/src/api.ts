@@ -28,6 +28,7 @@ import {
 import { linkFileRequests, type LinkFileReply, type SaveLinksReply } from './messages/link-files'
 import { connectionRequests, type ProxyReply } from './messages/connection'
 import { settingsRequests, type SettingsReply } from './messages/settings'
+import type { DeviceSounds } from './messages/sounds'
 import { updateRequests, type AppUpdateStatus, type EngineStatus } from './messages/updates'
 import { sessionRequests, type SessionReply } from './messages/session'
 import { sponsorRequests, type SponsorReply } from './messages/sponsors'
@@ -59,6 +60,7 @@ export * from './messages/downloads'
 export * from './messages/queue'
 export * from './messages/saved-videos'
 export * from './messages/settings'
+export * from './messages/sounds'
 export * from './messages/backup'
 export * from './messages/link-files'
 export * from './messages/connection'
@@ -174,6 +176,8 @@ export interface GrabmuxApi extends SavedApi, TextApi, ProgramsApi {
   takeCopiedLink(): Promise<string | null>
   getSettings(): Promise<SettingsReply>
   setSettings(input: RequestInput<'settings:set'>): Promise<SettingsReply>
+  lookAtSounds(): Promise<DeviceSounds>
+  chooseSound(input: RequestInput<'sounds:choose'>): Promise<SettingsReply>
   /** Says what the user did, as far as a hint depends on it. Answers with the hint that fits now. */
   noteForHints(input: RequestInput<'guide:note'>): Promise<Hint | null>
   getHint(): Promise<Hint | null>

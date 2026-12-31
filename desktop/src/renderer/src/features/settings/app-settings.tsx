@@ -3,17 +3,17 @@ import type { CopiedLinks, WhenClosed } from '@shared/api'
 import { AppVersion } from '@/features/app/app-update'
 import { EngineVersions } from '@/features/engines/engine-versions'
 import { AiSettings } from './ai-settings'
-import { Buttons, Note, SettingLine, SwitchLine } from '../../ui/rows/line'
+import { Note, SettingLine, SwitchLine } from '../../ui/rows/line'
 import { PickOne } from './pick-one'
 import { SignInSettings } from './sign-in-settings'
+import { SoundChoice } from './sound-choice'
 import { TerminalSettings } from './terminal-settings'
 import { Block } from '@/ui/rows/block'
-import { Button } from '@/ui/button'
 import { Connected } from '@/ui/connected'
-import { playSound } from '@/features/listen/play-sound'
 import { useAppStore } from '@shared/ui/app/app-store'
 import { useAppUpdateStore } from '@shared/ui/app/app-update-store'
-import { SOUND_CHOICES, SOUNDS_NOTE, themeChoices } from '@shared/ui/settings/settings-choices'
+import { themeChoices } from '@shared/ui/settings/settings-choices'
+import { SOUNDS_NOTE } from '@shared/ui/settings/sound-choice'
 
 const THEMES = themeChoices('Same as Windows')
 const COPIED_LINKS: { value: CopiedLinks; label: string; short: string }[] = [
@@ -74,15 +74,8 @@ export function AppSettings() {
           note={SOUNDS_NOTE}
           isOn={settings.sounds}
           onChange={(isOn) => void setSounds(isOn)}
-        >
-          <Buttons>
-            {SOUND_CHOICES.map(({ sound, label }) => (
-              <Button key={sound} onClick={() => playSound(sound)}>
-                {label}
-              </Button>
-            ))}
-          </Buttons>
-        </SwitchLine>
+        />
+        <SoundChoice settings={settings} />
         <SettingLine name="Close button" value={chosenOf(WHEN_CLOSED, whenClosed)?.label}>
           <Connected
             label="Close button"

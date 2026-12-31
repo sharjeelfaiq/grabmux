@@ -1,4 +1,5 @@
 import type { Sound } from '@shared/facts/app/sounds'
+import type { DeviceSounds } from '@shared/messages/sounds'
 import { requireNativeModule, type NativeModule } from 'expo'
 import type { Events, Opened } from './events'
 import type { NoticePress, NoticeVideo, SignState, WorkFacts } from './notices'
@@ -203,8 +204,11 @@ declare class GrabmuxEngine extends NativeModule<Events> {
     sound: Sound | null,
     video: NoticeVideo | null,
   ): Promise<void>
-  /** Plays what the category has, without a notification. */
-  playSound(sound: Sound): Promise<void>
+  /** Plays what the category has, or this choice, without a notification. */
+  playSound(sound: Sound, choice: string | null): Promise<void>
+  /** See shared/platform/sounds.d.ts. */
+  lookAtSounds(): Promise<DeviceSounds>
+  applySound(choice: string, isPressed: boolean): Promise<void>
   /** Android's page with the categories of the notifications and their sounds. */
   openNoticeSettings(): Promise<void>
   /** The sign in the status bar, and Android's page for it. */
