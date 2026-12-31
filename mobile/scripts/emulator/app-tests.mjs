@@ -22,12 +22,13 @@ import {
   openLink,
   openSettings,
   picture,
+  pointsIn,
   pressDownload,
+  removeTask,
   restart,
   results,
   runTests,
   saved,
-  screenPoints,
   scroll,
   scrollTo,
   shell,
@@ -35,6 +36,7 @@ import {
   size,
   sleep,
   soundsPlayed,
+  taskId,
   test,
   touch,
   touchBelow,
@@ -125,31 +127,26 @@ const isOpen = () =>
  * Android is asked whether the app is really gone.
  */
 async function swipeAway() {
-  const listed = () =>
-    shell('dumpsys activity recents').match(
-      new RegExp(`Recent #\\d+: Task\\S* #(\\d+) .*[=:]${APP}\\b`),
-    )?.[1]
   shell('input keyevent KEYCODE_APP_SWITCH')
   await sleep(2500)
   picture('recent-apps')
   const { width, height } = size()
   const [from, to] = [0.64, 0.02].map((share) => Math.round(height * share))
-  for (let i = 0; i < 2 && listed(); i++) {
+  for (let i = 0; i < 2 && taskId(); i++) {
     shell(`input swipe ${width >> 1} ${from} ${width >> 1} ${to} 400`)
-    for (const end = Date.now() + 5000; listed() && Date.now() < end;) await sleep(500)
+    for (const end = Date.now() + 5000; taskId() && Date.now() < end;) await sleep(500)
   }
   // On the virtual phones with Android 15 and 16 the launcher notices the swipe, but leaves the card where it
   // is. When it takes one, it asks Android to remove the task. So this asks for the same, and Grabmux is
   // closed in the same way.
-  const task = listed()
-  if (task) {
+  if (taskId()) {
     console.log('The launcher did not take the swipe, so Android is asked to remove the app')
     shell('input keyevent KEYCODE_HOME')
     await sleep(1000)
-    shell(`am stack remove ${task}`)
+    removeTask()
   }
   // The launcher of a busy one can be a minute late, and would then close what was opened again.
-  await until(() => !listed(), 'the app leaves the list of recent ones', 60)
+  await until(() => !taskId(), 'the app leaves the list of recent ones', 60)
 }
 
 test('goes on after the app was swiped away, and shows the result when it is opened again', async () => {
@@ -172,6 +169,7 @@ test('goes on after the app was swiped away, and shows the result when it is ope
   // Android ends an app that was swiped away soon after its work, sometimes just as it is opened again.
   // Then a person opens it once more. If it ended for another reason, that is a fault.
   if (!(await isOpen())) {
+    check(program() !== first, 'Grabmux is open, but its page is not drawn right')
     const [last] = shell(`dumpsys activity exit-info ${APP}`).split('ApplicationExitInfo #1')
     check(/remove task/i.test(last), `Grabmux is not open. How it ended:\n${last.slice(0, 900)}`)
     open()
@@ -329,17 +327,6 @@ for (const [name, { begin, end }] of Object.entries(LOOKS)) {
       await sleep(2500)
     }
   })
-}
-
-/** How many points of the screen have this colour, written as "ffc629". */
-function pointsIn(colour) {
-  const wanted = Buffer.from(colour, 'hex')
-  const { points } = screenPoints()
-  let count = 0
-  for (let at = 0; at < points.length; at += 4) {
-    if (points.subarray(at, at + 3).equals(wanted)) count++
-  }
-  return count
 }
 
 test('takes the colours of the wallpaper, and a new one at once', async () => {
