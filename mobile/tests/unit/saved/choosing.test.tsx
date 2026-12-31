@@ -151,11 +151,13 @@ it('has a second way in the menu, and one line for all of them', async () => {
   expect(screen.getByText('1 of them can only be removed from the list.')).toBeOnTheScreen()
   // The menus of single videos are not in the way of a screen reader.
   expect(screen.queryByRole('button', { name: 'More: Kites 1' })).toBeNull()
+  await press('Send')
   await press('Share')
   expect(phone.shared).toEqual([
     'content://1 content://2 content://3 content://4 content://5 video/mp4',
   ])
   // Google Drive gets nothing if one of them is gone.
+  await press('Send')
   await press('Google Drive')
   expect(screen.getByText('The file was moved, renamed or deleted.')).toBeOnTheScreen()
   expect(drive.got).toEqual([])

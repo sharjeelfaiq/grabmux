@@ -20,7 +20,7 @@ test('sends a saved video to a phone and gets one from there', async () => {
   await download(page, 'works_00001')
   await expect(await savedTiles(page)).toHaveCount(1)
 
-  await useMenu(page, 'First video', 'Send to phone')
+  await useMenu(page, 'First video', 'Send', 'Send to phone')
   const panel = page.getByRole('dialog', { name: 'Send to phone' })
   await expect(panel.getByRole('checkbox')).toBeChecked()
   await panel.getByRole('button', { name: 'Send 1 video' }).click()

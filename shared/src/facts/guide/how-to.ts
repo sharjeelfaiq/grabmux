@@ -138,7 +138,7 @@ export const HOW_TO: Partial<Record<FunctionId, HowTo | Both>> = {
     windows: ['Open Settings, then Saving.', 'Press Save to.', 'Press Use Google Drive.'],
     phone: [
       MENU,
-      'Press Google Drive. It is there if its app is on your phone.',
+      'Press Send, then Google Drive. It is there if its app is on your phone.',
       'Choose the account and the folder, and press Save.',
     ],
   },

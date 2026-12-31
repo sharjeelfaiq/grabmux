@@ -54,7 +54,7 @@ it('has the entries of a saved video in groups, and deleting last in the colour 
   await open('Kites')
   expect(expectOrder()).toEqual([...MENU_GROUPS])
   expect(namesIn('Open and share')).toEqual(
-    expect.arrayContaining(['Share: Kites', 'Copy link: Kites']),
+    expect.arrayContaining(['Select: Kites', 'Send: Kites', 'Listen only: Kites']),
   )
   expect(namesIn('Change')).toEqual(
     expect.arrayContaining(['Change name: Kites', 'Collections: Kites', 'Read the text: Kites']),

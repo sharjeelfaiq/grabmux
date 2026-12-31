@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react'
-import { View, type PressableProps } from 'react-native'
+import type { ReactNode, Ref } from 'react'
+import { View, type HostInstance, type PressableProps } from 'react-native'
 import { RADIUS, useColours } from '../colours'
 import { Pressable } from '../pressable'
 import { Text } from '../text'
@@ -28,6 +28,7 @@ export function DarkLine({ children }: { children: ReactNode }) {
 }
 
 interface DarkButtonProps extends Omit<PressableProps, 'children' | 'style'> {
+  ref?: Ref<HostInstance>
   children: string
 }
 

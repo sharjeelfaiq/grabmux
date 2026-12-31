@@ -6,17 +6,15 @@ import { dateText } from '@shared/ui/common/date-text'
 import { canListen, LISTEN_ONLY, useListenStore } from '@shared/ui/listen/listen-store'
 import { SELECT } from '@shared/ui/saved/choice-store'
 import { COLLECTIONS, useCollectionStore } from '@shared/ui/saved/collection-store'
-import { useCopyStore } from '@shared/ui/saved/copy-store'
 import { favouriteEntry, turnFavourite, useIsFavourite } from '@shared/ui/saved/favourites'
 import { MISSING_FILE, savedFacts } from '@shared/ui/saved/history-list'
 import { useHistoryStore } from '@shared/ui/saved/history-store'
 import { FORGET_PLACE, forgetPlace, useWatchedPart } from '@shared/ui/saved/place-store'
-import { useSendStore } from '@shared/ui/send/send-store'
-import { sendName } from '@shared/ui/send/send-view'
+import { sendStep, sendWays } from '@shared/ui/send/send-ways'
 import { READ_TEXT, showTextOf } from '@shared/ui/text/video-text-store'
 import { useVideoStore } from '@shared/ui/video/video-store'
 import { canWatch, isPhoto } from '@shared/ui/watch/watch-store'
-import { MenuButton, MenuGroup, MoreMenu } from '@/ui/menus/more-menu'
+import { MenuButton, MenuGroup, MoreMenu, StepButton } from '@/ui/menus/more-menu'
 import { select } from './choosing'
 
 interface SavedMenuProps {
@@ -30,11 +28,13 @@ export function SavedMenu({ item, isInList = true }: SavedMenuProps) {
   const { open, remove, askToDelete, askForName } = useHistoryStore()
   const isFavourite = useIsFavourite(item.id)
   const isUnfinished = useWatchedPart(item) !== null
-  const copyLink = useCopyStore((state) => state.copyLink)
   const { id, videoId, title, file, finishedAt, bytes } = item
   const isMissing = bytes === null
   /** A status that a phone has sent has no address. */
   const isOnline = !isStatus(videoId)
+  const ways = sendWays(item)
+  const step = sendStep(ways)
+  const [only] = ways
   const entry = (name: string, run: () => unknown, isDeleting = false) => (
     <MenuButton aria-label={`${name}: ${title}`} isDeleting={isDeleting} onClick={() => void run()}>
       {name}
@@ -44,6 +44,7 @@ export function SavedMenu({ item, isInList = true }: SavedMenuProps) {
     <MoreMenu
       title={title}
       hasButton={isInList}
+      step={step}
       note={
         <>
           {isMissing && <p className="text-destructive">{MISSING_FILE}</p>}
@@ -55,13 +56,16 @@ export function SavedMenu({ item, isInList = true }: SavedMenuProps) {
     >
       <MenuGroup name="Open and share">
         {isInList && entry(SELECT, () => select(`saved-${id}`))}
+        {step ? (
+          <StepButton name={step.name} label={`${step.name}: ${title}`} />
+        ) : (
+          only && entry(only.name, only.run)
+        )}
         {canWatch(item) && entry(LISTEN_ONLY, () => useListenStore.getState().open(item))}
         {isUnfinished && entry(FORGET_PLACE, () => forgetPlace(item))}
         {(canListen(item) || isPhoto(item)) &&
           entry('Open in another app', () => open(item, 'open'))}
         {!isMissing && entry('Show in folder', () => open(item, 'show'))}
-        {!isMissing && entry(sendName(), () => useSendStore.getState().show([id]))}
-        {isOnline && entry('Copy link', () => copyLink(item))}
       </MenuGroup>
       <MenuGroup name="Change">
         {entry(favouriteEntry(isFavourite), () =>

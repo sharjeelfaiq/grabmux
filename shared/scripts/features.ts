@@ -97,6 +97,7 @@ export const OPEN: OpenFiles = {
     saved: [
       'choice-store',
       'collection-store',
+      'copy-store',
       'favourites',
       'history-list',
       'history-store',
@@ -106,7 +107,7 @@ export const OPEN: OpenFiles = {
       'saved-before',
     ],
     search: ['search-store'],
-    send: ['send-store', 'send-view'],
+    send: ['send-store', 'send-view', 'send-ways'],
     settings: ['settings-choices', 'settings-in-turn'],
     'sign-in': ['blocked', 'bot-check', 'held-back', 'sign-in'],
     sites: ['copied-link', 'link-offer', 'post', 'untested'],

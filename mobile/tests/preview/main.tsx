@@ -693,10 +693,10 @@ if (is('channel')) {
     .getState()
     .changeLink(`https://www.youtube.com/@NASA${is('lists') ? '/playlists' : ''}`, true)
 }
+// As src/start.tsx says it.
+Object.assign(words, { otherDevice: 'PC', thisDevice: 'phone' })
 if (is('send')) {
   const { useSendStore } = await import('@shared/ui/send/send-store')
-  const { words } = await import('@shared/ui/common/words')
-  Object.assign(words, { otherDevice: 'PC', thisDevice: 'phone' })
   const state = {
     ...{
       step: 'code',

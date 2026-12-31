@@ -50,6 +50,7 @@ beforeEach(() => {
 it('hands a saved video to Google Drive, and says nothing about it', async () => {
   const file = await save('Kites.mp4')
   await menuOf(video(file))
+  await press('Send: Kites')
   await press('Google Drive: Kites')
   expect(drive.got).toEqual([{ uris: [addressOf(file)], type: 'video/mp4' }])
   expect(phone.shared).toEqual([])
@@ -63,6 +64,7 @@ it('offers Google Drive only where it is, and never for a video without its file
   await screen.unmount()
   drive.isThere = false
   await menuOf(video(file))
+  await press('Send: Kites')
   expect(screen.queryByText('Google Drive')).toBeOnTheScreen()
   // Removed while Grabmux was behind another app.
   await act(() => lookForDrive())

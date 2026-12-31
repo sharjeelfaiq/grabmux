@@ -78,7 +78,8 @@ test('shows no button without Google Drive', async () => {
 test('hands a video to Google Drive, which can read all of it', async () => {
   if (hasReal) return REAL
   await goHome()
-  await touchInMenu(TITLE, `Google Drive: ${TITLE}`)
+  await touchInMenu(TITLE, `Send: ${TITLE}`)
+  await touch(`Google Drive: ${TITLE}`)
   await waitFor('Save 1 here', 30)
   picture('drive-one')
   const got = taken()

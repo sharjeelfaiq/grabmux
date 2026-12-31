@@ -77,12 +77,14 @@
   }
 }
 [data-way='deeper'] main,
-.panel[data-appears='deeper'] > * {
+.panel[data-appears='deeper'] > *,
+.menu > [data-level='deeper'] {
   --from: 24px;
   animation: steps var(--motion-long) var(--ease-comes);
 }
 [data-way='back'] main,
-.panel[data-appears='back'] > * {
+.panel[data-appears='back'] > *,
+.menu > [data-level='back'] {
   --from: -24px;
   animation: steps var(--motion-long) var(--ease-comes);
 }

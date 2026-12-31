@@ -218,6 +218,9 @@ it('saves those with a tick unchanged, marks them, and keeps no link and no pers
     async () =>
       void (await fireEvent.press(screen.getByRole('button', { name: /^More: WhatsApp Status/ }))),
   )
+  await act(
+    async () => void (await fireEvent.press(screen.getByRole('button', { name: /^Send: / }))),
+  )
   expect(screen.getByRole('button', { name: /^Share: / })).toBeOnTheScreen()
   expect(screen.queryByRole('button', { name: /^Copy link/ })).toBeNull()
   expect(screen.queryByRole('button', { name: /^Download again/ })).toBeNull()

@@ -28,6 +28,7 @@ AppState.addEventListener = (name: string, listener: () => void) =>
 // A browser says that there is always one.
 AccessibilityInfo.isScreenReaderEnabled = () => Promise.resolve(location.hash.includes('reader'))
 AccessibilityInfo.getRecommendedTimeoutMillis = (usual: number) => Promise.resolve(usual)
+AccessibilityInfo.sendAccessibilityEvent = () => undefined
 // It answers later there, and React Native at once.
 type Answer = (x: number, y: number, width: number, height: number) => void
 Object.defineProperty(HTMLElement.prototype, 'measureInWindow', {

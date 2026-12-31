@@ -213,7 +213,7 @@ export const AFTER_SAVING = {
     text: 'Save or back up into Google Drive, if you have its app.',
     group: 'saved',
     covers: ['Save or back up into Google Drive'],
-    ...both(LOOK, ['Settings', 'Saving', 'Save to'], ['Saved', 'Google Drive']),
+    ...both(LOOK, ['Settings', 'Saving', 'Save to'], ['Saved', 'Send', 'Google Drive']),
   },
   several: {
     name: 'Several videos at once',

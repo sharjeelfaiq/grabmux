@@ -141,10 +141,10 @@ export async function stop(
   await button(page, files).click()
 }
 
-/** What is seldom needed is in a menu of its own. */
-export async function useMenu(page: Page, title: string, entry: string): Promise<void> {
+/** What is seldom needed is in a menu of its own, and some of it one level deeper. */
+export async function useMenu(page: Page, title: string, ...entries: string[]): Promise<void> {
   await button(page, `More: ${title}`).click()
-  await menuLine(page, `${entry}: ${title}`).click()
+  for (const entry of entries) await menuLine(page, `${entry}: ${title}`).click()
 }
 
 export async function changeAll(page: Page): Promise<void> {

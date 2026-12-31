@@ -74,6 +74,8 @@ test('stays on its page while something is chosen, and ends with Back', async ()
 test('hands all files to the other app in one step', async () => {
   await touchInMenu(FIRST, `Select: ${FIRST}`)
   await touch('Choose all')
+  await touch('Send')
+  picture('chosen-send')
   await touch('Share')
   await sleep(4000)
   picture('chosen-shared')

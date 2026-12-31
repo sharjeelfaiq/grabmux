@@ -7,8 +7,7 @@ import {
   useIsChoosing,
   useIsChosen,
 } from '@shared/ui/saved/choice-store'
-import { useSendStore } from '@shared/ui/send/send-store'
-import { sendName } from '@shared/ui/send/send-view'
+import { toOtherDevice } from '@shared/ui/send/send-ways'
 import { useEffect, type ComponentProps, type MouseEvent, type ReactNode } from 'react'
 import { Button } from '@/ui/button'
 import { IconButton } from '@/ui/icon'
@@ -155,7 +154,8 @@ function actionsFor(choice: NonNullable<ReturnType<typeof useChoice>>): ChoiceAc
     ...(there.length > 0
       ? [
           { name: 'Show in folder', group: OPEN, run: choice.showInFolder },
-          { name: sendName(), group: OPEN, run: () => useSendStore.getState().show(ids) },
+          // The only way for several here, so it needs no line Send.
+          { ...toOtherDevice(ids), group: OPEN },
         ]
       : []),
     ...(saved.length > 0
