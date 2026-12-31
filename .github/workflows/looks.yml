@@ -1,0 +1,48 @@
+name: How fast the start page is with the new typeface
+
+# Only for a moment: it puts numbers on a branch of its own (GM-522).
+on:
+  push:
+    branches: [gm-266-new-website]
+
+permissions:
+  contents: write
+
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: website
+    env:
+      SAVED_RELEASES: tests/saved-releases.json
+      GH_TOKEN: ${{ github.token }}
+      CI: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          cp -r out /tmp/first
+          run() { KIND=$1 npx playwright test measure --project chromium --repeat-each 12 --reporter dot || true; rm -rf out; cp -r /tmp/first out; }
+          run now
+          sed -i 's/<link rel="preload"[^>]*as="font"[^>]*>//' out/index.html; run without-preload
+          sed -i 's/as="font"/as="font" fetchpriority="low"/' out/index.html; run low
+          git show origin/main:website/fonts/figtree-latin-wght-normal.woff2 > "$(ls out/_next/static/media/google*.woff2)"; run old-font
+          node -e "import('sharp').then(async({default:s})=>{const f='out/pictures/start/still-0-l.webp';const b=await s(f).avif({quality:55}).toBuffer();require('fs').writeFileSync(f,b);console.log(b.length)})"; run avif
+          rm out/scene.js; run no-scene
+      - run: |
+          mkdir /tmp/answer && cd /tmp/answer && cp /tmp/measured.txt .
+          git init -q -b answer
+          git add .
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "Numbers"
+          git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" "answer:gm-266-answer-chromium"
