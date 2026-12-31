@@ -280,7 +280,6 @@ What stands on the website before the apps have it. When a ticket is finished, t
 | Function           | Ticket | Where                                      | What to look at                                                                                      |
 | ------------------ | ------ | ------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
 | doubleTapFavourite | GM-565 | watch, collections                         | The jump of 10 seconds is gone everywhere, also under Options                                        |
-| threeButtons       | GM-566 | watch, collections                         | Where Options and Collections are on Windows. The pictures of the player                             |
 | panelStays         | GM-561 | panel-for-a-shared-link                    | What the panel offers at the end                                                                     |
 | threads            | GM-563 | threads-videos                             | The trial. The number and the list of sites, also on the first page                                  |
 | otherStories       | GM-325 | tiktok-and-snapchat-stories                | Where a user name is typed, and which of both sites work                                             |

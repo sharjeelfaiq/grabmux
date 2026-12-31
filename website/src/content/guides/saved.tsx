@@ -29,24 +29,12 @@ const TOUCHES: ReactNode[][] = [
   ['Fill the screen', 'Two fingers apart', 'In Options'],
   ['Whole screen', 'It always is', 'Double click, or F'],
   ['Options', 'Hold the middle', 'Right click'],
-  ...(has('threeButtons')
-    ? [
-        [
-          <>
-            Delete the file
-            <Mark of="threeButtons" />
-          </>,
-          'The button at the side',
-          'Del',
-        ],
-      ]
-    : []),
   ['Sound off', 'The loudspeaker', 'M'],
   ['Subtitles', 'In Options', 'C'],
   ['Close', 'Back', 'Esc'],
 ]
 
-/** At the side of a video or a photo that is watched, from top to bottom (GM-566). */
+/** At the side of a saved video or photo that is watched, from top to bottom. */
 const AT_THE_SIDE = [
   ['The heart', 'Adds it to your favourites, or takes it out. It is filled for a favourite'],
   [
@@ -56,10 +44,8 @@ const AT_THE_SIDE = [
       here
     </>,
   ],
-  [
-    'Delete',
-    'Asks once, with the name of the video. After a yes, the file is deleted and the next video comes',
-  ],
+  ['Collections', 'Puts it into a collection'],
+  ['Options', 'The speed, what comes next, the subtitles and more'],
 ]
 
 /** Three dots below a saved video. */
@@ -189,15 +175,9 @@ export const SAVED: Guide[] = [
         <Only of="watch" />
       </>
     ),
-    functions: [
-      'watch',
-      'subtitlesWhileWatching',
-      'goOnWatching',
-      'doubleTapFavourite',
-      'threeButtons',
-    ],
+    functions: ['watch', 'subtitlesWhileWatching', 'goOnWatching', 'doubleTapFavourite'],
     words:
-      'play player watch full screen swipe keys shortcuts speed repeat next subtitles favourite favorite resume double tap pinch zoom fill gestures photo heart share delete buttons',
+      'play player watch full screen swipe keys shortcuts speed repeat next subtitles favourite favorite resume double tap pinch zoom fill gestures photo heart share buttons',
     sections: [
       {
         heading: 'Touches and keys',
@@ -220,8 +200,8 @@ export const SAVED: Guide[] = [
         ),
       },
       {
-        heading: 'The three buttons at the side',
-        needs: 'threeButtons',
+        heading: 'The four buttons at the side',
+        needs: 'favourites',
         content: (
           <>
             <Table
@@ -230,9 +210,7 @@ export const SAVED: Guide[] = [
               rows={AT_THE_SIDE}
             />
             <p>
-              All the rest, also <Press>Collections</Press>, is behind the three dots at the top. A
-              photo has the same buttons. A WhatsApp status shows <Press>Save</Press> first, and
-              these three once it is saved. <Press>Delete</Press> then removes only your copy.
+              A WhatsApp status shows <Press>Save</Press> first, and these buttons once it is saved.
             </p>
           </>
         ),
@@ -373,11 +351,8 @@ export const SAVED: Guide[] = [
         content: (
           <Steps>
             <li>
-              Open the menu of a saved video and choose <Press>Collections</Press>.
-              <If has="threeButtons" otherwise=" While you watch, it is a button at the side.">
-                {' '}
-                While you watch, it is behind the three dots at the top.
-              </If>
+              Open the menu of a saved video and choose <Press>Collections</Press>. While you watch,
+              it is a button at the side.
             </li>
             <li>Type a name for a new collection, or tick one that you have.</li>
           </Steps>

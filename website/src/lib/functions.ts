@@ -138,8 +138,6 @@ export const FUNCTIONS = {
   favourites: NEXT,
   /** Two quick taps anywhere on the picture. Windows keeps the key H. */
   doubleTapFavourite: planned('GM-565', onlyAndroid(NEXT)),
-  /** Heart, Share and Delete at the side of a video that is watched, and Options at the top. */
-  threeButtons: planned('GM-566'),
 } satisfies Record<string, Since>
 
 export type FunctionName = keyof typeof FUNCTIONS
