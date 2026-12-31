@@ -43,7 +43,7 @@ test('stands on a toned ground in blocks of what belongs together', async () => 
   for (const [index, name] of names.slice(1).entries())
     gaps.push(await gap(setting(names[index]!), setting(name)))
   // Look; links, messages, sounds and closing; connections; the version.
-  expect(gaps).toEqual([12, 2, 2, 2, 12, 2, 2, 12])
+  expect(gaps).toEqual([12, 2, 2, 2, 2, 12, 2, 2, 12])
   const block = setting('Notifications').locator('xpath=..')
   await expect(block).toHaveCSS('border-top-left-radius', '16px')
   await expect(line('Notifications')).toHaveCSS('border-top-left-radius', '4px')
