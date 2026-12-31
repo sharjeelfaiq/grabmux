@@ -21,7 +21,8 @@ internal class SavedFiles(private val context: Context, private val saving: Savi
       .mapValues { (list) -> list?.let(::sizesIn) }
     return files.map { file ->
       val sizes = lists[listWith(file)]
-      if (sizes == null) saving.bytes(file.toString()) else sizes[idOf(file)]
+      val listed = sizes?.get(idOf(file))
+      if (sizes == null || listed == 0.0) saving.bytes(file.toString()) else listed
     }
   }
 
