@@ -2,7 +2,7 @@
 # The tests on the running emulator. A failure in one group does not hide the results of the next.
 # Each part has an emulator of its own on GitHub, so that they run side by side:
 #   run-all.sh app         the tests inside the app, then the app as a whole
-#   run-all.sh functions   its functions, one by one, the names of videos, the lines of the icon, the notifications and shared links
+#   run-all.sh functions   its functions, one by one, the names of videos, the lines of the icon, the notifications, the button over other apps and shared links
 #   run-all.sh touches     lists, motion and what a finger can do
 #   run-all.sh others      choosing, another order, a long list, watching, listening, the connection and the statuses of WhatsApp
 #   run-all.sh updates     updates from earlier versions, then sending between the phone and a PC
@@ -43,6 +43,7 @@ if has functions; then
   node scripts/emulator/name-tests.mjs || failed=1
   node scripts/emulator/shortcut-tests.mjs || failed=1
   node scripts/emulator/notice-tests.mjs || failed=1
+  node scripts/emulator/button-tests.mjs || failed=1
   # Its last test begins as just installed, so it comes last.
   node scripts/emulator/share-tests.mjs || failed=1
 fi

@@ -202,6 +202,13 @@ export const AFTER_SAVING = {
     covers: ['AI apps'],
     ...onlyWindows(LOOK, 'Settings', 'App', 'AI apps'),
   },
+  overApps: {
+    name: 'Button over other apps',
+    text: 'Tap a small button over a video in another app to save it here.',
+    group: 'start',
+    covers: ['A button over other apps'],
+    ...onlyPhone(AFTER_LOOK, 'Settings', 'App', 'Button over other apps'),
+  },
   appsPage: {
     name: 'Apps',
     text: 'See all apps of Grabmux, and get the other one.',

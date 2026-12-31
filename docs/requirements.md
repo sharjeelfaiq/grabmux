@@ -106,6 +106,7 @@ is left out.
 | F67 | Drag waiting videos and whole lists into another order                                                        | GM-311                                     |
 | F68 | Find words that are said in the saved videos, and play the video from there                                   | GM-331                                     |
 | F69 | Show what can be installed on one page: both apps, and the terminal and the AI apps that come with Windows    | GM-575                                     |
+| F70 | A button over the apps that the user picks, which finds the link of the open video, on Android                | GM-577                                     |
 
 These rules hold for all of them:
 

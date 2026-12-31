@@ -19,6 +19,14 @@ class GrabmuxButtonModule : Module() {
     Name("GrabmuxButton")
     Function("isOn") { isOn(context) }
     AsyncFunction("openAccess") { openAccess(context) }.runOnQueue(Queues.MAIN)
+    Function("apps") {
+      val picked = Wishes(context).picked
+      Apps.installed(context).map { mapOf("id" to it.id, "name" to it.name, "isPicked" to (it.id in picked)) }
+    }
+    Function("pick") { id: String, isPicked: Boolean ->
+      val wishes = Wishes(context)
+      wishes.picked = if (isPicked) wishes.picked + id else wishes.picked - id
+    }
     AsyncFunction("turnOff") { ButtonService.turnOff() }.runOnQueue(Queues.MAIN)
   }
 

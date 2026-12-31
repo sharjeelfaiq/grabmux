@@ -352,6 +352,24 @@ Who shares a link to Grabmux stays in the other app. A panel comes up from the b
   place of the panel first, see `ShareCover.kt`.
 - Only the phone has it. On Windows nobody shares links from app to app: they are copied, and a notification offers a copied one.
 
+## The button over other apps (F70, GM-577)
+
+A small Grabmux button can stand over Instagram, TikTok, Facebook, YouTube and WhatsApp. A tap on it presses Share and Copy link there,
+and the panel for a shared link opens with that video. Nothing is saved before a press on Download.
+
+- It is off at first. Settings, App, Button over other apps has the list of apps, where none is picked at first, and says what the
+  access can do before it leads to Android. Only the user can turn it on there. Turn off gives the access back.
+- It stands only over the picked apps, never on the lock screen, and can be dragged. It keeps its place, also after the phone was
+  turned. A screen reader has actions to move it.
+- Share is pressed at most once for each tap. It has to be the whole word, so "Share now", which posts, is never pressed, and where
+  somebody writes a text, nothing is pressed. If there is no link, one sentence says to use Share, and nothing else is pressed.
+- Only what was copied after the tap is read, and only a link of the app under the button is taken from it.
+- Statuses of WhatsApp have no link. There a tap opens the page Statuses.
+- The words of the buttons are known in English, Urdu, Hindi and eight more languages. They, and the names that the apps give to their
+  buttons, were written down without a phone at hand and have to be tried on a real one. The apps can change them at any time.
+- Snapchat comes once its links work (GM-562). Stories of Facebook and private videos do not work, because they have no public link.
+- [button.md](button.md) says how to take all of it out again.
+
 ## The colours of the wallpaper (GM-479)
 
 Since version 12, Android makes colours from the wallpaper, and apps can take them. Yellow stays the usual look of Grabmux.

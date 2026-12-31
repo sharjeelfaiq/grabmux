@@ -3,4 +3,11 @@
   <string name="grabmux_button_name" translatable="false">Grabmux button</string>
   <string name="grabmux_button_summary" translatable="false">A button over the apps that you pick</string>
   <string name="grabmux_button_about" translatable="false">Shows a small Grabmux button over the apps that you pick. A tap on it presses Share and Copy link for you, and Grabmux opens with that video. Without a tap it reads and presses nothing. It keeps and sends nothing of your screen. Some bank apps do not open while this is on.</string>
+  <!-- The button itself, for a screen reader. -->
+  <string name="grabmux_button_save" translatable="false">Save with Grabmux</string>
+  <string name="grabmux_button_statuses" translatable="false">Open Statuses in Grabmux</string>
+  <string name="grabmux_button_up" translatable="false">Move up</string>
+  <string name="grabmux_button_down" translatable="false">Move down</string>
+  <string name="grabmux_button_across" translatable="false">Move to the other side</string>
+  <string name="grabmux_button_no_link" translatable="false">Grabmux found no link here. Press Share in this app, then Grabmux.</string>
 </resources>

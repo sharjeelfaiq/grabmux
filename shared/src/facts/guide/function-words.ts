@@ -58,6 +58,7 @@ export const OTHER_WORDS: Partial<Record<FunctionId, string>> = {
   backup: 'export import transfer new phone copy restore',
   terminal: 'command line powershell cmd console',
   appsPage: 'install on get download windows android phone pc computer other device mcp cli',
+  overApps: 'floating bubble overlay instagram tiktok facebook youtube share accessibility',
   aiApps: 'claude cursor code mcp assistant agent',
   notSaved: 'error failed retry problem',
   feedback: 'report bug contact support idea',
