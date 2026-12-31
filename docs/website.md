@@ -164,8 +164,10 @@ At the top of the repository, `npm run setup -- website` installs it, `npm run w
    owner by email.
 4. Once a day the same workflow asks Vercel to look again, because a finished page cannot change by
    itself: a notice ends, or a test result becomes old. Vercel builds only if that happened.
-5. Other branches get a test address that asks for a sign-in at Vercel, and that search engines are
-   told to leave out.
+5. Other branches are not built by Vercel. The setting `previewDeploymentsDisabled` of the project has
+   been on since 2026-12-31, because the test addresses of app branches used most of the build time that
+   the plan pays for. GitHub builds and tests the website for every branch. To look at a branch, build it on
+   the PC with `npm run build`.
 6. Vercel also shows `main` at `grabmux.vercel.app`. `redirects` in `vercel.json` leads every page
    from there to the same page of https://grabmux.app, so that no second copy appears in search
    (GM-350). The rule needs `/:path(.*)`: with `/:path*`, Vercel leaves out the start page.
