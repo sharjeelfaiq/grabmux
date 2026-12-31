@@ -54,8 +54,8 @@ Description:
 > checked. It can save playlists and channels, only a part of a video, subtitles, and streams that are still
 > running. It has a queue and continues downloads that were interrupted.
 >
-> There are no ads, no account and no tracking. It uses yt-dlp and FFmpeg, and it can update yt-dlp by itself
-> when you say so.
+> There are no ads and no account. Grabmux sends nothing about how you use it unless you say yes. It uses
+> yt-dlp and FFmpeg, and it can update yt-dlp by itself when you say so.
 >
 > What it does not do: private, paid or copy-protected videos. Some sites show many videos only to people who are
 > signed in. The Windows installer is not signed, so Windows shows a warning. Sometimes the video site asks for proof that you
@@ -84,7 +84,8 @@ Description:
 > - Goes on while you use other apps, and continues after a lost connection
 > - Playlists and channels, only a part of a video, and streams that are still running
 > - Subtitles, a queue and a list of what you saved, which stays on your phone
-> - No ads, no account, no tracking. The source code is public (GPL-3.0)
+> - No ads and no account. Grabmux sends nothing about how you use it unless you say yes.
+> - The source code is public (GPL-3.0)
 >
 > It works with public videos from YouTube, TikTok, Facebook, Instagram and 13 more sites, on Android 10 or newer. It
 > does not save private, paid or copy-protected videos. It cannot prevent it if YouTube asks for proof that you are
@@ -133,8 +134,9 @@ Tagline:
 
 Description:
 
-> Paste a link, choose the quality, get one checked file. For Windows 11 and Android. No ads, no account, no
-> tracking. It works with public videos from YouTube, TikTok, Facebook, Instagram and 13 more sites.
+> Paste a link, choose the quality, get one checked file. For Windows 11 and Android. No ads, no
+> account. Grabmux sends nothing about how you use it unless you say yes. It works with
+> public videos from YouTube, TikTok, Facebook, Instagram and 13 more sites.
 
 First comment, as the maker:
 

@@ -400,8 +400,8 @@ Settings says so.
 - One download runs at a time.
 - Only public videos. Published versions save single videos and Shorts of YouTube. Private,
   members-only, purchased and copy-protected videos stay out for good.
-- No telemetry, no server, no account. The app contacts only YouTube and its media servers, and
-  GitHub for updates.
+- No server, no account. Grabmux sends nothing about how you use it unless you say yes.
+  Besides the sites of the videos, the app contacts only what [security.md](../security.md#network-contacts) names.
 - YouTube's bot check can stop a download on a phone too. Grabmux cannot prevent this and never
   claims to. It keeps the video and reminds the user later, with an alarm of Android that shows a
   notification also when Grabmux is closed. The alarm need not be exact, so it needs no permission. To

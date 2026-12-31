@@ -290,8 +290,9 @@ limits for size and time (`shared/src/backend/text/saved-subtitles.ts`).
 
 ## Privacy
 
-- There is no telemetry, no crash reporting and no Grabmux account or server. The last 10 errors of Grabmux itself are kept
-  in a file on the device (`shared/src/backend/problems/crashes.ts`), without links, folders or anything in quotation marks. Only the user can copy them.
+- Grabmux sends nothing about how you use it unless you say yes. There is no crash reporting and no
+  Grabmux account or server. The last 10 errors of Grabmux itself are kept in a file on the device
+  (`shared/src/backend/problems/crashes.ts`), without links, folders or anything in quotation marks. Only the user can copy them.
   How the last 100 downloads ended is counted in the settings, with nothing about the videos.
 - electron-updater makes a random number for each PC and normally sends it with every
   request. Grabmux sends the word `none` instead. A test checks this.
@@ -320,7 +321,7 @@ limits for size and time (`shared/src/backend/text/saved-subtitles.ts`).
 - "What this means" and "How it works" open addresses that are fixed in the code. Nothing about the user, a video or a link
   is added to them.
 - "Send Grabmux to a friend" (GM-343) only copies a fixed sentence or hands it to the Share menu of Android. The address in it and in
-  the code has no mark, so nobody learns who has passed it on. Grabmux sends nothing and counts nothing.
+  the code has no mark, so nobody learns who has passed it on. Grabmux sends nothing itself.
 - The page Apps (GM-575) copies one fixed address, draws it as a code on the PC, or hands it to the Share menu of Android. It loads
   nothing, and its guides are fixed addresses too.
 - For a video that the user takes out of the history, Grabmux keeps its ID, quality, file and time, to
@@ -419,7 +420,7 @@ failed download. This is read from the code and was not measured again.
 
 The website contacts other servers only when a visitor allows it to count visits, and never before
 (GM-291). [website.md](website.md#counting-visits) says which ones and what they are told. The apps have no
-part in that and count nothing.
+part in that.
 
 ## The Android app
 

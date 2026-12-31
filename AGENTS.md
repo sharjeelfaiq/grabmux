@@ -79,7 +79,11 @@ New code belongs in the folder of its feature, like `queue`, which has the same 
    - ways around a bot check or a country block
    - reading cookies from browsers, asking for a password of an account, or a sign-in other than
      the optional ones below
-   - telemetry, a Grabmux account, advertising or paid functions
+   - sending anything about the use of Grabmux without the person's yes (GM-586). Even with a yes, never send
+     links, IDs, titles, channels, pictures, search words, names of sites, files, folders or collections, sign-ins,
+     texts, logs, error messages, the name or number of the device, contacts, the counter of watched reels (GM-578),
+     anything from the Kids corner (GM-444), or anything from WhatsApp statuses except that their page was opened
+   - a Grabmux account, advertising or paid functions
    - free command lines, plugins or outside download programs for yt-dlp
    - a browser extension, app languages, or subtitles made from sound
    - macOS, Linux, iPhone or web versions

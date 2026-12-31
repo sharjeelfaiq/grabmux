@@ -43,6 +43,24 @@ test('every link of a document inside the repository leads to something', () => 
   assert.deepEqual(dead, [])
 })
 
+test('the README and the launch texts have the approved sentence and not the old promise (GM-586)', () => {
+  const PROMISE = 'Grabmux sends nothing about how you use it unless you say yes.'
+  const promising = files.filter((file) => file === 'README.md' || file.startsWith('docs/launch/'))
+  // The word alone is enough: "no tracking" can be broken by a line, or stand in a list of what is left out.
+  // "Tracker" may stay, because the sheet with the tickets has that name.
+  const old = promising.filter((file) => /\b(telemetry|tracking|trackers)\b/i.test(read(file)))
+  assert.deepEqual(old, [], `Write this instead: ${PROMISE}`)
+  for (const file of ['README.md', 'docs/launch/README.md', 'docs/launch/texts.md']) {
+    // A line of a quote begins with ">".
+    assert.ok(
+      read(file)
+        .replace(/\n(> )?/g, ' ')
+        .includes(PROMISE),
+      `${file} has no such sentence`,
+    )
+  }
+})
+
 /** A build, a test or a trial makes these, or they belong to another project. */
 const ELSEWHERE = [
   /^desktop\/(\.dev|dist|vendor)\b/,
