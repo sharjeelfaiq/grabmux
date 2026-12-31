@@ -142,6 +142,30 @@ test('is used with the mouse, also at the mouse and with its button for back', a
   await expect(menu('Send: Kites')).toBeHidden()
 })
 
+test('stays on the same side of the mouse with too little room above and below it', async () => {
+  await app.evaluate(({ BrowserWindow }) => {
+    const [window] = BrowserWindow.getAllWindows()
+    window!.setContentSize(1100, 640)
+    window!.webContents.setZoomFactor(2)
+  })
+  const picture = button(page, 'Watch: Kites')
+  let edge = 0
+  // The page needs a moment for its new size.
+  await expect(async () => {
+    expect(await page.evaluate(() => innerHeight)).toBe(320)
+    await picture.evaluate((one) => one.scrollIntoView({ block: 'center' }))
+    const { x, y, width, height } = (await picture.boundingBox())!
+    expect(y).toBeLessThan(150)
+    expect(y + height).toBeGreaterThan(170)
+    edge = x + width
+  }).toPass()
+  await page.mouse.click(edge - 4, 160, { button: 'right' })
+  const left = async () => (await page.locator('.menu:popover-open').boundingBox())!.x
+  const before = await left()
+  await menuLine(page, 'Send: Kites').click()
+  expect(await left()).toBe(before)
+})
+
 for (const [colorScheme, forcedColors] of [
   ['light', 'none'],
   ['dark', 'none'],
@@ -175,6 +199,9 @@ for (const [colorScheme, forcedColors] of [
     })
     expect(isInside).toBe(true)
     await expect(focused()).toBeInViewport({ ratio: 1 })
+    // The group cuts off what lies around its lines, so all of the ring is inside.
+    await expect(focused()).toHaveCSS('outline-offset', '-2px')
+    await expect(focused()).toHaveCSS('outline-style', 'solid')
     await page.screenshot({
       path: test.info().outputPath(`send-${colorScheme}-${forcedColors}.png`),
     })

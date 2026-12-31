@@ -88,6 +88,14 @@ it('shows the only way in place of Send, and nothing where there is none', async
   expect(linesOf('Open and share')).toEqual(['Select'])
 })
 
+it('says what is sent, also when its title is the word itself', async () => {
+  await render(<SavedMenu item={{ ...VIDEO, title: 'Send' }} canSelect />)
+  await press('More: Send')
+  await press('Send: Send')
+  expect(screen.getAllByText('Send')).toHaveLength(2)
+  expect(screen.queryByText('Kites.mp4')).toBeNull()
+})
+
 it('sends to a PC that it has never met, and shares at once', async () => {
   await openMenu(VIDEO)
   await press('Send: Kites')

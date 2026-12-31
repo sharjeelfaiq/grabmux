@@ -14,6 +14,13 @@ it.each(['desktop/src/renderer/src', 'mobile/src'])(
     const [, menu = ''] = readFileSync(file, 'utf8').split('<MoreMenu')
     // Every line that is written there, also those that no video has together. A list could hide how many there are.
     expect(menu).not.toContain('.map(')
+    const parts = [...menu.matchAll(/<([A-Z]\w*)/g)].map(([, name]) => name!)
+    const isKnown = (name: string) =>
+      ['MenuGroup', 'MenuButton', 'StepButton', 'Text'].includes(name)
+    expect(
+      parts.filter((name) => !isKnown(name)),
+      'Nobody counts the lines in these.',
+    ).toEqual([])
     const lines = menu
       // It stands in place of Send.
       .replace('only && entry(', '')

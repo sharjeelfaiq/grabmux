@@ -14,8 +14,8 @@ const buttonVariants = cva(
         plain: 'hover:bg-muted',
         /** Leads to a page or to the browser. What changes something here is never underlined. */
         link: 'px-0 font-normal underline underline-offset-3 hover:text-muted-foreground',
-        /** One line of a menu. */
-        line: 'block w-full text-left hover:bg-muted active:rounded-xs',
+        /** One line of a menu. The ring of the keyboard is inside, because the group cuts off what lies around it. */
+        line: 'block w-full text-left hover:bg-muted focus-visible:shadow-none focus-visible:-outline-offset-2 active:rounded-xs',
       },
       size: {
         normal: 'min-h-10 rounded-[20px] px-4',

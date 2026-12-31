@@ -104,6 +104,16 @@
     --over-button,
     --over-button flip-inline,
     --over-button;
+  /* It stays on the side of the mouse where the menu was. */
+  &[data-at-mouse] {
+    position-try-fallbacks:
+      flip-block,
+      flip-inline,
+      flip-block flip-inline,
+      --over-button flip-inline,
+      --over-button,
+      --over-button flip-inline;
+  }
 }
 
 /* What stands in a row of a block and can be pressed differs from the row by a layer of the text colour. */

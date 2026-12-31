@@ -76,15 +76,15 @@ export function MoreMenu({ title, facts, colour, word, step, children }: MoreMen
   const go = (way: Way, hasKeys: boolean) => setOpened(opened && { ...opened, way, hasKeys })
   const back = now ? () => go('back', hasKeys) : undefined
   const label = `${now?.name ?? word ?? 'More'}: ${title}`
-  const heading = now?.name ?? word ?? title
-  const under =
-    heading === title ? (
-      facts
-    ) : (
-      <Text size="small" tone="muted" numberOfLines={2}>
-        {title}
-      </Text>
-    )
+  const name = now?.name ?? word
+  const heading = name ?? title
+  const under = name ? (
+    <Text size="small" tone="muted" numberOfLines={2}>
+      {title}
+    </Text>
+  ) : (
+    facts
+  )
   const actions = {
     close,
     goDeeper: (hasKeys: boolean) => go('deeper', hasKeys),
@@ -138,7 +138,7 @@ export function MoreMenu({ title, facts, colour, word, step, children }: MoreMen
         opened && (
           // The two levels are sheets in one window, so Android sees a step and no new menu.
           <SheetRoom>
-            <Sheet key={heading} label={label} onClose={close} onBack={back}>
+            <Sheet key={now ? 'step' : 'menu'} label={label} onClose={close} onBack={back}>
               <View>
                 <SheetTitle title={heading} onBack={back} onClose={close} />
                 {under && <Stack gap={4}>{under}</Stack>}

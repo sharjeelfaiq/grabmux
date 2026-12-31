@@ -891,8 +891,8 @@ Since GM-581, in both apps. Each new function wants a line here, and nobody find
 - Send stands second, below Select, where Share was. Only what works with this file is behind it.
 - With a single way, that way stands in the menu in place of Send: Copy link for a missing file, or "Send to phone" for a status on
   Windows, which has no address. Nobody opens a page with one line, and its name says more than Send does.
-- It is one level deep and never more. The sign that lines of Settings have too says that something is behind it, and a screen reader says
-  "Shows more choices", and on Windows that the line has a menu. The step takes the place of the menu, as in a panel, and comes from the side.
+- It is one level deep and never more. The sign that lines of Settings have too says that something is behind it. On the phone a screen
+  reader says "Shows more choices", and on Windows that the line has a menu. The step takes the place of the menu, as in a panel, and comes from the side.
 - Back, the back button of the phone and Escape lead to the menu, and a second time closes it. On Windows the arrows to the right and to the
   left do the same as in other menus. The keyboard and the screen reader go to the first line, and back to the line Send. Closed and
   opened again, it begins with the menu.
