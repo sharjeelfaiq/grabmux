@@ -238,6 +238,6 @@ function rangeOf({ start, end }: Piece, seconds: number, choose: (piece: Piece) 
 }
 
 export const EXACT_NOTE =
-  'Takes longer, because the picture is converted. Otherwise nothing is converted, and the file can begin a few seconds earlier.'
+  'Takes longer, because the beginning of the picture is converted, or all of it where that is not possible. Otherwise nothing is converted, and the file can begin a few seconds earlier.'
 export const ONLY_WHOLE_NOTE =
   'This site does not give out single parts. Grabmux downloads the whole video, cuts out the part and deletes the rest.'
