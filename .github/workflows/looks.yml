@@ -16,7 +16,7 @@ jobs:
       run:
         working-directory: website
     env:
-      SAVED_RELEASES: tests/saved-releases.json
+      SAVED_RELEASES: tests/saved-windows-release.json,tests/saved-android-release.json
       GH_TOKEN: ${{ github.token }}
       CI: '1'
     steps:

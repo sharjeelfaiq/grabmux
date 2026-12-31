@@ -17,7 +17,7 @@
     /* The edge of the text, on a phone, and below on everything wider. */
     --side: 16px;
     /* About 73 letters. */
-    --line: 52ch;
+    --line: 50ch;
     /* The least height of what stands alone and can be pressed, with a mouse, and below with a finger. */
     --press: 40px;
     /* The height of what stays at the top. Only the docs have such a bar, see docs.css. */
