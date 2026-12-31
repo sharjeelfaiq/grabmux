@@ -6,7 +6,7 @@ version on their own PC, with a key that GitHub never has. Grabmux knows the pub
 update only if the signature fits its number and its file. This has nothing to do with the certificate for Windows
 ([maintenance.md](maintenance.md#signing)): the warning at the first installation stays.
 
-Until the keys are made, `desktop/update-keys.json` is empty, and Grabmux installs updates as before.
+The keys were made on 2026-12-31. `desktop/update-keys.json` has their public parts.
 
 ## Make the keys once
 
