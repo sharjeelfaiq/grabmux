@@ -18,7 +18,7 @@ import {
   waitFor,
 } from './phone.mjs'
 import { flick } from './fingers.mjs'
-import { isMarked, isPart, swipeAside } from './swiping.mjs'
+import { isMarked, isPart, isShown, swipeAside } from './swiping.mjs'
 
 const setFont = (scale) => shell(`settings put system font_scale ${scale}`)
 
@@ -50,10 +50,15 @@ test('goes to the part beside it and back, and no further', async () => {
 })
 
 test('changes with a short flick, and stays when a slow finger lets go early', async () => {
-  await goHome()
   const { width, height } = size()
   const at = (part) => ({ x: Math.round(width * part), y: Math.round(height * 0.45) })
-  flick(at(0.65), at(0.35))
+  await flick(
+    async () => {
+      await goHome()
+      return [at(0.65), at(0.35)]
+    },
+    () => isShown('Downloading'),
+  )
   await isPart('Downloading')
   await goHome()
   swipeAside('left', { share: 0.25, ms: 2500 })

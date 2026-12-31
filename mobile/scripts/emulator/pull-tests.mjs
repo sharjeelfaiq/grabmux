@@ -57,8 +57,13 @@ test('closes with a pull and with a flick, and stays when the finger lets go ear
   await touchBelow(/^Quality/)
   await waitStill(QUALITY)
   check(find(QUALITY).box.top === box.top, 'The panel is not where it was')
-  const at = await placeOn()
-  flick(at(0), at(0.25))
+  await flick(
+    async () => {
+      const at = await placeOn()
+      return [at(0), at(0.25)]
+    },
+    () => !find(QUALITY),
+  )
   await isGone(QUALITY)
 })
 
