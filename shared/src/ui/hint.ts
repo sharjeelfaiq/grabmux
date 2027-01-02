@@ -7,6 +7,7 @@ import { useCollectionStore } from '@shared/ui/saved/collection-store'
 import { useKeptStore } from '@shared/ui/lists/kept-store'
 import { usePresetStore } from '@shared/ui/video/preset-store'
 import { useQueueStore } from '@shared/ui/queue/queue-store'
+import { useUsageStore } from '@shared/ui/usage/usage-store'
 import { useVideoStore } from '@shared/ui/video/video-store'
 import { isWithoutNews } from './news'
 
@@ -35,17 +36,19 @@ function follow(hint: Hint): void {
 }
 
 /** What the page Saved can say above the videos, beside the news of a version. */
-type GuideLine = { id: 'offer' } | { id: 'again'; count: number } | { id: 'hint'; hint: Hint }
+type GuideLine =
+  { id: 'offer' } | { id: 'again'; count: number } | { id: 'usage' } | { id: 'hint'; hint: Hint }
 
 /**
- * The one line for the page Saved, or null: how the download engine is renewed, whether failed videos are tried again, or a
- * hint. Ask only when the page opens, so that a line never moves what the user is about to press.
+ * The one line for the page Saved, or null: how the download engine is renewed, whether failed videos are tried again, the
+ * question about the use, or a hint. Ask only when the page opens, so that a line never moves what the user is about to press.
  */
 export function lineNow(): GuideLine | null {
   if (!isCalm()) return null
   if (useOfferStore.getState().isOffered) return { id: 'offer' }
   const { count } = useAgainStore.getState()
   if (count > 0) return { id: 'again', count }
+  if (useUsageStore.getState().usage?.asks) return { id: 'usage' }
   const { hint } = useGuideStore.getState()
   return hint && { id: 'hint', hint }
 }

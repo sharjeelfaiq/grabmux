@@ -8,6 +8,7 @@ PublisherUrl: https://github.com/sharjeelfaiq
 PublisherSupportUrl: https://github.com/sharjeelfaiq/grabmux/issues
 PackageName: Grabmux
 PackageUrl: https://grabmux.app
+PrivacyUrl: https://grabmux.app/privacy
 License: GPL-3.0-or-later
 LicenseUrl: https://github.com/sharjeelfaiq/grabmux/blob/1.6.0/LICENSE
 Copyright: Copyright (C) 2026 Sharjeel Faiq

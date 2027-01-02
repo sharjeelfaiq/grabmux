@@ -121,6 +121,10 @@ have no line above. Windows has the parts in its title bar on every page, and th
   the same code for this in `shared/src/backend/`.
 - **Words:** qualities, problems and names of sites come from `shared/src/`. The website takes them from there too.
 
+- **How Grabmux is used (GM-587):** both apps have the same question, switch, steps and words. The terminal and AI apps send nothing
+  and never ask. Windows has no step for sharing, because it has no list of apps to share with. It has no line above and is not in "What Grabmux can do" while there is no key, because nobody can see it. Its names
+  stand below with Help, About and licences.
+
 ## Names in the code
 
 A new action, setting, option or tool needs a place here.
@@ -183,7 +187,7 @@ A new action, setting, option or tool needs a place here.
 | What Grabmux can do, short hints, what is new    | `getHint`, `noteForHints`, `hintShown`, `endHint`, `getNews`, `newsSeen`                                                                                           |
 | Send Grabmux to a friend                         | `copyForFriend`                                                                                                                                                    |
 | Both apps, the terminal and AI apps on one page  | `copyAppsAddress`                                                                                                                                                  |
-| Help, About and licences                         | `getAbout`, `openLicence`, `openWebsite`, `copyLink`, `getSettings`, `setSettings`, `--help`, `--version`                                                          |
+| Help, About and licences                         | `getAbout`, `openLicence`, `openWebsite`, `copyLink`, `getUsage`, `usageAsked`, `answerUsage`, `noteUsage`, `getSettings`, `setSettings`, `--help`, `--version`    |
 | The command for the terminal                     | `getTerminalSetup`, `copyTerminalLine`                                                                                                                             |
 | AI apps                                          | `aiApps`, `getAiSetup`, `copyAiSetup`, `aiSavedVideos`, `showAiFile`, `getAiActivity`, `stopAiSaves`                                                               |
 

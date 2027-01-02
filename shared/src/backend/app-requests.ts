@@ -3,7 +3,7 @@ import { FOR_A_FRIEND } from '@shared/facts/app/for-a-friend'
 import { MAX_CLIPBOARD } from '@shared/api'
 import { describeApp, openLicence } from '@shared/backend/app/about'
 import { lookAtSounds } from '@platform/sounds'
-import type { Handlers } from './answer-request'
+import type { Handlers, Heard } from './answer-request'
 import { Backups } from '@shared/backend/settings/backups'
 import { forgetBotCheck } from '@shared/backend/sign-in/bot-checks'
 import { Guide } from '@shared/backend/guide/guide'
@@ -214,6 +214,21 @@ export abstract class AppRequests {
   'guide:news': Answer<'guide:news'> = async () => this.guide.news()
   'guide:news-seen': Answer<'guide:news-seen'> = async () => {
     this.guide.newsSeen()
+    return null
+  }
+
+  heard: Heard = (name, input) => this.options.usage?.heard(name, input)
+  'usage:get': Answer<'usage:get'> = async () => this.options.usage?.state() ?? null
+  'usage:asked': Answer<'usage:asked'> = async () => {
+    this.options.usage?.asked()
+    return null
+  }
+  'usage:answer': Answer<'usage:answer'> = async ({ isYes }) => {
+    this.options.usage?.answer(isYes)
+    return this['usage:get']()
+  }
+  'usage:note': Answer<'usage:note'> = async (step) => {
+    this.options.usage?.note(step)
     return null
   }
 

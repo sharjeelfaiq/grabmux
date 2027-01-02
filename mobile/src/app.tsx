@@ -41,6 +41,7 @@ import { BehindAndroid } from './features/app/title-ground'
 import { followShortcuts } from './features/app/shortcuts'
 import { useStatusStore } from './features/statuses/status-store'
 import { useTextStore } from './features/app/text-store'
+import { followUsage } from './features/usage/follow-usage'
 import { useIsTyping } from './ui/keyboard'
 import { watchMotion } from './ui/motion'
 
@@ -71,6 +72,7 @@ function useConnections(): void {
   }, [loadSettings])
 
   useEffect(loadAtStart, [])
+  useEffect(followUsage, [])
   useEffect(followUse, [])
   useEffect(followUndo, [])
   useEffect(watchMotion, [])

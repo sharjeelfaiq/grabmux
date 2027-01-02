@@ -36,6 +36,7 @@ it('names no web address except the known sites, our website, the form and this 
     'addons.mozilla.org',
     'api.github.com',
     'chromewebstore.google.com',
+    'eu.i.posthog.com',
     'github.com',
     'grabmux.app',
     'i.ytimg.com',
@@ -65,6 +66,21 @@ it('names no web address except the known sites, our website, the form and this 
     'x.com',
   ]
   expect([...new Set(hosts)].sort()).toEqual(known.sort())
+})
+
+it('tells how it is used in one reviewed place', () => {
+  expect(filesWith(/posthog\.com|USAGE_ADDRESS/)).toEqual([
+    'shared/backend/usage/create-usage.ts',
+    'shared/backend/usage/send-step.ts',
+  ])
+  expect(filesWith(/sendStep\(/)).toEqual([
+    'shared/backend/usage/send-step.ts',
+    'shared/backend/usage/usage.ts',
+  ])
+  expect(filesWith(/USAGE_KEY/)).toEqual([
+    'shared/backend/usage/create-usage.ts',
+    'shared/facts/usage/key.ts',
+  ])
 })
 
 it('opens web pages in one reviewed place', () => {

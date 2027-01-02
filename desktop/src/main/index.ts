@@ -47,9 +47,8 @@ import { engineInfo } from './engines/info'
 import type { Fetch } from '@shared/backend/engines/releases'
 import { Renewal } from '@shared/backend/engines/renewal'
 import { createEngineUpdates } from './engines/create-updates'
-import { AppUpdates } from '@shared/backend/app/app-updates'
 import { OutageNotice } from '@shared/backend/problems/outage-notice'
-import { loadUpdater } from './app/app-updates'
+import { createAppUpdates } from './app/app-updates'
 import { encryptedFiles } from './app/encrypted-files'
 import { createKeepAwake } from './app/keep-awake'
 import { licenceFiles } from './app/licences'
@@ -68,6 +67,7 @@ import {
 } from './window/security'
 import { createPcSending } from './send/pc-sending'
 import { taskbar } from './window/taskbar'
+import { createPcUsage } from './usage/pc-usage'
 import { Outside } from './outside/outside'
 import { terminalIn } from './terminal/connection'
 import { Terminals } from './terminal/terminals'
@@ -102,6 +102,8 @@ let checkForUpdates = () => {}
 const linkIn = (args: string[]) => args.map(linkFromAddress).find((link) => link !== undefined)
 /** Waits until the page asks for it, because the page may still be loading. */
 let waitingLink = linkIn(process.argv)
+/** It was copied, and no other program has asked for it. */
+let isCopiedLink = false
 
 function showWindow(): void {
   if (!running) return
@@ -165,6 +167,7 @@ function startBackend(database: Database): void {
     (link) =>
       showNotification(COPIED_NOTICE, (window) => {
         waitingLink = link
+        isCopiedLink = true
         window.webContents.send(LINK_EVENT)
       }),
   )
@@ -172,23 +175,18 @@ function startBackend(database: Database): void {
   const ownFolders = app.isPackaged ? [data, dirname(app.getPath('exe'))] : [data]
   const history = new HistoryStore(database)
   serveSavedFiles(history)
+  const usage = createPcUsage({ fetch, database, history, settings })
   const texts = openTexts(data)
   const pictures = new PictureStore(database, (id, url) => fetchPicture(id, url, fetch))
   const work = new Backend({
     version: app.getVersion(),
-    appUpdates: new AppUpdates(app.getVersion(), () => {
-      // Only the installed app can replace itself. Window tests bring their own settings.
-      if (app.isPackaged) return loadUpdater(way.request)
-      const testConfig = process.env['GRABMUX_TEST_APP_UPDATE']
-      return testConfig
-        ? loadUpdater(way.request, testConfig)
-        : Promise.reject(new Error('Not installed'))
-    }),
+    appUpdates: createAppUpdates(way.request),
     engines: engineInfo,
     licenceFiles: licenceFiles(),
     updates,
     renewal,
     sessions,
+    usage,
     outage: new OutageNotice({
       system: 'windows',
       fetch,
@@ -235,6 +233,8 @@ function startBackend(database: Database): void {
     takeLink: () => {
       const link = waitingLink ?? null
       waitingLink = undefined
+      if (link) usage?.note({ step: 'link', value: isCopiedLink ? 'copied' : 'program' })
+      isCopiedLink = false
       return link
     },
     readClipboard,

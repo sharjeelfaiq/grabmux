@@ -382,6 +382,16 @@ Since version 12, Android makes colours from the wallpaper, and apps can take th
 - The screen stays on while videos are moving, because Android soon stops the network of an app behind a dark screen. When the
   user leaves Grabmux, it can end, and goes on when it is opened again in time.
 
+## How Grabmux is used (GM-587)
+
+The same question, switch, steps and words as on Windows, see [security.md](../security.md#how-grabmux-is-used). It is not there
+without a key from the owner.
+
+- Share in another app is a way of its own for a link. The panel for a shared link counts as Grabmux being opened.
+- When Android starts Grabmux behind other apps, for the queue, nobody has opened it, and nothing is sent.
+- Of WhatsApp statuses only the opening of their page is sent. Watching, sharing and saving one sends nothing.
+- "See exactly what is sent" opens a panel from the card.
+
 ## A proxy (GM-202)
 
 - "Same as the phone" is the proxy that the user set for the Wi-Fi in Android's settings. Android passes it on to each app.

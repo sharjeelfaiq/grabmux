@@ -60,7 +60,8 @@ export const healthSchema = z.object({
 })
 export type Health = z.infer<typeof healthSchema>
 
-const causeOf = (ended: Ended) => {
+/** Who was in the way, as the report names it. */
+export const causeOf = (ended: Ended) => {
   if (ended === 'saved') return 'saved'
   if (FROM_SITE.has(ended)) return 'site'
   return FROM_DEVICE.has(ended) ? 'device' : 'grabmux'

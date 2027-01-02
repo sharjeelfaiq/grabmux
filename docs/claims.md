@@ -44,6 +44,10 @@ Added on 2026-12-31 (GM-586), and not on the website yet: "Grabmux sends nothing
 `README.md` and the texts in `docs/launch/` say it. Nothing in the code of both tags sends such a thing.
 `desktop/tests/unit/source-safety.test.ts` and `mobile/tests/unit/rules.test.ts` list the web addresses in the code and fail when another one is added.
 
+Added on 2027-01-02 (GM-587): the sentence above stays true with the steps that a yes allows. The code sends none without a key and
+a yes, and no published version has a key. The privacy page has to name PostHog before the first version with a key is published.
+`shared/tests/usage/steps.test.ts` fails when there is a key and the page does not name all steps.
+
 ## About others
 
 | Statement                                                         | Page                       | First source                                                                                                          | On the page                    |

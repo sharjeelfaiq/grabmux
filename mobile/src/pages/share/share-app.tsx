@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react'
 import { initialWindowMetrics, SafeAreaProvider } from 'react-native-safe-area-context'
 import engine from '../../../modules/grabmux-engine'
 import { linkIn } from '../../backend/opened-link'
+import { followUsage } from '../../features/usage/follow-usage'
 import { TIMES, watchMotion } from '../../ui/motion'
 import { SharePanel } from './share-panel'
 import { beginShare, useIsShared } from './share-store'
@@ -18,6 +19,7 @@ export function ShareApp({ text, order }: { text: string; order: number }) {
   const isRead = useIsShared()
   const [isReady, setIsReady] = useState(false)
   const [isClosing, setIsClosing] = useState(false)
+  useEffect(followUsage, [])
   useEffect(() => {
     const link = linkIn(text)
     // The code of a PC is no video.

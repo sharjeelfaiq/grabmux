@@ -29,6 +29,7 @@ gone through for everything that changed. `npm test` in `shared/` checks that th
 | The files of the user            | A paired device that was taken over                             | It sees only what was chosen now. Names, sizes and checksums are checked, and nothing is replaced                  | `desktop/tests/unit/send/strangers.test.ts`, `desktop/tests/unit/send/certificate.test.ts`                                                                                          |
 | The decisions of the user        | A website or a code that opens the phone app with a false PC    | It only asks. Without the same digits on both devices nothing is sent                                              | `desktop/tests/unit/send/false-pc.test.ts`, `mobile/tests/unit/send/send.test.tsx`, `website/tests/pages.spec.ts`                                                                   |
 | What people read about faults    | Someone who took over the GitHub account                        | Short plain text without addresses, which starts nothing                                                           | `shared/tests/problems/outage.test.ts`, `desktop/tests/unit/problems/outage-notice.test.ts`                                                                                         |
+| How people use Grabmux           | The service that gets the steps, or whoever takes it over       | Nothing without a yes. Only steps from one fixed list, no words of the user, no number for a person                | `desktop/tests/unit/usage/usage.test.ts`, `shared/tests/usage/steps.test.ts`, `mobile/tests/unit/usage/usage.test.tsx`                                                              |
 
 What does not stop them: whoever takes over the GitHub account of Grabmux, yt-dlp or Deno can publish a bad version
 with a right checksum. Another program that already runs as the same Windows user can do what that user can.
@@ -308,6 +309,7 @@ limits for size and time (`shared/src/backend/text/saved-subtitles.ts`).
   Grabmux account or server. The last 10 errors of Grabmux itself are kept in a file on the device
   (`shared/src/backend/problems/crashes.ts`), without links, folders or anything in quotation marks. Only the user can copy them.
   How the last 100 downloads ended is counted in the settings, with nothing about the videos.
+  [Below](#how-grabmux-is-used) stands what a yes allows.
 - electron-updater makes a random number for each PC and normally sends it with every
   request. Grabmux sends the word `none` instead. A test checks this.
 - Settings, the queue, the list of unfinished downloads, the history and logs stay in
@@ -387,6 +389,41 @@ limits for size and time (`shared/src/backend/text/saved-subtitles.ts`).
 - A failed download stays in the history with the name of its log (GM-239). The log is deleted together
   with the entry, or when the video is saved after all.
 
+## How Grabmux is used
+
+Grabmux can tell which ways people take through it, but only after a yes (GM-587). The key in
+`shared/src/facts/usage/key.ts` is empty now, so nobody is asked, no switch is there and nothing is sent.
+
+- `shared/src/facts/usage/steps.ts` has every step that can ever be sent, with its allowed values. `shared/src/backend/usage/usage.ts`
+  is the only place that sends. It refuses everything else, and there is no field for a free text.
+- With each step go Windows or Android, the version of Grabmux, whether it is the first week, and a random number. The number is
+  new at each start and after a day, and is written nowhere. So nobody can be followed from one start to the next.
+- Never sent: links, IDs, titles, channels, pictures, search words, names of sites, files, folders and collections, sign-ins, texts,
+  logs, error messages, the name of the device, and anything about WhatsApp statuses except that their page was opened.
+- The steps go to PostHog in Frankfurt, in one request each, without cookies. The request asks PostHog to make no profile, to work
+  out no place, and to put `0.0.0.0` where the internet address would stand. PostHog still sees the address while it answers, as every server does. That it
+  keeps none is a setting in the account of the owner, see [maintenance.md](maintenance.md#how-people-use-grabmux).
+- The question comes once, after the third saved video. No answer counts as no. The answer, its day and the version of the question
+  stay on the device, and the copy for another device does not have them.
+- "Share how I use Grabmux" in Settings takes a yes back at once. What was not sent yet is thrown away, and a request on its way is stopped.
+- "See exactly what is sent" shows the last steps since the start. They are kept only in memory, because the random number may be
+  written nowhere.
+- Nothing is sent while downloads wait for a connection without a data limit. The proxy of the user is used. When a step cannot be
+  sent, it is thrown away, and nobody tries it again.
+- Development and test copies send nothing, and neither do the terminal and AI apps.
+
+These steps can be sent. A test compares the list with the code, and with the privacy page as soon as there is a key:
+
+- Grabmux was opened
+- A link was added: with Paste, with Share, from a copied link, from the search, from another program
+- The choices for a video were shown
+- Download was pressed: for a video, for only the sound
+- A download ended: saved, stopped by you, failed because of the site, failed because of this device or its connection, failed because of Grabmux
+- A saved video was used: watched, listened to, shared, made a favourite
+- A function was opened: its name, like "Subtitles"
+
+These functions have a name there: "Use copied links", "Search", "Which sites work", "Updates and versions", "Keep downloads working by itself", "Theme", "Colors of the wallpaper", "Quality", "Audio only", "Language of the sound", "Largest file size", "Only a part", "One file for each chapter", "Sponsor parts", "Subtitles", "Extra files", "Inside the file", "Presets", "Name", "Names and folders", "Save to", "Whole playlists", "Follow a channel", "Live streams", "WhatsApp statuses", "Try untested websites", "Sign-ins", "Several videos in a row", "Links from a text file", "Start the queue later", "Unfinished downloads", "Save mobile data", "Speed limit", "Proxy and connection", "Notifications and sounds", "Notification sound", "Progress in the status bar", "Keep running", "Oldest first", "Shuffle", "Subtitles while watching", "Collections", "Read the text", "Search what is said", "Send between phone and PC", "Videos you saved before", "Move to another device", "Several videos at once", "Terminal", "AI apps", "Apps", "Videos that were not saved", "Feedback", "Send Grabmux to a friend", "Help".
+
 ## Network contacts
 
 Measured in the packaged app while it read and downloaded one public video at the best
@@ -420,6 +457,8 @@ them, one after the other. A site that asks for proof or sets a limit is left al
 Since GM-229, Grabmux also asks `raw.githubusercontent.com` for the notice, at startup and after a
 failed download. This is read from the code and was not measured again.
 
+- With a key and after a yes, Grabmux also sends steps to `eu.i.posthog.com`, see
+  [above](#how-grabmux-is-used). No published version has a key. This is read from the code.
 - Installing any update also uses the server that `github.com` sends files from.
 - YouTube's picture server names `csp.withgoogle.com` as a place for error reports.
   Chromium notes the address. In the runs that were checked it sent nothing there.

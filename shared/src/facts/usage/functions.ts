@@ -1,0 +1,82 @@
+import type { FunctionId } from '@shared/facts/app/functions'
+
+/**
+ * Which functions may be named when they are opened. A new function needs a decision here. It is false for what
+ * another step says already, for what nobody presses, and for everything that must never be sent.
+ */
+const NAMED = {
+  save: false,
+  share: false,
+  openInGrabmux: false,
+  copiedLink: true,
+  search: true,
+  sites: true,
+  iconMenu: false,
+  versions: true,
+  renewal: true,
+  theme: true,
+  largerWindow: false,
+  wallpaperColours: true,
+  quality: true,
+  audio: true,
+  soundLanguage: true,
+  sizeLimit: true,
+  part: true,
+  split: true,
+  sponsors: true,
+  subtitles: true,
+  extras: true,
+  fileDetails: true,
+  presets: true,
+  ownName: true,
+  fileNames: true,
+  saveFolder: true,
+  lists: true,
+  follow: true,
+  streams: true,
+  statuses: true,
+  untested: true,
+  signIn: true,
+  queue: true,
+  linkFile: true,
+  startLater: true,
+  continue: true,
+  dataLimit: true,
+  speed: true,
+  proxy: true,
+  notifications: true,
+  soundChoice: true,
+  statusBar: true,
+  background: true,
+  goesOn: false,
+  savedVideos: false,
+  watch: false,
+  oldestFirst: true,
+  shuffle: true,
+  watchSubtitles: true,
+  watchOn: false,
+  listen: false,
+  favourites: false,
+  collections: true,
+  readText: true,
+  searchTexts: true,
+  send: true,
+  remembered: true,
+  backup: true,
+  several: true,
+  terminal: true,
+  aiApps: true,
+  appsPage: true,
+  notSaved: true,
+  feedback: true,
+  friend: true,
+  help: true,
+} as const satisfies Record<FunctionId, boolean>
+
+export type NamedFunction = {
+  [Id in FunctionId]: (typeof NAMED)[Id] extends true ? Id : never
+}[FunctionId]
+
+export const NAMED_FUNCTIONS = (Object.keys(NAMED) as FunctionId[]).filter(
+  (id): id is NamedFunction => NAMED[id],
+)

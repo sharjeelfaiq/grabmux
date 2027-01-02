@@ -30,6 +30,7 @@ import type { OwnConnection } from '@shared/backend/internet/own-connection'
 import type { QueueStore } from './queue/queue-store'
 import type { Sending } from './send/sending'
 import type { Sessions } from '@shared/backend/sign-in/sessions'
+import type { Usage } from '@shared/backend/usage/usage'
 import type { SponsorBlock } from '@shared/backend/parts/sponsor-block'
 
 export interface EngineInfo {
@@ -104,6 +105,8 @@ export interface BackendOptions {
   /** To and from another device. The PC and the phone have different sides of it. */
   sending: Sending
   outage: OutageNotice
+  /** Only in a copy that may say how it is used. Even then it says nothing without a yes. */
+  usage?: Usage | undefined
   sponsorBlock: SponsorBlock
   /** Shows the file picker of the system for a cookie file. Null when the user closes it. */
   pickSessionFile: () => Promise<ChosenFile | null>

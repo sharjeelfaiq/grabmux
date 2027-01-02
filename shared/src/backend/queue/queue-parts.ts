@@ -48,6 +48,8 @@ export interface QueueParts {
   /** Downloads one item. It calls onJob when progress reports begin. */
   run: (item: SavedQueueItem, onJob: (jobId: string) => void) => Promise<QueueOutcome>
   onChange: (state: QueueState) => void
+  /** Whether something else than the user wanted this one. */
+  isByItself?: (item: SavedQueueItem) => true | undefined
   /** What happens beside it at a chosen time. */
   plans?: () => Pick<QueueState, 'schedule' | 'planned' | 'recording'>
   /** Called when this one has failed and the queue goes on without it. */

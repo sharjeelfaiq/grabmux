@@ -62,6 +62,7 @@ export class DownloadQueue {
       ...item,
       isStarted: item.state === 'waiting' && this.isStarted(item),
       ...this.facts.of(item.id),
+      isByItself: this.parts.isByItself?.(item),
     }))
     const groups = this.store.groups.list().map(({ id, name, saved }) => ({ id, name, saved }))
     const hold = this.held === null ? null : (this.parts.describeHold?.(this.held) ?? null)

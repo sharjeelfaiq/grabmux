@@ -17,6 +17,7 @@ import { EngineVersions } from '../engines/engine-versions'
 import { ForAFriend } from './for-a-friend'
 import { HealthReport } from './health-report'
 import { FeedbackButton } from '../problems/feedback-button'
+import { UsageSwitch } from '../usage/usage-switch'
 import { BackupLine } from './backup'
 import { DevicesLine } from './devices'
 import { Group, RowBox } from '../../ui/rows/group'
@@ -51,6 +52,7 @@ export function AppSettings() {
       <StatusBarSetting isOn={settings.statusBar} />
       <SoundSettings settings={settings} />
       <SignInSettings />
+      <UsageSwitch />
       <SettingLine
         name={FUNCTIONS.versions.name}
         value={status?.update ? `${status.update} is available` : status?.installed}

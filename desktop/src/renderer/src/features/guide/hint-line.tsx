@@ -4,6 +4,7 @@ import { useGuideStore } from '@shared/ui/guide/guide-store'
 import { againLine } from '@shared/ui/engines/failed-again'
 import { offerText, useOfferStore } from '@shared/ui/engines/renewal-offer'
 import { hintLine, lineNow, lookAhead, useNews } from '@shared/ui/hint'
+import { UsageCard } from '@/features/usage/usage-card'
 import { Button } from '@/ui/button'
 import { Notice } from '@/ui/notice'
 
@@ -19,6 +20,8 @@ export function GuideLine() {
       return <OfferLine leave={leave} />
     case 'again':
       return <Line label="Failed videos" {...againLine(line.count, leave)} />
+    case 'usage':
+      return <UsageCard leave={leave} />
     case 'hint':
       return <HintLine hint={line.hint} leave={leave} />
   }

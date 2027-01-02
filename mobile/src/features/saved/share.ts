@@ -1,3 +1,4 @@
+import { noteShared } from '@shared/ui/usage/follow-steps'
 import engine from '../../../modules/grabmux-engine'
 import { savedFile } from '../../platform/saving'
 
@@ -22,7 +23,10 @@ export async function share(...files: string[]): Promise<string | null> {
       commonType(all.map(({ type }) => type)),
     )
     .then(
-      () => null,
+      () => {
+        noteShared(files)
+        return null
+      },
       () => `Android could not share ${files.length === 1 ? 'this file' : 'these files'}.`,
     )
 }

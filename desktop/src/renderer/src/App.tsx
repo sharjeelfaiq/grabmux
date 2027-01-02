@@ -34,6 +34,7 @@ import { plugSound } from '@shared/ui/listen/listen-store'
 import { followUndo } from '@shared/ui/follow-undo'
 import { followUse } from '@shared/ui/follow-use'
 import { loadAtStart } from '@shared/ui/load-at-start'
+import { followSteps } from '@shared/ui/usage/follow-steps'
 import { useVideoStore } from '@shared/ui/video/video-store'
 import { wayFrom, type Way } from '@shared/ui/common/way'
 
@@ -57,6 +58,7 @@ export function App() {
   }, [loadSettings])
 
   useEffect(loadAtStart, [])
+  useEffect(followSteps, [])
   useEffect(followUse, [])
   useEffect(followUndo, [])
   useEffect(followRightClicks, [])

@@ -108,6 +108,45 @@ The file is on `raw.githubusercontent.com`, and not on grabmux.app, for these re
 
 The address and the place of the file never change, because installed copies keep asking for it.
 
+## How people use Grabmux
+
+Grabmux can send which ways people take through it, after a yes (GM-587). [security.md](security.md#how-grabmux-is-used) says what
+and what never. It sends nothing while `USAGE_KEY` in `shared/src/facts/usage/key.ts` is empty.
+
+Before a key goes in, all of this is done, in this order:
+
+1. The owner approves the words in `shared/src/facts/usage/question.ts`, and the lawyer has answered the questions of GM-587.
+2. The owner reads the price page of PostHog again, opens the account in its version for Europe and accepts its contract about data.
+3. In the settings of the project, "Discard client IP data" is on, recordings of the screen and automatic capture are off, and the
+   data is kept for one year, as the question says.
+4. The privacy page names PostHog, every step of the list, what is never sent, the one year, how to switch it off, who is
+   responsible, and from which version it holds. It is online.
+5. The public key of the project goes into `key.ts`. The sign-in of the account never does.
+6. A first step from a real device is looked at in PostHog: it has no internet address, no place and no profile.
+
+Once a month, look at five pictures in PostHog. The name of a step is its first word and its value, like `link paste`. All of them
+count visits, never people, because the random number is new at each start.
+
+| Journey                      | How to make it                                                                           |
+| ---------------------------- | ---------------------------------------------------------------------------------------- |
+| The first video              | Funnel in the first week: `opened`, any `link`, `choices`, any `download`, `ended saved` |
+| How a link comes in          | Trend of all `link` steps, by name                                                       |
+| What happens after saving    | Paths that begin at `ended saved`                                                        |
+| What people do when it fails | Paths that begin at `ended site`, `ended device` and `ended grabmux`                     |
+| Which functions are opened   | Trend of all `function` steps, by name. Look for those that are missing                  |
+
+- Decide nothing by these numbers while fewer than about 40 people take part. Nobody can count them. About 400 visits in a month
+  is a careful sign, for ten visits each.
+- Only people who said yes are in it. They are not like all others.
+- Some things have no step: a link that is typed or a pasted playlist, the single videos of a list, how a video ended that
+  was waiting since an earlier start, and what starts by itself. These functions are never named: "Paste a link", "Share to Grabmux", "Open in Grabmux", "Shortcuts", "Everything larger or smaller", "Downloads go on", "Saved videos", "Watch", "Go on where you stopped", "Listen only", "Favourites".
+
+If more is to be sent, `steps.ts` or `functions.ts` beside it, `security.md` and the privacy page change together, and the version in
+`question.ts` goes up. Then everybody who said yes is asked anew.
+
+If PostHog changes its price or its rules, or if nobody looked at the numbers for half a year, empty the key and publish a version.
+To take the code out, delete the folders `usage` and every line that the type check then names.
+
 ## New programs are tried every week
 
 Each Monday the workflow "New engines" (`.github/workflows/new-engines.yml`) looks for new versions of

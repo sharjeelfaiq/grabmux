@@ -59,6 +59,8 @@ const queueState = z.object({
       /** It was saved in a low quality, and YouTube may have held back a better one. */
       isHeldBack: z.boolean(),
       notes: savedNotes,
+      /** The user did not ask for it here: a followed list, a new try, the terminal or an AI app did. */
+      isByItself: z.literal(true).optional(),
     }),
   ),
   /** Lists of videos that went to the queue together, also those that are over. */

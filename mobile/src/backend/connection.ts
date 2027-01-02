@@ -1,3 +1,4 @@
+import type { WatchConnection } from '@shared/backend/internet/connection'
 import type { ConnectionPort } from '@shared/backend/internet/own-connection'
 import engine from '../../modules/grabmux-engine'
 
@@ -12,4 +13,14 @@ export const connectionPort: ConnectionPort = {
   },
   systemProxy: () => engine.systemProxy(),
   reach: (address) => engine.reach(address),
+}
+
+/** Android tells each change until nobody wants to know it any more. */
+export const watchConnection: WatchConnection = (tell) => {
+  const listener = engine.addListener('onConnection', ({ connection }) => tell(connection))
+  void engine.watchConnection(true).catch(() => tell('unknown'))
+  return () => {
+    listener.remove()
+    void engine.watchConnection(false).catch(() => undefined)
+  }
 }

@@ -2,6 +2,7 @@ import { FUNCTIONS } from '@shared/facts/app/functions'
 import type { CopiedLinks, WhenClosed } from '@shared/api'
 import { AppVersion } from '@/features/app/app-update'
 import { EngineVersions } from '@/features/engines/engine-versions'
+import { UsageSwitch } from '@/features/usage/usage-switch'
 import { AiSettings } from './ai-settings'
 import { Note, SettingLine, SwitchLine } from '../../ui/rows/line'
 import { PickOne } from './pick-one'
@@ -96,6 +97,7 @@ export function AppSettings() {
         <TerminalSettings />
         <AiSettings />
       </Block>
+      <UsageSwitch />
       <Block>
         <SettingLine
           name={FUNCTIONS.versions.name}
