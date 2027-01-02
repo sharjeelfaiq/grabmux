@@ -98,6 +98,13 @@
     scroll-padding-bottom: calc(var(--asked, 0px) + 8px);
     -webkit-text-size-adjust: 100%;
   }
+  /* Only a mouse or a finger on a link inside the page glides to its heading. An address, the keyboard, the
+     search of the browser and the way past the story go there at once. */
+  @media (prefers-reduced-motion: no-preference) {
+    html:has(main a[href^='#']:not(.skip-story):hover) {
+      scroll-behavior: smooth;
+    }
+  }
   body {
     display: flex;
     flex-direction: column;
@@ -620,7 +627,7 @@
     padding-block: 9px;
     cursor: pointer;
   }
-  .foot a[aria-current] {
+  .foot a[aria-current='page'] {
     font-weight: 700;
     text-decoration-thickness: 2px;
   }
