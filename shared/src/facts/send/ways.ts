@@ -5,4 +5,6 @@ export const WAYS = {
   slow: true,
   /** The Wi-Fi that both phones are in. */
   sameWifi: true,
+  /** On a phone, sending goes on behind other apps and with a dark screen. Otherwise the screen stays on. */
+  darkScreen: true,
 }

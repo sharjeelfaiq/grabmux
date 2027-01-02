@@ -2,6 +2,8 @@ import { randomBytes } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, expect, test, vi } from 'vitest'
+import { Asking } from '@shared/backend/send/asking'
+import { LineError, type Line } from '@shared/backend/send/line'
 import { NO_LINK, Problem, PROBLEMS } from '@shared/backend/send/problems'
 import { SEND_LOST } from '@shared/facts/send/send-texts'
 import { closeAll, connectBoth, film, opened, type phone } from './phones'
@@ -13,6 +15,7 @@ import { bothOf, device, until } from './two-devices'
 afterEach(closeAll)
 
 const MOVED = '192.168.49.23'
+const nobody = {} as Line
 const content = randomBytes(3_000_000)
 const LINK = `grabmux://connect/192.168.1.66/47653/${'e'.repeat(64)}`
 
@@ -100,6 +103,34 @@ test.each([
     expect(second.radio.isIn).toBe(false)
   },
 )
+
+test('asks nobody outside a home network after joining again', async () => {
+  const second = reader(() =>
+    Promise.resolve({ host: second.radio.joined.length > 1 ? '8.8.8.8' : DIRECT, note: null }),
+  )
+  await broken(second)
+  await until(() => second.radio.joined.length > 3)
+  expect(second.radio.called).not.toContain('8.8.8.8')
+  expect(second.now()).toMatchObject({ step: 'moving', problem: SEND_LOST })
+})
+
+test('joins again only if there was no answer, and not if the other phone is still busy', async () => {
+  const asking = new Asking(
+    nobody,
+    () => Promise.resolve(),
+    () => undefined,
+  )
+  asking.heard()
+  asking.place = { host: DIRECT, port: 1, pin: 'a' }
+  const again = vi.fn(() => Promise.resolve({ host: MOVED, port: 1, pin: 'a' }))
+  asking.again = again
+  const once = (status: number | null) =>
+    vi.fn().mockRejectedValueOnce(new LineError(status)).mockResolvedValue('good')
+  expect(await asking.lasting(0, once(409))).toBe('good')
+  expect(again).not.toHaveBeenCalled()
+  expect(await asking.lasting(0, once(null))).toBe('good')
+  expect(again).toHaveBeenCalledTimes(1)
+})
 
 test('ends a try to join again when the user closes it', async () => {
   let end!: () => void

@@ -22,6 +22,10 @@ type Events = {
   onAway: () => void
   /** Android has ended the network of this phone, for example because Wi-Fi was switched off. */
   onDirectLost: (event: { number: number }) => void
+  /** The user has pressed Stop in the notification. */
+  onStopSending: () => void
+  /** Android has accepted the service and then not let it begin. */
+  onServiceRefused: () => void
 }
 
 /** The way to the device that listens: where it is, and the fingerprint of the certificate that it has to have. */
@@ -103,6 +107,9 @@ declare class GrabmuxSending extends NativeModule<Events> {
   /** Ends the network with this number and every older one, also while it is still being made. */
   closeDirect(number: number): Promise<void>
 
+  /** Keeps sending going behind other apps. It fails if Android does not let the app begin this now. */
+  startService(): Promise<void>
+  endService(): Promise<void>
   keepScreenOn(isOn: boolean): Promise<void>
 }
 

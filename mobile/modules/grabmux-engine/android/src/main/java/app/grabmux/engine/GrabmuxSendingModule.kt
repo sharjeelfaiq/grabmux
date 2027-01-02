@@ -4,6 +4,10 @@ import android.os.Build
 import android.view.WindowManager
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
+import com.facebook.react.bridge.Arguments
+import com.facebook.react.bridge.ReactContext
+import com.facebook.react.jstasks.HeadlessJsTaskConfig
+import com.facebook.react.jstasks.HeadlessJsTaskContext
 import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.functions.Coroutine
 import expo.modules.kotlin.functions.Queues
@@ -30,13 +34,17 @@ class GrabmuxSendingModule : Module() {
 
   override fun definition() = ModuleDefinition {
     Name("GrabmuxSending")
-    Events("onMoved", "onAsked", "onShut", "onAway", "onDirectLost")
+    Events("onMoved", "onAsked", "onShut", "onAway", "onDirectLost", "onStopSending", "onServiceRefused")
 
     Function("name") { Build.MODEL }
     AsyncFunction("me") Coroutine { -> inBackground { SendKey.me() } }
 
     // The app may have ended while its network was still there.
-    OnCreate { cleanLink() }
+    OnCreate {
+      cleanLink()
+      SendService.onStop = { sendEvent("onStopSending") }
+      SendService.onRefusal = { sendEvent("onServiceRefused") }
+    }
 
     // The side that calls
     AsyncFunction("call") Coroutine { host: String, port: Int, pin: String, name: String, text: String ->
@@ -96,7 +104,17 @@ class GrabmuxSendingModule : Module() {
     }
     AsyncFunction("closeDirect") Coroutine { number: Int -> inBackground { link.close(number) } }
 
-    // Android stops the connection soon after the screen goes dark.
+    // Sending that goes on behind other apps. Both on one thread, or an end could come before its start.
+    AsyncFunction("startService") {
+      SendService.start(context)
+      // Otherwise the timers of React Native stand still while the app is not in front.
+      HeadlessJsTaskContext.getInstance(context as ReactContext)
+        .startTask(HeadlessJsTaskConfig("GrabmuxSend", Arguments.createMap(), 0, true))
+      Unit
+    }.runOnQueue(Queues.MAIN)
+    AsyncFunction("endService") { SendService.stop(context) }.runOnQueue(Queues.MAIN)
+
+    // Where the service does not run, Android stops the connection soon after the screen goes dark.
     AsyncFunction("keepScreenOn") { isOn: Boolean ->
       appContext.currentActivity?.window?.run {
         if (isOn) addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -106,6 +124,9 @@ class GrabmuxSendingModule : Module() {
     }.runOnQueue(Queues.MAIN)
 
     OnDestroy {
+      SendService.onStop = null
+      SendService.onRefusal = null
+      SendService.stop(context)
       closeDoor()
       sending.stop()
       thread(name = "grabmux-direct") { link.close(link.newest) }

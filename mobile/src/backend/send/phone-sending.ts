@@ -9,8 +9,8 @@ import type { SendOptions } from '@shared/backend/send/sending'
 import native from '../../../modules/grabmux-engine/sending'
 import { joinLink } from './direct-link'
 import type { Events } from '../events'
-import { keepScreenOn } from '../keep-screen-on'
 import { addressOf, openPhoneDoor } from './phone-door'
+import { createSendService, isWithPaired, type Step } from './send-service'
 
 async function said<T>(work: Promise<T>): Promise<T> {
   try {
@@ -45,19 +45,16 @@ const line: Line = {
   join: joinLink,
 }
 
-type Step = Parameters<SendOptions['keepAwake']>[0]
-
 /** Sending as the phone does it: it reads the code of the other device and asks, or shows one and answers. */
 export function createPhoneSending(
   options: Pick<SendOptions, 'history' | 'pictures' | 'settings' | 'texts'>,
   database: Database,
   events: Events,
 ): BothSides {
-  const keepAwake = (step: Step) => keepScreenOn('sending', step === 'moving')
-  // Only for a device that the user has paired. Nobody else may keep a phone listening that was put away.
+  const keepAwake = createSendService()
   let isKept = false
   const keepOpen = (step: Step) => {
-    const isNeeded = ['ask', 'wait', 'moving'].includes(step)
+    const isNeeded = isWithPaired(step)
     if (isNeeded === isKept) return
     isKept = isNeeded
     void native.keepOpen(isNeeded).catch(() => undefined)
@@ -79,5 +76,10 @@ export function createPhoneSending(
       keepOpen(step)
     },
   }
-  return new BothSides(new CallingSide(both, line), new ListeningSide(answering, openPhoneDoor))
+  const sides = new BothSides(
+    new CallingSide(both, line),
+    new ListeningSide(answering, openPhoneDoor),
+  )
+  native.addListener('onStopSending', () => void sides.close())
+  return sides
 }

@@ -7,6 +7,8 @@
   <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
   <!-- Saved sound that goes on behind other apps. -->
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+  <!-- Sending to another phone or a PC that goes on behind other apps and with a dark screen. -->
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
   <!-- How far a download is, in the status bar. Android grants it without asking, and the user can take it back. -->
   <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
@@ -58,6 +60,10 @@
       android:name=".WorkService"
       android:exported="false"
       android:foregroundServiceType="dataSync" />
+    <service
+      android:name=".SendService"
+      android:exported="false"
+      android:foregroundServiceType="connectedDevice" />
     <!-- Without the usual name of such a service, androidx.media3.session.MediaSessionService. With it, a
          press on headphones would start it on Android 10 and 11 after the app has ended, and Android ends
          an app whose service then has nothing to play. -->

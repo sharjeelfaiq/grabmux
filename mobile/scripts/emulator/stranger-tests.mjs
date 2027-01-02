@@ -407,6 +407,39 @@ test('stays there for the paired device while the user is in another app', async
   await until(isShut, 'nothing listens any more', 20)
 })
 
+/** The service that keeps the phone at work for the paired device. */
+const serves = () =>
+  /isForeground=true/.test(shell(`dumpsys activity services ${APP}/app.grabmux.engine.SendService`))
+
+test('takes a file with a dark screen, and works behind other apps only for the paired device', async () => {
+  await openDoor()
+  check(!serves(), 'It works already while it only shows the code')
+  await letsFriendIn()
+  const { line, status, call } = friend
+  const file = join(folder, 'dark')
+  const data = randomBytes(3_000_000)
+  writeFileSync(file, data)
+  await call('offer', { items: [video('Dark.mp4', data.length)] })
+  await reaches('ask')
+  await until(serves, 'the service runs', 20)
+  await order('yes')
+  await until(async () => (await call('wanted', {})).state === 'yes', 'the yes arrives', 20)
+  shell('input keyevent KEYCODE_SLEEP')
+  try {
+    await sleep(15_000)
+    const whole = { file, from: 0, total: data.length, moved: () => {} }
+    same(await status(line.put(place(), '0/0', whole)), 200, 'The file')
+    const sum = createHash('sha256').update(data).digest('hex')
+    same(await call('finish', { item: 0, sums: [sum] }), { problem: null }, 'The end of it')
+    check(serves(), 'The service has ended too early')
+  } finally {
+    shell('input keyevent KEYCODE_WAKEUP')
+    shell('wm dismiss-keyguard')
+  }
+  await order('close')
+  await until(() => !serves(), 'the service ends', 20)
+})
+
 test('listens no longer for a paired device that has gone while the user is in another app', async () => {
   await openDoor()
   await letsFriendIn()

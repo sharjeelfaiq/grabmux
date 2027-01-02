@@ -17,6 +17,17 @@ export const network = {
   /** Where it is in the network that it has made for this phone. */
   direct: null as string | null,
 }
+/** What keeps the phone at work while two devices are connected. */
+export const service = {
+  starts: 0,
+  isRunning: false,
+  isScreenKept: false,
+  /** Android refuses to begin it behind another app. */
+  isRefused: false,
+  /** The button in its notification. */
+  pressStop: () => void events.emit('onStopSending'),
+  refuseLater: () => void events.emit('onServiceRefused'),
+}
 const ME = 'c'.repeat(64)
 const events = new EventEmitter()
 
@@ -66,7 +77,13 @@ export default {
       .update(readFileSync(pathOf(file)))
       .digest('hex'),
   stop: async () => undefined,
-  keepScreenOn: async () => undefined,
+  startService: async () => {
+    if (service.isRefused) throw new Error('The app is not in front')
+    service.starts++
+    service.isRunning = true
+  },
+  endService: async () => void (service.isRunning = false),
+  keepScreenOn: async (isOn: boolean) => void (service.isScreenKept = isOn),
   ...nativeDoor(events),
   ...nativeLink(events),
 }

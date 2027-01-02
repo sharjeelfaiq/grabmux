@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { AppState } from 'react-native'
 import { DeviceStore } from '@shared/backend/database/devices'
 import { LineError, type Line } from '@shared/backend/send/line'
 import { ListeningSide } from '@shared/backend/send/listening-side'
@@ -160,6 +161,28 @@ it('has a new code if the network does not come back, or says why there is none'
   await until(() => now().step === 'failed')
   expect(now().problem).toBe(NO_LINK.off)
   expect(door.port).toBeNull()
+})
+
+it('leaves its network while it is put away, and has a new code only when the user is back', async () => {
+  const { here, now } = await start('break-away-over')
+  await here.open({ ids: [], shows: true })
+  const { address } = now()
+  const { currentState } = AppState
+  AppState.currentState = 'background'
+  direct.no.fast = 'AWAY'
+  direct.lose()
+  await wait(50)
+  const closed = () => direct.asked.filter((one) => one === 'close').length
+  const before = closed()
+  later(91_000)
+  await until(() => closed() > before)
+  await wait(50)
+  expect(now()).toMatchObject({ step: 'code', address })
+  AppState.currentState = currentState
+  direct.no.fast = null
+  door.comeBack()
+  await until(() => now().step === 'code' && now().address !== address)
+  await here.close()
 })
 
 it('stops making the network again when the user closes it', async () => {

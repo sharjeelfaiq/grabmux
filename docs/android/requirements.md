@@ -400,8 +400,11 @@ Since version 12, Android makes colours from the wallpaper, and apps can take th
   because the website names the app ([Android App Links](https://developer.android.com/training/app-links/about)). A test
   version of Grabmux has another signature. There the page opens, and its button leads to the app.
 - The key that the PC knows the phone by is in Android's Keystore and cannot be read, not even by Grabmux.
-- The screen stays on while videos are moving, because Android soon stops the network of an app behind a dark screen. When the
-  user leaves Grabmux, it can end, and goes on when it is opened again in time.
+- From the paired device to the end, sending goes on behind other apps and with a dark screen. Android wants a notification for that,
+  and it has a button to stop. The service is of the type
+  [`connectedDevice`](https://developer.android.com/develop/background-work/services/fgs/service-types), which has no limit of hours and
+  needs no question. If Android does not let it begin, the screen stays on while videos are moving.
+- While the phone shows a code, its screen stays on, because the code ends with a dark one.
 
 ## A proxy (GM-202)
 

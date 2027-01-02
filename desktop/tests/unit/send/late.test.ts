@@ -54,8 +54,10 @@ test('says nothing about a file that is saved only after it was opened again', a
   const { side, states, saveFolder, hello, offer, options } = start()
   const { moveWithoutOverwriting } = saving
   const moved = gate()
-  const moves = vi.spyOn(saving, 'moveWithoutOverwriting').mockImplementation(async (...all) => {
+  let isThere = false
+  vi.spyOn(saving, 'moveWithoutOverwriting').mockImplementation(async (...all) => {
     const file = await moveWithoutOverwriting(...all)
+    isThere = true
     await moved.passed
     return file
   })
@@ -67,7 +69,7 @@ test('says nothing about a file that is saved only after it was opened again', a
   await until(() => side.state.step === 'wait')
   writeFileSync(join(saveFolder, '.grabmux-received', '0-0'), 'five!')
   const finished = side.call(GUEST, 'finish', { item: 0, sums: [sha(Buffer.from('five!'))] })
-  await until(() => moves.mock.calls.length === 1)
+  await until(() => isThere)
   await side.close()
   const before = states.length
   moved.open()

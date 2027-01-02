@@ -1,6 +1,7 @@
 import { rewordFailures } from '@shared/facts/problems/failures'
 import { words } from '@shared/ui/common/words'
 import Constants from 'expo-constants'
+import { registerSendTask } from './backend/send/send-service'
 import { registerWorkTask } from './backend/work-notice'
 import { startBackend } from './backend/start-backend'
 import { askForNotifications } from './features/app/notification-permission'
@@ -43,6 +44,7 @@ function chooseWords(): void {
 export function start(changes: Partial<Parameters<typeof startBackend>[0]> = {}): () => void {
   chooseWords()
   registerWorkTask()
+  registerSendTask()
   const { client, saveStatus, handOver, lookForUpdates, takeOpened } = startBackend({
     version: Constants.expoConfig?.version ?? '0.0.0',
     isRelease: Constants.expoConfig?.extra?.['isRelease'] === true,
