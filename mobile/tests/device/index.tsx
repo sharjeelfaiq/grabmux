@@ -30,6 +30,7 @@ import './link-file'
 import './reminder'
 import './quick-work'
 import './saved-files'
+import './sums'
 import './texts'
 
 /** These addresses start tests instead of the usual app. scripts/emulator opens them. */

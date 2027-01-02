@@ -49,7 +49,12 @@ class GrabmuxSendingModule : Module() {
       inBackground { sending.put(Pc(host, port, pin), path, file, from.toLong(), total.toLong(), hear(path)) }
     }
     AsyncFunction("sum") Coroutine { file: String -> inBackground { files.sum(file) } }
-    AsyncFunction("stop") Coroutine { -> inBackground { sending.stop() } }
+    AsyncFunction("stop") Coroutine { ->
+      inBackground {
+        sending.stop()
+        files.forgetSums()
+      }
+    }
 
     // The side that listens. Each request comes as an event, and JavaScript answers it by its number.
     AsyncFunction("wifiHosts") Coroutine { -> inBackground { home.addresses() } }
@@ -145,6 +150,7 @@ class GrabmuxSendingModule : Module() {
   private fun closeDoor() {
     door?.close()
     door = null
+    files.forgetSums()
   }
 
   /** A phone that was put away does not keep its network either, nor makes it again. */

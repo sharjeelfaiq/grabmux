@@ -205,7 +205,8 @@ This is the only function that lets another device reach Grabmux (GM-283). The P
 - **Paired devices** can ask only for the files that were chosen for this transfer, by their number and never by a path. What they offer is
   checked with Zod: names without folders, only endings of videos, sounds and pictures, sizes, and IDs of videos. An offer cannot be changed
   while the user reads it, and a yes counts only for the question that was on the screen. A file that is larger than announced is cut off,
-  and one with another checksum is deleted.
+  and one with another checksum is deleted. A phone works the checksum out while the file moves. So it says that nothing was lost on the
+  way, and not that the disk has kept every byte.
 - **Saving:** pieces go into the folder `.grabmux-received` first, which is in the save folder on Windows and in the app's own folder on
   Android. If the save folder is in Google Drive, it is in the data folder of Grabmux instead. A finished file is moved from there without replacing another one. Only text and numbers of the entry are taken, never a place or a
   setting. The words below a video come with it (GM-580). They are cut at 10,000 letters, stay text, never replace words that are

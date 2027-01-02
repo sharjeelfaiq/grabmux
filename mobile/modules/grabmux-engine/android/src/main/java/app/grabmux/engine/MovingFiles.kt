@@ -18,8 +18,12 @@ internal class NotWrittenException(cause: IOException) :
  * a saved one has an address of Android.
  */
 internal class MovingFiles(private val context: Context) {
-  /** The SHA-256 of a file. */
-  fun sum(file: String): String = open(file).use { Files.sha256(it) }
+  private val sums = Sums()
+
+  /** The SHA-256 of a file. It is known already if the whole file has just moved. */
+  fun sum(file: String): String = sums.take(file, sizeOf(file)) ?: open(file).use { Files.sha256(it) }
+
+  fun forgetSums() = sums.forget()
 
   /** How large it is, or -1 if it is not there. */
   fun sizeOf(file: String): Long = try {
@@ -36,13 +40,13 @@ internal class MovingFiles(private val context: Context) {
   fun read(file: String, from: Long, total: Long, moved: (Long) -> Unit, write: (ByteArray, Int) -> Unit): Unit =
     open(file).use { source ->
       skip(source, from)
-      copy(source, from, total, moved, write)
+      copy(file, source, from, total, moved, write)
     }
 
   /** Adds what comes to a file in the app's own folders. */
   fun append(source: InputStream, file: String, from: Long, total: Long, moved: (Long) -> Unit): Unit =
     FileOutputStream(file, true).use { target ->
-      copy(source, from, total, moved) { buffer, size ->
+      copy(file, source, from, total, moved) { buffer, size ->
         try {
           target.write(buffer, 0, size)
         } catch (error: IOException) {
@@ -69,12 +73,13 @@ internal class MovingFiles(private val context: Context) {
 
   /** Never more than was announced. */
   private fun copy(
+    file: String,
     source: InputStream,
     from: Long,
     total: Long,
     moved: (Long) -> Unit,
     write: (ByteArray, Int) -> Unit,
-  ) {
+  ) = sums.follow(file, from) { add ->
     val buffer = ByteArray(BUFFER)
     var bytes = from
     while (true) {
@@ -82,6 +87,7 @@ internal class MovingFiles(private val context: Context) {
       if (size < 0) break
       if (bytes + size > total) throw IOException("The file is longer than announced")
       write(buffer, size)
+      add(buffer, size)
       bytes += size
       moved(bytes)
     }
