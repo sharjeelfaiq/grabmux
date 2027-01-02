@@ -17,7 +17,8 @@ export interface Answer {
 
 export const GROUPS = {
   video: 'The video itself',
-  youtube: 'YouTube or your connection',
+  // At 320 wide, Safari would leave the last word alone (GM-642).
+  youtube: 'YouTube or your\u00a0connection',
   pc: 'Your device or the finished file',
 } as const
 

@@ -43,8 +43,10 @@ for (const [name, width] of Object.entries(SCREENS)) {
       await links.nth(1).click()
       const heading = headingsOf(page).nth(1)
       await expect(heading).toBeInViewport({ ratio: 0.9 })
-      const { y } = (await heading.boundingBox())!
-      expect(y, `${address} ends at the heading`).toBeLessThan(200)
+      // The page glides there (GM-644).
+      await expect
+        .poll(async () => (await heading.boundingBox())!.y, `${address} ends at the heading`)
+        .toBeLessThan(200)
     }
     await context.close()
   })

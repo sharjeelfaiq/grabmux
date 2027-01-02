@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { FAILURES } from '@app/facts/problems/failures'
 import { KnownProblem } from '@/components/known-problem'
 import { Notes } from '@/components/notes'
@@ -25,6 +25,9 @@ import { FUNCTIONS, hasSince, type FunctionName, type Since, type System } from 
 import { allNames, NAMES_BEFORE, NAMES_TO_COME } from '@/lib/names'
 import HomePage from '@/app/page'
 import SitesPage from '@/app/sites/page'
+
+// Only the build of Next.js knows what to do with a typeface.
+vi.mock('next/font/local', () => ({ default: () => ({ variable: 'letters' }) }))
 
 test('has an answer for each message of the app, and for nothing else', () => {
   expect(Object.keys(ANSWERS).sort()).toEqual(Object.keys(FAILURES).sort())

@@ -61,6 +61,31 @@ The rest of the text is written only once, in the page that shows it: `website/s
 messages. Change `LEGAL_CHANGED` in `website/src/lib/site.ts` whenever the privacy, terms or licence page
 changes.
 
+## Small rules for every page
+
+The owner's list of 20 details was compared with the website on 2027-01-02 (GM-639 to GM-646). What was missing is built, and
+tests hold it:
+
+| What                                                                                                                                                                           | Test                    |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------- |
+| Corners come from the table in `app.css`: 4 for small parts inside others, 8 for what can be pressed, 12 for groups and pictures, 20 for large panels                          | `tests/corners.test.ts` |
+| What can be pressed answers a mouse with a colour or a line. Nothing moves, and a finger leaves nothing behind                                                                 | `tests/mouse.spec.ts`   |
+| The open page is marked in the footer too                                                                                                                                      | `tests/footer.spec.ts`  |
+| No title has a single word alone on its last line                                                                                                                              | `tests/titles.spec.ts`  |
+| A press on a link inside a page glides to its heading. With less motion, with the keyboard and from an address it is there at once                                             | `tests/glide.spec.ts`   |
+| Lines stay where they are when the typeface comes late. Such a page keeps the letters it began with, and the next one has Google Sans. Only the start page changes its letters | `tests/pages.spec.ts`   |
+| "Open in Grabmux" says "Opening" for two seconds, and never that the app is open                                                                                               | `tests/pages.spec.ts`   |
+
+Four things answer a press or a jump (GM-638), only with the styles in `answers.css` and `home.css`. `tests/answers.spec.ts`
+holds them, and with less motion each is at its end at once:
+
+- **A press**: buttons, links in the bar, questions and switches are a little darker as long as they are pressed.
+- **A jump**: the heading or row has the ground Chosen until the page is there, and loses it in 1.6 seconds. With less motion, a line stands beside it.
+- **The switch PC and Phone**: its mark glides to the chosen side.
+- **"On this page"**: it opens and closes softly, like the questions. Older browsers open it at once.
+
+The bar at the top does not stay and does not shrink: the owner decided it on 2026-12-31 (GM-507).
+
 ## Write a guide
 
 A guide is an entry in one of the files in `website/src/content/guides`: its place in the side bar, what
@@ -121,6 +146,16 @@ The field on the home page hands a link to the app on the same device.
 A website cannot know whether an app is installed, so the way to the download always stands below. The
 form itself is never sent, which `form-action 'none'` in `vercel.json` makes sure of.
 
+## After a press on Download
+
+The next steps open below the button on `/download` (GM-637). Without the script, the page and the download
+work as before.
+
+- `src/script/download.ts` copies the steps from the row `#warning` or `#android-install`, so their text is
+  written once. On an Android phone it leaves out the step about opening the page on the phone.
+- It says "Your browser is getting the file", and never that the file is there, because a page cannot know that.
+- It sends nothing, loads nothing, keeps nothing and sets no cookie.
+
 ## Connect with a PC
 
 `/connect` is for sending videos between a phone and a PC (GM-283). No page leads to it, and search
@@ -179,9 +214,9 @@ At the top of the repository, `npm run setup -- website` installs it, `npm run w
 
 - `npm run build` writes the finished pages to `out/`. `scripts/static-only.ts` takes out the
   scripts that Next.js adds, and adds our own from `src/script/`: `home.js` on the start page, `docs.js` on
-  the pages with the side bar, and `connect.js` on `/connect`. While visits are counted, all pages but
-  `/connect` also have `visits.js`. `vercel.json` forbids every script elsewhere,
-  so a new page with the side bar needs its address there.
+  the pages with the side bar, `download.js` on `/download`, and `connect.js` on `/connect`. While visits
+  are counted, all pages but `/connect` also have `visits.js`. `vercel.json` forbids every script
+  elsewhere, so a new page with the side bar needs its address there.
 - `npm run test:pages` opens the pages from `out/` with the headers of `vercel.json`. It checks
   each page at a width of 320 px, in light and dark, for accessibility, dead links and requests
   to other servers. It also uses each page with the keyboard alone, measures how fast it appears on
