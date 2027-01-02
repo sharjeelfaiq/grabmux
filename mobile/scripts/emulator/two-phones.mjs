@@ -9,6 +9,7 @@
 import { spawn } from 'node:child_process'
 import { join } from 'node:path'
 import { createInterface } from 'node:readline'
+import { listAgain } from './listed.mjs'
 import {
   APP,
   check,
@@ -114,6 +115,7 @@ test('sends a video in each direction at once', async () => {
   const [mine] = saved()
   // Both have saved the same clip.
   shell(`head -c 1000 /dev/urandom >> '/sdcard/Download/Grabmux/${mine}'`)
+  await listAgain(mine)
   const sums = [sumHere(mine), await first('sumOf', video)]
   check(sums[0] !== sums[1], 'Both videos are the same')
   await touchInMenu(/^More: Local: /, 'Send to PC')

@@ -2,6 +2,7 @@
 // one phone that ANDROID_SERIAL names. It reads what to do from its input, one line each, and answers in one line.
 import { createInterface } from 'node:readline'
 import { now, openDoor, order, startApp } from './door.mjs'
+import { listAgain } from './listed.mjs'
 import { clearLog, saved, shell } from './phone.mjs'
 
 const fileOf = (name) => `/sdcard/Download/Grabmux/${name}`
@@ -27,7 +28,10 @@ const work = {
       .trim()
       .split(/\s+/)[0],
   /** Makes the file of its video as large as that. The rest is empty. */
-  resize: async (name, bytes) => shell(`truncate -s ${bytes} '${fileOf(name)}'`),
+  async resize(name, bytes) {
+    shell(`truncate -s ${bytes} '${fileOf(name)}'`)
+    await listAgain(name)
+  },
 }
 
 for await (const line of createInterface({ input: process.stdin })) {
