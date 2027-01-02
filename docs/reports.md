@@ -56,6 +56,13 @@ This was done on 2026-12-26. It is needed again only for a new form.
    > They are deleted after 12 months at the latest. Please leave out passwords, private links and sign-in
    > files (cookies). Report only problems with videos that you own or have permission to save.
 
+   And this one on the last page, which people see after they have sent it (GM-647). In Tally, type `/thank` at the end of the
+   form and choose "Thank you page":
+
+   > **Thank you, it has arrived.**
+   > I read every report myself. Grabmux is made by one person, so it can take some days. I can only answer if you left a way
+   > to reach you. What was repaired is in the release notes: grabmux.app/releases
+
 4. Do not add a field for a file or for a hidden value. Leave the reCAPTCHA out until spam comes. If you add
    it, tell people so in the text above and on the privacy page.
 5. Publish the form and copy its address. It looks like `tally.so/r/` and some letters.
