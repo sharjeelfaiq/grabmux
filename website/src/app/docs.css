@@ -80,7 +80,7 @@
     min-height: var(--press);
     padding: 11px 14px 11px 42px;
     border: 1px solid var(--color-input);
-    border-radius: 8px;
+    border-radius: var(--radius-md);
     background: var(--color-background);
     font-size: 1rem;
   }
@@ -132,7 +132,7 @@
     right: 10px;
     translate: 0 -50%;
     padding: 1px 9px;
-    border-radius: 5px;
+    border-radius: var(--radius-sm);
     background: var(--color-muted);
     color: var(--color-muted-foreground);
     font: inherit;
@@ -154,7 +154,7 @@
   .menu li a {
     display: block;
     padding: calc((var(--press) - 1.35em) / 2) 12px;
-    border-radius: 8px;
+    border-radius: var(--radius-md);
     color: var(--color-muted-foreground);
     font-size: 1rem;
     line-height: 1.35;
@@ -311,7 +311,7 @@
     left: 0;
     width: 28px;
     height: 28px;
-    border-radius: 8px;
+    border-radius: var(--radius-md);
     background: var(--color-muted);
     content: counter(step);
     font-size: 0.9375rem;
@@ -337,7 +337,7 @@
   .docs article .know {
     max-width: var(--line);
     padding: 18px 20px;
-    border-radius: 12px;
+    border-radius: var(--radius-lg);
     background: var(--color-muted);
   }
   .docs article .know > :first-child {
@@ -360,7 +360,7 @@
     position: relative;
     overflow: hidden;
     border: 1px solid var(--color-border);
-    border-radius: 12px;
+    border-radius: var(--radius-lg);
   }
   .docs figure img {
     display: block;
@@ -371,7 +371,7 @@
     max-width: 270px;
   }
   .docs figure.small > div {
-    border-radius: 20px;
+    border-radius: var(--radius-xl);
   }
   .docs figcaption {
     margin-top: 10px;
@@ -381,7 +381,7 @@
   .docs .mark {
     position: absolute;
     border: 3px solid var(--color-primary);
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     outline: 1px solid rgb(18 21 18 / 40%);
   }
   .docs .mark-paste-pc {
@@ -413,14 +413,14 @@
   .docs .code {
     display: flex;
     align-items: flex-start;
-    border-radius: 12px;
+    border-radius: var(--radius-lg);
     background: var(--color-muted);
   }
   .docs .code pre {
     flex: 1;
     min-width: 0;
     padding: 16px 18px;
-    border-radius: 12px;
+    border-radius: var(--radius-lg);
     overflow-x: auto;
     font-size: 0.9688rem;
     line-height: 1.7;
@@ -435,7 +435,7 @@
     min-height: var(--press);
     margin: calc((58px - var(--press)) / 2) 8px calc((58px - var(--press)) / 2) 0;
     padding: 7px 12px;
-    border-radius: 7px;
+    border-radius: var(--radius-md);
     background: var(--color-background);
     font-size: 0.875rem;
     font-weight: 600;
@@ -548,7 +548,7 @@
   }
   .docs .turn a {
     padding: 14px 16px;
-    border-radius: 12px 0 0 12px;
+    border-radius: var(--radius-lg) 0 0 var(--radius-lg);
     background: var(--color-muted);
     font-weight: 600;
     line-height: 1.35;
@@ -564,11 +564,11 @@
   }
   .docs .turn .next {
     grid-column: 2;
-    border-radius: 0 12px 12px 0;
+    border-radius: 0 var(--radius-lg) var(--radius-lg) 0;
     text-align: right;
   }
   .docs .turn a:only-child {
-    border-radius: 12px;
+    border-radius: var(--radius-lg);
   }
 
   @media (max-width: 1199px) {
@@ -608,7 +608,7 @@
       width: 100%;
       height: 100%;
       padding-inline: 16px;
-      border-radius: 10px;
+      border-radius: var(--radius-md);
       background: var(--color-muted);
       font-size: 1rem;
       font-weight: 600;
@@ -667,7 +667,7 @@
       min-height: var(--press);
       margin-left: auto;
       padding: 11px 16px;
-      border-radius: 10px;
+      border-radius: var(--radius-md);
       background: var(--color-muted);
       font-size: 1rem;
       font-weight: 600;
