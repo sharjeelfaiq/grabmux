@@ -619,6 +619,10 @@
     padding-block: 9px;
     cursor: pointer;
   }
+  .foot a[aria-current] {
+    font-weight: 700;
+    text-decoration-thickness: 2px;
+  }
   @media (pointer: coarse) {
     .foot :is(a, button) {
       padding-block: 13px;
