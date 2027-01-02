@@ -904,7 +904,7 @@
   /* Questions */
   .asks {
     display: grid;
-    grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
     gap: 32px 64px;
     padding-block: clamp(72px, 10vw, 136px);
   }

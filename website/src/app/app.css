@@ -126,7 +126,8 @@
 }
 
 @utility title-page {
-  font-size: clamp(2.625rem, 5.6vw, 4.5rem);
+  /* "Download Grabmux" stays on one line, also on the smallest phones. */
+  font-size: max(clamp(1.95rem, 9.9vw, 2.625rem), min(5.6vw, 4.5rem));
   font-weight: 700;
   line-height: 1.02;
   letter-spacing: -0.03em;
