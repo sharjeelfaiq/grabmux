@@ -78,8 +78,10 @@ function keepLink(
   const again = async () => {
     keeper.lost()
     const link = await linked(signal, (number) => make(number, GONE_MS))
-    await keeper.back(now.host, link.host)
+    const { host } = now
+    // It can end again before the door is there.
     now = link
+    await keeper.back(host, link.host)
   }
   const listener = native.addListener('onDirectLost', ({ number }) => {
     if (number === now.number) void again().catch(() => signal.aborted || keeper.over())

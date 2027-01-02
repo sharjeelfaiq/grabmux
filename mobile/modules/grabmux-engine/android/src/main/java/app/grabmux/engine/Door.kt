@@ -186,7 +186,8 @@ internal class Door(
     if (isKept || isSeen) seenAt = now
     if (isKept && !isSeen && now - remindedAt >= REMIND_MS) {
       remindedAt = now
-      remind()
+      // An error would end this clock, and with it everything that closes the door and sends strangers away.
+      runCatching(remind)
     }
     if (open.any { it.call?.isMoving == true }) answeredAt = now
     if (now - seenAt < AWAY_MS && now - answeredAt < SILENT_MS) return

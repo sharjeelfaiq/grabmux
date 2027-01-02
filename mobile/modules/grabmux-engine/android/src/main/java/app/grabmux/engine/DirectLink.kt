@@ -180,7 +180,8 @@ internal class DirectLink(
         }
       }
     }
-    lost(number)
+    // JavaScript can be gone by now, and an error here would end the app.
+    runCatching { lost(number) }
   }
 
   private fun hasEnded(): Boolean? = try {

@@ -190,9 +190,9 @@ export abstract class Sending {
     this.options.changed(this.state)
   }
 
-  /** The connection is lost while a file moves. The next piece of it says that it is there again. */
-  lost(text: string): void {
-    if (this.isMoving) this.change({ problem: text })
+  /** What the user reads while the connection is lost and a file moves. Null as soon as it is there again. */
+  lost(text: string | null): void {
+    if (this.isMoving && this.state.problem !== text) this.change({ problem: text })
   }
 
   /** Called for each piece of a file. */

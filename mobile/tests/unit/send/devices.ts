@@ -47,6 +47,12 @@ export async function until(isTrue: () => unknown) {
   }
 }
 
+const opened: { close: () => Promise<void> }[] = []
+// Otherwise a phone looks for the other one for a minute, also beside the next test.
+afterEach(async () => {
+  for (const side of opened.splice(0)) await side.close()
+})
+
 /** A phone with its real backend, and another one that can call it, also in another way. */
 export async function start(name: string, way: Partial<Line> = {}) {
   const [mine, theirs] = [await deviceOf(name), await deviceOf(`${name}2`)]
@@ -65,6 +71,7 @@ export async function start(name: string, way: Partial<Line> = {}) {
     { ...lineOf(OTHER), ...way },
     () => wait(5),
   )
+  opened.push(here, there)
   /** The other phone reads the code, and both users say that the digits are the same. */
   const pair = async (ids: number[]) => {
     await there.open({ ids, address: now().address! })

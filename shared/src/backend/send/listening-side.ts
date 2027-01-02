@@ -156,6 +156,7 @@ export class ListeningSide extends Sending {
     if (guest?.id !== device) throw new Refused(call === 'hello' ? 409 : 403)
     if (!guest.isPaired && !FOR_STRANGERS.includes(call)) throw new Refused(403)
     guest.seenAt = Date.now()
+    this.lost(null)
     return guest
   }
 

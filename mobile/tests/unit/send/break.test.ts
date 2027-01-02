@@ -78,6 +78,49 @@ it('makes the same network again when Android has ended it, and the other phone 
   expect(direct.group).toBeNull()
 }, 20_000)
 
+it('says nothing more of the break once the other phone speaks again', async () => {
+  const { get } = lineOf(OTHER)
+  const { mine, here, there, now, states, pair } = await start('break-silent', {
+    join: joins,
+    get: async (to, path, piece) => {
+      await get(to, path, piece)
+      // The whole file has arrived, so no more pieces come.
+      direct.lose()
+    },
+  })
+  await here.open({ ids: [mine.id], shows: true })
+  await pair([])
+  await until(() => there.state.step === 'ask')
+  there.answer(true)
+  await until(() => now().step === 'done')
+  const texts = states.map(({ problem }) => problem)
+  expect(texts).toContain(NO_LINK.away)
+  // Before the last words of the other phone, like that it has saved the video.
+  expect(states.find(({ sent }) => sent === 1)!.problem).toBeNull()
+  await here.close()
+})
+
+it('makes the network again also if it ends before the app has heard that the door is there', async () => {
+  const { here, now } = await start('break-twice')
+  await here.open({ ids: [], shows: true })
+  const { moveDoor } = native
+  const move = jest.spyOn(native, 'moveDoor').mockImplementationOnce(async (from, to) => {
+    await moveDoor(from, to)
+    direct.host = '192.168.49.55'
+    direct.lose()
+    await wait(20)
+  })
+  direct.host = MOVED
+  direct.lose()
+  await until(() => direct.asked.length === 3)
+  await until(() => door.places.includes('192.168.49.55'))
+  expect(move).toHaveBeenCalledTimes(2)
+  expect(door.places).toEqual(['192.168.49.55', HOME])
+  expect(now().step).toBe('code')
+  await here.close()
+  expect(direct.group).toBeNull()
+})
+
 it('keeps its door open for the paired phone while the network comes back', async () => {
   const { mine, here, there, now, pair } = await start('break-kept', { join: joins })
   await here.open({ ids: [mine.id], shows: true })
