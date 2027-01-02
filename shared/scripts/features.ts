@@ -110,6 +110,7 @@ export const OPEN: OpenFiles = {
     'sign-in': ['blocked', 'bot-check', 'held-back', 'sign-in'],
     sites: ['copied-link', 'link-offer', 'post', 'untested'],
     text: ['kept-texts', 'subtitle-choices', 'video-text-store'],
+    usage: ['follow-steps'],
     video: [
       'choices',
       'choices-again',
@@ -147,6 +148,7 @@ export const OPEN: OpenFiles = {
     sites: ['several-links'],
     text: ['subtitle-picker', 'text-matches'],
     video: ['choice-panel', 'extra-picker', 'general-quality', 'panel-parts', 'preset-bar'],
+    usage: ['usage-card', 'usage-switch'],
     watch: ['ways-list', 'whole-screen'],
   },
   'mobile/src/features': {
@@ -177,6 +179,7 @@ export const OPEN: OpenFiles = {
       'panel-parts',
       'preset-bar',
     ],
+    usage: ['usage-card', 'usage-switch'],
     watch: ['position-line', 'ways-list'],
   },
 }

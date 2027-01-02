@@ -86,6 +86,7 @@ export function wingetFiles(answer: unknown): Record<string, string> {
       `PublisherSupportUrl: ${REPOSITORY}/issues`,
       `PackageName: ${APP_NAME}`,
       'PackageUrl: https://grabmux.app',
+      'PrivacyUrl: https://grabmux.app/privacy',
       `License: ${project.license}`,
       `LicenseUrl: ${REPOSITORY}/blob/${version}/LICENSE`,
       `Copyright: Copyright (C) 2026 ${project.author}`,

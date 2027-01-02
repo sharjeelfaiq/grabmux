@@ -29,9 +29,11 @@ import type { ChosenFile } from '@shared/backend/options'
 import { QueueStore } from '@shared/backend/queue/queue-store'
 import type { SecretFiles } from '@shared/backend/sign-in/session-store'
 import { Sessions } from '@shared/backend/sign-in/sessions'
+import { createUsage, type UsageTest } from '@shared/backend/usage/create-usage'
 import { SponsorBlock } from '@shared/backend/parts/sponsor-block'
 import { fetchCover, fetchPicture } from '@shared/backend/files/fetch-picture'
 import { createClient } from '@shared/client'
+import { targetIn } from '@shared/facts/send/send-address'
 import { isStatus } from '@shared/facts/statuses/status'
 import * as Clipboard from 'expo-clipboard'
 import { join } from 'node:path'
@@ -45,7 +47,7 @@ import { applyTheme, followWallpaper } from './apply-theme'
 import { DOWNLOADS, filesBeside, readBeside, renameFile, savedFile } from '../platform/saving'
 import { createUpdater, type Web } from './app-updater'
 import { pickSessionFile } from './chosen-file'
-import { connectionPort } from './connection'
+import { connectionPort, watchConnection } from './connection'
 import { showEnd } from './end-notice'
 import { Events } from './events'
 import { openFile, showInFolder } from './open-file'
@@ -72,6 +74,8 @@ interface StartOptions {
   /** Replaces the waiting times after a lost connection in tests. */
   retrySleep?: string
   databaseName?: string
+  /** A key and a server of a test. */
+  usage?: UsageTest
   web?: Web
 }
 
@@ -122,6 +126,8 @@ export function startBackend(options: StartOptions) {
   void sessions.cleanUp().catch(() => undefined)
 
   let waitingLink: string | undefined
+  /** Named by a grabmux:// address. Everything else was shared. */
+  let isNamed = false
   let waitingFile: string | undefined
   /** A copy of the cookie file that the user chose. It must not stay. */
   let pickedFile: ChosenFile | null = null
@@ -158,6 +164,10 @@ export function startBackend(options: StartOptions) {
   const pictures = new PictureStore(database, (id, address) =>
     isStatus(id) ? statusPicture(address) : fetchPicture(id, address, request),
   )
+  const usage = createUsage({
+    ...{ fetch: request, database, history, settings },
+    ...{ version: options.version, isRelease: options.isRelease, test: options.usage },
+  })
   const backend: Backend = new Backend({
     version: options.version,
     appUpdates: new AppUpdates(options.version, () =>
@@ -169,6 +179,7 @@ export function startBackend(options: StartOptions) {
     updates,
     renewal,
     sessions,
+    usage,
     outage: new OutageNotice({
       system: 'android',
       fetch: request,
@@ -209,6 +220,10 @@ export function startBackend(options: StartOptions) {
     takeLink: () => {
       const link = waitingLink ?? null
       waitingLink = undefined
+      // The code of a PC leads to no video.
+      if (link && !targetIn(link)) {
+        usage?.note({ step: 'link', value: isNamed ? 'program' : 'share' })
+      }
       return link
     },
     readNewCopy: () => engine.readNewCopy(),
@@ -218,14 +233,7 @@ export function startBackend(options: StartOptions) {
     // Tests bring their own programs, and ask no site.
     ...(options.changePrograms && { queuePauseMs: 0 }),
     ...(options.retrySleep && { retrySleep: options.retrySleep }),
-    watchConnection: (tell) => {
-      const listener = engine.addListener('onConnection', ({ connection }) => tell(connection))
-      void engine.watchConnection(true).catch(() => tell('unknown'))
-      return () => {
-        listener.remove()
-        void engine.watchConnection(false).catch(() => undefined)
-      }
-    },
+    watchConnection,
     logFolder: join(files, 'logs'),
     crashes: new Crashes(join(files, 'crashes.jsonl'), options.version),
     ownFolders: [],
@@ -262,6 +270,7 @@ export function startBackend(options: StartOptions) {
     const link = text && linkIn(text)
     if (link || file) {
       waitingLink = link
+      isNamed = /^grabmux:/i.test(text ?? '')
       waitingFile = file
       events.send(LINK_EVENT, null)
     } else if (page && isNoticePage(page)) events.send(PAGE_EVENT, page)

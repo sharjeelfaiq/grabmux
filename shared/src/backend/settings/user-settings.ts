@@ -69,7 +69,7 @@ export async function spaceProblem(
 
 /** The video link that was copied in another app, if it is new and the user wants this. */
 export async function takeCopiedLink(
-  { settings, readNewCopy }: Pick<BackendOptions, 'settings' | 'readNewCopy'>,
+  { settings, readNewCopy, usage }: Pick<BackendOptions, 'settings' | 'readNewCopy' | 'usage'>,
   /** The video that the page shows already. */
   latestVideo: string | undefined,
 ): Promise<string | null> {
@@ -81,7 +81,9 @@ export async function takeCopiedLink(
   if (text === null || text === settings.copiedByGrabmux) return null
   settings.copiedByGrabmux = null
   const video = checkVideoLink(text)
-  return video.ok && video.id === latestVideo ? null : (cleanLink(text) ?? null)
+  const link = video.ok && video.id === latestVideo ? undefined : cleanLink(text)
+  if (link) usage?.note({ step: 'link', value: 'copied' })
+  return link ?? null
 }
 
 /** Copies the link of a saved video. Grabmux does not offer it as a new one. */

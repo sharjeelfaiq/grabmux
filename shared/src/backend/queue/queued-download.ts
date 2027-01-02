@@ -151,6 +151,11 @@ export class QueuedDownload {
     return this.readings.start({ id: item.videoId, url: linkTo(item.videoId) }, { withoutSignIn })
   }
 
+  /** Nobody asked for it in the window or on the screen. */
+  isNotAsked(item: SavedQueueItem): true | undefined {
+    return this.isByItself(item) || this.details.fromOutside.has(item.id) || undefined
+  }
+
   private isByItself(item: SavedQueueItem): boolean {
     return this.followedList(item) !== null || this.details.byItself.has(item.videoId)
   }

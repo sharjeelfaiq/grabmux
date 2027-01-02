@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { app } from 'electron'
-import type { Updater } from '@shared/backend/app/app-updates'
+import { AppUpdates, type Updater } from '@shared/backend/app/app-updates'
 import updateKeys from '../../../update-keys.json' with { type: 'json' }
 import type { Connection } from '../internet/connection'
 import { downloadChecked, type OfferedUpdate, type UpdateKeys } from './update-signature'
@@ -11,8 +11,18 @@ interface Asking {
   httpExecutor: { createRequest: (...args: Parameters<Request>) => ReturnType<Request> }
 }
 
+/** Only the installed app can replace itself. Window tests bring their own settings. */
+export const createAppUpdates = (request: Request): AppUpdates =>
+  new AppUpdates(app.getVersion(), () => {
+    if (app.isPackaged) return loadUpdater(request)
+    const testConfig = process.env['GRABMUX_TEST_APP_UPDATE']
+    return testConfig
+      ? loadUpdater(request, testConfig)
+      : Promise.reject(new Error('Not installed'))
+  })
+
 /** Loads electron-updater. It is loaded late, because it would slow the start down. */
-export async function loadUpdater(request: Request, testConfig?: string): Promise<Updater> {
+async function loadUpdater(request: Request, testConfig?: string): Promise<Updater> {
   const { autoUpdater } = (await import('electron-updater')).default
   autoUpdater.logger = null
   autoUpdater.autoDownload = false

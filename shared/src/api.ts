@@ -36,6 +36,7 @@ import { aboutRequests, type About } from './messages/about'
 import { aiRequests } from './messages/ai-apps'
 import { terminalRequests } from './messages/terminal'
 import { guideRequests } from './messages/guide'
+import { usageRequests, type UsageApi } from './messages/usage/requests'
 import { collectionRequests } from './messages/collections'
 import { sendRequests, type SendDevices, type SendState } from './messages/send'
 import { keptTextRequests } from './messages/kept-texts'
@@ -99,6 +100,7 @@ export const requests = {
   ...aiRequests,
   ...terminalRequests,
   ...guideRequests,
+  ...usageRequests,
 } as const
 
 export type RequestName = keyof typeof requests
@@ -108,7 +110,7 @@ export type RequestOutput<N extends RequestName> = z.infer<(typeof requests)[N][
 export type NoticePage = 'download' | 'queue'
 
 /** What is on window.grabmux. */
-export interface GrabmuxApi extends SavedApi, TextApi, ProgramsApi {
+export interface GrabmuxApi extends SavedApi, TextApi, ProgramsApi, UsageApi {
   takeLink(): Promise<string | null>
   copyLink(input: RequestInput<'link:copy'>): Promise<string | null>
   openLinkFile(): Promise<LinkFileReply>

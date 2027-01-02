@@ -30,8 +30,8 @@ export type { BackendOptions } from './options'
 type Answer<N extends keyof Handlers> = Handlers[N]
 
 /**
- * Joins the parts that do the work, and answers every request with one of them. A new request needs
- * one line here. What it does belongs into a part.
+ * Joins the parts that do the work, and answers every request with one of them. What a new one does
+ * belongs into a part.
  */
 export class Backend extends QueueRequests implements Handlers {
   /** Aborted when Grabmux closes. Nothing starts after that. */
@@ -69,6 +69,7 @@ export class Backend extends QueueRequests implements Handlers {
       isTryingAgain: () => this.again.isRunning,
       looked: () => void this.again.look(),
     })
+    options.usage?.watch(around)
     this.readings = new Readings(options, this.logs, signal)
     this.keeping = new KeepTexts(options, () => this.texts, signal)
     this.texts = new VideoTexts(options, this.logs, this.readings, (id, loaded) =>
@@ -168,9 +169,8 @@ export class Backend extends QueueRequests implements Handlers {
   'failed:retry': Answer<'failed:retry'> = async ({ id }) =>
     this.queue.saveAgain(this.failed.find(id))
   'removed:forget': Answer<'removed:forget'> = async ({ from }) => {
-    if (from === 'history') {
-      this.saved.forgetRemoved()
-    } else this.queue.forgetRemoved()
+    if (from === 'history') this.saved.forgetRemoved()
+    else this.queue.forgetRemoved()
     this.options.pictures.prune()
     return null
   }

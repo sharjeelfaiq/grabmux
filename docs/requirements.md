@@ -990,6 +990,18 @@ Many people who have one app do not know the other one. "Apps" in Settings, App,
 - A file that is gone or cannot be played is left out, and the large view says so. If the user has pressed exactly this one, it
   opens in another app.
 
+### How Grabmux is used
+
+For GM-587, in both apps. It is not there yet: without a key from the owner nobody is asked and nothing is sent.
+
+- After the third saved video, a calm card above the saved videos asks once whether Grabmux may send which buttons are pressed and
+  where people stop. "Yes, share" and "No thanks" look the same. Nothing is chosen beforehand.
+- After "No thanks" it never comes back. Without an answer it stays until Grabmux is closed, and then it does not come back either.
+- Settings, App has the switch "Share how I use Grabmux". It is off until there is a yes, and works at once.
+- "See exactly what is sent" shows the whole list and the last steps of this device.
+- If more is to be sent one day, whoever said yes is asked anew, and nothing is sent before that.
+- [security.md](security.md#how-grabmux-is-used) has the list of steps and the rules.
+
 ### Sending between the phone and the PC
 
 - "Send to phone" on Windows and "Send to PC" on the phone stand behind the three dots at the beginning of Saved and in the menu of each saved video. Up to

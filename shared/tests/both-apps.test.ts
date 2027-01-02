@@ -39,6 +39,8 @@ const ONLY_ONE: Record<string, string> = {
   setWallpaperColours: 'Android: Windows makes no colours for apps from the wallpaper (GM-479)',
   setStatusBar: 'Android: Windows shows the progress in its taskbar (GM-477)',
   setSharePanel: 'Android: Windows offers a copied link in a notification (GM-332)',
+  noteUse: 'Android: its panel for a shared link and its statuses tell their own step (GM-587)',
+  noteShared: 'Android: Windows has no list of apps to share with (GM-587)',
   hearEnd: 'Android: it ends a player some time after a pause. A window keeps its own',
 }
 

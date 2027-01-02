@@ -1,6 +1,7 @@
 import type { Video } from '@shared/api'
 import { checkVideoLink } from '@shared/facts/sites/video-link'
 import { useAppStore } from '@shared/ui/app/app-store'
+import { noteUse } from '@shared/ui/usage/usage-store'
 import { useVideoStore } from '@shared/ui/video/video-store'
 import { create } from 'zustand'
 import engine from '../../../modules/grabmux-engine'
@@ -59,8 +60,10 @@ export function beginShare(link: string | undefined): () => void {
   const videoId = check.ok ? check.id : null
   useShareStore.setState({ isOpen: true, video: null, videoId, since: Date.now() })
   useVideoStore.getState().changeLink('', true)
-  if (link) useVideoStore.getState().changeLink(link, true)
-  else useVideoStore.setState({ state: { status: 'rejected', message: NO_LINK } })
+  if (link) {
+    noteUse({ step: 'link', value: 'share' })
+    useVideoStore.getState().changeLink(link, true)
+  } else useVideoStore.setState({ state: { status: 'rejected', message: NO_LINK } })
   return () => {
     if (mine === newest) giveBack(false)
   }

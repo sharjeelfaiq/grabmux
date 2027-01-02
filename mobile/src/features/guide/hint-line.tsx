@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react'
 import { Button } from '../../ui/button'
 import { Notice } from '../../ui/layout'
 import { Status } from '../../ui/text'
+import { UsageCard } from '../usage/usage-card'
 
 /** What came with a new version, one question or one hint. They stand quietly above the saved videos. */
 export function GuideLine() {
@@ -20,6 +21,8 @@ export function GuideLine() {
       return <OfferLine leave={leave} />
     case 'again':
       return <Line {...againLine(line.count, leave)} />
+    case 'usage':
+      return <UsageCard leave={leave} />
     case 'hint':
       return <HintLine hint={line.hint} leave={leave} />
   }

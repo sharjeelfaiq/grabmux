@@ -69,6 +69,7 @@ export class VideoQueue {
       pauseMs: options.queuePauseMs ?? PAUSE_MS,
       earlierBlock: (site) => earlierBotCheck(options, site),
       onChange,
+      isByItself: (item) => this.download.isNotAsked(item),
       onFailed: (item, failure) => failed.addQueued(item, failure),
       onEnd: (run) => {
         this.additions.asked = null
