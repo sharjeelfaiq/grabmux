@@ -142,6 +142,10 @@
   button:not(:disabled) {
     cursor: pointer;
   }
+  /* No single word alone on the last line. The titles of videos have "dir", and are cut after two lines. */
+  :is(h1, h2, h3):not([dir]) {
+    text-wrap: balance;
+  }
 }
 
 /* Where the keyboard is: the same line everywhere. The colour of the page parts it from yellow and from pictures.

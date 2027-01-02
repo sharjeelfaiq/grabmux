@@ -73,6 +73,8 @@ export function Heading(props: HeadingProps) {
   return (
     <NativeText
       accessibilityRole="header"
+      // No single word alone on the last line. Only the title of a video is cut, and it fills its lines.
+      textBreakStrategy={props.numberOfLines ? 'highQuality' : 'balanced'}
       maxFontSizeMultiplier={useLargest(words, SIZES[size].fontSize, beside)}
       style={[
         layOf(words, size),

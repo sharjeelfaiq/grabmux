@@ -97,6 +97,8 @@ system.
   (before: 0.03 MB), and only those are loaded whose letters are in view.
 - Letters up to 17 have a form of their own for small sizes. Windows uses it by itself. On the phone all letters have this form.
 - Digits that change while somebody looks have equal widths (`tabular-nums`), so nothing beside them moves.
+- The lines of a heading are about equally long, so that no single word stands alone on the last one. Titles of videos are not,
+  because they are cut after two or three lines (GM-643).
 - A line with Urdu, Hindi, Thai or Vietnamese is higher than one in English: 1.2 times on the phone, and 1.6 times the size of the
   letters in the titles of Windows. The highest letter with its signs needs 1.11 times the size above the line, and the deepest
   0.46 times below it. Titles in Urdu or Arabic begin at the right.

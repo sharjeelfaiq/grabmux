@@ -22,6 +22,18 @@ afterEach(() => phone(usual.width, usual.height, usual.fontScale))
 const styleOf = (words: string) =>
   StyleSheet.flatten<TextStyle>(screen.getByText(words).props['style'] as TextStyle)!
 
+it('breaks a heading into equal lines, but not the title of a video', async () => {
+  await render(
+    <>
+      <Heading>Delete all of these videos?</Heading>
+      <Heading numberOfLines={3}>Kites over Lahore</Heading>
+    </>,
+  )
+  const lines = (words: string) => screen.getByText(words).props['textBreakStrategy'] as unknown
+  expect(lines('Delete all of these videos?')).toBe('balanced')
+  expect(lines('Kites over Lahore')).toBe('highQuality')
+})
+
 describe('titles in other languages', () => {
   it.each([
     ['پرانے باغ میں ایک صبح', true, 1.2],

@@ -67,6 +67,31 @@ test('has the letters of all these languages', async () => {
   expect(one).not.toBe(other)
 })
 
+test('leaves no word of a heading alone on its last line, and not one line more', async () => {
+  const lines = (attribute: string) =>
+    page.evaluate((name) => {
+      const title = document.createElement('h2')
+      title.className = 'text-xl leading-tight font-bold'
+      title.style.width = 'max-content'
+      title.textContent = 'This video cannot be saved now'
+      if (name) title.setAttribute(name, 'auto')
+      document.body.append(title)
+      // A little too narrow for all words.
+      title.style.width = `${title.getBoundingClientRect().width - 4}px`
+      const words = document.createRange()
+      words.selectNodeContents(title)
+      const widths = [...words.getClientRects()].map(({ width }) => width)
+      title.remove()
+      return widths
+    }, attribute)
+  const [first, second, ...more] = await lines('')
+  expect(second! / first!).toBeGreaterThan(0.6)
+  expect(more).toEqual([])
+  const video = await lines('dir')
+  expect(video).toHaveLength(2)
+  expect(video[1]! / video[0]!).toBeLessThan(0.3)
+})
+
 test('never draws the logo of Google', async () => {
   for (const family of families)
     for (const word of ['google_logo', 'Google_logo', 'googlelogoligature', 'google_G', 'G_logo']) {

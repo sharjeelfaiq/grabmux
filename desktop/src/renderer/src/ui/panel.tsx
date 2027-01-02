@@ -120,7 +120,7 @@ const PanelTitle = ({ title, onBack, onClose }: PanelTitleProps) => (
     {onBack && <IconButton name="back" label="Back" className="-ml-2" onClick={onBack} />}
     <Title
       as="h2"
-      className="line-clamp-3 min-w-0 flex-1 pt-2 text-xl leading-tight font-bold wrap-anywhere"
+      className="line-clamp-3 min-w-0 flex-1 pt-2 text-xl leading-tight font-bold text-balance wrap-anywhere"
     >
       {title}
     </Title>
