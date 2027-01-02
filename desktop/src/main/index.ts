@@ -27,6 +27,7 @@ import { Backend } from '@shared/backend/backend'
 import { connectBackend } from './app/connect'
 import { watchCrashes } from './problems/crash-watch'
 import { Connection } from './internet/connection'
+import { dragFiles } from './saved/drag-files'
 import { deleteFile, filesBeside, readBeside, renameFile } from './saved/saved-file'
 import { createDialogs } from './window/dialogs'
 import type { Database } from 'better-sqlite3'
@@ -57,7 +58,7 @@ import { COPIED_NOTICE, createCopyWatch, newCopies } from './sites/copied-links'
 import { watchConnection } from './internet/metered'
 import { createNotifier } from './app/notifications'
 import { askQuiet } from './app/quiet'
-import { removeOldProgramFolders } from './platform/program-folder'
+import { prepareFolders } from './platform/program-folder'
 import { OwnConnection } from '@shared/backend/internet/own-connection'
 import { Sessions } from '@shared/backend/sign-in/sessions'
 import {
@@ -66,6 +67,7 @@ import {
   denyPermissions,
   disableSpellChecker,
 } from './window/security'
+import { wholeBackup } from './settings/whole-backup'
 import { createPcSending } from './send/pc-sending'
 import { taskbar } from './window/taskbar'
 import { Outside } from './outside/outside'
@@ -150,7 +152,7 @@ function startBackend(database: Database): void {
   if (!testPrograms) checkForUpdates = () => renewal.start()
   const sessions = new Sessions(data, secrets)
   void sessions.cleanUp().catch(() => undefined)
-  void removeOldProgramFolders()
+  prepareFolders(data, app.isPackaged)
   nativeTheme.themeSource = settings.get().theme
   const showNotification = createNotifier(
     () => mainWindow,
@@ -197,6 +199,7 @@ function startBackend(database: Database): void {
       engine: async () => (await loadPrograms()).ytDlp.version,
     }),
     ...dialogs,
+    backup: wholeBackup(dialogs.pick),
     programs: () => connection.programs(loadPrograms),
     settings,
     connection,
@@ -227,11 +230,7 @@ function startBackend(database: Database): void {
     readBeside,
     openPage: (url) => shell.openExternal(url),
     showInFolder: (file) => shell.showItemInFolder(file),
-    dragFiles: async (files) => {
-      const [file = ''] = files
-      const icon = await app.getFileIcon(file)
-      mainWindow?.webContents.startDrag({ file, files, icon })
-    },
+    dragFiles: (files) => dragFiles(files, () => mainWindow),
     takeLink: () => {
       const link = waitingLink ?? null
       waitingLink = undefined

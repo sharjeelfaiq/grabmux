@@ -27,6 +27,7 @@ import { Refused } from './refused'
 import { SoundSettings } from './sound-settings'
 import { StatusBarSetting } from './status-bar-setting'
 import { ThemeSetting } from './theme-setting'
+import { WholeBackupLine } from './whole-backup'
 
 export function AppSettings() {
   const { settings, setCopiedLinks, setSharePanel, openPage } = useAppStore()
@@ -101,6 +102,7 @@ export function ListSettings() {
       <LinkFileLine />
       <DevicesLine />
       <BackupLine />
+      <WholeBackupLine />
     </Group>
   )
 }

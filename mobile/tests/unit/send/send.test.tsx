@@ -72,6 +72,7 @@ it('reads the code of the PC, compares the number and exchanges videos', async (
   await render(<App />)
   await openTab('Saved')
   await press('More: Kites on the phone')
+  await press('Send: Kites on the phone')
   await press('Send to PC: Kites on the phone')
   expect(await screen.findByRole('checkbox', { name: 'Kites on the phone' })).toBeChecked()
   await press('Send 1 video')

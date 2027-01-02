@@ -36,6 +36,7 @@ export const OPEN: OpenFiles = {
       'folders',
       'list-folder',
       'pictures',
+      'place-files',
       'song',
     ],
     guide: ['guide-state'],
@@ -96,6 +97,7 @@ export const OPEN: OpenFiles = {
     saved: [
       'choice-store',
       'collection-store',
+      'copy-store',
       'favourites',
       'history-list',
       'history-store',
@@ -105,7 +107,7 @@ export const OPEN: OpenFiles = {
       'saved-before',
     ],
     search: ['search-store'],
-    send: ['send-store', 'send-view'],
+    send: ['send-store', 'send-view', 'send-ways'],
     settings: ['settings-choices', 'settings-in-turn'],
     'sign-in': ['blocked', 'bot-check', 'held-back', 'sign-in'],
     sites: ['copied-link', 'link-offer', 'post', 'untested'],
@@ -124,7 +126,7 @@ export const OPEN: OpenFiles = {
   },
   'desktop/src/main': {
     ai: ['ai-lists', 'ai-rules', 'ai-saved', 'ai-saves', 'ai-setup', 'ai-texts', 'serve-ai'],
-    app: ['command-file', 'notifications', 'powershell'],
+    app: ['command-file', 'keep-awake', 'notifications', 'powershell'],
     engines: ['folders', 'record'],
     internet: ['connection'],
     outside: ['outside', 'outside-save', 'plain', 'read-outside', 'text-outside', 'video-facts'],

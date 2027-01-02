@@ -1,4 +1,4 @@
-import { ChangeFolderButton, FolderWarning } from '@/features/files/save-folder'
+import { ChangeFolderButton, DriveNote, FolderWarning } from '@/features/files/save-folder'
 import { FileNames, InTheFile } from './file-settings'
 import { Row, SettingLine } from '../../ui/rows/line'
 import { PickOne } from './pick-one'
@@ -27,6 +27,7 @@ export function SavingSettings() {
         >
           <p>{settings.saveFolder}</p>
           <FolderWarning />
+          <DriveNote />
           <ChangeFolderButton />
         </SettingLine>
         <SettingLine name="Quality" value={quality}>

@@ -222,4 +222,12 @@ export const migrations: readonly Migration[] = [
     version: 21,
     sql: 'ALTER TABLE failed_downloads ADD COLUMN engine TEXT;',
   },
+  {
+    // When a backup brought the file of a video back, and when it was last known to be in one.
+    version: 22,
+    sql: `
+      ALTER TABLE downloads ADD COLUMN restored_at INTEGER;
+      ALTER TABLE downloads ADD COLUMN backed_up_at INTEGER;
+    `,
+  },
 ]

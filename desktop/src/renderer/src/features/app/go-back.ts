@@ -21,7 +21,9 @@ function unsent(layer: Element): HTMLInputElement | undefined {
 function goBack(): boolean {
   const menu = last<HTMLElement>('[popover=auto]:popover-open')
   if (menu) {
-    menu.hidePopover()
+    const back = menu.querySelector<HTMLElement>('[data-back]')
+    if (back) back.click()
+    else menu.hidePopover()
     return true
   }
   const dialog =

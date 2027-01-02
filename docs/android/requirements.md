@@ -37,6 +37,8 @@ is no server and no Grabmux account.
 | F23 | Save without waiting        | The same, also after a link was shared from another app                                                                                                                                                                                                                                                                                                                                                                                                                                      | GM-220                 |
 | F24 | Use a copied link           | The same, when Grabmux comes to the screen. Android lets no app read the clipboard from behind other apps, so there is no notification. The share menu does that job                                                                                                                                                                                                                                                                                                                         | GM-223                 |
 | -   | Move to another device      | The same file. Android's own picker chooses where it goes. An entry of the copy finds its file in Downloads only if this installation saved it, because Android hides the files of others                                                                                                                                                                                                                                                                                                    | GM-217                 |
+| F70 | Back up and restore         | Back up hands the list and the files to the app of Google Drive, or to another one from the Share menu. Restore copies them back from Android's own picker. See [below](#back-up-and-restore-f70)                                                                                                                                                                                                                                                                                            |
+| F71 | Save into Google Drive      | Google Drive stands below Share behind Send, in the three dots of a video and for several videos, and beside Share for one chapter and after a download. It is there only with its app. Drive for Windows is a folder in which programs can write, and Android gives other apps no folder of Drive (GM-574)                                                                                                                                                                                  |
 | -   | Links from a text file      | Android's own picker chooses it, or another app shares it to Grabmux as a text file. There is no window to drop it on                                                                                                                                                                                                                                                                                                                                                                        | GM-204                 |
 | -   | Websites that nobody tested | The same, with the same notice and the same checks of every connection. A link that another app shares counts as pasted                                                                                                                                                                                                                                                                                                                                                                      |
 | -   | Optional YouTube sign-in    | The same rules. The cookie file is chosen with Android's file picker, and the key that protects it stays in Android's Keystore. Not every app behind the picker lets Grabmux delete the exported file; then Grabmux says how to do it                                                                                                                                                                                                                                                        | GM-120                 |
@@ -56,6 +58,25 @@ with its rules (GM-135). The Android app gets the same. Differences known so far
 | F39 | Android can end very long work behind other apps. The app says so before a recording, and saves what is there. The notification has "Stop and save"    |
 | F41 | A start at a chosen time needs a permission for exact alarms, which is asked for only when it is used                                                  |
 | F43 | Android only. No open folder with WhatsApp statuses is known on Windows                                                                                |
+
+### Back up and restore (F70)
+
+Android gives no app a folder of Google Drive, and Grabmux has no sign-in there. So the phone hands its files to the app of Drive,
+as Share does, and the user chooses the account and the folder there (GM-574).
+
+- "Back up and restore" is in Settings, Lists. Without Google Drive on the phone it opens the Share menu instead, and says so.
+- Before anything is handed over, Grabmux says how many files are new, how large they are and how many steps it takes. Android
+  hands over at most 200 files at once. The first step has the list and 199 files.
+- Android tells no app what another one did with the files. So Grabmux asks after each step whether they were saved. Only a yes counts them
+  as backed up. A no hands the same files over again, and "Stop here" leaves the others for next time.
+- The question is kept before the other app opens, because Android can end Grabmux behind it. It comes back in Settings.
+- A video with several files counts with its last one. The list has a new name each time, because nothing in Drive can be
+  replaced from here, and all lists of a backup are read together.
+- A restore uses Android's own picker. If the list or some videos are missing, "Choose more files" adds them. Drive may
+  have to load a file first, so its size is not always known before. Stop ends that too.
+- What happens with the chosen files is the same as on Windows: see [Back up and restore](../requirements.md#back-up-and-restore). A backup of
+  either app can be brought back in the other one.
+- It needs no new permission. The screen stays on while files are copied.
 
 ### WhatsApp statuses (F43)
 
@@ -92,8 +113,9 @@ AI apps need a PC, so the phone opens their guides on the website.
 - From then on a tap adds one or takes it out, and plays nothing. The page does not turn with a swipe. Back, Cancel or taking
   the last one out ends it, and so does another part of the app.
 - Select in the three dots is the second way. Then each picture is a tick for a screen reader.
-- The dark line says how many are chosen and how large their files are. Share and Delete files stand in it, and Collections,
-  Send to PC and Remove from list behind its three dots. Windows has room for all, and Show in folder in place of Share.
+- The dark line says how many are chosen and how large their files are. Send and Delete files stand in it, and Collections and
+  Remove from list behind its three dots. Send opens a panel with Share, Google Drive and Send to PC (GM-581). Windows has room for all,
+  and Show in folder and Send to phone in place of Send.
 - What has no file can only leave the list, and the line says how many of them there are. One Undo brings all back. Deleting
   asks once, with the number and the size. Whatever could not be deleted stays chosen, and a message says why.
 - Android shares at most 200 files at once, because it hands over no longer list. Sending takes 100.

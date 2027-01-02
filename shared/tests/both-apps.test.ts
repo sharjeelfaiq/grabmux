@@ -39,6 +39,12 @@ const ONLY_ONE: Record<string, string> = {
   setWallpaperColours: 'Android: Windows makes no colours for apps from the wallpaper (GM-479)',
   setStatusBar: 'Android: Windows shows the progress in its taskbar (GM-477)',
   setSharePanel: 'Android: Windows offers a copied link in a notification (GM-332)',
+  FOLDER_BACKUP_NOTE:
+    'Windows: the phone hands its files to another app, so its note says something else (GM-574)',
+  findDrive:
+    'Windows: Google Drive is a folder there. Android gives no other app a folder of it (GM-574)',
+  saveInDrive: 'Windows: the same',
+  driveTexts: 'Windows: the same',
   hearEnd: 'Android: it ends a player some time after a pause. A window keeps its own',
 }
 

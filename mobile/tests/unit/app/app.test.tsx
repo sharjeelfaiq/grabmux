@@ -494,6 +494,7 @@ withEngine('with a video', () => {
       phone.copied = text
       return Promise.resolve(true)
     })
+    await press('Send: Local: clip')
     await press('Copy link: Local: clip')
     expect(await screen.findByText('Link copied')).toBeOnTheScreen()
     expect(copy).toHaveBeenCalledWith('https://www.youtube.com/watch?v=localvid_01')

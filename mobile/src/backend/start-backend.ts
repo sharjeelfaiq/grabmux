@@ -48,11 +48,13 @@ import { pickSessionFile } from './chosen-file'
 import { connectionPort } from './connection'
 import { showEnd } from './end-notice'
 import { Events } from './events'
+import { HandOver } from './hand-over'
 import { openFile, showInFolder } from './open-file'
 import { linkIn } from './opened-link'
 import { engineInfo, LICENCES } from './own-programs'
 import { askToOpen } from './ask-to-open'
 import { createPhoneSending } from './phone-sending'
+import { phoneBackup } from './picked-backup'
 import { PlannedNotice } from './planned-notice'
 import { QueueAlarm } from './queue-alarm'
 import { createSaveStatus, statusPicture } from './save-status'
@@ -195,6 +197,7 @@ export function startBackend(options: StartOptions) {
     failed,
     kept: new KeptListStore(database),
     pictures,
+    backup: phoneBackup,
     sending: createPhoneSending({ history, pictures, settings, texts }, database, events),
     sponsorBlock: new SponsorBlock({ fetch: request }),
     fetchCover: (id, addresses) => fetchCover(id, addresses, request),
@@ -286,6 +289,7 @@ export function startBackend(options: StartOptions) {
     backend,
     client,
     takeOpened,
+    handOver: new HandOver({ history, settings }),
     saveStatus: createSaveStatus({
       history,
       pictures,

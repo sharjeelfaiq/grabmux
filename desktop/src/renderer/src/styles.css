@@ -94,6 +94,27 @@
   /* Down to the end of the window, so that its first line stays as close as it can. */
   align-self: end;
 }
+/* The step behind a line is much shorter than its menu, which could be at the end of the window, far from the button.
+   Chromium looks for a place again only when this list is another one. */
+.menu:has(> [data-level='deeper']) {
+  position-try-fallbacks:
+    flip-block,
+    flip-inline,
+    flip-block flip-inline,
+    --over-button,
+    --over-button flip-inline,
+    --over-button;
+  /* It stays on the side of the mouse where the menu was. */
+  &[data-at-mouse] {
+    position-try-fallbacks:
+      flip-block,
+      flip-inline,
+      flip-block flip-inline,
+      --over-button flip-inline,
+      --over-button,
+      --over-button flip-inline;
+  }
+}
 
 /* What stands in a row of a block and can be pressed differs from the row by a layer of the text colour. */
 @utility on-row {

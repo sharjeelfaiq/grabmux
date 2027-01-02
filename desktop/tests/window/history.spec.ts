@@ -244,7 +244,7 @@ test('shows only the videos or only the sound', async () => {
 
 test('downloads a video again in another quality, beside the first file', async () => {
   await save('works_00001')
-  await useMenu(page, 'First video', 'Copy link')
+  await useMenu(page, 'First video', 'Send', 'Copy link')
   await expect(await tiles()).toContainText(['Link copied'])
   const copied = await app.evaluate(({ clipboard }) => clipboard.readText())
   expect(copied).toBe(linkOf('works_00001'))

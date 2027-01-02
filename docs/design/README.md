@@ -29,7 +29,7 @@ arrangement of its device.
   once. Without one it opens the field for links and words, as Search does.
 - The newest video is large, from edge to edge. The others are two beside each other, or more where
   there is room. Below a picture stand the title and one line with the day and the size.
-- Three dots open everything else that can be done with a video.
+- Three dots open everything else that can be done with a video. Every way to give it to somebody is behind one line there, Send.
 - On a video that is watched, Favourite, Share (Show in folder on Windows), Collections and Options stand on
   the lower right, on dark circles. Nothing else is there: no numbers, no comments, and nothing that flies.
 - A small heart stands on the picture of a favourite. Nothing else is added to the pictures.
@@ -264,7 +264,7 @@ and there is always a second way with a button or a key, for people who cannot d
 | A saved picture                | Hold                                 | -                                    | Chooses it, or takes it out                                | Select in the three dots, and then every picture is a tick       | `mobile/src/features/saved/choosing.tsx`                  |
 | The same picture               | -                                    | Click with Ctrl or Shift, and Ctrl+A | Chooses it, all up to it, or all                           | Select in the three dots, and All in the dark line               | `desktop/src/renderer/src/features/saved/choosing.tsx`    |
 | Several pictures or statuses   | Hold, then drag                      | -                                    | Chooses all on the way, or takes them out                  | A press on each one, and All in the dark line                    | `mobile/src/features/saved/drag-choice.tsx`               |
-| A picture under Saved          | -                                    | Drag into another program            | Gives the file to that program, or all chosen ones         | Show in folder, and on Android Share                             | `desktop/src/renderer/src/features/saved/saved-tile.tsx`  |
+| A picture under Saved          | -                                    | Drag into another program            | Gives the file to that program, or all chosen ones         | Show in folder, and on Android Send, Share                       | `desktop/src/renderer/src/features/saved/saved-tile.tsx`  |
 | One file of a video with parts | -                                    | Drag into another program            | Gives the file to that program                             | Show in folder, and on Android Share                             | `desktop/src/renderer/src/features/saved/saved-files.tsx` |
 | Saved and Statuses, when long  | Drag the handle at the edge          | The scroll bar                       | Goes quickly through the page                              | Scrolling, a press on the open part, and on Windows Home and End | `mobile/src/features/saved/scroll-handle.tsx`             |
 | A waiting video or a list      | Hold, then drag                      | -                                    | Puts it to another place in the queue                      | Four entries in the three dots                                   | `mobile/src/features/queue/reorder.tsx`                   |
@@ -880,6 +880,29 @@ People with weak sight choose a contrast theme in Windows. All colours are their
 - All of it stands in `desktop/src/renderer/src/contrast.css`. Each colour of the design needs one of Windows there, and a test
   compares them. The three buttons of the window take theirs in `desktop/src/main/window/window-colours.ts`.
 
+### The menu of a saved video
+
+Since GM-581, in both apps. Each new function wants a line here, and nobody finds Delete in a menu of twenty.
+
+- **Giving away belongs in Send.** Everything that gives the file or its link to somebody is one level deeper, behind the line Send:
+  the apps of the phone first, then the other device, and Copy link last.
+- **Making a new file belongs in Edit.** What makes another file out of this one, like a shorter or a smaller one, goes behind a line Edit,
+  below Send. No such tool exists yet, so there is no line. It comes with the first one.
+- **Everything else needs a reason** to be here. The menu has at most 14 lines, whatever the file is. It has 13 now, so Edit still fits.
+  `shared/tests/saved/menu-lines.test.ts` counts them in both apps and fails when somebody adds one too many.
+- Send stands second, below Select, where Share was. Only what works with this file is behind it.
+- With a single way, that way stands in the menu in place of Send: Copy link for a missing file, or "Send to phone" for a status on
+  Windows, which has no address. Nobody opens a page with one line, and its name says more than Send does.
+- It is one level deep and never more. The sign that lines of Settings have too says that something is behind it. On the phone a screen
+  reader says "Shows more choices", and on Windows that the line has a menu. The step takes the place of the menu, as in a panel, and comes from the side.
+- Back, the back button of the phone and Escape lead to the menu, and a second time closes it. On Windows the arrows to the right and to the
+  left do the same as in other menus. The keyboard and the screen reader go to the first line, and back to the line Send. Closed and
+  opened again, it begins with the menu.
+- The four buttons on an open video stay as they are, and Share there opens the Share menu at once. Its Options have nothing that gives the
+  video away, so there is no Send. Edit will be there too.
+- For several chosen videos, Send is a button in the dark line of the phone, in place of Share and Google Drive. On Windows only "Send to
+  phone" works for several, so it stands there by its own name.
+
 ### Menus on Windows
 
 - A menu has the same groups as on the phone, in the same order: open and share, change, remove, and last delete, which is in the
@@ -897,6 +920,7 @@ People with weak sight choose a contrast theme in Windows. All colours are their
 - A right click on a video opens the menu of its three dots at the mouse. On one of several chosen videos it has the lines of the dark
   bar, and on another one it chooses that one instead, as in the folders of Windows
   ([source](https://learn.microsoft.com/windows/apps/design/controls/menus-and-context-menus)). A result of a search has no menu.
+- A step behind a line is shorter than its menu, so it looks for its place again and lies right at the button.
 - A screen reader hears a menu, its groups and its lines. The facts about a file are read with the name of the menu.
 - The name of a button without words appears after half a second, 4 below it and with corners of 4. It stays as long as the mouse or the
   keyboard rests on the button.
@@ -911,7 +935,7 @@ People with weak sight choose a contrast theme in Windows. All colours are their
   keeps it open, because it often takes several steps.
 - Below a width of 600 the menu is a panel. From there on it opens at its button, 112 to 280 wide, with corners of 16 and 4 of its
   ground around them ([source](https://m3.material.io/components/menus/specs)). The page around it stays as light as it is, and a touch
-  beside it or Back closes it.
+  beside it or Back closes it. A step behind a line is in the same box, which then is as high as the step.
 - A field with up to seven values opens them as such a menu on every phone, as wide as the field, with a tick at the chosen one. More
   values are a panel.
 - A time of the day is chosen with Android's own clock, with 12 or 24 hours as the phone is set. Its colour is that of the words, because

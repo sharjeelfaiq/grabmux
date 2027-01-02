@@ -4,6 +4,7 @@ import Constants from 'expo-constants'
 import { registerWorkTask } from './backend/work-notice'
 import { startBackend } from './backend/start-backend'
 import { askForNotifications } from './features/app/notification-permission'
+import { setHandOver } from './features/settings/hand-over-store'
 import { setSaveStatus } from './features/statuses/save-status'
 
 /** What is different on a phone from what the desktop app says. */
@@ -43,7 +44,7 @@ function chooseWords(): void {
 export function start(changes: Partial<Parameters<typeof startBackend>[0]> = {}): () => void {
   chooseWords()
   registerWorkTask()
-  const { client, saveStatus, lookForUpdates, takeOpened } = startBackend({
+  const { client, saveStatus, handOver, lookForUpdates, takeOpened } = startBackend({
     version: Constants.expoConfig?.version ?? '0.0.0',
     isRelease: Constants.expoConfig?.extra?.['isRelease'] === true,
     ...changes,
@@ -57,6 +58,7 @@ export function start(changes: Partial<Parameters<typeof startBackend>[0]> = {})
     },
   }
   setSaveStatus(saveStatus)
+  setHandOver(handOver)
   // Later, so that it cannot slow the start down.
   setTimeout(lookForUpdates, 5000)
   return takeOpened

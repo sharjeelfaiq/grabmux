@@ -6,9 +6,7 @@ import {
   useIsChoosing,
   useIsChosen,
 } from '@shared/ui/saved/choice-store'
-import { useHistoryStore } from '@shared/ui/saved/history-store'
-import { useSendStore } from '@shared/ui/send/send-store'
-import { sendName } from '@shared/ui/send/send-view'
+import { sendStep, toOtherDevice } from '@shared/ui/send/send-ways'
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
 import { PictureMark } from '../../ui/choice'
@@ -19,7 +17,7 @@ import { FILL } from '../../ui/picture'
 import { Pressable } from '../../ui/pressable'
 import { useRoom, useWindowShape } from '../../ui/room'
 import { Alert, Text } from '../../ui/text'
-import { share } from './share'
+import { useAndroidWays } from './android-ways'
 
 interface ChoosableProps {
   /** Its key in the list. */
@@ -85,14 +83,13 @@ export function ChoiceBar() {
   const { isLow } = useWindowShape()
   const { fontScale } = useRoom()
   const isOneLine = isLow && fontScale <= 1.3
+  const files = (choice?.there ?? []).flatMap(
+    ({ file, files }) => files?.flatMap((one) => (one.bytes === null ? [] : one.file)) ?? [file],
+  )
+  const ways = useAndroidWays(files)
   if (!choice) return null
   const { text, note, problem, saved, there, ids, askToDelete, removeAll, all, end } = choice
-  const shareAll = () => {
-    const files = there.flatMap(
-      ({ file, files }) => files?.flatMap((one) => (one.bytes === null ? [] : one.file)) ?? [file],
-    )
-    void share(...files).then((problem) => useHistoryStore.setState({ problem }))
-  }
+  const step = sendStep(there.length > 0 ? [...ways, toOtherDevice(ids)] : [])
   const words = (
     <View style={{ flex: 1, paddingVertical: 6 }}>
       <Text isBold tone="onChosen">
@@ -118,23 +115,22 @@ export function ChoiceBar() {
   )
   const deeds = (
     <>
-      {there.length > 0 && (
-        <>
-          <DarkButton onPress={shareAll}>Share</DarkButton>
-          <DarkButton onPress={askToDelete}>Delete files</DarkButton>
-        </>
+      {step && (
+        <MoreMenu word={step.name} title={text}>
+          <MenuGroup name={step.group}>
+            {step.lines.map(({ name, run }) => (
+              <MenuButton key={name} onPress={run}>
+                {name}
+              </MenuButton>
+            ))}
+          </MenuGroup>
+        </MoreMenu>
       )}
+      {there.length > 0 && <DarkButton onPress={askToDelete}>Delete files</DarkButton>}
       {saved.length === 0 ? (
         <DarkButton onPress={removeAll}>{REMOVE}</DarkButton>
       ) : (
         <MoreMenu title={text} colour="background">
-          <MenuGroup name="Open and share">
-            {there.length > 0 && (
-              <MenuButton onPress={() => useSendStore.getState().show(ids)}>
-                {sendName()}
-              </MenuButton>
-            )}
-          </MenuGroup>
           <MenuGroup name="Change">
             <MenuButton onPress={() => useCollectionStore.getState().showFor(saved)}>
               {COLLECTIONS}

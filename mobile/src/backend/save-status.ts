@@ -5,6 +5,7 @@ import { errorText } from '@shared/backend/common/error-text'
 import { STATUS_FAILED, STATUS_GONE, STATUS_NAME, statusId } from '@shared/facts/statuses/status'
 import engine, { type StatusFile } from '../../modules/grabmux-engine'
 import { copyToFolder } from '../platform/saving'
+import { timeInName } from './time-in-name'
 
 /** The small picture for the history, which Android makes. */
 export async function statusPicture(uri: string | undefined): Promise<Uint8Array | null> {
@@ -12,14 +13,8 @@ export async function statusPicture(uri: string | undefined): Promise<Uint8Array
   return jpeg ? fromBase64(jpeg) : null
 }
 
-const twoDigits = (number: number) => `${number}`.padStart(2, '0')
-
 /** Such as "WhatsApp Status 2026-12-25 18.04". Android adds a number if there is such a file. */
-function titleOf(changedAt: number): string {
-  const time = new Date(changedAt)
-  const day = [time.getFullYear(), time.getMonth() + 1, time.getDate()].map(twoDigits).join('-')
-  return `${STATUS_NAME} ${day} ${twoDigits(time.getHours())}.${twoDigits(time.getMinutes())}`
-}
+const titleOf = (changedAt: number): string => `${STATUS_NAME} ${timeInName(changedAt)}`
 
 interface Kept {
   history: HistoryStore

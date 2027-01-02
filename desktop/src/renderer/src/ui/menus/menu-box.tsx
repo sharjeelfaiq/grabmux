@@ -40,20 +40,29 @@ export const MENU_PART = 'on-row overflow-clip rounded-md bg-row'
  * What opens at a button. It lies below or above it, and over it where neither has enough room. So it is never taller than
  * the window. What does not fit then is reached by scrolling.
  */
-export const MenuBox = ({ className, onToggle, ...props }: ComponentProps<'div'>) => (
+export const MenuBox = ({
+  className,
+  onToggle,
+  onBeforeToggle,
+  onKeyDown,
+  ...props
+}: ComponentProps<'div'>) => (
   <div
     popover="auto"
     // The mouse gives it the focus without a line, and the arrows go on from there.
     tabIndex={-1}
     // Only right-click.ts opens it at the mouse, and says so after this.
-    onBeforeToggle={({ newState, currentTarget }) => {
-      if (newState === 'open') currentTarget.removeAttribute('data-at-mouse')
+    onBeforeToggle={(event) => {
+      if (event.newState === 'open') event.currentTarget.removeAttribute('data-at-mouse')
+      onBeforeToggle?.(event)
     }}
     onToggle={(event) => {
       markButtons(event.currentTarget, event.newState === 'open')
       onToggle?.(event)
     }}
     onKeyDown={(event) => {
+      onKeyDown?.(event)
+      if (event.defaultPrevented) return
       // As in the menus of Windows, Tab leaves it and goes on from its button.
       if (event.key === 'Tab') event.currentTarget.hidePopover()
       else moveByKey(event, linesOf(event.currentTarget))

@@ -6,7 +6,8 @@ import { withoutName } from '@shared/facts/files/video-name'
 import { fileCutsSchema, type FileCuts } from '@shared/facts/parts/place-in-file'
 import { CollectionStore, collectionsColumn } from './collections'
 import type { Database } from './database'
-import { videoColumns, videoRowReader } from './video-rows'
+import { keepBackedUp, keepRestored } from './restored-files'
+import { piecesColumn, videoColumns, videoRowReader, type Pieces } from './video-rows'
 import { clearGoodCopies } from './good-copies'
 import { letGoOfCopy } from './migrate'
 import { forgetRemembered, remember, remembered, type RememberedVideo } from './remembered'
@@ -25,8 +26,6 @@ const jsonColumn = <T>(schema: z.ZodType<T>) =>
       }
     })
 
-const pieces = z.array(z.object({ title: z.string(), file: z.string() }))
-type Pieces = z.infer<typeof pieces>
 type Place = z.infer<typeof placeSchema>
 
 const rowSchema = z.object({
@@ -35,13 +34,12 @@ const rowSchema = z.object({
   finished_at: z.string().transform((text) => Date.parse(text)),
   duration_seconds: z.number().nullable(),
   is_copied: z.number(),
+  restored_at: z.number().nullable(),
+  backed_up_at: z.number().nullable(),
   collections: collectionsColumn,
   place: jsonColumn(placeSchema),
   cuts: jsonColumn(fileCutsSchema),
-  files: z
-    .string()
-    .nullable()
-    .transform((text) => (text === null ? undefined : pieces.parse(JSON.parse(text)))),
+  files: piecesColumn,
 })
 
 interface SavedVideo {
@@ -52,12 +50,15 @@ interface SavedVideo {
   file: string
   /** In milliseconds. */
   finishedAt: number
+  /** When its files came here, which is later if a backup brought them back. A newer file is not Grabmux's own. */
+  savedAt: number
   /** Null for videos from before this was kept. */
   durationSeconds: number | null
   /** Those of its chapters, if it was split. */
   files?: Pieces
   /** It came with the history of another device. */
   isCopied: boolean
+  isBackedUp: boolean
   /** The numbers of its collections. */
   collections: number[]
   /** Where the user stopped listening to a long recording. It stays on this device. */
@@ -67,13 +68,20 @@ interface SavedVideo {
 }
 
 /** The same video, saved in the same way at the same time. */
-const keyOf = ({
+export const keyOf = ({
   videoId,
   finishedAt,
   quality,
 }: Pick<SavedVideo, 'videoId' | 'finishedAt' | 'quality'>) =>
   // The user may have changed its name on one of the devices.
   JSON.stringify([videoId, finishedAt, withoutName(quality)])
+
+/** The same video in the same quality, whenever it was saved. */
+const kindOf = ({ videoId, quality }: Pick<SavedVideo, 'videoId' | 'quality'>) =>
+  JSON.stringify([videoId, withoutName(quality)])
+
+/** Two recordings of one stream differ only in their length, and devices round it in their own way. */
+const LENGTHS_DIFFER = 2
 
 interface NewVideo {
   id: string
@@ -124,10 +132,14 @@ export class HistoryStore {
         finished_at: finishedAt,
         duration_seconds: durationSeconds,
         is_copied: isCopied,
+        restored_at: restoredAt,
+        backed_up_at: backedUpAt,
         collections,
         ...item
       }) => ({
         ...item,
+        savedAt: restoredAt ?? finishedAt,
+        isBackedUp: backedUpAt !== null,
         file,
         finishedAt,
         durationSeconds,
@@ -210,11 +222,41 @@ export class HistoryStore {
     return videos.map((video) => numbers.get(keyOf(video)))
   }
 
-  /** Adds all of them or none. */
+  /** For each of these, the entries that are the same video here, also if it was downloaded again. */
+  alike(videos: Pick<SavedVideo, 'videoId' | 'quality' | 'durationSeconds'>[]): SavedVideo[][] {
+    const same = new Map<string, SavedVideo[]>()
+    for (const video of this.list()) {
+      const key = kindOf(video)
+      same.set(key, [...(same.get(key) ?? []), video])
+    }
+    return videos.map((video) =>
+      (same.get(kindOf(video)) ?? []).filter(
+        ({ durationSeconds: length }) =>
+          length === null ||
+          video.durationSeconds === null ||
+          Math.abs(length - video.durationSeconds) <= LENGTHS_DIFFER,
+      ),
+    )
+  }
+
+  /** A backup has brought files of an entry back, see keepRestored. */
+  restored(id: number, placed: readonly (string | undefined)[], isWhole: boolean): boolean {
+    return keepRestored(this.database, id, placed, isWhole)
+  }
+
+  /** The files of these are in a backup now, as far as Grabmux can know it. */
+  backedUp(ids: readonly number[]): void {
+    keepBackedUp(this.database, ids)
+  }
+
+  /** Adds all of them or none. Answers with their numbers. */
   addFromCopy(
-    videos: Omit<SavedVideo, 'id' | 'isCopied' | 'collections' | 'place'>[],
+    videos: Omit<
+      SavedVideo,
+      'id' | 'isCopied' | 'isBackedUp' | 'savedAt' | 'collections' | 'place'
+    >[],
     taken: RememberedVideo[],
-  ): void {
+  ): number[] {
     const rowOf = ({ videoId, quality, file, finishedAt }: RememberedVideo) => ({
       video_id: videoId,
       quality: JSON.stringify(quality),
@@ -222,8 +264,9 @@ export class HistoryStore {
       // The clock of the other device can be wrong.
       finished_at: new Date(Math.min(finishedAt, Date.now())).toISOString(),
     })
+    let ids: number[] = []
     this.database.transaction(() => {
-      for (const video of videos) {
+      ids = videos.map((video) =>
         putBack(this.database, 'downloads', {
           ...rowOf(video),
           title: video.title,
@@ -231,13 +274,14 @@ export class HistoryStore {
           files: video.files ? JSON.stringify(video.files) : null,
           cuts: video.cuts ? JSON.stringify(video.cuts) : null,
           is_copied: 1,
-        })
-      }
+        }),
+      )
       remember(
         this.database,
         taken.map((video) => ({ id: 0, ...rowOf(video) })),
       )
     })()
+    return ids
   }
 
   /** Without a number, all of them. That they were saved is still known, see remembered. */

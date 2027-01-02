@@ -33,18 +33,22 @@ export function openMainWindow(
   const window = openWindow(address)
   giveKeys(window, settings)
   reviveWindow(window, crashes)
+  const doing = () => {
+    if (work.isRecording) return 'recording'
+    if (work.isDownloading) return 'download'
+    return work.isCopying ? 'copying' : 'none'
+  }
   const icon = new HiddenIcon({
     title: () => work.running.video?.title,
     open: () => bringBack(window),
     startQueue: () => void work['queue:start'](),
     exit: () => {
-      // The question about a running download needs its window.
-      if (work.isDownloading) bringBack(window)
+      // The question about what is still running needs its window.
+      if (doing() !== 'none') bringBack(window)
       app.quit()
     },
   })
   hideWhenMinimised(window, settings, notify)
-  const doing = () => (work.isRecording ? 'recording' : work.isDownloading ? 'download' : 'none')
   const leave = askBeforeClosing(window, work, {
     whenClosed: () => settings.get().whenClosed,
     ask: () => askToClose(window, doing(), settings),

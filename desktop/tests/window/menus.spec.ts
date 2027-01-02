@@ -117,10 +117,9 @@ test('is used with the keys', async () => {
   await page.keyboard.press('Home')
   await expect(lines.first()).toBeFocused()
   // Two lines begin with a C, and each press goes to the next one.
-  for (const name of ['Collections', 'Copy link', 'Change name']) {
+  for (const name of ['Collections', 'Change name', 'Collections']) {
     await page.keyboard.press('c')
-    await expect(page.locator(':focus')).toHaveText(/^C/)
-    if (name === 'Copy link') await expect(page.locator(':focus')).not.toHaveText('Change name')
+    await expect(page.locator(':focus')).toHaveText(name)
   }
 
   await page.keyboard.press('Escape')

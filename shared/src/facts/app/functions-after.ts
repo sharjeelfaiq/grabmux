@@ -201,6 +201,20 @@ export const AFTER_SAVING = {
     covers: ['Move to another device'],
     ...both(LISTS, ['Settings', 'Lists', 'Move to another device']),
   },
+  wholeBackup: {
+    name: 'Back up and restore',
+    text: 'Copy your videos to another place, and bring them back.',
+    group: 'saved',
+    covers: ['Back up and restore'],
+    ...both(LOOK, ['Settings', 'Lists', 'Back up and restore']),
+  },
+  googleDrive: {
+    name: 'Google Drive',
+    text: 'Save or back up into Google Drive, if you have its app.',
+    group: 'saved',
+    covers: ['Save or back up into Google Drive'],
+    ...both(LOOK, ['Settings', 'Saving', 'Save to'], ['Saved', 'Send', 'Google Drive']),
+  },
   several: {
     name: 'Several videos at once',
     text: 'Share, sort, send or delete many saved videos in one step.',

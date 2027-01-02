@@ -246,13 +246,16 @@ internal class Saving(private val context: Context) {
     private const val BUFFER = 1024 * 1024
 
     /** Android's own list of the apps that take these files. */
-    fun sharing(files: List<Uri>, type: String): Intent {
+    fun sharing(files: List<Uri>, type: String): Intent = Intent.createChooser(sending(files, type), null)
+
+    /** The files themselves, for whoever takes them. The other app may read exactly these. */
+    fun sending(files: List<Uri>, type: String): Intent {
       val intent = when (files.size) {
         1 -> Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, files[0])
         else -> Intent(Intent.ACTION_SEND_MULTIPLE).putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(files))
       }
       intent.clipData = ClipData.newRawUri(null, files[0]).apply { files.drop(1).forEach { addItem(ClipData.Item(it)) } }
-      return Intent.createChooser(intent.setType(type).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), null)
+      return intent.setType(type).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
   }
 }

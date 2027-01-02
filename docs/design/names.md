@@ -48,12 +48,17 @@ Quality, folder, collection and time stay in the same panel, below the choice. A
 
 ## Looked at and left
 
-| Name                                                           | Why it stays                                                                                                     |
-| -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| Later                                                          | Beside Download it is clear, and the list calls it the same. GM-336 asks a few people whether they understand it |
-| Not saved                                                      | Stands in Saved, beside All, Videos and Sound. "Failed" alone would leave open what failed                       |
-| Inside the file                                                | The line shows what is in it: details, chapters and covers                                                       |
-| Move to another device                                         | Says when you need it. The search of GM-338 will also find it with "backup"                                      |
-| Paired devices, Sign-ins, Close button, Sponsor parts, Presets | Each line shows its present choice, and a press explains it                                                      |
-| Videos you saved before                                        | It is a list that Grabmux remembers, and it can be forgotten there                                               |
-| Names in the code, the database and the terminal               | Nobody sees the first two, and scripts of people use the third                                                   |
+| Name                                                           | Why it stays                                                                                                              |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Later                                                          | Beside Download it is clear, and the list calls it the same. GM-336 asks a few people whether they understand it          |
+| Not saved                                                      | Stands in Saved, beside All, Videos and Sound. "Failed" alone would leave open what failed                                |
+| Inside the file                                                | The line shows what is in it: details, chapters and covers                                                                |
+| Move to another device                                         | Says when you need it. The search of GM-338 will also find it with "backup"                                               |
+| Back up and restore                                            | Names both directions. It stands below "Move to another device", which takes only the list, and each says so of the other |
+| Use Google Drive                                               | People know the name. The line below says which folder was found, so nobody takes it for a sign-in                        |
+| Google Drive                                                   | On the phone it opens the app of that name. "Save to Drive" would promise what only the user does there                   |
+| Send                                                           | Holds every way to give a video away, so Share would be too narrow. Share stays the name of Android's own menu (GM-581)   |
+| Yes, I pressed Save                                            | Android tells Grabmux nothing about it, so a plain "Yes" would be a guess                                                 |
+| Paired devices, Sign-ins, Close button, Sponsor parts, Presets | Each line shows its present choice, and a press explains it                                                               |
+| Videos you saved before                                        | It is a list that Grabmux remembers, and it can be forgotten there                                                        |
+| Names in the code, the database and the terminal               | Nobody sees the first two, and scripts of people use the third                                                            |

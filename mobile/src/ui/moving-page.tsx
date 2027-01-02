@@ -1,6 +1,6 @@
 import { wayFrom, type Way } from '@shared/ui/common/way'
 import { createContext, use, useLayoutEffect, useState, type ReactNode } from 'react'
-import { Animated } from 'react-native'
+import { Animated, type ViewStyle } from 'react-native'
 import { hasMotion, sideOf, springing } from './motion'
 
 /** From where the page came that is shown now. */
@@ -21,11 +21,17 @@ export function useWay(name: string, depth: number): Way | undefined {
   return way
 }
 
+interface MovingPageProps {
+  /** For something smaller than a page. */
+  style?: ViewStyle
+  children: ReactNode
+}
+
 /**
  * What of a page comes in, from one side and only a short way. The rest is at its place at once. A page that was
  * below another one comes in again when that one is gone.
  */
-export function MovingPage({ children }: { children: ReactNode }) {
+export function MovingPage({ style = { flex: 1 }, children }: MovingPageProps) {
   const way = use(WayContext)
   const [progress] = useState(() => new Animated.Value(way && hasMotion() ? 0 : 1))
   useLayoutEffect(() => {
@@ -37,7 +43,7 @@ export function MovingPage({ children }: { children: ReactNode }) {
   }, [progress, way])
   const translateX = progress.interpolate({ inputRange: [0, 1], outputRange: [sideOf(way), 0] })
   return (
-    <Animated.View style={{ flex: 1, opacity: progress, transform: [{ translateX }] }}>
+    <Animated.View style={{ ...style, opacity: progress, transform: [{ translateX }] }}>
       {children}
     </Animated.View>
   )

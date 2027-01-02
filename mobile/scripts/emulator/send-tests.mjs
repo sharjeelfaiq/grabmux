@@ -76,7 +76,8 @@ test('sends a video to a PC that it met just now, and gets one from it', async (
   const pc = await startPc('Kites from the PC')
   try {
     const [mine] = saved()
-    await touchInMenu(/^More: Local: /, 'Send to PC')
+    await touchInMenu(/^More: Local: /, 'Send')
+    await touch('Send to PC')
     await touchBelow('Send 1 video')
     await waitFor(/^2\. Point the camera/)
     picture('send-code')
