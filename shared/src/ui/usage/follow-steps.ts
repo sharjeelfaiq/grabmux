@@ -102,6 +102,8 @@ const followSaved = () => [
 
 /** Files that were handed to another app. Only videos of a site count, and no status of WhatsApp. */
 export function noteShared(files: readonly string[]): void {
+  // Without a key there is nothing to tell.
+  if (!useUsageStore.getState().usage) return
   const items = useHistoryStore.getState().items ?? []
   const isVideo = (file: string) => {
     const item = items.find((one) => one.file === file || one.files?.some((f) => f.file === file))
