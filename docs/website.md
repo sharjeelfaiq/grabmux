@@ -76,6 +76,14 @@ tests hold it:
 | Lines stay where they are when the typeface comes late. Such a page keeps the letters it began with, and the next one has Google Sans. Only the start page changes its letters | `tests/pages.spec.ts`   |
 | "Open in Grabmux" says "Opening" for two seconds, and never that the app is open                                                                                               | `tests/pages.spec.ts`   |
 
+Four things answer a press or a jump (GM-638), only with the styles in `answers.css` and `home.css`. `tests/answers.spec.ts`
+holds them, and with less motion each is at its end at once:
+
+- **A press**: buttons, links in the bar, questions and switches are a little darker as long as they are pressed.
+- **A jump**: the heading or row has the ground Chosen until the page is there, and loses it in 1.6 seconds. With less motion, a line stands beside it.
+- **The switch PC and Phone**: its mark glides to the chosen side.
+- **"On this page"**: it opens and closes softly, like the questions. Older browsers open it at once.
+
 The bar at the top does not stay and does not shrink: the owner decided it on 2026-12-31 (GM-507).
 
 ## Write a guide

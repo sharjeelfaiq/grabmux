@@ -613,6 +613,7 @@
     display: none;
   }
   .switch {
+    position: relative;
     display: inline-grid;
     grid-auto-flow: column;
     grid-auto-columns: 1fr;
@@ -620,6 +621,17 @@
     border: 0;
     border-radius: var(--radius-md);
     background: var(--color-muted);
+  }
+  /* The mark of what is chosen. It glides to the other side, which is as wide. */
+  .switch::before {
+    position: absolute;
+    inset: 4px 50% 4px 4px;
+    border-radius: var(--radius-sm);
+    background: var(--color-foreground);
+    content: '';
+  }
+  .switch:has(#app-phone:checked)::before {
+    translate: 100%;
   }
   .switch label {
     position: relative;
@@ -650,7 +662,6 @@
     }
   }
   .switch label:has(:checked) {
-    background: var(--color-foreground);
     color: var(--color-background);
   }
   .switch label:has(:focus-visible) {
@@ -1084,22 +1095,8 @@
     .how:has(#step-3:checked) .s3 {
       animation: fill 1400ms 250ms var(--moves) backwards;
     }
-    .fold {
-      interpolate-size: allow-keywords;
-    }
-    .fold::details-content {
-      height: 0;
-      overflow: clip;
-      transition:
-        height var(--motion-long) var(--comes),
-        content-visibility var(--motion-long) allow-discrete;
-    }
-    .fold[open]::details-content {
-      height: auto;
-    }
-    .fold summary::after {
-      transition: var(--motion-short) var(--comes);
-      transition-property: rotate, translate;
+    .switch::before {
+      transition: translate var(--motion-short) var(--moves);
     }
   }
 }

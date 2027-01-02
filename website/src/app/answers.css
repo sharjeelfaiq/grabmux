@@ -1,0 +1,146 @@
+/* What answers a press and a jump (GM-638). Nothing here changes a place or a size, and nothing needs a script.
+   It stands outside the layers, so it wins over what answers a mouse. */
+
+/* ---- While it is pressed, it is a little darker ---- At once, and only letting go is soft. */
+:root {
+  --pressed: light-dark(#d6dad3, #1c201d);
+  --pressed-yellow: #e6b01c;
+  /* On yellow, and for what is open or chosen. */
+  --pressed-dark: #000000;
+  --on-pressed-dark: #d0d4ce;
+}
+:is(a, button, label, summary):active {
+  transition-duration: 0s;
+}
+:is(
+  button:not(.on-yellow),
+  summary,
+  .main-button.is-second,
+  .top .brand,
+  .top nav a,
+  .menu li a,
+  .docs .turn a
+):active,
+.switch label:active {
+  background: var(--pressed);
+  color: var(--color-foreground);
+}
+/* These have no room of their own around the words. */
+@media (prefers-reduced-motion: no-preference) {
+  .top .brand,
+  .foot button,
+  .on-this-page summary {
+    transition-property: color, background-color, box-shadow;
+  }
+  /* Its own ground would lie over the mark that glides to it. */
+  .switch label:has(:checked) {
+    transition-property: color;
+  }
+}
+.top .brand:active {
+  box-shadow: 0 0 0 6px var(--pressed);
+}
+.foot button:active,
+.on-this-page summary:active {
+  box-shadow:
+    -12px 0 var(--pressed),
+    12px 0 var(--pressed);
+}
+.main-button:not(.is-second):active,
+.top nav .todownload:not([aria-current]):active {
+  background: var(--pressed-yellow);
+  color: var(--color-primary-foreground);
+}
+.on-yellow:active {
+  background: var(--pressed-dark);
+  color: var(--on-pressed-dark);
+}
+:is(.top nav, .menu li) a[aria-current]:active,
+.switch label:has(:checked):active {
+  background: light-dark(var(--pressed-dark), var(--on-pressed-dark));
+  color: light-dark(var(--on-pressed-dark), var(--pressed-dark));
+}
+
+/* ---- Where a link has led to ---- The ground stays until the page is there, and then fades away. The yellow
+   line brings a new page in half a second. A glide (see html in app.css) takes up to 1.5 seconds. Its link is no
+   longer under the mouse then, so --arrives keeps the time for longer than all of it. */
+@property --arrives {
+  syntax: '<time>';
+  inherits: true;
+  initial-value: 0.5s;
+}
+main :is(h2, h3, section):target,
+.how:target h2 {
+  --ground: var(--color-chosen);
+  --around: 0 0 0 8px var(--ground);
+}
+main section:target {
+  --around: -12px 0 var(--ground), 12px 0 var(--ground);
+}
+/* In the docs, a part has no room of its own. */
+.docs section:target {
+  --around: 0 0 0 8px var(--ground);
+}
+/* On yellow, in both themes. */
+.offers section:target {
+  --ground: #ffe7a3;
+  --around: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    transition: --arrives 0s 10s;
+  }
+  html:has(main a[href^='#']:not(.skip-story):hover) {
+    --arrives: 1.5s;
+    transition-delay: 0s;
+  }
+  main :is(h2, h3, section:not(.how)):target,
+  .how:target h2 {
+    animation: landed 1.6s var(--arrives) linear backwards;
+  }
+  main :is(h2, h3):target,
+  .docs section:target,
+  .how:target h2 {
+    border-radius: var(--radius-sm);
+  }
+}
+@keyframes landed {
+  from {
+    background-color: var(--ground);
+    box-shadow: var(--around);
+  }
+}
+/* With less motion, a line stands beside it and stays. */
+@media (prefers-reduced-motion: reduce) {
+  main :is(h2, h3, section:not(.how)):target,
+  .how:target h2 {
+    box-shadow:
+      -8px 0 var(--color-background),
+      -12px 0 var(--color-foreground);
+  }
+  main .offers section:target {
+    box-shadow: inset 4px 0 #121512;
+  }
+}
+
+/* ---- Questions and "On this page" open and close softly ---- */
+@media (prefers-reduced-motion: no-preference) {
+  .fold,
+  .on-this-page {
+    interpolate-size: allow-keywords;
+  }
+  :is(.fold, .on-this-page)::details-content {
+    height: 0;
+    overflow: clip;
+    transition:
+      height var(--motion-long) var(--comes),
+      content-visibility var(--motion-long) allow-discrete;
+  }
+  :is(.fold, .on-this-page)[open]::details-content {
+    height: auto;
+  }
+  :is(.fold, .on-this-page) summary::after {
+    transition: var(--motion-short) var(--comes);
+    transition-property: rotate, translate, margin;
+  }
+}

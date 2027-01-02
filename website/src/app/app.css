@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import '../generated/colours.css';
+@import './answers.css';
 
 /* Until the typeface is there, Arial stands in for it, as wide and as high in each weight, so that no line
    moves. A phone with Android has Roboto instead. */
