@@ -57,6 +57,8 @@ export function answersOf(side: ListeningSide): (asked: Asked) => Promise<void> 
     if (call && method === 'POST') {
       const patienceMs = side.isPaired(device) ? MESSAGE_MS : LIMITS.handshakeMs
       const input = parse(await asked.read(side.mostOf(device), patienceMs))
+      // A broken piece may still be written, and the answer has to count all of it.
+      if (call === 'have' && side.isPaired(device)) await files.end(asked)
       return asked.reply(200, JSON.stringify(await side.call(device, call, input)))
     }
     const [, item, file] = /^\/file\/(\d{1,3})\/(\d{1,4})$/.exec(pathname) ?? []
@@ -95,15 +97,21 @@ type Place = readonly [device: string, item: number, file: number]
 class OneFile {
   private running: { asked: Asked; over: Promise<unknown> } | undefined
 
+  /** Ends the file before, and waits until nothing of it is written any more. */
+  async end({ connection }: Asked): Promise<void> {
+    const { running } = this
+    // The next file may come over the same connection.
+    if (running && running.asked.connection !== connection) running.asked.cut()
+    await running?.over
+  }
+
   async run(asked: Asked, work: () => Promise<void>): Promise<void> {
-    const before = this.running
+    const before = this.end(asked)
     let finish = () => {}
     const over = new Promise<void>((done) => (finish = done))
     const now = { asked, over }
     this.running = now
-    // The next file may come over the same connection.
-    if (before && before.asked.connection !== asked.connection) before.asked.cut()
-    await before?.over
+    await before
     try {
       await work()
     } finally {
