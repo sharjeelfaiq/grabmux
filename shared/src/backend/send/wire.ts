@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { sha256 } from '@platform/system'
+import { deviceKind } from '@shared/api'
 import { qualityChoiceSchema } from '@shared/facts/video/quality'
 import { tidyDescription } from '@shared/facts/text/description'
 import { savedIdSchema } from '@shared/facts/saved/saved-id'
@@ -24,6 +25,8 @@ const deviceName = z.string().transform((name) => {
   const plain = name.replace(/[\p{C}\p{Zl}\p{Zp}]/gu, '').trim()
   return plain.slice(0, 40) || 'Another device'
 })
+/** Published versions do not say it. The side that calls them takes them for a PC, and the other one for a phone. */
+const kind = deviceKind.optional()
 const offered = z.object({
   videoId: savedIdSchema,
   title: z.string().max(500),
@@ -58,8 +61,14 @@ const reply = z.object({ state: z.enum(['waiting', 'yes', 'no']) })
 export const calls = {
   /** Each says whether it knows the other one already. */
   hello: {
-    input: z.object({ version: z.number().int(), name: deviceName, isKnown: z.boolean() }),
-    output: z.object({ version: z.number().int(), name: deviceName, isPaired: z.boolean() }),
+    input: z.object({
+      ...{ version: z.number().int(), name: deviceName, isKnown: z.boolean() },
+      kind,
+    }),
+    output: z.object({
+      ...{ version: z.number().int(), name: deviceName, isPaired: z.boolean() },
+      kind,
+    }),
   },
   // Pairing. The phone binds itself to its number before it learns the one of the PC, so nobody between
   // them can choose numbers that lead to the same digits on both sides.

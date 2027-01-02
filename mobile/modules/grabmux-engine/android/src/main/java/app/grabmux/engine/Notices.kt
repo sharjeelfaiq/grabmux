@@ -77,7 +77,7 @@ internal object Notices {
   }
 
   /** What all of them have. On the lock screen, Android shows no more than the user allows there. */
-  fun begin(context: Context, channel: String, page: String): Notification.Builder =
+  fun begin(context: Context, channel: String, page: String?): Notification.Builder =
     Notification.Builder(context, channel)
       .setSmallIcon(R.drawable.grabmux_notice)
       .setColor(COLOUR)

@@ -4,12 +4,13 @@ import { join } from 'node:path'
 import { connect } from 'node:tls'
 import { afterEach, expect, test, vi } from 'vitest'
 import { Inbox } from '@shared/backend/send/inbox'
-import { PcSide } from '@shared/backend/send/pc-side'
+import { ListeningSide } from '@shared/backend/send/listening-side'
 import { targetIn } from '@shared/facts/send/send-address'
 import { newIdentity } from '../../../src/main/send/certificate'
 import { openDoor } from '../../../src/main/send/door'
+import { HERE, nodeLine } from './node-line'
 import { hello, paired, startPc, status, video } from './stranger'
-import { device, HERE, nodeLine, sha, until } from './two-devices'
+import { device, sha, until } from './two-devices'
 
 // When the PC listens, for how long, and to whom.
 
@@ -25,7 +26,7 @@ afterEach(() => vi.restoreAllMocks())
 function slowPc() {
   const pc = device('PC')
   const ports: number[] = []
-  const side = new PcSide(pc.options, async (side) => {
+  const side = new ListeningSide(pc.options, async (side) => {
     const identity = () => wait(20).then(() => pc.identity)
     const door = await openDoor(side, { identity, test: { host: HERE } })
     ports.push(door.port)
@@ -37,7 +38,9 @@ function slowPc() {
 test('listens at one place at most, also when it is opened twice at once', async () => {
   const { side, ports } = slowPc()
   await Promise.all([side.open({ ids: [] }), side.open({ ids: [] })])
-  expect(ports).toHaveLength(2)
+  // The first one was not wanted any more before it began.
+  expect(await Promise.all(ports.map(listens))).toEqual([true])
+  await side.open({ ids: [] })
   expect(await Promise.all(ports.map(listens))).toEqual([false, true])
   await side.close()
   expect(await Promise.all(ports.map(listens))).toEqual([false, false])
@@ -50,7 +53,32 @@ test('does not listen when it is closed while it opens', async () => {
   await side.close()
   await opening
   expect(side.state.step).toBe('closed')
+  // Nobody has waited for this door, and it closes as soon as it is there.
+  await until(() => ports.length === 1)
+  await wait(50)
+  expect(side.state.step).toBe('closed')
   expect(await Promise.all(ports.map(listens))).toEqual([false])
+})
+
+test('opens again with a new code for the same videos, but only while nobody is paired', async () => {
+  const { side, ports } = slowPc()
+  await side.open({ ids: [] })
+  const before = side.state.address
+  await side.renew()
+  expect(side.state.step).toBe('code')
+  expect(side.state.address).not.toBe(before)
+  expect(await Promise.all(ports.map(listens))).toEqual([false, true])
+  const { port, pin } = targetIn(side.state.address!)!
+  await paired(side, { host: HERE, port, pin })
+  await side.renew()
+  expect(side.state.step).toBe('wait')
+  // Closing comes before what was still to be opened again.
+  await side.open({ ids: [] })
+  await Promise.all([side.renew(), side.close()])
+  await side.renew()
+  expect(side.state.step).toBe('closed')
+  await wait(100)
+  expect(await Promise.all(ports.map(listens))).not.toContain(true)
 })
 
 test('stops listening soon after the end, and answers nobody until then', async () => {

@@ -1,5 +1,5 @@
 import { setClock } from '@shared/ui/common/date-text'
-import { targetIn } from '@shared/facts/send/send-address'
+import { isCode } from '@shared/facts/send/send-address'
 import { useAppStore } from '@shared/ui/app/app-store'
 import { offerCopiedLink } from '@shared/ui/sites/copied-link'
 import { onStarted, partWithNews } from '@shared/ui/home'
@@ -22,9 +22,12 @@ import {
 import engine from '../modules/grabmux-engine'
 import { ChangePanel } from './features/queue/change-panel'
 import { CollectionPanel } from './features/saved/collections'
+import { lookForDrive } from './features/saved/share'
 import { KeptPanel } from './features/lists/kept-panel'
 import { ListenPanel } from './features/listen/listening'
+import { BackUpDialog } from './features/settings/back-up'
 import { BackupDialog } from './features/settings/backup'
+import { RestoreDialog } from './features/settings/whole-backup'
 import { TravellingPicture } from './features/downloads/travelling-picture'
 import { PresetPanel } from './features/settings/preset-settings'
 import { SendPanel } from './features/send/send-panel'
@@ -53,8 +56,11 @@ export function App() {
 }
 
 /** The user can change it in Android at any time. */
-const readClock = () => setClock(engine.has24Hours())
-readClock()
+const lookAtPhone = () => {
+  setClock(engine.has24Hours())
+  lookForDrive()
+}
+lookAtPhone()
 
 function useConnections(): void {
   const loadSettings = useAppStore((state) => state.loadSettings)
@@ -64,7 +70,7 @@ function useConnections(): void {
     // The folder may have been moved or restored while another app was in front.
     const change = AppState.addEventListener('change', (state) => {
       if (state !== 'active') return
-      readClock()
+      lookAtPhone()
       void loadSettings()
     })
     return () => change.remove()
@@ -105,7 +111,7 @@ function useConnections(): void {
         return
       }
       endShare()
-      if (targetIn(link)) return void useSendStore.getState().start(link)
+      if (isCode(link)) return void useSendStore.getState().start(link)
       showHome()
       useVideoStore.getState().changeLink(link, true)
     }
@@ -179,6 +185,8 @@ function Frame() {
       {!shown && <ListenPanel />}
       {!shown && <PresetPanel />}
       {!shown && <BackupDialog />}
+      {!shown && <BackUpDialog />}
+      {!shown && <RestoreDialog />}
     </KeyboardAvoidingView>
   )
 }

@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest'
-import { AppUpdates, type Updater } from '@shared/backend/app/app-updates'
+import { AppUpdates, installWhenIdle, type Updater } from '@shared/backend/app/app-updates'
 
 function updaterWith(changes: Partial<Updater> = {}, version = '1.1.0') {
   let report: (progress: { percent: number }) => void = () => undefined
@@ -68,4 +68,25 @@ it('shows progress, downloads once, and can try again after a failure', async ()
   expect(await first).toMatchObject({ isReady: false, progress: null, update: '1.1.0' })
   expect(updates.status().problem).toContain('could not be downloaded')
   expect(await updates.download()).toMatchObject({ isReady: true, problem: null })
+})
+
+it('installs nothing while something is on its way', async () => {
+  const { updater, updates } = updaterWith()
+  await updates.check()
+  await updates.download()
+  const stopEverything = vi.fn(() => Promise.resolve())
+  const install = async (now: { isDownloading?: true; isCopying?: true; isMoving?: true }) => {
+    const { isMoving = false, isDownloading = false, isCopying = false } = now
+    const options = { appUpdates: updates, sending: { isMoving }, systemEndsApp: false }
+    const work = { isDownloading, isCopying, stopEverything }
+    return (await installWhenIdle(options as never, work, false)).problem
+  }
+  expect(await install({ isDownloading: true })).toContain('is downloading')
+  expect(await install({ isMoving: true })).toContain('is being sent')
+  expect(await install({ isCopying: true })).toContain('are being copied')
+  expect(stopEverything).not.toHaveBeenCalled()
+  expect(updater.quitAndInstall).not.toHaveBeenCalled()
+  expect(await install({})).toBeNull()
+  expect(stopEverything).toHaveBeenCalledOnce()
+  expect(updater.quitAndInstall).toHaveBeenCalledOnce()
 })

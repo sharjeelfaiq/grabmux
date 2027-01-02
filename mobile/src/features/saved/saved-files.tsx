@@ -6,8 +6,9 @@ import { useState } from 'react'
 import { View } from 'react-native'
 import { Button } from '../../ui/button'
 import { Sheet, SheetTitle } from '../../ui/above/sheet'
+import { Wrap } from '../../ui/layout'
 import { Text } from '../../ui/text'
-import { share } from './share'
+import { GOOGLE_DRIVE, share, toDrive, useHasDrive } from './share'
 
 type SplitVideo = HistoryList[number] & { files: object[] }
 
@@ -16,7 +17,12 @@ export function SavedFiles({ item }: { item: SplitVideo }) {
   const open = useOpenPiece(item)
   const [isOpen, setIsOpen] = useState(false)
   const { title, files } = item
+  const hasDrive = useHasDrive()
   const close = () => setIsOpen(false)
+  const hand = (to: typeof share, file: string) => {
+    close()
+    void to(file).then((problem) => useHistoryStore.setState({ problem }))
+  }
   return (
     <>
       <Button
@@ -38,7 +44,7 @@ export function SavedFiles({ item }: { item: SplitVideo }) {
                   This file was moved, renamed or deleted.
                 </Text>
               ) : (
-                <View style={{ flexDirection: 'row', gap: 8 }}>
+                <Wrap>
                   <Button
                     isSmall
                     accessibilityLabel={`${open.name}: ${name}`}
@@ -52,14 +58,20 @@ export function SavedFiles({ item }: { item: SplitVideo }) {
                   <Button
                     isSmall
                     accessibilityLabel={`Share: ${name}`}
-                    onPress={() => {
-                      close()
-                      void share(file).then((problem) => useHistoryStore.setState({ problem }))
-                    }}
+                    onPress={() => hand(share, file)}
                   >
                     Share
                   </Button>
-                </View>
+                  {hasDrive && (
+                    <Button
+                      isSmall
+                      accessibilityLabel={`${GOOGLE_DRIVE}: ${name}`}
+                      onPress={() => hand(toDrive, file)}
+                    >
+                      {GOOGLE_DRIVE}
+                    </Button>
+                  )}
+                </Wrap>
               )}
             </View>
           ))}

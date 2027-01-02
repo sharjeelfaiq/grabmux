@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { Line } from '@shared/backend/send/line'
-import { PhoneSide } from '@shared/backend/send/phone-side'
+import { CallingSide } from '@shared/backend/send/calling-side'
 import { device, readCode, until } from './two-devices'
 
 // Someone in the same network, whose code or link the user has opened. It answers whatever it likes.
@@ -24,7 +24,11 @@ function meet(says: Record<string, unknown>) {
     },
     stop: () => undefined,
   }
-  const side = new PhoneSide(phone.options, line, () => new Promise((done) => setTimeout(done, 5)))
+  const side = new CallingSide(
+    phone.options,
+    line,
+    () => new Promise((done) => setTimeout(done, 5)),
+  )
   return { phone, id, heard, side }
 }
 
@@ -58,6 +62,23 @@ test.each([true, false])(
     expect(heard.join()).not.toContain('Title of')
   },
 )
+
+test.each([
+  [{}, true],
+  [{ kind: 'pc' }, true],
+  [{ kind: 'phone' }, false],
+])('takes a device for a PC unless it says something else: %o', async (kind, isPc) => {
+  const { side, phone, heard } = meet({
+    hello: { version: 1, name: 'Old one', isPaired: false, ...kind },
+    ...EAGER,
+  })
+  await readCode(side, LINK)
+  await until(() => side.state.step === 'compare')
+  side.answer(true)
+  await until(() => side.state.step === 'done')
+  expect(phone.options.devices.addresses()).toHaveLength(isPc ? 1 : 0)
+  expect(heard[0]).toBe('hello {"version":1,"name":"Phone","kind":"phone","isKnown":false}')
+})
 
 test('hears nothing of a phone whose user did not want to connect', async () => {
   const { id, heard, side, phone } = meet({ hello: { version: 1, name: 'My PC', isPaired: true } })

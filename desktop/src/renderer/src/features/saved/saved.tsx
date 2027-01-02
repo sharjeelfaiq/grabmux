@@ -46,7 +46,9 @@ export function Saved() {
             {search && <OrderMenu search={search} />}
             <MoreMenu title="All saved videos">
               <MenuGroup name="Open and share">
-                <MenuButton onClick={() => useSendStore.getState().show()}>{sendName()}</MenuButton>
+                <MenuButton onClick={() => useSendStore.getState().show([], 'phone')}>
+                  {sendName('phone')}
+                </MenuButton>
               </MenuGroup>
               <MenuGroup name="Remove">
                 <MenuButton onClick={() => setIsAsking(true)}>Clear history</MenuButton>
@@ -71,7 +73,9 @@ export function Saved() {
               <Button onClick={() => void useVideoStore.getState().pasteLink()}>
                 Paste a link
               </Button>
-              <Button onClick={() => useSendStore.getState().show()}>{sendName()}</Button>
+              <Button onClick={() => useSendStore.getState().show([], 'phone')}>
+                {sendName('phone')}
+              </Button>
             </>
           )}
           {emptyCollection !== null && (

@@ -356,7 +356,8 @@ export async function openDownloads() {
 /** Opens the menu of a video that waits or was saved, and presses something in it. */
 export async function touchInMenu(title, wanted) {
   await touchBelow(typeof title === 'string' ? `More: ${title}` : title)
-  await touch(wanted)
+  await waitFor('Close')
+  await touchBelow(wanted)
 }
 /** Opens one of the lines behind Options in the panel of a video. */
 export async function openOption(wanted) {

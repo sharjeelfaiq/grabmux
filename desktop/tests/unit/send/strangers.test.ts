@@ -8,8 +8,9 @@ import { promiseOf } from '@shared/backend/send/wire'
 import { isAtHome } from '@shared/facts/send/send-address'
 import * as saving from '@platform/saving'
 import { newIdentity } from '../../../src/main/send/certificate'
+import { HERE, nodeLine } from './node-line'
 import { hello, paired, startPc, status, video } from './stranger'
-import { device, HERE, nodeLine, pair, pcOf, phoneOf, readCode, sha, until } from './two-devices'
+import { device, pair, pcOf, phoneOf, readCode, sha, until } from './two-devices'
 
 // A third device in the same network, which says whatever it likes.
 
@@ -233,7 +234,7 @@ test('says so when the drive is full, before and during it', async () => {
   vi.spyOn(there, 'incoming').mockRejectedValue(full)
   there.answer(true)
   await until(() => here.state.step === 'failed')
-  expect(here.state.problem).toContain('Not enough space on the PC')
+  expect(here.state.problem).toContain('Not enough space on the other device')
   expect(there.state.problem).toContain('Not enough space')
   expect(pc.options.history.list()).toEqual([])
 })

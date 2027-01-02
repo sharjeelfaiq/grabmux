@@ -1,10 +1,12 @@
 import '@shared/ui/common/grabmux'
-import type { SendDevices, SendState } from '@shared/api'
+import type { DeviceKind, SendDevices, SendState } from '@shared/api'
 import { create } from 'zustand'
 import { useHistoryStore } from '@shared/ui/saved/history-store'
 
 interface SendStore {
   isOpen: boolean
+  /** What it sends to, or null if the user has not chosen that. */
+  to: DeviceKind | null
   /** The videos with which it was opened. */
   asked: readonly number[]
   /** Numbers of saved videos. None of them means that this device only receives. */
@@ -12,7 +14,7 @@ interface SendStore {
   /** What happens now, or null before the user has begun. */
   state: SendState | null
   /** Opens it with these videos chosen. */
-  show: (ids?: readonly number[]) => void
+  show: (ids: readonly number[], to: DeviceKind | null) => void
   choose: (id: number) => void
   /** With the address that the camera has read, on a phone. */
   start: (address?: string) => Promise<void>
@@ -48,11 +50,12 @@ export const useSendStore = create<SendStore>((set, get) => {
   }
   return {
     isOpen: false,
+    to: null,
     asked: [],
     chosen: new Set(),
     state: null,
-    show: (asked = []) =>
-      set({ isOpen: true, state: null, asked, chosen: new Set(asked.slice(0, MOST_SENT)) }),
+    show: (asked, to) =>
+      set({ isOpen: true, state: null, to, asked, chosen: new Set(asked.slice(0, MOST_SENT)) }),
     choose: (id) => {
       const chosen = new Set(get().chosen)
       if (!chosen.delete(id) && chosen.size < MOST_SENT) chosen.add(id)
@@ -60,9 +63,11 @@ export const useSendStore = create<SendStore>((set, get) => {
     },
     start: async (address) => {
       set({ isOpen: true })
-      const ids = [...get().chosen]
+      const { chosen, to } = get()
+      // A phone shows the code to another one, and reads the one of a PC.
+      const way = address === undefined ? { shows: to === 'phone' } : { address }
       await grabmux
-        .openSending({ ids, ...(address !== undefined && { address }) })
+        .openSending({ ids: [...chosen], ...way })
         .catch(() => set({ state: { ...NOTHING, step: 'failed', problem: NOT_STARTED } }))
     },
     answer: (yes) => {
@@ -70,11 +75,12 @@ export const useSendStore = create<SendStore>((set, get) => {
       void grabmux.answerSending({ yes, question }).catch(() => undefined)
     },
     again: () => {
-      set({ state: null })
+      // The one that was connected just now, also if a code has led to it.
+      set({ state: null, to: get().state?.other ?? get().to })
       end()
     },
     close: () => {
-      set({ isOpen: false, state: null, chosen: new Set() })
+      set({ isOpen: false, state: null, to: null, chosen: new Set() })
       end()
     },
     devices: [],
@@ -86,6 +92,7 @@ export const useSendStore = create<SendStore>((set, get) => {
 })
 
 const NOTHING: Omit<SendState, 'step' | 'problem'> = {
-  ...{ address: null, digits: null, device: null, going: [], coming: [] },
-  ...{ moving: null, sent: 0, received: 0, question: 0 },
+  ...{ address: null, digits: null, device: null, other: null },
+  ...{ going: [], coming: [], room: null, moving: null, sent: 0, received: 0 },
+  ...{ note: null, question: 0 },
 }

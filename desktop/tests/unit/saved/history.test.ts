@@ -104,3 +104,84 @@ it('remembers where the user stopped listening, and forgets it', () => {
   expect(place()).toBeUndefined()
   expect(titles()).toEqual(['Title a'])
 })
+
+const best = { kind: 'best' } as const
+/** An entry that came with the list of another device. */
+const copied = (files?: { title: string; file: string }[], finishedAt = 1000) => {
+  const entry = { videoId: 'a', title: 'A', quality: best, finishedAt, durationSeconds: 60 }
+  return history.addFromCopy([{ ...entry, file: files?.[0]?.file ?? 'C:\\old', files }], [])[0]!
+}
+
+it('takes an entry as its own when a backup brought its file back, also after Undo', () => {
+  const id = copied()
+  expect(history.list()[0]).toMatchObject({ isCopied: true, isBackedUp: false, savedAt: 1000 })
+  const before = Date.now()
+  expect(history.restored(id, ['C:\\new'], true)).toBe(true)
+  const [video] = history.list()
+  expect(video).toMatchObject({ id, file: 'C:\\new', finishedAt: 1000 })
+  expect(video).toMatchObject({ isCopied: false, isBackedUp: true })
+  expect(video!.savedAt).toBeGreaterThanOrEqual(before)
+  history.restore(history.remove(id))
+  expect(history.list()).toEqual([video])
+})
+
+it('keeps the present rule for an entry of which only a part came back', () => {
+  const files = ['1', '2'].map((title) => ({ title, file: `C:\\${title}` }))
+  const id = copied(files)
+  expect(history.restored(id, [undefined, 'C:\\new'], false)).toBe(true)
+  expect(history.list()[0]).toMatchObject({
+    ...{ isCopied: true, isBackedUp: false, savedAt: 1000, file: 'C:\\1' },
+    files: [files[0], { title: '2', file: 'C:\\new' }],
+  })
+})
+
+it('lets go of a place where no file of the backup was put', () => {
+  const id = copied(['mp4', 'txt'].map((title) => ({ title, file: `C:\\old.${title}` })))
+  expect(history.restored(id, ['C:\\new.mp4', undefined], true)).toBe(true)
+  // The text there can be one of the user.
+  expect(history.list()[0]!.files).toEqual([
+    { title: 'mp4', file: 'C:\\new.mp4' },
+    { title: 'txt', file: '' },
+  ])
+})
+
+it('restores nothing into an entry that is gone or has other files', () => {
+  const id = copied()
+  expect(history.restored(id, ['C:\\1', 'C:\\2'], true)).toBe(false)
+  expect(history.list()[0]).toMatchObject({ file: 'C:\\old', isCopied: true })
+  history.remove(id)
+  expect(history.restored(id, ['C:\\new'], true)).toBe(false)
+})
+
+it('knows which videos are in a backup', () => {
+  const [a, b] = [add('a'), add('b')]
+  history.backedUp([a, 99])
+  const marked = history.list().map(({ id, isBackedUp }) => [id, isBackedUp])
+  expect(Object.fromEntries(marked)).toEqual({ [a]: true, [b]: false })
+  const [, first] = history.list()
+  history.restore(history.remove(a))
+  expect(history.list()[1]).toEqual(first)
+})
+
+it('knows the same video again that was downloaded another time, but not another recording', () => {
+  const save = (durationSeconds: number | null, quality: { kind: 'best'; name?: string } = best) =>
+    history.add({ id: 'a', title: 'A', durationSeconds }, quality, 'C:\\a')
+  const [short, named, long, unknown] = [
+    save(60),
+    save(61, { ...best, name: 'B' }),
+    save(90),
+    save(null),
+  ]
+  history.add({ id: 'a', title: 'A', durationSeconds: 60 }, { kind: 'audio' }, 'C:\\a')
+  add('b')
+  const alike = (durationSeconds: number | null, videoId = 'a') =>
+    history
+      .alike([{ videoId, quality: best, durationSeconds }])[0]!
+      .map(({ id }) => id)
+      .sort((one, other) => one - other)
+  expect(alike(59.5)).toEqual([short, named, unknown])
+  expect(alike(92)).toEqual([long, unknown])
+  expect(alike(null)).toEqual([short, named, long, unknown])
+  expect(alike(60, 'c')).toEqual([])
+  expect(history.alike([])).toEqual([])
+})

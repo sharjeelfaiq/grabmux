@@ -1,5 +1,6 @@
 import { FIRST_PRESETS } from '@shared/facts/video/preset'
 import type {
+  BackupWorkState,
   DeviceSounds,
   GrabmuxApi,
   HistoryList,
@@ -16,6 +17,7 @@ import type {
   Video,
 } from '@shared/api'
 import { rewordFailures } from '@shared/facts/problems/failures'
+import { words } from '@shared/ui/common/words'
 import { USUAL_NAMING } from '@shared/facts/files/naming'
 import { USUAL_SPONSORS } from '@shared/facts/parts/sponsors'
 import { AppRegistry } from 'react-native'
@@ -54,6 +56,7 @@ const settings: SettingsReply = {
   saveFolder: is('settings') ? 'content://tree/1' : 'Download/Grabmux',
   saveFolderFound: true,
   saveFolderIsUsual: !is('settings'),
+  saveFolderDrive: null,
   defaultQuality: { kind: 'compatible' },
   presets: [...FIRST_PRESETS],
   defaultPreset: null,
@@ -548,6 +551,12 @@ answers.getKeptTexts = {
   adding: is('adding') ? { done: 12, all: 41 } : null,
   problem: null,
 } satisfies KeptTextsState
+answers.getBackupWork = {
+  ...{ what: 'restore', step: is('copying') ? 'copying' : is('ended') ? 'done' : 'idle' },
+  ...{ title: 'Kites', problem: null, folder: null, drive: null, lastAt: Date.now() - 9e8 },
+  ...{ done: 2, all: 26, bytes: 4e8, total: 34e8, copied: 25, there: 0, gone: 0 },
+  ...{ tooLarge: 0, refused: 1, unread: 0, missing: 3 },
+} satisfies BackupWorkState
 answers.findSponsors = {
   status: 'found',
   parts: [
@@ -556,6 +565,7 @@ answers.findSponsors = {
   ],
 } satisfies SponsorReply
 rewordFailures({})
+words.thisDevice = 'phone'
 
 const { App } = await import('../../src/app')
 const { default: engine } = await import('./engine')
@@ -612,6 +622,30 @@ if (is('backup')) {
   } as const
   useBackupStore.setState({ opened: { ...opened, settings: { theme: 'dark' } } })
 }
+if (is('whole-line')) {
+  // With "offered", "asked" or "found" behind it for the questions above the line.
+  const { useWholeBackup } = await import('@shared/ui/settings/whole-backup-store')
+  const { setHandOver, useHandOver } = await import('../../src/features/settings/hand-over-store')
+  const counts = { ...{ step: 1, steps: 2, files: 199, done: 0, all: 251 }, isDrive: true }
+  const place = { ids: [], skip: 0 }
+  const asked = { ...counts, from: place, whole: [], next: place, isFromBefore: is('before') }
+  const offer = {
+    ...{ isDrive: !is('no-drive'), lastAt: Date.now() - 9e8, stepsFor: () => 2 },
+    ...{ fresh: { files: 251, bytes: 12e9 }, earlier: { files: 40, bytes: 3e9 } },
+  }
+  const never = () => new Promise<never>(() => undefined)
+  setHandOver({
+    asked: () => (is('asked') ? asked : null),
+    ...{ offer: () => Promise.resolve(offer), start: never, yes: never, no: never, stop: never },
+  })
+  useAppStore.getState().openSetting('Lists', 'Back up and restore')
+  if (is('offered')) useHandOver.setState({ offer })
+  if (is('found')) {
+    const found = { madeAt: Date.now() - 9e8, badLists: 1, videos: 41, system: 'Windows' } as const
+    const opened = { status: 'ok', here: 12, ready: 26, bytes: 34e8, missing: 3 } as const
+    useWholeBackup.setState({ opened: { ...found, ...opened, listed: 0, changed: 2 } })
+  }
+}
 for (const settingsGroup of SETTINGS_GROUPS) {
   if (is(settingsGroup.toLowerCase())) useAppStore.setState({ page: 'settings', settingsGroup })
 }
@@ -662,13 +696,16 @@ if (is('channel')) {
 if (is('send')) {
   const { useSendStore } = await import('@shared/ui/send/send-store')
   const { words } = await import('@shared/ui/common/words')
-  Object.assign(words, { otherDevice: 'PC', thisDevice: 'phone' })
+  Object.assign(words, { thisDevice: 'phone' })
   const state = {
     ...{
       step: 'code',
       address: null,
       digits: '482 913',
-      device: 'Desk',
+      device: is('connect') ? '192.168.1.20' : 'Desk',
+      other: is('connect') ? null : 'pc',
+      room: 12e9,
+      note: null,
       sent: 1,
       received: 2,
       question: 1,
@@ -680,12 +717,22 @@ if (is('send')) {
     ],
     moving: { title: 'A year on Mars', bytes: 22e6, total: 61e6, isComing: true },
     problem: is('failed')
-      ? 'The PC does not answer. Use the same home network on both, not a guest network, and allow Grabmux in the Windows firewall.'
+      ? 'The other device does not answer. Use the same Wi-Fi on both, and allow Grabmux in the firewall of a PC.'
       : null,
   }
-  const step = ['code', 'connect', 'compare', 'ask', 'wait', 'moving', 'done', 'failed'].find(is)
+  const step = [
+    'making',
+    'code',
+    'connect',
+    'compare',
+    'ask',
+    'wait',
+    'moving',
+    'done',
+    'failed',
+  ].find(is)
   setTimeout(() => {
-    useSendStore.getState().show([1])
+    useSendStore.getState().show([1], 'pc')
     if (step) useSendStore.setState({ state: { ...state, step } as never })
   }, 300)
 }

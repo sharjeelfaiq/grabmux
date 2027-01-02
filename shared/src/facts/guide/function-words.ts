@@ -60,6 +60,8 @@ export const OTHER_WORDS: Partial<Record<FunctionId, string>> = {
   send: 'transfer pc phone computer wifi share',
   remembered: 'already duplicate twice before',
   backup: 'export import transfer new phone copy restore',
+  wholeBackup: 'google drive cloud export copy recover lost external usb',
+  googleDrive: 'cloud online sync account space my drive',
   terminal: 'command line powershell cmd console',
   appsPage: 'install on get download windows android phone pc computer other device mcp cli',
   aiApps: 'claude cursor code mcp assistant agent',

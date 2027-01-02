@@ -6,7 +6,7 @@ import { runWatched } from '@shared/backend/common/run-watched'
 import type { SavedNote } from '@shared/api'
 import type { RecordingLimit } from '@shared/facts/live/recording-limit'
 import { openFile } from '@shared/backend/engines/file-formats'
-import { type FetchOptions, type FetchRun } from './fetch-streams'
+import { findWorkFiles, type FetchOptions, type FetchRun } from './fetch-streams'
 import { INFO_FILE } from '@shared/backend/engines/yt-dlp'
 import { argsForEnding } from '@shared/backend/engines/ffmpeg-args'
 import { freeBytesIn } from '@shared/backend/files/folders'
@@ -121,6 +121,11 @@ export function recordLive(options: RecordOptions): RecordRun {
 
   const joined = async (output: string) => {
     const tracks = await tracksIn(workFolder)
+    // It was joined the last time, and only could not be saved.
+    if (mergeOnly && tracks.length === 0) {
+      const { merged } = await findWorkFiles(workFolder, options.settings)
+      if (merged) return { code: 0, reason: 'exited' as const, output }
+    }
     if (isStopped || tracks.length === 0) {
       // Nothing had come yet when the user ended it.
       const isFailed = !isStopped && note === 'live-lost'

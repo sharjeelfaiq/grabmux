@@ -67,7 +67,7 @@ const readCode = async ({ state }) => {
   shell(
     `am start -W -n ${APP}/.MainActivity -a android.intent.action.VIEW -d 'grabmux://connect/10.0.2.2/${port}/${pin}'`,
   )
-  await waitFor('Connect to this PC?', 30)
+  await waitFor('Connect to this device?', 30)
   await touch('Connect')
 }
 
@@ -139,7 +139,7 @@ test('says when no PC answers', async () => {
   const pc = await startPc('Never sent')
   pc.end()
   await readCode(pc)
-  await waitFor(/^The PC does not answer\./, 90)
+  await waitFor(/^The other device does not answer\./, 90)
   picture('send-nobody')
 })
 

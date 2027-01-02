@@ -60,7 +60,7 @@ export function SavedMenu({ item, isInList = true }: SavedMenuProps) {
         {(canListen(item) || isPhoto(item)) &&
           entry('Open in another app', () => open(item, 'open'))}
         {!isMissing && entry('Show in folder', () => open(item, 'show'))}
-        {!isMissing && entry(sendName(), () => useSendStore.getState().show([id]))}
+        {!isMissing && entry(sendName('phone'), () => useSendStore.getState().show([id], 'phone'))}
         {isOnline && entry('Copy link', () => copyLink(item))}
       </MenuGroup>
       <MenuGroup name="Change">

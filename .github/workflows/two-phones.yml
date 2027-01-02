@@ -1,0 +1,124 @@
+name: Two phones
+
+# Two virtual phones send videos to each other (GM-523). Two emulators on one computer are heavy, so this is no part of
+# "All checks". It runs when somebody asks for it, and when the code of sending changes. What it can show and what only
+# real phones can is in mobile/scripts/emulator/two-phones.mjs.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['**']
+    paths:
+      - '.github/workflows/two-phones.yml'
+      - 'mobile/modules/grabmux-engine/android/src/main/java/app/grabmux/engine/D*.kt'
+      - 'mobile/modules/grabmux-engine/android/src/main/java/app/grabmux/engine/*Send*.kt'
+      - 'mobile/modules/grabmux-engine/sending.ts'
+      - 'mobile/scripts/emulator/door.mjs'
+      - 'mobile/scripts/emulator/first-phone.mjs'
+      - 'mobile/scripts/emulator/two-phones.*'
+      - 'mobile/src/backend/send/**'
+      - 'mobile/tests/device/sending.ts'
+      - 'shared/src/backend/send/**'
+      - 'shared/src/facts/send/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: two-phones-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+    working-directory: mobile
+
+jobs:
+  # The same steps as for the emulator in android-checks.yml, with the same caches.
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      EXPO_PUBLIC_DEVICE_TESTS: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: engine
+        with:
+          path: |
+            mobile/engine/jniLibs
+            mobile/engine/assets
+            mobile/engine/licences
+          key: engine-x86_64-${{ hashFiles('mobile/engines.json', 'mobile/scripts/engine/**') }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            mobile/package-lock.json
+            shared/package-lock.json
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        if: steps.engine.outputs.cache-hit != 'true'
+        with:
+          python-version: '3.14'
+      - run: scripts/engine/build.sh x86_64
+        if: steps.engine.outputs.cache-hit != 'true'
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-x86_64-${{ hashFiles('mobile/package-lock.json') }}
+          restore-keys: gradle-
+      - run: npm ci
+      - run: npm run prebuild
+      - run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=x86_64
+        working-directory: mobile/android
+      - run: mkdir -p dist && mv android/app/build/outputs/apk/release/app-release.apk dist/grabmux-test-emulator.apk
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: two-phones-app
+          path: mobile/dist
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+
+  two-phones:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [29, 36]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: two-phones-app
+          path: mobile/dist
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: npm ci --prefix ../shared
+      - name: Let the emulators use the processor directly
+        run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          ram-size: 2048M
+          working-directory: mobile
+          script: bash scripts/emulator/two-phones.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: two-phones-${{ matrix.api }}
+          path: mobile/test-results
+          retention-days: 7

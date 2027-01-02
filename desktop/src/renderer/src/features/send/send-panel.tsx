@@ -1,7 +1,7 @@
 import type { SendState } from '@shared/api'
 import { formatBytes } from '@shared/common/format-bytes'
 import { useSendStore } from '@shared/ui/send/send-store'
-import { sendName, sendView, useSendChoice } from '@shared/ui/send/send-view'
+import { sendView, useSendChoice } from '@shared/ui/send/send-view'
 import { QrCode } from './qr-code'
 import { BLOCK, ROW } from '@/ui/rows/block'
 import { VideoParts } from '@/ui/rows/video-parts'
@@ -21,10 +21,10 @@ export function SendPanel() {
 
 function Choose() {
   const close = useSendStore((store) => store.close)
-  const { items, chosen, choose, note, size, action, start } = useSendChoice()
+  const { name, items, chosen, choose, note, size, action, start } = useSendChoice()
   return (
     <Panel
-      title={sendName()}
+      title={name}
       onClose={close}
       footer={
         <div className="flex items-center gap-4">
@@ -72,7 +72,7 @@ function Code({ address }: { address: string }) {
 function Step({ state }: { state: SendState }) {
   const { close, again, answer } = useSendStore()
   const view = sendView(state)
-  const { title, text, list, percent, yes, no } = view
+  const { title, text, list, room, percent, yes, no } = view
   const hasEnded = state.step === 'done' || state.step === 'failed'
   return (
     <Panel
@@ -120,6 +120,7 @@ function Step({ state }: { state: SendState }) {
           ))}
         </ul>
       )}
+      {room && <p className="text-sm text-muted-foreground tabular-nums">{room}</p>}
     </Panel>
   )
 }

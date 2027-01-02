@@ -50,7 +50,7 @@ A feature without code in one of the places has no folder there. The tests in `s
 | `text`      | Subtitles, and reading the text of a video                                            | Sound in another language (video)                    | subtitles, video-text                  | function, watch           |
 | `send`      | Sending saved videos between the phone and the PC                                     | Sharing with another app (saved)                     | send                                   | send                      |
 | `statuses`  | WhatsApp statuses. Only on Android, because WhatsApp on a PC keeps them locked        | Watching one that is open (watch)                    | -                                      | status                    |
-| `settings`  | The page Settings with its groups, and moving everything to another device            | A choice for one video only (video)                  | settings, backup, apps                 | app, function             |
+| `settings`  | The page Settings with its groups, moving to another device, and backups              | A choice for one video only (video)                  | settings, backup, apps                 | app, function             |
 | `internet`  | How Grabmux goes online: proxy, connections that cost data, lost internet             | Links and sites (sites)                              | proxy, metered, lost-internet          | connection                |
 | `engines`   | The programs inside Grabmux, like yt-dlp: versions, updates, own additions, self-test | New versions of Grabmux itself (app)                 | engine-update                          | connection                |
 | `problems`  | What went wrong: failures, crashes, damaged data, outages, logs, reports              | Downloads that wait on purpose (queue)               | crash, damaged, cut-off, outage        | app, connection, update   |
@@ -111,9 +111,19 @@ place in each app (GM-336). Both apps take their names from that list, and a tes
 - **Sounds:** `shared/src/facts/app/sounds.ts` says which moment has which sound, and `shared/src/backend/app/teller.ts` whether a
   message is heard. `shared/src/ui/settings/sound-choice.ts` is the list in Settings, and `@platform/sounds` what the
   device has. On Android a sound belongs to a category of notifications, which `Sounds.kt` makes anew for each choice. [design/README.md](design/README.md#sound) has the reasons.
-- **Sending:** `wire.ts` in `shared/src/backend/send/` is all that two devices can say to each other. `pc-side.ts` answers and
-  `phone-side.ts` asks. The network itself is in `desktop/src/main/send/` and `Sending.kt`. [security.md](security.md) says what
+- **Sending:** `wire.ts` in `shared/src/backend/send/` is all that two devices can say to each other. `listening-side.ts`
+  answers, like the PC, and `calling-side.ts` asks, like the phone. `door-answers.ts` has the rules for whoever comes to the
+  door. The network itself is in `desktop/src/main/send/` and `Sending.kt`. [security.md](security.md) says what
   stops strangers. `mobile/scripts/emulator/pc.mjs` is a PC without a window for the tests.
+- **Backups:** `shared/src/backend/settings/backup-work.ts` runs one backup or restore at a time. `folder-backup.ts` copies into the
+  folder, `restore-plan.ts` compares a backup with this device, and `restore-run.ts` brings the files. `backup` in
+  `shared/src/backend/options.ts` is what a system has to do for it. For Windows that is `desktop/src/main/settings/`, and for a
+  restore on the phone `mobile/src/backend/picked-backup.ts`. The phone backs up in another way: `hand-over.ts` beside it hands groups of
+  files to another app, `hand-over-groups.ts` decides which, and `Backup.kt` does what only Android can.
+- **Google Drive on Windows:** `desktop/src/main/platform/drive.ts` knows whether a folder is in Drive, and `workBase` in `saving.ts`
+  then puts all unfinished files into the data folder. `copy-in.ts` brings a finished file to another drive. In a copy for developers
+  Drive is found only through `GRABMUX_TEST_DRIVE`, so no test looks at a real one: `{"virtual": "<folder>"}` stands in for the letter
+  of Drive, `{"folder": "<folder>"}` for a folder that Drive copies. `npm run try-drive -- <folder>` asks a real one how it behaves.
 - **The icon of the phone:** `mobile/src/features/app/shortcuts.ts` gives Android the words of its menu, and `Shortcuts.kt` has the
   drawings.
 - **After a crash:** `shared/src/backend/queue/cut-off.ts` and `shared/src/backend/downloads/placed.ts` know what Grabmux was doing.

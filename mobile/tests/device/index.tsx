@@ -7,6 +7,7 @@ import { loadApp, loadShare } from '../../src/load-app'
 import { ChosenFile } from './chosen-file'
 import { useMadeUpSignIn } from './sign-in'
 import { runAll } from './harness'
+import { DOOR, listenForStrangers } from './sending'
 import { SERVER, useLocalVideo } from './local-video'
 import { fillDatabase, MANY } from './many-videos'
 import { addTalks } from './talks'
@@ -29,6 +30,7 @@ import './link-file'
 import './reminder'
 import './quick-work'
 import './saved-files'
+import './sums'
 import './texts'
 
 /** These addresses start tests instead of the usual app. scripts/emulator opens them. */
@@ -78,6 +80,7 @@ export function AppOrTests() {
       const address = await Linking.getInitialURL()
       if (address === TESTS) return DeviceTests
       if (address === SPEED) return Speed
+      if (address === DOOR) return Listening
       if (address?.startsWith(APP_WITH_CLIP)) {
         const wants = (what: string) => address.includes(what)
         if (wants('chosen')) return ChosenFile
@@ -109,6 +112,13 @@ function Speed() {
   const [state, setState] = useState('Measuring')
   useEffect(() => void measureSpeed().finally(() => setState('Measured')), [])
   return <Text style={{ margin: 80 }}>{state}</Text>
+}
+
+function Listening() {
+  useEffect(() => {
+    listenForStrangers().catch((error: unknown) => console.log(`DEVICE-DOOR ${String(error)}`))
+  }, [])
+  return <Text style={{ margin: 80 }}>Listening</Text>
 }
 
 function DeviceTests() {

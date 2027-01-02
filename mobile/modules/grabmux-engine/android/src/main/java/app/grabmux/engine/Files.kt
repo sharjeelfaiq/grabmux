@@ -86,7 +86,7 @@ internal object Files {
   fun sha256OfText(text: String): String =
     hex(MessageDigest.getInstance("SHA-256").digest(text.toByteArray()))
 
-  private fun hex(bytes: ByteArray) = bytes.joinToString("") { "%02x".format(it) }
+  fun hex(bytes: ByteArray) = bytes.joinToString("") { "%02x".format(it) }
 
   /** The length without the zeros at the end, which a sudden end can leave there. */
   fun endOfData(path: String): Double = RandomAccessFile(path, "r").use { file ->

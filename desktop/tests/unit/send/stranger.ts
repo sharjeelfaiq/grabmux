@@ -1,10 +1,11 @@
 import { expect } from 'vitest'
 import { LineError, type Place } from '@shared/backend/send/line'
-import type { PcSide } from '@shared/backend/send/pc-side'
+import type { ListeningSide } from '@shared/backend/send/listening-side'
 import { promiseOf, type Offered } from '@shared/backend/send/wire'
 import { targetIn } from '@shared/facts/send/send-address'
 import { newIdentity } from '../../../src/main/send/certificate'
-import { device, HERE, nodeLine, pcOf, until } from './two-devices'
+import { HERE, nodeLine } from './node-line'
+import { device, pcOf, until } from './two-devices'
 
 // What the tests need for a device that does not follow the rules.
 
@@ -32,7 +33,7 @@ export const hello = (isKnown = false) =>
   JSON.stringify({ version: 1, name: 'Someone\u202e\n<b>', isKnown })
 
 /** A device that the user has paired, and that then does what it wants. */
-export async function paired(side: PcSide, to: Place) {
+export async function paired(side: ListeningSide, to: Place) {
   const identity = newIdentity()
   const line = nodeLine(identity)
   const call = async (name: string, input: unknown) =>

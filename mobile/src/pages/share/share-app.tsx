@@ -1,4 +1,4 @@
-import { targetIn } from '@shared/facts/send/send-address'
+import { isCode } from '@shared/facts/send/send-address'
 import { useAppStore } from '@shared/ui/app/app-store'
 import { useQueueStore } from '@shared/ui/queue/queue-store'
 import { useHistoryStore } from '@shared/ui/saved/history-store'
@@ -20,8 +20,8 @@ export function ShareApp({ text, order }: { text: string; order: number }) {
   const [isClosing, setIsClosing] = useState(false)
   useEffect(() => {
     const link = linkIn(text)
-    // The code of a PC is no video.
-    if (link && targetIn(link)) return void engine.openFromShare(text)
+    // The code of another device is no video.
+    if (link && isCode(link)) return void engine.openFromShare(text)
     void useAppStore.getState().loadSettings()
     void useQueueStore.getState().load()
     void useHistoryStore.getState().load()

@@ -63,7 +63,9 @@ export function Saved({ onPaste }: { onPaste: () => void }) {
           {search && <OrderButton search={search} />}
           <MoreMenu title="All saved videos">
             <MenuGroup name="Open and share">
-              <MenuButton onPress={() => useSendStore.getState().show()}>{sendName()}</MenuButton>
+              <MenuButton onPress={() => useSendStore.getState().show([], 'pc')}>
+                {sendName('pc')}
+              </MenuButton>
             </MenuGroup>
             <MenuGroup name="Remove">
               <MenuButton onPress={() => setIsAsking(true)}>Clear history</MenuButton>
@@ -79,7 +81,9 @@ export function Saved({ onPaste }: { onPaste: () => void }) {
               isEmpty ? (
                 <>
                   <Button onPress={onPaste}>Paste a link</Button>
-                  <Button onPress={() => useSendStore.getState().show()}>{sendName()}</Button>
+                  <Button onPress={() => useSendStore.getState().show([], 'pc')}>
+                    {sendName('pc')}
+                  </Button>
                 </>
               ) : (
                 emptyCollection !== null && (

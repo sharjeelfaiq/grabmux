@@ -23,6 +23,8 @@ export default {
   takeShortcut: () => Promise.resolve(null),
   hasFocus: () => Promise.resolve(true),
   shareFiles: () => Promise.resolve(),
+  hasDrive: () => !location.hash.includes('no-drive'),
+  toDrive: () => Promise.resolve(true),
   // The player of saved sound.
   open: () => Promise.resolve(),
   setSpeed: () => Promise.resolve(),

@@ -1,4 +1,4 @@
-import { targetIn } from '@shared/facts/send/send-address'
+import { isCode } from '@shared/facts/send/send-address'
 import { cleanLink, linkFromAddress } from '@shared/facts/sites/video-link'
 
 /**
@@ -6,8 +6,8 @@ import { cleanLink, linkFromAddress } from '@shared/facts/sites/video-link'
  * can have words around the link, such as the title.
  */
 export function linkIn(text: string): string | undefined {
-  // The camera has read the code on the PC. The page asks the user before anything is sent.
-  if (targetIn(text)) return text
+  // The camera has read the code on the other device. The page asks the user before anything is sent.
+  if (isCode(text)) return text
   const named = linkFromAddress(text)
   if (named) return named
   if (/^grabmux:/i.test(text)) return undefined

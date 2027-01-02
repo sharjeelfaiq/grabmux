@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The only folder that BackupFiles opens. -->
+<paths>
+  <cache-path name="lists" path="backup/" />
+</paths>

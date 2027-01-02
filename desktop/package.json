@@ -33,6 +33,7 @@
     "check-sites": "node scripts/run-script.mjs check-sites.ts",
     "breakages": "node scripts/run-script.mjs breakages.ts",
     "try": "node scripts/run-script.mjs try-download.ts",
+    "try-drive": "node scripts/run-script.mjs try-drive.ts",
     "reliability": "node scripts/run-script.mjs reliability.ts",
     "reliability-page": "node scripts/run-script.mjs reliability-page.ts",
     "notice": "node scripts/run-script.mjs notice.ts",

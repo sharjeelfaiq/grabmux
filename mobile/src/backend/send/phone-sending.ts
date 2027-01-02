@@ -1,15 +1,16 @@
 import { SEND_EVENT } from '@shared/api'
 import type { Database } from '@shared/backend/database/database'
 import { DeviceStore } from '@shared/backend/database/devices'
+import { BothSides } from '@shared/backend/send/both-sides'
+import { CallingSide } from '@shared/backend/send/calling-side'
 import { LineError, type Line, type Place } from '@shared/backend/send/line'
-import { PhoneSide } from '@shared/backend/send/phone-side'
+import { ListeningSide } from '@shared/backend/send/listening-side'
 import type { SendOptions } from '@shared/backend/send/sending'
-import native from '../../modules/grabmux-engine/sending'
-import { savedFile } from '../platform/saving'
-import type { Events } from './events'
-
-/** A file in the app's own folders has a path, and a saved one has an address of Android. */
-const addressOf = (file: string) => (file.startsWith('/') ? file : savedFile(file).address)
+import native from '../../../modules/grabmux-engine/sending'
+import { joinLink } from './direct-link'
+import type { Events } from '../events'
+import { addressOf, openPhoneDoor } from './phone-door'
+import { createSendService, isWithPaired, type Step } from './send-service'
 
 async function said<T>(work: Promise<T>): Promise<T> {
   try {
@@ -41,29 +42,44 @@ const line: Line = {
   get: move('get'),
   put: move('put'),
   stop: () => void native.stop().catch(() => undefined),
+  join: joinLink,
 }
 
-/** Sending as the phone does it: it asks, and the PC answers. */
+/** Sending as the phone does it: it reads the code of the other device and asks, or shows one and answers. */
 export function createPhoneSending(
   options: Pick<SendOptions, 'history' | 'pictures' | 'settings' | 'texts'>,
   database: Database,
   events: Events,
-): PhoneSide {
-  let isOn = false
-  return new PhoneSide(
-    {
-      ...options,
-      devices: new DeviceStore(database),
-      ownFolders: [],
-      name: native.name(),
-      sumOf: (file) => native.sum(addressOf(file)),
-      keepAwake: (hasWork) => {
-        if (hasWork === isOn) return
-        isOn = hasWork
-        void native.keepScreenOn(hasWork).catch(() => undefined)
-      },
-      changed: (state) => events.send(SEND_EVENT, state),
+): BothSides {
+  const keepAwake = createSendService()
+  let isKept = false
+  const keepOpen = (step: Step) => {
+    const isNeeded = isWithPaired(step)
+    if (isNeeded === isKept) return
+    isKept = isNeeded
+    void native.keepOpen(isNeeded).catch(() => undefined)
+  }
+  const both: SendOptions = {
+    ...options,
+    devices: new DeviceStore(database),
+    ownFolders: [],
+    name: native.name(),
+    kind: 'phone',
+    sumOf: (file) => native.sum(addressOf(file)),
+    keepAwake,
+    changed: (state) => events.send(SEND_EVENT, state),
+  }
+  const answering: SendOptions = {
+    ...both,
+    keepAwake: (step) => {
+      keepAwake(step)
+      keepOpen(step)
     },
-    line,
+  }
+  const sides = new BothSides(
+    new CallingSide(both, line),
+    new ListeningSide(answering, openPhoneDoor),
   )
+  native.addListener('onStopSending', () => void sides.close())
+  return sides
 }

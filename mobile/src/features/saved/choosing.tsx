@@ -19,7 +19,7 @@ import { FILL } from '../../ui/picture'
 import { Pressable } from '../../ui/pressable'
 import { useRoom, useWindowShape } from '../../ui/room'
 import { Alert, Text } from '../../ui/text'
-import { share } from './share'
+import { GOOGLE_DRIVE, share, toDrive, useHasDrive } from './share'
 
 interface ChoosableProps {
   /** Its key in the list. */
@@ -84,14 +84,15 @@ export function ChoiceBar() {
   // On its side, a phone has no height for a second one.
   const { isLow } = useWindowShape()
   const { fontScale } = useRoom()
+  const hasDrive = useHasDrive()
   const isOneLine = isLow && fontScale <= 1.3
   if (!choice) return null
   const { text, note, problem, saved, there, ids, askToDelete, removeAll, all, end } = choice
-  const shareAll = () => {
+  const handAll = (hand: typeof share) => {
     const files = there.flatMap(
       ({ file, files }) => files?.flatMap((one) => (one.bytes === null ? [] : one.file)) ?? [file],
     )
-    void share(...files).then((problem) => useHistoryStore.setState({ problem }))
+    void hand(...files).then((problem) => useHistoryStore.setState({ problem }))
   }
   const words = (
     <View style={{ flex: 1, paddingVertical: 6 }}>
@@ -120,7 +121,8 @@ export function ChoiceBar() {
     <>
       {there.length > 0 && (
         <>
-          <DarkButton onPress={shareAll}>Share</DarkButton>
+          <DarkButton onPress={() => handAll(share)}>Share</DarkButton>
+          {hasDrive && <DarkButton onPress={() => handAll(toDrive)}>{GOOGLE_DRIVE}</DarkButton>}
           <DarkButton onPress={askToDelete}>Delete files</DarkButton>
         </>
       )}
@@ -130,8 +132,8 @@ export function ChoiceBar() {
         <MoreMenu title={text} colour="background">
           <MenuGroup name="Open and share">
             {there.length > 0 && (
-              <MenuButton onPress={() => useSendStore.getState().show(ids)}>
-                {sendName()}
+              <MenuButton onPress={() => useSendStore.getState().show(ids, 'pc')}>
+                {sendName('pc')}
               </MenuButton>
             )}
           </MenuGroup>

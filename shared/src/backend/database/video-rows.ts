@@ -9,6 +9,14 @@ export const videoColumns = {
   quality: z.string().transform((text) => qualityChoiceSchema.parse(JSON.parse(text))),
 }
 
+const pieces = z.array(z.object({ title: z.string(), file: z.string() }))
+export type Pieces = z.infer<typeof pieces>
+/** The names and places of the files, for a video that has several. */
+export const piecesColumn = z
+  .string()
+  .nullable()
+  .transform((text) => (text === null ? undefined : pieces.parse(JSON.parse(text))))
+
 type Read<Row> = Omit<Row, 'video_id'> & { videoId: string }
 
 const isSame = (one: Record<string, unknown>, other: Record<string, unknown>): boolean =>

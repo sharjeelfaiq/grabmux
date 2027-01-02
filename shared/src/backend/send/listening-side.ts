@@ -1,68 +1,90 @@
 import { addressFor } from '@shared/facts/send/send-address'
-import { GONE_MS, newGuest, QUIET_MS, quietOf, Refused, type Door, type Guest } from './door'
-import { ON_PC } from './problems'
+import {
+  Doors,
+  GONE_MS,
+  newGuest,
+  QUIET_MS,
+  quietOf,
+  Refused,
+  type Answers,
+  type Door,
+  type Guest,
+} from './door'
+import { Pairing } from './pairing'
+import { NO_NETWORK, Problem, PROBLEMS } from './problems'
 import { itemsOf, Sending, type SendOptions } from './sending'
 import {
   calls,
-  digitsOf,
   FOR_STRANGERS,
   MOST_TEXT,
   MOST_TEXT_OF_STRANGERS,
-  newNumber,
-  promiseOf,
   VERSION,
-  type CallInput,
   type CallName,
-  type CallOutput,
   type Offered,
 } from './wire'
 
-type Calls = { [N in CallName]: (guest: Guest, input: CallInput<N>) => Promise<CallOutput<N>> }
-
 /** Nobody came, or everything is done. Then nothing listens any more. */
 const IDLE_MS = 10 * 60_000
-/** So nobody can try many digits. After that, the user has to open it again. */
-const MOST_TRIES = 3
 
 /**
- * The side of the PC. It answers one phone, and only while the user has it open. A phone that is not
- * paired can do nothing but ask to be paired.
+ * The side that shows the code and listens, like the PC. It answers one device, and only while the user
+ * has it open. One that is not paired can do nothing but ask to be paired.
  */
-export class PcSide extends Sending {
+export class ListeningSide extends Sending {
   private door: Door | undefined
+  private closing: Promise<void> | undefined
   private guest: Guest | undefined
-  private tries = 0
   private openedAt = 0
   private watch: ReturnType<typeof setInterval> | undefined
+  private readonly doors: Doors
+  private readonly pairing = new Pairing({
+    devices: this.options.devices,
+    pin: () => this.door?.pin,
+    isHere: (guest) => guest === this.guest,
+    compare: (digits, { name: device, kind: other }) =>
+      this.question({ step: 'compare', digits, device, other }),
+    answer: (yes) => this.answer(yes),
+    change: (change) => this.change(change),
+    tooMany: () => {
+      this.guest = undefined
+      this.fail(PROBLEMS.tooMany)
+    },
+  })
 
   constructor(
     options: SendOptions,
-    private readonly openDoor: (side: PcSide) => Promise<Door>,
+    openDoor: (side: ListeningSide, signal: AbortSignal) => Promise<Door>,
   ) {
     super(options)
+    this.doors = new Doors((signal) => openDoor(this, signal))
   }
 
-  protected async begin(): Promise<void> {
-    this.tries = 0
+  protected async begin(_address: string | undefined, signal: AbortSignal): Promise<void> {
+    const { kind } = this.options
+    this.pairing.begin()
     this.guest = undefined
-    const door = await this.openDoor(this).catch(() => undefined)
-    if (!door) return this.fail(ON_PC.notOpen)
-    if (door.hosts.length === 0) {
+    // A phone can need seconds for a network of its own. A PC is ready at once.
+    if (kind === 'phone') this.change({ step: 'making' })
+    const door = await this.doors.open(signal)
+    if (door instanceof Problem) return signal.aborted ? undefined : this.fail(door.message)
+    if (signal.aborted || !door) return door?.close()
+    if (door.hosts.length === 0 && !door.network) {
       await door.close()
-      return this.fail(ON_PC.noNetwork)
+      return this.fail(NO_NETWORK[kind])
     }
     this.door = door
     this.openedAt = Date.now()
-    this.watch = setInterval(() => this.lookForGuest(), 5000)
-    this.change({ step: 'code', address: addressFor(door) })
+    this.watch = setInterval(() => this.look(), 5000)
+    this.change({ step: 'code', address: addressFor(door), note: door.note ?? null })
   }
 
   protected async stop(): Promise<void> {
     clearInterval(this.watch)
     this.guest = undefined
-    const { door } = this
+    // It may have begun to close by itself. The next door would be in the way of this one.
+    this.closing = this.door?.close().catch(() => undefined) ?? this.closing
     this.door = undefined
-    await door?.close()
+    await this.closing
   }
 
   /** The device is the fingerprint of the certificate that it has proved to own. */
@@ -85,6 +107,11 @@ export class PcSide extends Sending {
     }
   }
 
+  /** If nothing comes any more, the user may read another code at once. */
+  override get isBusy(): boolean {
+    return super.isBusy && this.guest !== undefined && quietOf(this.guest) < QUIET_MS
+  }
+
   isPaired(device: string): boolean {
     return this.guest?.id === device && this.guest.isPaired
   }
@@ -94,9 +121,9 @@ export class PcSide extends Sending {
     return this.isPaired(device) ? MOST_TEXT : MOST_TEXT_OF_STRANGERS
   }
 
-  /** A file could not be written. */
+  /** A file could not be written. The user may have closed it meanwhile. */
   noRoom(): void {
-    this.fail(ON_PC.noRoom)
+    if (this.door) this.fail(PROBLEMS.fullHere)
   }
 
   /** A file that the phone gets. */
@@ -129,6 +156,7 @@ export class PcSide extends Sending {
     if (guest?.id !== device) throw new Refused(call === 'hello' ? 409 : 403)
     if (!guest.isPaired && !FOR_STRANGERS.includes(call)) throw new Refused(403)
     guest.seenAt = Date.now()
+    this.lost(null)
     return guest
   }
 
@@ -146,56 +174,26 @@ export class PcSide extends Sending {
     const isBusy = guest && quietOf(guest) < (guest.isPaired ? GONE_MS : QUIET_MS)
     const isKnown = this.options.devices.has(device)
     if (isBusy && (guest.isPaired || guest.promise || !isKnown)) throw new Refused(409)
-    if (!isKnown && this.tries >= MOST_TRIES) throw new Refused(403)
+    if (!isKnown && this.pairing.isUsedUp) throw new Refused(403)
     this.guest = newGuest(device)
   }
 
-  private readonly answers: Calls = {
-    hello: async (guest, { name, isKnown }) => {
+  private readonly answers: Answers = {
+    ...this.pairing.answers,
+    hello: async (guest, { name, isKnown, kind = 'phone' }) => {
       // Whoever says it again begins again.
-      Object.assign(guest, { name, isPaired: isKnown && this.options.devices.has(guest.id) })
+      Object.assign(guest, { name, kind, isPaired: isKnown && this.options.devices.has(guest.id) })
       for (const key of ['isWanted', 'promise', 'offer'] as const) delete guest[key]
       for (const known of [guest.finished, guest.taken, guest.sums]) known.clear()
       // Nobody may answer for what is offered next.
       if (this.state.step === 'ask') this.change({ step: 'wait', coming: [] })
       if (guest.isPaired) {
         this.options.devices.use(guest)
-        this.change({ device: name })
+        this.change({ device: name, other: kind })
       }
-      return { version: VERSION, name: this.options.name, isPaired: guest.isPaired }
-    },
-    'pair-begin': async (guest, { promise }) => {
-      if (guest.isPaired) throw new Refused(409)
-      this.tries++
-      if (this.tries > MOST_TRIES) {
-        this.guest = undefined
-        this.fail(ON_PC.tooMany)
-        throw new Refused(403)
-      }
-      delete guest.here
-      delete guest.there
-      const number = await newNumber()
-      Object.assign(guest, { promise, number })
-      return { number }
-    },
-    'pair-open': async (guest, { number }) => {
-      const { promise, number: pcNumber } = guest
-      // A number works once.
-      delete guest.number
-      if (!pcNumber || !this.door || (await promiseOf(number)) !== promise) throw new Refused(403)
-      const pair = { phone: guest.id, pc: this.door.pin, phoneNumber: number, pcNumber }
-      const digits = await digitsOf(pair)
-      void this.question({ step: 'compare', digits, device: guest.name }).then((yes) => {
-        guest.here = yes
-        this.settle(guest)
-      })
-      return {}
-    },
-    'pair-answer': async (guest, { yes }) => {
-      if (yes !== null) guest.there = yes
-      this.settle(guest)
-      const { here, isPaired } = guest
-      return { state: isPaired ? 'yes' : here === false || yes === false ? 'no' : 'waiting' }
+      const { options } = this
+      const me = { name: options.name, kind: options.kind }
+      return { version: VERSION, ...me, isPaired: guest.isPaired }
     },
     offer: async (guest, { items }) => {
       const going = this.outbox.items.map(({ offered }) => offered)
@@ -244,8 +242,10 @@ export class PcSide extends Sending {
   private async finish(guest: Guest, item: number, sums: string[]) {
     if (!guest.isWanted) throw new Refused(403)
     if (guest.finished.has(item)) return { problem: null }
+    const { door } = this
     const problem = await this.inbox.finish(item, sums)
-    if (!problem) {
+    // Moving a file can end only after the user has closed it, or has opened it again.
+    if (!problem && door === this.door) {
       guest.finished.add(item)
       this.change({ received: guest.finished.size, moving: null })
     }
@@ -257,10 +257,10 @@ export class PcSide extends Sending {
     this.guest = undefined
     const { step, sent, received, going, coming } = this.state
     if (!['compare', 'ask', 'wait', 'moving', 'code'].includes(step)) return
-    if (!guest.isPaired) this.change({ step: 'code', digits: null, device: null })
+    if (!guest.isPaired) this.change({ step: 'code', digits: null, device: null, other: null })
     else if (sent + received > 0 || going.length + coming.length === 0) {
       this.change({ step: 'done', moving: null })
-    } else this.fail(going.length > 0 ? ON_PC.notWanted : ON_PC.stopped)
+    } else this.fail(going.length > 0 ? PROBLEMS.notWanted : PROBLEMS.stopped)
   }
 
   private async decide(guest: Guest, items: Offered[]): Promise<void> {
@@ -272,7 +272,9 @@ export class PcSide extends Sending {
       guest.isWanted = false
       return this.fail(problem)
     }
-    const yes = await this.question({ step: 'ask', coming: itemsOf(items) })
+    const yes = await this.question({
+      ...{ step: 'ask', coming: itemsOf(items), room: this.inbox.room },
+    })
     if (isOld()) return
     // Only for exactly what the user has seen.
     guest.isWanted = yes && this.inbox.items === items
@@ -280,31 +282,20 @@ export class PcSide extends Sending {
     this.change({ step: goesOn ? 'wait' : 'done', ...(!yes && { coming: [] }) })
   }
 
-  /** Paired only when both users have said that the digits are the same. */
-  private settle(guest: Guest): void {
-    if (guest !== this.guest || guest.isPaired) return
-    const { id, name, here, there } = guest
-    if (here === false || there === false) {
-      this.answer(false)
-      delete guest.promise
-      return this.change({ step: 'code', digits: null, device: null })
-    }
-    if (here && there) {
-      guest.isPaired = true
-      this.options.devices.use({ id, name })
-    }
-    if (here) this.change({ step: 'wait', digits: null })
-  }
-
-  private lookForGuest(): void {
+  private look(): void {
     const { guest } = this
     const quiet = guest ? quietOf(guest) : Date.now() - this.openedAt
     // The phone has heard how it ended. The user still reads it, but nobody can call any more.
     if (this.isOver && (!guest || quiet > QUIET_MS)) return void this.stop()
     if (quiet > IDLE_MS) return void this.close()
-    if (!guest || quiet < GONE_MS) return
+    this.lookForGuest()
+  }
+
+  /** Ends it if the device that was connected has said nothing for too long. */
+  lookForGuest(): void {
+    if (!this.guest || quietOf(this.guest) < GONE_MS) return
     this.guest = undefined
     this.openedAt = Date.now()
-    if (['compare', 'ask', 'wait', 'moving'].includes(this.state.step)) this.fail(ON_PC.gone)
+    if (['compare', 'ask', 'wait', 'moving'].includes(this.state.step)) this.fail(PROBLEMS.gone)
   }
 }

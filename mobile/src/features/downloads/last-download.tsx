@@ -24,7 +24,7 @@ import { MenuButton, MenuGroup, MoreMenu } from '../../ui/above/more-menu'
 import { Alert, Status, Text } from '../../ui/text'
 import { FailureMessage } from '../problems/failure-message'
 import { Frame, LargeImage, ROW_PICTURE, useLargePicture } from '../../ui/picture'
-import { share } from '../saved/share'
+import { GOOGLE_DRIVE, share, toDrive, useHasDrive } from '../saved/share'
 import { MENU, PictureRow } from '../../ui/rows/picture-row'
 import { useTravelPlace } from './travelling-picture'
 
@@ -72,6 +72,7 @@ function OpenSaved({ item }: { item: SavedVideo }) {
 function Finished({ download }: { download: FinishedDownload }) {
   const close = useDownloadStore((state) => state.close)
   const [problem, setProblem] = useState<string | null>(null)
+  const hasDrive = useHasDrive()
   const { jobId, video, choice, file, bytes, files, subtitles, notes } = download
   const open = async (action: 'open' | 'show') =>
     setProblem(await grabmux.openDownload({ jobId, action }).catch(() => CANNOT_OPEN))
@@ -122,6 +123,9 @@ function Finished({ download }: { download: FinishedDownload }) {
       <Wrap style={{ paddingTop: 4 }}>
         <OpenIt file={file} openFile={() => void open('open')} />
         {!files && <Button onPress={() => void share(file).then(setProblem)}>Share</Button>}
+        {!files && hasDrive && (
+          <Button onPress={() => void toDrive(file).then(setProblem)}>{GOOGLE_DRIVE}</Button>
+        )}
         <Button variant="plain" accessibilityLabel="Close" onPress={close}>
           Hide
         </Button>

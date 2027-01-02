@@ -186,9 +186,7 @@ export class Backend extends QueueRequests implements Handlers {
     takeCopiedLink(this.options, this.readings.latestVideo)
 
   'app-update:install': Answer<'app-update:install'> = () =>
-    installWhenIdle(this.options, this.isDownloading || this.downloads.isBusy, () =>
-      this.stopEverything(),
-    )
+    installWhenIdle(this.options, this, this.downloads.isBusy)
 
   'log:show': Answer<'log:show'> = (input) => this.logs.show(input)
 
@@ -246,7 +244,7 @@ export class Backend extends QueueRequests implements Handlers {
       this.lists.kept.stop(),
       this.queue.stopReading(),
       this.downloads.stopForLater(),
-      this.options.sending.close(),
+      this.closeOthers(),
     ])
     this.updateAwake()
     await this.options.sessions.cleanUp().catch(() => undefined)

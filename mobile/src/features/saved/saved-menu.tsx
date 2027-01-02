@@ -19,13 +19,14 @@ import { linkTo } from '@shared/facts/sites/video-link'
 import { savedFile } from '../../platform/saving'
 import { MenuButton, MenuGroup, MoreMenu } from '../../ui/above/more-menu'
 import { Text } from '../../ui/text'
-import { share } from './share'
+import { GOOGLE_DRIVE, share, toDrive, useHasDrive } from './share'
 
 /** Everything that can be done with it besides opening it. */
 export function SavedMenu({ item, canSelect }: { item: HistoryList[number]; canSelect: boolean }) {
   const { open, remove, askToDelete, askForName } = useHistoryStore()
   const copyLink = useCopyStore((state) => state.copyLink)
   const isFavourite = useIsFavourite(item.id)
+  const hasDrive = useHasDrive()
   const isUnfinished = useWatchedPart(item) !== null
   const { id, videoId, title, file, finishedAt, bytes } = item
   const isThere = bytes !== null
@@ -55,6 +56,10 @@ export function SavedMenu({ item, canSelect }: { item: HistoryList[number]; canS
         {canSelect && entry(SELECT, () => useChoiceStore.getState().toggle(`saved-${id}`))}
         {isThere && !item.files && entry('Share', () => void share(file).then(say))}
         {isThere &&
+          !item.files &&
+          hasDrive &&
+          entry(GOOGLE_DRIVE, () => void toDrive(file).then(say))}
+        {isThere &&
           canWatch(item) &&
           entry(LISTEN_ONLY, () => useListenStore.getState().open(item))}
         {isThere && isUnfinished && entry(FORGET_PLACE, () => forgetPlace(item))}
@@ -62,7 +67,7 @@ export function SavedMenu({ item, canSelect }: { item: HistoryList[number]; canS
           (canListen(item) || isPhoto(item)) &&
           entry('Open in another app', () => void open(item, 'open'))}
         {isThere && entry('Show in folder', () => void open(item, 'show'))}
-        {isThere && entry(sendName(), () => useSendStore.getState().show([id]))}
+        {isThere && entry(sendName('pc'), () => useSendStore.getState().show([id], 'pc'))}
         {isOnline && entry('Copy link', () => void copyLink(item))}
       </MenuGroup>
       <MenuGroup name="Change">

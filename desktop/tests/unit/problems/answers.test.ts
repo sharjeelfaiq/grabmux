@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { FAILURE_TEXTS, UNTESTED_TEXTS } from '@shared/facts/problems/failure-texts'
 import { failureMessage, type FailureKind } from '@shared/facts/problems/failures'
+import { NO_NETWORK, PROBLEMS } from '@shared/backend/send/problems'
 import { DETAILS_GONE, FILE_GONE } from '@shared/facts/problems/same-words'
 
 /** The rules of docs/messages.md. */
@@ -39,6 +40,12 @@ describe('the answers for what went wrong', () => {
       expect(sentences(text)).toBeLessThanOrEqual(2)
     },
   )
+
+  it.each(Object.values({ ...PROBLEMS, ...NO_NETWORK }))('are brief about sending: %s', (text) => {
+    expect(text.length).toBeLessThanOrEqual(MOST_IN_MESSAGE)
+    expect(sentences(text)).toBeLessThanOrEqual(2)
+    expect(text).not.toMatch(BANNED)
+  })
 
   it('have the same words for the same thing', () => {
     for (const text of [DETAILS_GONE, FILE_GONE]) {

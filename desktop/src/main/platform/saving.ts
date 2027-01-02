@@ -1,26 +1,34 @@
 import { randomUUID } from 'node:crypto'
-import { mkdir, open, rename, rm, stat, utimes, writeFile } from 'node:fs/promises'
+import { mkdir, open, rm, stat, utimes, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { basename, extname, isAbsolute, join, relative } from 'node:path'
+import { basename, extname, join, parse, relative } from 'node:path'
 import {
   FAT_LIMIT,
   folderExists,
   freeBytesIn,
   type FolderCheck,
 } from '@shared/backend/files/folders'
+import { APP_NAME } from '@shared/app-info'
 import { checkSpace } from '@shared/backend/downloads/space'
 import { openFile } from '@shared/backend/engines/file-formats'
+import { formatBytes } from '@shared/common/format-bytes'
+import { claimName, copyIn, place } from './copy-in'
+import { contains, driveNow, driveOf, isSameDrive, workOnThisPc } from './drive'
 
-/** Partial files are in the save folder itself, so both are on one drive. */
-export const workBase = (saveFolder: string): string => saveFolder
+export { driveOf }
+
+/**
+ * Partial files are in the save folder itself, so both are on one drive. Only Google Drive would copy each of
+ * them to the account, so there they are in Grabmux's own folder.
+ */
+export const workBase = (saveFolder: string): string =>
+  driveNow(saveFolder) === null ? saveFolder : workOnThisPc()
 export const tempBase = tmpdir
 
-export const saveFolderExists = folderExists
-
-/** True for the folder itself and for everything inside it. */
-function contains(outer: string, folder: string): boolean {
-  const path = relative(outer.toLowerCase(), folder.toLowerCase())
-  return !path.startsWith('..') && !isAbsolute(path)
+export async function saveFolderExists(folder: string): Promise<boolean> {
+  if (!(await folderExists(folder))) return false
+  await driveOf(folder)
+  return true
 }
 
 /** Checks that a download can be saved, before any of it is downloaded. */
@@ -47,6 +55,8 @@ export async function checkSaveFolder(
     }
   }
 
+  if ((await driveOf(folder)) !== null) return checkDrive(folder, neededBytes, freeBytes)
+
   const testFile = join(folder, `.grabmux-${randomUUID()}`)
   try {
     await writeFile(testFile, '', { flag: 'wx' })
@@ -62,11 +72,37 @@ export async function checkSaveFolder(
   return checkSpace(neededBytes, () => freeBytes(folder), folder)
 }
 
+/** Drive could copy a test file, so there is none. All of the work is done on the drive of this PC. */
+async function checkDrive(
+  folder: string,
+  neededBytes: number | null,
+  freeBytes: (folder: string) => Promise<number>,
+): Promise<FolderCheck> {
+  const work = workOnThisPc()
+  const letter = `drive ${parse(work).root.replace('\\', '')}`
+  let free = 0
+  const check = await checkSpace(neededBytes, async () => (free = await freeBytes(work)), letter)
+  if (!check.ok) {
+    const message = `Not enough space on ${letter}. While the save folder is in Google Drive, ${APP_NAME} works there first. This needs about ${formatBytes(neededBytes!)}, and ${formatBytes(free)} is free. Free some space or choose a lower quality.`
+    return { ...check, message }
+  }
+  if (neededBytes === null || isSameDrive(work, folder)) return check
+  // Only the finished file goes there.
+  const there = await checkSpace(neededBytes / 2, () => freeBytes(folder), folder)
+  return there.ok ? check : there
+}
+
+export const freeBytesFor = (folder: string): Promise<number | null> =>
+  freeBytesIn(folder).catch(() => null)
+
 /**
  * Windows does not tell programs like this one how a drive is formatted. So a file gets the size
  * without any content, which takes no time. Only a drive with FAT32 refuses just the larger one.
  */
 export async function takesLargeFiles(folder: string): Promise<boolean> {
+  const drive = await driveOf(folder)
+  // Drive on a letter of its own looks like FAT32. In a folder of the PC, the format is the one of its drive.
+  if (drive !== null) return drive === 'folder'
   const testFile = join(folder, `.grabmux-${randomUUID()}`)
   const file = await open(testFile, 'wx')
   const accepts = (bytes: number) =>
@@ -100,24 +136,22 @@ export async function moveWithoutOverwriting(
   name: string,
   extension: string,
 ): Promise<string> {
-  for (let copy = 1; copy < 1000; copy++) {
-    const target = join(folder, `${name}${copy === 1 ? '' : ` (${copy})`}${extension}`)
+  const drive = await driveOf(folder)
+  if (drive === null) return claimName(source, folder, name, extension)
+  if (isSameDrive(source, folder)) {
     try {
-      // Creating the file first claims the name, even if two downloads finish together.
-      await (await open(target, 'wx')).close()
+      return await place(source, folder, name, extension)
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === 'EEXIST') continue
-      throw error
-    }
-    try {
-      await rename(source, target)
-      return target
-    } catch (error) {
-      await rm(target, { force: true })
-      throw error
+      // A folder can lead to another drive.
+      if ((error as NodeJS.ErrnoException).code !== 'EXDEV') throw error
     }
   }
-  throw new Error(`Too many files are already named ${name}`)
+  if (drive === 'virtual' && (await stat(source)).size > FAT_LIMIT) {
+    throw new Error('EFBIG: File too large')
+  }
+  const file = await copyIn(source, folder, name, extension)
+  await rm(source, { force: true }).catch(() => undefined)
+  return file
 }
 
 export const openSaved = (file: string): { args: string[]; input?: string } => ({

@@ -24,11 +24,12 @@ import type { Programs } from './engines/programs'
 import type { Renewal } from './engines/renewal'
 import type { EngineUpdates } from './engines/updates'
 import type { Notice } from '@shared/backend/app/notices'
-import type { Settings } from '@shared/messages/settings'
+import type { DriveFolder, Settings } from '@shared/messages/settings'
 import type { OutageNotice } from '@shared/backend/problems/outage-notice'
 import type { OwnConnection } from '@shared/backend/internet/own-connection'
 import type { QueueStore } from './queue/queue-store'
-import type { Sending } from './send/sending'
+import type { SendingSides } from './send/sending'
+import type { FoundFile } from '@shared/backend/settings/pair-files'
 import type { Sessions } from '@shared/backend/sign-in/sessions'
 import type { SponsorBlock } from '@shared/backend/parts/sponsor-block'
 
@@ -70,6 +71,47 @@ export interface ChosenFile {
   byHand: string
 }
 
+/** The files of a backup that the user has chosen. */
+export interface BackupSource {
+  files: readonly FoundFile[]
+  /** Reads the file with this number. It fails beyond this many bytes. */
+  readText: (index: number, most: number) => Promise<string>
+  copy: (index: number, to: string, signal: AbortSignal) => Promise<void>
+  /** False if none of it can be read any more. */
+  isThere: () => Promise<boolean>
+}
+
+/** A folder for backups, on a system where Grabmux can write into any folder. */
+export interface BackupTarget {
+  /** The user chooses it. Null when they close the picker. */
+  pick: (current: string | null) => Promise<string | null>
+  /** Google Drive on this PC. Null if there is none. */
+  findDrive: () => Promise<DriveFolder | null>
+  /** The folder for a backup in it. */
+  folderInDrive: () => Promise<string | null>
+  /** Makes the folder in the one that the user has chosen. False if that one is not there. */
+  prepare: (folder: string) => Promise<boolean>
+  isThere: (folder: string) => Promise<boolean>
+  /** Whether one of them is in the other, or both are the same. */
+  overlaps: (folder: string, other: string) => Promise<boolean>
+  /** Everything in it. It may stop after so many. */
+  files: (folder: string, most: number, signal: AbortSignal) => Promise<FoundFile[]>
+  readText: (folder: string, place: string, most: number) => Promise<string>
+  /**
+   * Copies a file to this place, or beside it under a free name, and answers with the place. Until it is complete, it
+   * has a name that shows that. "moved" hears the size of each piece.
+   */
+  add: (
+    from: string,
+    folder: string,
+    place: string,
+    signal: AbortSignal,
+    moved: (bytes: number) => void,
+  ) => Promise<string>
+  /** Replaces the list with this name, if there is one. */
+  writeList: (folder: string, name: string, text: string) => Promise<void>
+}
+
 export interface BackendOptions {
   programs: () => Promise<Programs>
   settings: SettingsStore
@@ -102,7 +144,7 @@ export interface BackendOptions {
   renewal: Renewal
   sessions: Sessions
   /** To and from another device. The PC and the phone have different sides of it. */
-  sending: Sending
+  sending: SendingSides
   outage: OutageNotice
   sponsorBlock: SponsorBlock
   /** Shows the file picker of the system for a cookie file. Null when the user closes it. */
@@ -113,6 +155,13 @@ export interface BackendOptions {
   pickText: (ending: 'json' | 'txt', most: number) => Promise<PickedText | null>
   /** The text file that another app shared, once. Only on Android. */
   takeSharedText?: (most: number) => Promise<PickedText | null>
+  /** Whole backups, with the files. */
+  backup?: {
+    /** The user chooses a backup. Null when they close the picker. */
+    pickSource: () => Promise<BackupSource | null>
+    keepAwake: (isBusy: boolean) => void
+    target?: BackupTarget
+  }
   /** Opens a file in its usual program. Answers with a problem, or ''. */
   openFile: (file: string) => Promise<string>
   /**

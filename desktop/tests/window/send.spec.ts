@@ -42,6 +42,7 @@ test('sends a saved video to a phone and gets one from there', async () => {
   here.answer(true)
   const offer = page.getByRole('dialog', { name: 'Pixel 8 wants to send you 1 video' })
   await expect(offer).toContainText('Title of youtube:bbbbbbbbbbb')
+  await expect(offer).toContainText('B are free on this PC.')
   await until(() => here.state.step === 'ask')
   here.answer(true)
   await offer.getByRole('button', { name: 'Save 1 video' }).click()

@@ -31,7 +31,7 @@ export function DevicesLine() {
         </View>
       ))}
       {problem && <Alert>{problem}</Alert>}
-      <Button onPress={() => show()}>{sendName()}</Button>
+      <Button onPress={() => show([], 'pc')}>{sendName('pc')}</Button>
     </SettingLine>
   )
 }
