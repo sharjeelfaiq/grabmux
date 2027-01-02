@@ -2,7 +2,8 @@ import type { ReactNode } from 'react'
 import { Animated, View, type ViewStyle } from 'react-native'
 import Svg, { Path } from 'react-native-svg'
 import { RADIUS, useColours } from './colours'
-import { useSprung } from './motion'
+import { useGrown } from './motion'
+import { FILL } from './picture'
 import { Pressable } from './pressable'
 import { RowButton, useInRows } from './rows/group'
 import { Text } from './text'
@@ -26,7 +27,7 @@ const MARK = { width: 24, height: 24, alignItems: 'center', justifyContent: 'cen
 /** Only a drawing. The row around it is the control. What is chosen grows from the middle. */
 export function Mark({ isChosen, isRound }: { isChosen: boolean; isRound: boolean }) {
   const colours = useColours()
-  const size = useSprung(Number(isChosen))
+  const { scale, opacity } = useGrown(isChosen)
   const borderRadius = isRound ? 12 : RADIUS.inner
   return (
     <View
@@ -46,8 +47,8 @@ export function Mark({ isChosen, isRound }: { isChosen: boolean; isRound: boolea
           ...{ left: -2, top: -2 },
           borderRadius,
           backgroundColor: colours.mark,
-          opacity: size,
-          transform: [{ scale: size }],
+          opacity,
+          transform: [{ scale }],
         }}
       >
         {isRound ? (
@@ -67,24 +68,54 @@ export function Mark({ isChosen, isRound }: { isChosen: boolean; isRound: boolea
   )
 }
 
+interface PictureMarkProps {
+  isChosen: boolean
+  /** It came with the press, and was not there before. */
+  isNew?: boolean
+}
+
+const ON_PICTURE = { width: 26, height: 26, borderRadius: 13 } as const
+
 /** The same on a picture, where it has to be seen on every ground. */
-export function PictureMark({ isChosen }: { isChosen: boolean }) {
+export function PictureMark({ isChosen, isNew }: PictureMarkProps) {
   const colours = useColours()
+  const { scale, opacity } = useGrown(isChosen, isNew)
   return (
     <View
       style={{
-        width: 26,
-        height: 26,
-        borderWidth: isChosen ? 0 : 2,
-        borderRadius: 13,
+        ...ON_PICTURE,
+        borderWidth: 2,
         borderColor: '#ffffff',
-        backgroundColor: isChosen ? colours.primary : 'rgba(10, 12, 11, 0.45)',
-        alignItems: 'center',
-        justifyContent: 'center',
+        backgroundColor: 'rgba(10, 12, 11, 0.45)',
       }}
     >
-      {isChosen && <Tick colour={colours['primary-foreground']} />}
+      <Animated.View
+        testID="picture-mark"
+        style={{
+          ...ON_PICTURE,
+          // Over the line around it.
+          ...{ position: 'absolute', left: -2, top: -2 },
+          ...{ alignItems: 'center', justifyContent: 'center' },
+          backgroundColor: colours.primary,
+          opacity,
+          transform: [{ scale }],
+        }}
+      >
+        <Tick colour={colours['primary-foreground']} />
+      </Animated.View>
     </View>
+  )
+}
+
+/** Around a chosen picture. It fades in and out. */
+export function PictureFrame({ isChosen, isNew }: PictureMarkProps) {
+  const colours = useColours()
+  const { opacity } = useGrown(isChosen, isNew)
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={{ ...FILL, borderWidth: 4, borderColor: colours.primary, opacity }}
+    />
   )
 }
 

@@ -165,9 +165,9 @@ describe('a tick or a radio button', () => {
     expect(Number(styleOf(screen.getByTestId('mark')).opacity)).toBe(0)
     await screen.rerender(choice(true))
     const wanted = spring.mock.calls.map(([, { toValue }]) => toValue)
-    // The mark, and the corners of the row.
+    // The mark, and the corners of the row. Without motion, the mark is also there at once.
     expect(wanted).toEqual(hasMotion ? [1, 16] : [])
-    if (!hasMotion) expect(put.mock.calls).toEqual([[1], [16]])
+    if (!hasMotion) expect(put.mock.calls).toEqual([[1], [1], [16]])
   })
 })
 

@@ -245,6 +245,8 @@ Since GM-465 ([line](https://m3.material.io/components/progress-indicators/specs
   both places are in view. Nothing moves for a download that failed, on another page, or behind a panel that is open.
 - A small point beside Saved, in the colour of the words, says that something was saved since Saved was open. A screen reader
   says how many. It is there without motion too, and goes when Saved is opened.
+- The tick or point of a choice grows in with the spring Press, and only fades when it goes. On a picture, its frame fades in with it.
+  One that comes into view while scrolling stands still (GM-633).
 - These stay still: what is pointed at, problems, words and numbers, and the page while it scrolls.
 - Only the place and the transparency move, and colours change, because the graphics chip can do that
   without slowing a download.
