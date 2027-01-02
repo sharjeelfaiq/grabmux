@@ -192,6 +192,53 @@ for (const address of pages) {
   })
 }
 
+for (const width of [768, 1280, 1600]) {
+  test(`no line moves when the typeface comes late, ${width} wide`, async ({
+    browser,
+    browserName,
+  }) => {
+    test.skip(browserName !== 'chromium', 'Only Chromium can be slowed down')
+    test.setTimeout(90_000)
+    const moved: string[] = []
+    for (const address of [
+      '/',
+      '/docs',
+      '/docs/install-on-windows',
+      '/about',
+      '/privacy',
+      '/404',
+    ]) {
+      const window = await browser.newContext({ viewport: { width, height: 900 } })
+      const page = await window.newPage()
+      const tools = await window.newCDPSession(page)
+      await tools.send('Network.enable')
+      await tools.send('Network.emulateNetworkConditions', {
+        offline: false,
+        latency: 150,
+        downloadThroughput: (1.6 * 1024 * 1024) / 8,
+        uploadThroughput: (750 * 1024) / 8,
+      })
+      await tools.send('Emulation.setCPUThrottlingRate', { rate: 4 })
+      await page.goto(address, { waitUntil: 'networkidle' })
+      const shift = await page.evaluate(
+        () =>
+          new Promise<number>((done) => {
+            let sum = 0
+            new PerformanceObserver((list) => {
+              for (const entry of list.getEntries())
+                sum += (entry as unknown as { value: number }).value
+            }).observe({ type: 'layout-shift', buffered: true })
+            setTimeout(() => done(sum), 500)
+          }),
+      )
+      // The start page shows its picture first and the typeface after it, see page.tsx.
+      if (shift > (address === '/' ? 0.03 : 0.02)) moved.push(`${address}: ${shift}`)
+      await window.close()
+    }
+    expect(moved).toEqual([])
+  })
+}
+
 test('every answer forbids scripts, frames and other servers', async ({ request }) => {
   const { headers } = JSON.parse(
     readFileSync(path.join(import.meta.dirname, '../vercel.json'), 'utf8'),
@@ -569,6 +616,22 @@ test.describe('the field "Open in Grabmux"', () => {
         await expect(answer).toContainText('Your browser may ask')
         await expect(page).toHaveTitle(opens)
         expect(await page.title()).not.toContain('_r')
+        // The button says it for a moment, and a second press for the same link does nothing (GM-646).
+        const button = page.locator('.open button')
+        await expect(button).toHaveText('Opening')
+        const { width } = (await button.boundingBox())!
+        await page.evaluate(() => (document.title = 'pressed again'))
+        await button.click()
+        expect(await page.title()).toBe('pressed again')
+        await expect(button).toHaveText('Open in Grabmux')
+        expect((await button.boundingBox())!.width).toBeCloseTo(width, 0)
+        await button.click()
+        await expect(page).toHaveTitle(opens)
+        // A wrong link says at once what is wrong, and the button has its words again.
+        await field.fill('https://example.com/a')
+        await field.press('Enter')
+        await expect(answer).toContainText('This link is from another site.')
+        await expect(button).toHaveText('Open in Grabmux')
       } else {
         await expect(answer).toContainText('Grabmux is for Windows 11 and Android.')
         expect(await page.title()).toBe(title)

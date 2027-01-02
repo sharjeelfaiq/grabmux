@@ -35,6 +35,11 @@
   .wrap {
     padding-inline: var(--side);
   }
+  /* The whole page with its typeface, see page.tsx. */
+  .start-letters {
+    display: contents;
+    font-family: var(--font-letters-of-start), var(--other-letters);
+  }
   .turn-page-home h1,
   .turn-page-home h2 {
     font-size: clamp(2rem, 4vw, 3.25rem);
@@ -56,9 +61,11 @@
     text-decoration-thickness: 1px;
     text-underline-offset: 4px;
   }
-  .turn-page-home main p a:hover,
-  .without .more:hover {
-    text-decoration-thickness: 2px;
+  @media (hover: hover) {
+    .turn-page-home main p a:hover,
+    .without .more:hover {
+      text-decoration-thickness: 2px;
+    }
   }
   /* The story: a scene in 3D that follows the scrolling. Without it, still pictures stand beside the words. */
   .story {
@@ -80,7 +87,7 @@
     top: 80px;
     left: var(--side);
     padding: 10px 16px;
-    border-radius: 8px;
+    border-radius: var(--radius-md);
     background: var(--color-foreground);
     color: var(--color-background);
     font-size: 1rem;
@@ -354,14 +361,14 @@
     overflow: hidden;
     container-type: inline-size;
     background: var(--color-background);
-    border-radius: 12px;
+    border-radius: var(--radius-lg);
   }
   .win.pc {
     aspect-ratio: 1180/800;
   }
   .win.phone {
     aspect-ratio: 412/892;
-    border-radius: 20px;
+    border-radius: var(--radius-xl);
   }
   .win img {
     width: 100%;
@@ -575,9 +582,13 @@
     opacity: 0;
     cursor: pointer;
   }
-  .step label:hover,
   .step:has(:checked) label {
     color: var(--color-foreground);
+  }
+  @media (hover: hover) {
+    .step label:hover {
+      color: var(--color-foreground);
+    }
   }
   .step:has(:checked) label {
     font-weight: 700;
@@ -585,7 +596,7 @@
   .step label:has(:focus-visible) {
     outline: 3px solid var(--color-ring);
     outline-offset: 2px;
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
   }
   .step > div {
     display: none;
@@ -607,13 +618,13 @@
     grid-auto-columns: 1fr;
     padding: 4px;
     border: 0;
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     background: var(--color-muted);
   }
   .switch label {
     position: relative;
     padding: 9px 20px;
-    border-radius: 7px;
+    border-radius: var(--radius-sm);
     font-size: 1rem;
     font-weight: 600;
     text-align: center;
@@ -631,6 +642,11 @@
       display: grid;
       place-items: center;
       min-height: 48px;
+    }
+  }
+  @media (hover: hover) {
+    .switch label:not(:has(:checked)):hover {
+      background: var(--color-muted-hover);
     }
   }
   .switch label:has(:checked) {
@@ -766,8 +782,10 @@
     padding-block: 26px;
     text-decoration: none;
   }
-  .saves a:hover strong {
-    text-decoration-thickness: 2px;
+  @media (hover: hover) {
+    .saves a:hover strong {
+      text-decoration-thickness: 2px;
+    }
   }
   .saves strong {
     text-decoration: underline;
@@ -870,7 +888,7 @@
   .talk .me {
     margin-left: auto;
     padding: 12px 16px;
-    border-radius: 12px;
+    border-radius: var(--radius-lg);
     background: #2b302d;
     width: fit-content;
   }
@@ -891,7 +909,7 @@
   /* Questions */
   .asks {
     display: grid;
-    grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
     gap: 32px 64px;
     padding-block: clamp(72px, 10vw, 136px);
   }
@@ -908,7 +926,7 @@
     gap: 16px;
     margin-inline: -16px;
     padding: 18px 16px;
-    border-radius: 12px;
+    border-radius: var(--radius-lg);
     font-size: 1.1875rem;
     font-weight: 600;
     line-height: 1.35;
@@ -918,8 +936,10 @@
   .fold summary::-webkit-details-marker {
     display: none;
   }
-  .fold summary:hover {
-    background: var(--color-muted);
+  @media (hover: hover) {
+    .fold summary:hover {
+      background: var(--color-muted);
+    }
   }
   /* An arrow in a square of 24. It points down, and up while the answer is open. */
   .fold summary::after {
@@ -990,19 +1010,24 @@
     margin-top: 12px;
     padding: 6px;
     border: 2px solid #565e58;
-    border-radius: 10px;
+    border-radius: var(--radius-lg);
     background: #fff;
   }
   .open:has([aria-invalid='true']) .row {
     border-color: #a3261b;
     box-shadow: 0 0 0 2px #a3261b;
   }
+  @media (hover: hover) {
+    .open:not(:has([aria-invalid='true'])) .row:hover {
+      border-color: #121512;
+    }
+  }
   .open input {
     flex: 999 1 12rem;
     min-width: 0;
     padding: 10px 12px;
     border: 0;
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     background: none;
     color: #121512;
     font-size: 1.0625rem;

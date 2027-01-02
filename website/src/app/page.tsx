@@ -1,3 +1,4 @@
+import localFont from 'next/font/local'
 import { Fragment, type ReactNode } from 'react'
 import { formatBytes } from '@app/common/format-bytes'
 import { SITES } from '@app/facts/sites/sites'
@@ -23,6 +24,16 @@ import {
   systems,
 } from '@/lib/site'
 import './home.css'
+
+/** Here the typeface comes after the large picture, and then takes the place of the other letters (GM-522). */
+const startLetters = localFont({
+  src: '../../../shared/fonts/google-sans-latin.woff2',
+  weight: '400 700',
+  variable: '--font-letters-of-start',
+  display: 'swap',
+  preload: false,
+  adjustFontFallback: false,
+})
 
 const PAGE = {
   path: '/',
@@ -311,15 +322,17 @@ function End() {
 
 export default function HomePage() {
   return (
-    <Page {...PAGE} kind="home">
-      <Story />
-      <ThreeSteps />
-      {has('watch') && <Kept />}
-      <WhatItSaves />
-      <Sites />
-      {has('terminal') && has('aiApps') && <WithoutWindow />}
-      <Questions />
-      <End />
-    </Page>
+    <div className={`start-letters ${startLetters.variable}`}>
+      <Page {...PAGE} kind="home">
+        <Story />
+        <ThreeSteps />
+        {has('watch') && <Kept />}
+        <WhatItSaves />
+        <Sites />
+        {has('terminal') && has('aiApps') && <WithoutWindow />}
+        <Questions />
+        <End />
+      </Page>
+    </div>
   )
 }
