@@ -84,6 +84,11 @@
     background: var(--color-background);
     font-size: 1rem;
   }
+  @media (hover: hover) {
+    .find input:hover {
+      border-color: var(--color-foreground);
+    }
+  }
   .find input::placeholder {
     color: var(--color-muted-foreground);
     opacity: 1;
@@ -159,9 +164,11 @@
     font-size: 1rem;
     line-height: 1.35;
   }
-  .menu li a:hover {
-    background: var(--color-muted);
-    color: var(--color-foreground);
+  @media (hover: hover) {
+    .menu li a:not([aria-current]):hover {
+      background: var(--color-muted);
+      color: var(--color-foreground);
+    }
   }
   .menu li a[aria-current='page'],
   .menu li a[aria-current='true'] {
@@ -212,8 +219,10 @@
     color: var(--color-muted-foreground);
     line-height: 1.35;
   }
-  .toc a:hover {
-    color: var(--color-foreground);
+  @media (hover: hover) {
+    .toc a:hover {
+      color: var(--color-foreground);
+    }
   }
   /* Yellow would have too little contrast on a light page. */
   .toc a[aria-current] {
@@ -257,8 +266,10 @@
     text-decoration-thickness: 1px;
     text-underline-offset: 4px;
   }
-  .docs article a:hover {
-    text-decoration-thickness: 2px;
+  @media (hover: hover) {
+    .docs article a:hover {
+      text-decoration-thickness: 2px;
+    }
   }
   .docs article :is(strong, b) {
     font-weight: 600;
@@ -441,8 +452,10 @@
     font-weight: 600;
     line-height: 1.55;
   }
-  .docs .code button:hover {
-    background: var(--color-muted-hover);
+  @media (hover: hover) {
+    .docs .code button:hover {
+      background: var(--color-muted-hover);
+    }
   }
   .docs .tablebox {
     overflow-x: auto;
@@ -553,8 +566,10 @@
     font-weight: 600;
     line-height: 1.35;
   }
-  .docs .turn a:hover {
-    background: var(--color-muted-hover);
+  @media (hover: hover) {
+    .docs .turn a:hover {
+      background: var(--color-muted-hover);
+    }
   }
   .docs .turn small {
     display: block;
@@ -613,6 +628,12 @@
       font-size: 1rem;
       font-weight: 600;
       text-align: left;
+    }
+    @media (hover: hover) {
+      .unfold:hover,
+      .fold-up:hover {
+        background: var(--color-muted-hover);
+      }
     }
     .unfold > span {
       overflow: hidden;

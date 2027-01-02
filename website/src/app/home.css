@@ -56,9 +56,11 @@
     text-decoration-thickness: 1px;
     text-underline-offset: 4px;
   }
-  .turn-page-home main p a:hover,
-  .without .more:hover {
-    text-decoration-thickness: 2px;
+  @media (hover: hover) {
+    .turn-page-home main p a:hover,
+    .without .more:hover {
+      text-decoration-thickness: 2px;
+    }
   }
   /* The story: a scene in 3D that follows the scrolling. Without it, still pictures stand beside the words. */
   .story {
@@ -575,9 +577,13 @@
     opacity: 0;
     cursor: pointer;
   }
-  .step label:hover,
   .step:has(:checked) label {
     color: var(--color-foreground);
+  }
+  @media (hover: hover) {
+    .step label:hover {
+      color: var(--color-foreground);
+    }
   }
   .step:has(:checked) label {
     font-weight: 700;
@@ -631,6 +637,11 @@
       display: grid;
       place-items: center;
       min-height: 48px;
+    }
+  }
+  @media (hover: hover) {
+    .switch label:not(:has(:checked)):hover {
+      background: var(--color-muted-hover);
     }
   }
   .switch label:has(:checked) {
@@ -766,8 +777,10 @@
     padding-block: 26px;
     text-decoration: none;
   }
-  .saves a:hover strong {
-    text-decoration-thickness: 2px;
+  @media (hover: hover) {
+    .saves a:hover strong {
+      text-decoration-thickness: 2px;
+    }
   }
   .saves strong {
     text-decoration: underline;
@@ -918,8 +931,10 @@
   .fold summary::-webkit-details-marker {
     display: none;
   }
-  .fold summary:hover {
-    background: var(--color-muted);
+  @media (hover: hover) {
+    .fold summary:hover {
+      background: var(--color-muted);
+    }
   }
   /* An arrow in a square of 24. It points down, and up while the answer is open. */
   .fold summary::after {
@@ -996,6 +1011,11 @@
   .open:has([aria-invalid='true']) .row {
     border-color: #a3261b;
     box-shadow: 0 0 0 2px #a3261b;
+  }
+  @media (hover: hover) {
+    .open:not(:has([aria-invalid='true'])) .row:hover {
+      border-color: #121512;
+    }
   }
   .open input {
     flex: 999 1 12rem;
