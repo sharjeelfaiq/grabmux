@@ -23,7 +23,9 @@ interface Body {
   properties: object
 }
 const sent: Body[] = []
+const languages = new Set<string | undefined>()
 const server = createServer((request, response) => {
+  languages.add(request.headers['accept-language'])
   let text = ''
   request.on('data', (piece: Buffer) => (text += piece.toString()))
   request.on('end', () => {
@@ -180,6 +182,8 @@ test('sends the way of one video after a yes, and nothing about the video', asyn
   expect(events()).toContain('download video')
   const first = sent[0]!.distinct_id
   expect(new Set(sent.map(({ distinct_id }) => distinct_id))).toEqual(new Set([first]))
+  // Not the language of this PC.
+  expect([...languages]).toEqual(['en'])
   const all = JSON.stringify(sent)
   for (const word of ['works_', 'youtube', 'Kites', 'mp4', profile.slice(-8)]) {
     expect(all.toLowerCase()).not.toContain(word.toLowerCase())

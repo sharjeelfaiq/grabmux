@@ -5,6 +5,12 @@ import type { Sent } from '@shared/facts/usage/steps'
 export const USAGE_ADDRESS = 'https://eu.i.posthog.com/i/v0/e/'
 /** A blocker may never answer. */
 const LIMIT_MS = 10_000
+const HEADERS = {
+  'Content-Type': 'application/json',
+  'User-Agent': 'Grabmux',
+  // Windows would add the language of the computer.
+  'Accept-Language': 'en',
+}
 
 interface Receiver {
   key: string
@@ -42,7 +48,7 @@ export async function sendStep(
   try {
     const response = await fetch(address, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'User-Agent': 'Grabmux' },
+      headers: HEADERS,
       body: JSON.stringify(bodyOf(key, sent)),
       credentials: 'omit',
       redirect: 'error',

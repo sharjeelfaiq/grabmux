@@ -400,7 +400,7 @@ Grabmux can tell which ways people take through it, but only after a yes (GM-587
   new at each start and after a day, and is written nowhere. So nobody can be followed from one start to the next.
 - Never sent: links, IDs, titles, channels, pictures, search words, names of sites, files, folders and collections, sign-ins, texts,
   logs, error messages, the name of the device, and anything about WhatsApp statuses except that their page was opened.
-- The steps go to PostHog in Frankfurt, in one request each, without cookies. The request asks PostHog to make no profile, to work
+- The steps go to PostHog in Frankfurt, in one request each, without cookies and without the language of the device. The request asks PostHog to make no profile, to work
   out no place, and to put `0.0.0.0` where the internet address would stand. PostHog still sees the address while it answers, as every server does. That it
   keeps none is a setting in the account of the owner, see [maintenance.md](maintenance.md#how-people-use-grabmux).
 - The question comes once, after the third saved video. No answer counts as no. The answer, its day and the version of the question

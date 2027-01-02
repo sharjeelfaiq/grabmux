@@ -83,7 +83,11 @@ it('sends exactly this after a yes', async () => {
   )
   expect(init).toMatchObject({
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'User-Agent': 'Grabmux' },
+    headers: {
+      'Content-Type': 'application/json',
+      'User-Agent': 'Grabmux',
+      'Accept-Language': 'en',
+    },
     credentials: 'omit',
   })
   expect(bodies(fetch)).toEqual([
@@ -327,8 +331,9 @@ it('takes only the kind of step out of what the page asks for', async () => {
   for (const name of Object.keys(requests) as (keyof typeof requests)[]) {
     usage.heard(name, wish)
     usage.heard(name, link)
-    await settle()
+    await new Promise((resolve) => setImmediate(resolve))
   }
+  await settle()
   const sent = bodies(fetch)
   expect(sent.length).toBeGreaterThan(20)
   for (const { event, properties } of sent) {
