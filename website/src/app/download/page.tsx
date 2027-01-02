@@ -49,6 +49,7 @@ export default function DownloadPage() {
                 : 'For 64-bit Windows 11. It has not been tested on Windows 10.'
             }
             button="Download for Windows 11"
+            steps="warning"
           >
             Windows will warn you. <a href="#warning">See what to do</a>
           </AppOffer>
@@ -58,6 +59,7 @@ export default function DownloadPage() {
             name="For your phone"
             needs={`For 64-bit phones and tablets with Android ${OLDEST_ANDROID} or newer.`}
             button="Download for Android"
+            steps="android-install"
           >
             Android asks before it installs. <a href="#android-install">See the steps</a>
           </AppOffer>

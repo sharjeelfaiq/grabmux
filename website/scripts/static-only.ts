@@ -1,7 +1,7 @@
 /**
  * Next.js always adds its scripts to an export. This takes them out again, which lets vercel.json
  * forbid them and makes the pages smaller. Then it adds the few small scripts that are our own: one for
- * the start page, one for the docs and one for /connect. Every other page has none. Once the website has
+ * the start page, one for the docs, one for the download page and one for /connect. Every other page has none. Once the website has
  * an ID for counting visits, all pages but /connect and the error page also get the script that asks for it.
  */
 import { readdir, readFile, rm, writeFile } from 'node:fs/promises'
@@ -22,9 +22,11 @@ const scriptOf = (entry: string, html: string) =>
     ? 'home.js'
     : entry === 'connect.html'
       ? 'connect.js'
-      : html.includes('id="all-guides"')
-        ? 'docs.js'
-        : null
+      : entry === 'download.html'
+        ? 'download.js'
+        : html.includes('id="all-guides"')
+          ? 'docs.js'
+          : null
 
 const FONT_LINK = /<link\b[^>]*\bas="font"[^>]*>/
 /** Next.js leaves it out on the page for wrong addresses (GM-645). */
@@ -101,6 +103,7 @@ const makeScript = (entry: string, name: string, define = {}) =>
   })
 await makeScript('connect.ts', 'connect.js')
 await makeScript('docs.ts', 'docs.js')
+await makeScript('download.ts', 'download.js')
 await makeScript('home.ts', 'home.js')
 // The start page loads it after the words, and only where it can be drawn.
 await makeScript('scene.js', 'scene.js')

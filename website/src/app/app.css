@@ -329,6 +329,31 @@
   .offers .small {
     font-size: 1rem;
   }
+  /* What comes after a press on the button, see src/script/download.ts. */
+  .next-steps {
+    height: 0;
+    min-height: 0;
+    overflow: clip;
+  }
+  .next-steps.is-open {
+    height: auto;
+  }
+  .offers .next-steps p {
+    margin-top: 0;
+    font-weight: 600;
+  }
+  .offers .next-steps.is-open p {
+    margin-block: 20px 12px;
+  }
+  .next-steps ol {
+    margin-bottom: 16px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .next-steps {
+      interpolate-size: allow-keywords;
+      transition: height var(--motion-long) var(--comes);
+    }
+  }
   .offers a:not(.on-yellow) {
     text-decoration: underline;
     text-decoration-thickness: 1px;

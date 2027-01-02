@@ -138,6 +138,16 @@ The field on the home page hands a link to the app on the same device.
 A website cannot know whether an app is installed, so the way to the download always stands below. The
 form itself is never sent, which `form-action 'none'` in `vercel.json` makes sure of.
 
+## After a press on Download
+
+The next steps open below the button on `/download` (GM-637). Without the script, the page and the download
+work as before.
+
+- `src/script/download.ts` copies the steps from the row `#warning` or `#android-install`, so their text is
+  written once. On an Android phone it leaves out the step about opening the page on the phone.
+- It says "Your browser is getting the file", and never that the file is there, because a page cannot know that.
+- It sends nothing, loads nothing, keeps nothing and sets no cookie.
+
 ## Connect with a PC
 
 `/connect` is for sending videos between a phone and a PC (GM-283). No page leads to it, and search
@@ -196,9 +206,9 @@ At the top of the repository, `npm run setup -- website` installs it, `npm run w
 
 - `npm run build` writes the finished pages to `out/`. `scripts/static-only.ts` takes out the
   scripts that Next.js adds, and adds our own from `src/script/`: `home.js` on the start page, `docs.js` on
-  the pages with the side bar, and `connect.js` on `/connect`. While visits are counted, all pages but
-  `/connect` also have `visits.js`. `vercel.json` forbids every script elsewhere,
-  so a new page with the side bar needs its address there.
+  the pages with the side bar, `download.js` on `/download`, and `connect.js` on `/connect`. While visits
+  are counted, all pages but `/connect` also have `visits.js`. `vercel.json` forbids every script
+  elsewhere, so a new page with the side bar needs its address there.
 - `npm run test:pages` opens the pages from `out/` with the headers of `vercel.json`. It checks
   each page at a width of 320 px, in light and dark, for accessibility, dead links and requests
   to other servers. It also uses each page with the keyboard alone, measures how fast it appears on

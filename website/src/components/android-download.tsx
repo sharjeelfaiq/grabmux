@@ -19,7 +19,7 @@ export function AndroidDownload({ app }: { app: AppFile }) {
         </Row>
         <Row level={3} id="android-install" name="Install it">
           <Steps>
-            <li>Open this page on your phone and download the app.</li>
+            <li data-on-pc>Open this page on your phone and download the app.</li>
             <li>
               Open the file. The first time, Android asks whether your browser may install apps.
               Allow it and go back.

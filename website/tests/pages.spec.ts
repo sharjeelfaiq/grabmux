@@ -18,7 +18,8 @@ const { newest, android } = JSON.parse(
 
 /** The pages with the side bar of the docs, and the few that have a script. */
 const isInDocs = (address: string) => /^\/(docs|help|sites|reliability)(\/|$)/.test(address)
-const hasScript = (address: string) => ['/', '/connect'].includes(address) || isInDocs(address)
+const hasScript = (address: string) =>
+  ['/', '/connect', '/download'].includes(address) || isInDocs(address)
 const hasGuide = (address: string) => pages.includes(address)
 /** The question about counting visits, see visits.spec.ts. */
 const hasVisits = files.includes('visits.js')
