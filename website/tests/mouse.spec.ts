@@ -56,7 +56,9 @@ for (const width of [390, 1280]) {
                   ...[style.textDecorationLine, style.textDecorationThickness],
                 ].join()
               })
-              return { colours: colours.join('|'), size: [width, height] }
+              // Firefox counts places in such small parts that they differ by 0.00002 pixels.
+              const size = [width, height].map((side) => Math.round(side * 10) / 10)
+              return { colours: colours.join('|'), size }
             })
           await page.mouse.move(0, 0)
           const before = await look()
