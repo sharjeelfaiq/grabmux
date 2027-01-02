@@ -48,7 +48,7 @@ const ELSEWHERE = [
   /^desktop\/(\.dev|dist|vendor)\b/,
   /^(engines|licences|extractor|yt_dlp)\//,
   /^(\/?\.well-known|\.dev)\//,
-  /^(connect|docs|home|visits)\.js$/,
+  /^(connect|docs|download|home|visits)\.js$/,
   /^(grabmux|texts)(-[\w-]+)?\.db$/,
   /^(SHA256SUMS|SOURCES|ANDROID_KEY|robots)\.txt$/,
   /^(latest\.yml|(out\/)?(sitemap\.xml|llms\.txt)|sponsorblock\.py|scripts\/build\.py|\.\w+)$/,
