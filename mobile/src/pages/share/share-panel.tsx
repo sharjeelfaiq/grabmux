@@ -2,6 +2,8 @@ import type { Video } from '@shared/api'
 import { failureMessage } from '@shared/facts/problems/failures'
 import { usualName } from '@shared/facts/video/preset'
 import { useAppStore } from '@shared/ui/app/app-store'
+import { STARTING } from '@shared/ui/download-page'
+import { useStarting } from '@shared/ui/downloads/starting'
 import { reportParts } from '@shared/ui/problems/failure-step'
 import { useQueueStore } from '@shared/ui/queue/queue-store'
 import { useSavedBefore } from '@shared/ui/saved/saved-before'
@@ -145,6 +147,7 @@ function Panel({ video, children, footer, onClose }: FrameProps) {
 function Reading({ link, onClose }: { link: string; onClose: () => void }) {
   const settings = useAppStore((state) => state.settings)
   const { saveLink, problem } = useQueueStore()
+  const { pressed, isSlow, press } = useStarting()
   return (
     <Panel
       video={null}
@@ -155,9 +158,12 @@ function Reading({ link, onClose }: { link: string; onClose: () => void }) {
             variant="default"
             isLarge
             disabled={!canSaveAtOnce(link)}
-            onPress={() => void askForNotifications().then(() => saveLink(link))}
+            isBusy={pressed !== null}
+            onPress={() =>
+              void press('start', () => askForNotifications().then(() => saveLink(link)))
+            }
           >
-            Download
+            {isSlow ? STARTING : 'Download'}
           </Button>
         </Footer>
       }

@@ -1,9 +1,19 @@
-import type { ReactNode } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 
+/** Grows in when something is chosen, and fades when it no longer is. Its class is in motion.css. */
+export const growing = (isOn: boolean) => ({ 'data-off': isOn ? undefined : '' })
+
 /** The tick that all marks and chips share, in the colour of the words around it. */
-export const TickSign = () => (
-  <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden className="shrink-0">
+export const TickSign = ({ className, ...props }: ComponentProps<'svg'>) => (
+  <svg
+    width="14"
+    height="14"
+    viewBox="0 0 14 14"
+    aria-hidden
+    className={cn('shrink-0', className)}
+    {...props}
+  >
     <path d="M2 7.5 5.5 11 12 3.5" fill="none" stroke="currentColor" strokeWidth="2.4" />
   </svg>
 )
@@ -17,7 +27,7 @@ export const RadioMark = ({ isChosen }: { isChosen: boolean }) => (
       isChosen ? 'border-mark bg-mark' : 'border-input',
     )}
   >
-    {isChosen && <span className="size-2 rounded-full bg-mark-foreground" />}
+    <span {...growing(isChosen)} className="grows size-2 rounded-full bg-mark-foreground" />
   </span>
 )
 
@@ -43,7 +53,7 @@ export const Tick = ({ checked, onChange }: TickProps) => (
         onChange={({ target }) => onChange(target.checked)}
         className={UNSEEN}
       />
-      {checked && <TickSign />}
+      <TickSign {...growing(checked)} className="grows" />
     </span>
   </span>
 )

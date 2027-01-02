@@ -13,10 +13,16 @@ export function DownloadRefusal() {
 
 /** While something is being downloaded, another video can only wait for its turn. */
 export function DownloadButtons() {
-  const { canStart, isOff, start, add, startLabel, addLabel } = useDownloadButtons()
+  const { canStart, isOff, pressed, start, add, startLabel, addLabel } = useDownloadButtons()
   if (!canStart && addLabel) {
     return (
-      <Button variant="default" isLarge disabled={isOff} onPress={() => void add()}>
+      <Button
+        variant="default"
+        isLarge
+        disabled={isOff}
+        isBusy={pressed === 'add'}
+        onPress={() => void add()}
+      >
         {addLabel}
       </Button>
     )
@@ -28,7 +34,8 @@ export function DownloadButtons() {
         isLarge
         style={{ flex: 1 }}
         disabled={isOff}
-        onPress={() => void askForNotifications().then(start)}
+        isBusy={pressed === 'start'}
+        onPress={() => void start(askForNotifications)}
       >
         {startLabel}
       </Button>
@@ -37,6 +44,7 @@ export function DownloadButtons() {
           variant="plain"
           accessibilityLabel={`Later: ${addLabel}`}
           disabled={isOff}
+          isBusy={pressed === 'add'}
           onPress={() => void add()}
         >
           Later

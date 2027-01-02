@@ -9,10 +9,9 @@ import {
 import { useHistoryStore } from '@shared/ui/saved/history-store'
 import { useSendStore } from '@shared/ui/send/send-store'
 import { sendName } from '@shared/ui/send/send-view'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { View } from 'react-native'
-import { PictureMark } from '../../ui/choice'
-import { useColours } from '../../ui/colours'
+import { PictureFrame, PictureMark } from '../../ui/choice'
 import { DarkButton, DarkLine } from '../../ui/above/dark-line'
 import { MenuButton, MenuGroup, MoreMenu } from '../../ui/above/more-menu'
 import { FILL } from '../../ui/picture'
@@ -63,14 +62,17 @@ export function Choosable(props: ChoosableProps) {
 
 /** Lies on the picture while several are chosen. */
 export function ChosenMark({ id }: { id: string }) {
-  const colours = useColours()
   const isChoosing = useIsChoosing()
   const isChosen = useIsChosen(id)
+  // A picture that comes into view while others are chosen already stands still.
+  const [wasChoosing] = useState(isChoosing)
   if (!isChoosing) return null
+  const state = { isChosen, isNew: !wasChoosing }
   return (
-    <View style={{ ...FILL, borderWidth: isChosen ? 4 : 0, borderColor: colours.primary }}>
-      <View style={{ position: 'absolute', left: isChosen ? 4 : 8, top: isChosen ? 4 : 8 }}>
-        <PictureMark isChosen={isChosen} />
+    <View style={FILL}>
+      <PictureFrame {...state} />
+      <View style={{ position: 'absolute', left: 8, top: 8 }}>
+        <PictureMark {...state} />
       </View>
     </View>
   )

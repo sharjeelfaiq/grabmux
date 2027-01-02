@@ -107,6 +107,33 @@ export function useSprung(wanted: number): Animated.Value {
   return value
 }
 
+/**
+ * The sign of a choice. It grows in with the spring, and only fades when it goes. One that is chosen from the start
+ * stands still, except when it came with the press itself.
+ */
+export function useGrown(isOn: boolean, isNew = false) {
+  const last = useRef(isOn && !isNew)
+  const [[scale, opacity]] = useState(() => {
+    const start = Number(isOn && !(isNew && hasMotion()))
+    return [new Animated.Value(start), new Animated.Value(start)] as const
+  })
+  useEffect(() => {
+    if (last.current === isOn) return
+    last.current = isOn
+    if (!hasMotion()) {
+      scale.setValue(Number(isOn))
+      opacity.setValue(Number(isOn))
+    } else if (isOn) {
+      Animated.spring(scale, { ...springing('press'), toValue: 1 }).start()
+      Animated.timing(opacity, { ...timing('fade'), toValue: 1 }).start()
+    } else {
+      const fade = Animated.timing(opacity, { ...timing('fade'), toValue: 0 })
+      fade.start(({ finished }) => finished && scale.setValue(0))
+    }
+  }, [isOn, scale, opacity])
+  return { scale, opacity }
+}
+
 let isStill = false
 /** Somebody has put the parts by hand where the next change shows them, so nothing glides once more. */
 export const keepStill = (wanted: boolean) => void (isStill = wanted)

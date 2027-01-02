@@ -50,6 +50,27 @@
   }
 }
 
+/* The sign of a choice grows in, and only fades when it goes. What is chosen from the start stands still. */
+.grows {
+  transition:
+    scale var(--motion-press) var(--ease-press),
+    opacity var(--motion-fade) linear;
+  &[data-off] {
+    opacity: 0;
+    scale: 0;
+    transition:
+      opacity var(--motion-fade) linear,
+      scale 0s var(--motion-fade);
+  }
+  /* The first one that is chosen brings the signs of all pictures with it. */
+  &[data-new] {
+    @starting-style {
+      opacity: 0;
+      scale: 0;
+    }
+  }
+}
+
 /* A picture appears once it is loaded, which ui/soft-picture.tsx says. */
 .soft-picture {
   transition: opacity var(--motion-short) linear;

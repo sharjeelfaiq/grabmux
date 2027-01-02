@@ -9,11 +9,11 @@ import {
 } from '@shared/ui/saved/choice-store'
 import { useSendStore } from '@shared/ui/send/send-store'
 import { sendName } from '@shared/ui/send/send-view'
-import { useEffect, type ComponentProps, type MouseEvent, type ReactNode } from 'react'
+import { useEffect, useState, type ComponentProps, type MouseEvent, type ReactNode } from 'react'
 import { Button } from '@/ui/button'
 import { IconButton } from '@/ui/icon'
 import { opensMenu } from '@/ui/menus/menu-box'
-import { TickSign } from '@/ui/choice'
+import { growing, TickSign } from '@/ui/choice'
 import { MenuButton, MenuGroup, MoreMenu } from '@/ui/menus/more-menu'
 import { hasMenu } from '@/ui/menus/right-click'
 import { cn } from '@/lib/utils'
@@ -47,6 +47,8 @@ interface ChoosableProps extends Omit<ComponentProps<'button'>, 'onClick' | 'id'
 export function Choosable({ id, title, entries, open, children, ...props }: ChoosableProps) {
   const isChoosing = useIsChoosing()
   const isChosen = useIsChosen(id)
+  // A picture that comes into view while others are chosen already stands still.
+  const [wasChoosing] = useState(isChoosing)
   if (!open && !isChoosing) {
     // The way for the keyboard is Select in its menu.
     return (
@@ -72,32 +74,32 @@ export function Choosable({ id, title, entries, open, children, ...props }: Choo
       )}
     >
       {children}
-      {isChoosing && (
-        <span
-          className={cn(
-            'absolute inset-0 rounded-[inherit]',
-            // The line inside parts it from a picture in the same colour.
-            isChosen && 'border-4 border-mark inset-shadow-[0_0_0_2px_var(--color-background)]',
-          )}
-        >
-          <Mark isChosen={isChosen} />
-        </span>
-      )}
+      {isChoosing && <Mark isChosen={isChosen} isNew={!wasChoosing} />}
     </button>
   )
 }
 
-/** In the corner of the picture, readable on every one. */
-const Mark = ({ isChosen }: { isChosen: boolean }) => (
-  <span
-    className={cn(
-      'absolute top-2 left-2 grid size-6.5 place-items-center rounded-full',
-      isChosen ? 'bg-primary text-primary-foreground' : 'border-2 border-tag-foreground bg-tag',
-    )}
-  >
-    {isChosen && <TickSign />}
-  </span>
-)
+/** A frame and a tick in the corner of the picture, readable on every one. */
+function Mark({ isChosen, isNew }: { isChosen: boolean; isNew: boolean }) {
+  const state = { ...growing(isChosen), 'data-new': isNew ? '' : undefined }
+  return (
+    <>
+      <span
+        {...state}
+        // The line inside parts it from a picture in the same colour.
+        className="grows absolute inset-0 rounded-[inherit] border-4 border-mark inset-shadow-[0_0_0_2px_var(--color-background)] scale-100!"
+      />
+      <span className="absolute top-2 left-2 size-6.5 rounded-full border-2 border-tag-foreground bg-tag">
+        <span
+          {...state}
+          className="grows absolute -inset-0.5 grid place-items-center rounded-full bg-primary text-primary-foreground"
+        >
+          <TickSign />
+        </span>
+      </span>
+    </>
+  )
+}
 
 /** After Select in its menu, the keyboard goes on from its picture. */
 export function select(id: string): void {

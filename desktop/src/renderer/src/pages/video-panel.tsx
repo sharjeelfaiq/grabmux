@@ -137,17 +137,26 @@ function DownloadRefusal() {
 
 /** While something is being downloaded, another video can only wait for its turn. */
 function DownloadButtons() {
-  const { canStart, isOff, start, add, startLabel, addLabel } = useDownloadButtons()
+  const { canStart, isOff, pressed, news, start, add, startLabel, addLabel } = useDownloadButtons()
+  const main = { variant: 'default', size: 'large', disabled: isOff } as const
+  const said = (
+    <span role="status" className="sr-only">
+      {news}
+    </span>
+  )
   if (!canStart && addLabel) {
     return (
-      <Button variant="default" size="large" disabled={isOff} onClick={() => void add()}>
-        {addLabel}
-      </Button>
+      <>
+        <Button {...main} aria-busy={pressed === 'add'} onClick={() => void add()}>
+          {addLabel}
+        </Button>
+        {said}
+      </>
     )
   }
   return (
     <>
-      <Button variant="default" size="large" disabled={isOff} onClick={() => void start()}>
+      <Button {...main} aria-busy={pressed === 'start'} onClick={() => void start()}>
         {startLabel}
       </Button>
       {addLabel && (
@@ -156,11 +165,13 @@ function DownloadButtons() {
           className="min-h-12 px-4"
           aria-label={`Later: ${addLabel}`}
           disabled={isOff}
+          aria-busy={pressed === 'add'}
           onClick={() => void add()}
         >
           Later
         </Button>
       )}
+      {said}
     </>
   )
 }

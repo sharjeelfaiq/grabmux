@@ -1,16 +1,23 @@
-import type { ReactNode } from 'react'
-import { View, type PressableProps } from 'react-native'
+import { useEffect, useState, type ReactNode } from 'react'
+import { Animated, type PressableProps } from 'react-native'
 import { RADIUS, useColours } from '../colours'
+import { hasMotion, springing } from '../motion'
 import { Pressable } from '../pressable'
 import { Text } from '../text'
 
-/** One line of news above the bar, in the opposite colours of the page. */
+/** One line of news above the bar, in the opposite colours of the page. It comes up from below. */
 export function DarkLine({ children }: { children: ReactNode }) {
   const colours = useColours()
+  const [below] = useState(() => new Animated.Value(hasMotion() ? 16 : 0))
+  useEffect(() => {
+    if (hasMotion()) Animated.spring(below, { ...springing('page'), toValue: 0 }).start()
+  }, [below])
   return (
-    <View
+    <Animated.View
+      testID="dark-line"
       accessibilityLiveRegion="polite"
       style={{
+        transform: [{ translateY: below }],
         flexDirection: 'row',
         alignItems: 'center',
         gap: 8,
@@ -23,7 +30,7 @@ export function DarkLine({ children }: { children: ReactNode }) {
       }}
     >
       {children}
-    </View>
+    </Animated.View>
   )
 }
 

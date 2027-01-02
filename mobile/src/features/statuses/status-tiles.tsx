@@ -5,10 +5,9 @@ import engine, { type StatusFile } from '../../../modules/grabmux-engine'
 import { LongList } from '../saved/long-list'
 import { openStatus, statusName } from './open-status'
 import { isVideo, savedStatus, useStatusStore, wantedStatuses } from './status-store'
-import { PictureMark } from '../../ui/choice'
-import { useColours } from '../../ui/colours'
+import { PictureFrame, PictureMark } from '../../ui/choice'
 import { SoftPicture } from '../../ui/soft-picture'
-import { FILL, Frame, Tag } from '../../ui/picture'
+import { Frame, Tag } from '../../ui/picture'
 import { Pressable } from '../../ui/pressable'
 import { useRoom } from '../../ui/room'
 
@@ -60,7 +59,6 @@ interface StatusTileProps {
 
 function StatusTile(props: StatusTileProps) {
   const { status, isTicked, isSaved, onPress, onChoose, onHold } = props
-  const colours = useColours()
   const picture = useStatusPicture(status.uri)
   const name = `${statusName(status)}${isSaved ? ', saved' : ''}`
   return (
@@ -78,7 +76,7 @@ function StatusTile(props: StatusTileProps) {
       >
         <Frame hasPicture={picture !== null} style={{ aspectRatio: 3 / 4, borderRadius: 0 }}>
           {picture && <SoftPicture source={{ uri: picture }} resizeMode="cover" />}
-          {isTicked && <View style={{ ...FILL, borderWidth: 4, borderColor: colours.primary }} />}
+          <PictureFrame isChosen={isTicked} />
           {isSaved && <Tag style={{ top: 6, right: 6 }}>Saved</Tag>}
           {isVideo(status) && <Tag style={{ right: 6, bottom: 6 }}>Video</Tag>}
         </Frame>
