@@ -56,16 +56,17 @@ for (const width of [390, 1280]) {
                   ...[style.textDecorationLine, style.textDecorationThickness],
                 ].join()
               })
-              // Firefox counts places in such small parts that they differ by 0.00002 pixels.
-              const size = [width, height].map((side) => Math.round(side * 10) / 10)
-              return { colours: colours.join('|'), size }
+              return { colours: colours.join('|'), size: [width, height] }
             })
           await page.mouse.move(0, 0)
           const before = await look()
           await one.hover()
           const name = await one.evaluate((element) => element.outerHTML.slice(0, 120))
           await expect.poll(async () => (await look()).colours, name).not.toBe(before.colours)
-          expect((await look()).size, name).toEqual(before.size)
+          const { size } = await look()
+          // Firefox counts places in such small parts that they differ by 0.00002 pixels.
+          for (const [side, length] of before.size.entries())
+            expect(Math.abs(size[side]! - length), name).toBeLessThan(0.1)
         }
       })
     }
