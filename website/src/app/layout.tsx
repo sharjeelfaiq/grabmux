@@ -6,12 +6,15 @@ import './app.css'
 
 /**
  * The typeface of both apps, from their own file. All words of the website are in Latin letters. Each page
- * asks for it first of all, so that its words do not move. Only the start page does not, see static-only.ts.
+ * asks for it first of all. If it still comes too late, that page keeps the letters it began with, because lines
+ * would break in other places and the text would jump (GM-645). The next page has it then. The start page is
+ * another case, see page.tsx and static-only.ts.
  */
 const letters = localFont({
   src: '../../../shared/fonts/google-sans-latin.woff2',
   weight: '400 700',
   variable: '--font-letters',
+  display: 'optional',
   // app.css has a better one, with a bold face of its own.
   adjustFontFallback: false,
 })

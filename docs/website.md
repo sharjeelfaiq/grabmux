@@ -61,6 +61,23 @@ The rest of the text is written only once, in the page that shows it: `website/s
 messages. Change `LEGAL_CHANGED` in `website/src/lib/site.ts` whenever the privacy, terms or licence page
 changes.
 
+## Small rules for every page
+
+The owner's list of 20 details was compared with the website on 2027-01-02 (GM-639 to GM-646). What was missing is built, and
+tests hold it:
+
+| What                                                                                                                                                                           | Test                    |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------- |
+| Corners come from the table in `app.css`: 4 for small parts inside others, 8 for what can be pressed, 12 for groups and pictures, 20 for large panels                          | `tests/corners.test.ts` |
+| What can be pressed answers a mouse with a colour or a line. Nothing moves, and a finger leaves nothing behind                                                                 | `tests/mouse.spec.ts`   |
+| The open page is marked in the footer too                                                                                                                                      | `tests/footer.spec.ts`  |
+| No title has a single word alone on its last line                                                                                                                              | `tests/titles.spec.ts`  |
+| A press on a link inside a page glides to its heading. With less motion, with the keyboard and from an address it is there at once                                             | `tests/glide.spec.ts`   |
+| Lines stay where they are when the typeface comes late. Such a page keeps the letters it began with, and the next one has Google Sans. Only the start page changes its letters | `tests/pages.spec.ts`   |
+| "Open in Grabmux" says "Opening" for two seconds, and never that the app is open                                                                                               | `tests/pages.spec.ts`   |
+
+The bar at the top does not stay and does not shrink: the owner decided it on 2026-12-31 (GM-507).
+
 ## Write a guide
 
 A guide is an entry in one of the files in `website/src/content/guides`: its place in the side bar, what

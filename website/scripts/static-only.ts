@@ -26,6 +26,11 @@ const scriptOf = (entry: string, html: string) =>
         ? 'docs.js'
         : null
 
+const FONT_LINK = /<link\b[^>]*\bas="font"[^>]*>/
+/** Next.js leaves it out on the page for wrong addresses (GM-645). */
+const fontLink = FONT_LINK.exec(await readFile(path.join(out, 'download.html'), 'utf8'))?.[0]
+if (!fontLink) throw new Error('No page asks for the typeface first')
+
 const counts: Record<string, number> = {}
 for (const entry of await readdir(out, { recursive: true })) {
   const file = path.join(out, entry)
@@ -37,7 +42,8 @@ for (const entry of await readdir(out, { recursive: true })) {
       .replace(/<link\b[^>]*\bas="script"[^>]*>/g, '')
     // On the start page, the typeface and the large picture would wait for each other: 0.4 seconds more until a
     // slow phone shows it (GM-522). Its words may move a little instead. On a page full of text, that would jump.
-    if (entry === 'index.html') clean = clean.replace(/<link\b[^>]*\bas="font"[^>]*>/, '')
+    if (entry === 'index.html') clean = clean.replace(FONT_LINK, '')
+    else if (!FONT_LINK.test(clean)) clean = clean.replace('</head>', `${fontLink}</head>`)
     if (/<script(?![^>]*application\/ld\+json)/.test(clean))
       throw new Error(`${entry} has a script`)
     // vercel.json forbids these too, so the browser would leave them out.

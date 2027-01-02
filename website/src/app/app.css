@@ -54,9 +54,7 @@
 
 /* The type and shape of the apps, see docs/design/README.md. */
 @theme {
-  --font-sans:
-    var(--font-letters), 'Letters while loading', 'Letters on Android', 'Segoe UI', system-ui,
-    sans-serif;
+  --font-sans: var(--font-letters), var(--other-letters);
   /* Small parts inside others, what can be pressed, pictures and groups, and large panels. */
   --radius-*: initial;
   --radius-sm: 4px;
@@ -68,6 +66,8 @@
 @layer base {
   :root {
     color-scheme: light dark;
+    --other-letters:
+      'Letters while loading', 'Letters on Android', 'Segoe UI', system-ui, sans-serif;
     /* The edge of the text, on a phone, and below on everything wider. */
     --side: 16px;
     /* About 73 letters. */

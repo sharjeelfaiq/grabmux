@@ -35,6 +35,11 @@
   .wrap {
     padding-inline: var(--side);
   }
+  /* The whole page with its typeface, see page.tsx. */
+  .start-letters {
+    display: contents;
+    font-family: var(--font-letters-of-start), var(--other-letters);
+  }
   .turn-page-home h1,
   .turn-page-home h2 {
     font-size: clamp(2rem, 4vw, 3.25rem);
