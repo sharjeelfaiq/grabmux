@@ -579,6 +579,8 @@ They follow those of the phone since GM-483, and are lower, because a mouse hits
 - Fields and lists to choose from are 40 high too. In a box with news its class makes the buttons lower.
 - A pressed button gets corners of 12 with the spring Press. With "Animation effects" off, the corners change at once.
 - A button that cannot be pressed now looks as on the phone: a ground of 10% and words of 38% of the text colour.
+- Download stays yellow with the corners of a pressed button until the download has begun, because grey would look like a no. After
+  200 ms its word is `Starting...`, and `Adding...` for the queue. Another press does nothing meanwhile (GM-632).
 - A sign that is on, like Settings on its page, a favourite or a changed order, has a round ground in Chosen.
 - An underlined word leads to a page or to the browser. What changes something here is a word without a line, and has a ground
   while the mouse is on it.
@@ -646,6 +648,7 @@ Windows are [described above](#buttons-on-windows).
 - A pressed button gets smaller corners with the spring Press, and springs back when it is let go. With less motion only its
   colour answers.
 - A button that cannot be pressed now has a ground of 10% and words of 38% of the text colour, so nobody takes it for another one.
+- While a download starts, the button looks and behaves as [on Windows](#buttons-on-windows), also in the panel for a shared link.
 - A button that has only its words begins where the text around it begins.
 - An icon button that has something chosen behind it, like the order of Saved, has a round ground in Chosen.
 

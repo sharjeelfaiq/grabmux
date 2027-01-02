@@ -17,6 +17,8 @@ interface ButtonProps extends Omit<PressableProps, 'children' | 'style'> {
   isNarrow?: boolean
   /** One of several of which some are on. */
   isOn?: boolean
+  /** It was pressed, and what it does has not begun yet. It keeps the look of a pressed button. */
+  isBusy?: boolean
   /** It deletes something. */
   isDeleting?: boolean
   children: ReactNode
@@ -31,14 +33,15 @@ const SIZES = {
 }
 
 export function Button(props: ButtonProps) {
-  const { variant = 'quiet', isSmall, isLarge, isNarrow, isOn, isDeleting, ...rest } = props
+  const { variant = 'quiet', isSmall, isLarge, isNarrow, isOn, isBusy, isDeleting, ...rest } = props
   const { disabled, children, style, ...others } = rest
   const colours = useColours()
   const isBare = variant === 'link' || variant === 'plain'
   const isMain = variant === 'default' && !disabled
   const raised = useRaised()
   const ground = isOn ? colours.foreground : isMain ? colours.primary : raised
-  const { radius, pressedRadius, ...room } = SIZES[isLarge ? 'large' : isSmall ? 'small' : 'usual']
+  const { pressedRadius, ...room } = SIZES[isLarge ? 'large' : isSmall ? 'small' : 'usual']
+  const radius = isBusy ? pressedRadius : room.radius
   const words = (
     <Text
       isBold
@@ -62,7 +65,9 @@ export function Button(props: ButtonProps) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ disabled: disabled === true, selected: isOn }}
+      accessibilityState={{ disabled: disabled === true, selected: isOn, busy: isBusy }}
+      // Its words change a moment after the press, and only then a screen reader says them.
+      accessibilityLiveRegion={isBusy ? 'polite' : undefined}
       disabled={disabled}
       isDrawnInside
       // Its words go on in a second line before it gets wider than the page.

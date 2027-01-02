@@ -196,6 +196,20 @@ could read them. Downloading, merging and checking took 19.0 s, and 8.1 to 8.6 s
 - In the 2.9 GB run the page paused once for 550 ms while merging, and the backend
   for 190 ms while checking. Opening another page still took at most 91 ms.
 
+## The start of a download
+
+From the press on Download until its panel closes, measured on 2027-01-02 for GM-632 on a PC with the built app and a
+stand-in for yt-dlp, 7 starts each:
+
+| Version | Starts                            | Middle |
+| ------- | --------------------------------- | ------ |
+| Before  | 47, 57, 32, 30, 32, 38 and 33 ms  | 33 ms  |
+| GM-632  | 41, 57, 58, 118, 35, 35 and 34 ms | 41 ms  |
+
+- Other programs used the PC meanwhile, so the difference says nothing. Nothing waits for a movement.
+- The word `Starting...` comes after 200 ms, so it is for slow drives and slow phones.
+- The tests inside the Android app write `DEVICE-START` with the time of each start into their log. No real phone was measured.
+
 ## Motion during a download
 
 Since GM-255 the lines of a download glide. Measured on 2026-12-26 in the window of the desktop app, during 12 seconds

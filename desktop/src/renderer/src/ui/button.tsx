@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils'
 
 // From shadcn/ui, with the colours and sizes of the Grabmux design.
 const buttonVariants = cva(
-  'target relative shrink-0 py-1.5 font-semibold whitespace-nowrap active:rounded-md disabled:text-foreground/38',
+  'target relative shrink-0 py-1.5 font-semibold whitespace-nowrap active:rounded-md aria-busy:rounded-md disabled:text-foreground/38',
   {
     variants: {
       variant: {

@@ -27,7 +27,9 @@ export async function saveClip(
   check(reply.status === 'ok', JSON.stringify(reply))
   const events: DownloadEvent[] = []
   client.onDownloadEvent((event) => void events.push(event))
+  const pressedAt = Date.now()
   const started = await client.startDownload({ videoId: 'localvid_01', quality, subtitles })
+  console.log(`DEVICE-START ${Date.now() - pressedAt} ms`)
   check(started.ok, JSON.stringify(started))
   await until(() => events.some(({ type }) => type !== 'progress'), 'The end', 90_000)
   const event = events.find(({ type }) => type !== 'progress')
